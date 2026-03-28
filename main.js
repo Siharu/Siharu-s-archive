@@ -20,7 +20,7 @@ const EXCEPTION_CODES = [
 // LOADER + BOOT OVERLAY
 // ============================================================
 window.addEventListener("load", () => {
-  const boot      = document.getElementById("boot");
+  const boot = document.getElementById("boot");
   if (!boot) return;
 
   const sigUser = document.getElementById('signal-user');
@@ -113,9 +113,7 @@ let loginStaticFrame  = null;
 let loginStaticActive = false;
 
 function startLoginStaticTimer() {
-  loginStaticTimer = setTimeout(() => {
-    activateLoginStatic();
-  }, 10000);
+  loginStaticTimer = setTimeout(() => { activateLoginStatic(); }, 10000);
 }
 
 function activateLoginStatic() {
@@ -136,11 +134,8 @@ function activateLoginStatic() {
     const d = imgData.data;
     for (let i = 0; i < d.length; i += 4) {
       const v = Math.random() > 0.5 ? 255 : 0;
-      // Tint slightly red to match the theme
       d[i]   = v > 0 ? 180 + Math.random() * 75 : 0;
-      d[i+1] = 0;
-      d[i+2] = 0;
-      d[i+3] = 200;
+      d[i+1] = 0; d[i+2] = 0; d[i+3] = 200;
     }
     ctx.putImageData(imgData, 0, 0);
     loginStaticFrame = requestAnimationFrame(drawStatic);
@@ -162,7 +157,6 @@ function stopLoginStatic() {
 // LOGIN LOGIC
 // ============================================================
 const loginSubmit = document.getElementById('login-submit');
-const loginError  = document.getElementById('login-error');
 
 if (loginSubmit) {
   loginSubmit.addEventListener('click', handleLogin);
@@ -175,112 +169,115 @@ function handleLogin() {
   const user = document.getElementById('login-user').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
 
-  // Exception codes — always succeed
   const isException = EXCEPTION_CODES.some(c => c.user === user && c.pass === pass);
   if (isException) { loginSuccess(); return; }
 
-  // RNG credentials — 47% success
   if (user === RNG_USER && pass === RNG_PASS) {
     if (Math.random() < 0.47) { loginSuccess(); return; }
     triggerFailEffect(); return;
   }
 
-  // Everything else — 2% success
   if (Math.random() < 0.02) { loginSuccess(); return; }
   triggerFailEffect();
 }
 
 // ============================================================
-// LOGIN SUCCESS — STRIPE REVEAL + FALCON LOGO
+// LOGIN SUCCESS — STRIPE REVEAL + SHADOWY FALCON LOGO
 // ============================================================
 function loginSuccess() {
   stopLoginStatic();
-  loginScreen.style.display  = 'none';
+  loginScreen.style.display   = 'none';
   archiveSelect.style.display = 'block';
-
-  // Run stripe reveal
   stripeReveal();
-
-  // Random falcon moment within 5 seconds
   const falconDelay = Math.random() * 4000 + 500;
   setTimeout(triggerFalcon, falconDelay);
 }
 
-// --- Colorful stripe reveal (vanilla JS, inspired by reference) ---
 function stripeReveal() {
-  const canvas  = document.getElementById('stripe-canvas');
+  const canvas = document.getElementById('stripe-canvas');
   if (!canvas) return;
-
   canvas.width  = window.innerWidth;
   canvas.height = window.innerHeight;
-  const ctx     = canvas.getContext('2d');
-
+  const ctx = canvas.getContext('2d');
   const stripes = [];
-  const count   = 80;
 
-  for (let i = 0; i < count; i++) {
+  for (let i = 0; i < 80; i++) {
     const hue    = Math.round(Math.random() * 360);
     const color  = `hsl(${hue}, 80%, 65%)`;
     const height = Math.round(Math.random() * 12 + 2);
     const width  = Math.round(canvas.width / 10 + Math.random() * canvas.width / 8);
     const x      = Math.round((canvas.width + width) * Math.random() - width);
     const y      = Math.round(canvas.height * Math.random());
-    const delay  = Math.random() * 400;
-    const born   = performance.now() + delay;
-
-    stripes.push({ x, y, width, height, color, born, life: 0, dead: false });
+    const born   = performance.now() + Math.random() * 400;
+    stripes.push({ x, y, width, height, color, born, life: 0 });
   }
-
-  let startTime = null;
-  const DURATION = 900;
 
   function drawStripes(now) {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
     let allDead = true;
     for (const s of stripes) {
       if (now < s.born) { allDead = false; continue; }
       s.life = now - s.born;
-
-      if (s.life > 300) { s.dead = true; continue; }
+      if (s.life > 300) continue;
       allDead = false;
-
-      // Phase 1: slide in (0-100ms) fully visible
-      // Phase 2: shrink and fade (100-300ms)
       const progress = Math.min(s.life / 300, 1);
       const alpha    = 1 - Math.pow(progress, 2);
       const wobble   = Math.sin(s.life * 0.1) * 8;
       const shrinkW  = s.width * (1 - progress * 0.5);
-
       ctx.globalAlpha = alpha;
       ctx.fillStyle   = s.color;
       ctx.fillRect(s.x + wobble, s.y, shrinkW, s.height);
     }
-
     ctx.globalAlpha = 1;
-
-    if (!allDead) {
-      requestAnimationFrame(drawStripes);
-    } else {
-      // Done — clear canvas
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-    }
+    if (!allDead) requestAnimationFrame(drawStripes);
+    else ctx.clearRect(0, 0, canvas.width, canvas.height);
   }
-
   requestAnimationFrame(drawStripes);
 }
 
-// --- Falcon logo moment ---
+// --- Shadowy SVG Falcon ---
 function triggerFalcon() {
   const logoEl = document.getElementById('logo-siharu');
   if (!logoEl) return;
 
-  const original = logoEl.textContent;
-  // Replace with falcon emoji, styled
-  logoEl.innerHTML = '<span class="logo-falcon">🦅</span>';
+  const originalHTML = logoEl.innerHTML;
+
+  // Inline SVG falcon silhouette — dark, dramatic, side-profile diving pose
+  const falconSVG = `
+    <span class="logo-falcon">
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30">
+        <defs>
+          <filter id="falcon-glow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge>
+              <feMergeNode in="blur"/>
+              <feMergeNode in="SourceGraphic"/>
+            </feMerge>
+          </filter>
+        </defs>
+        <!-- Body -->
+        <path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" 
+              fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/>
+        <!-- Wing sweep -->
+        <path d="M58 28 C70 18 90 8 115 5 C100 12 80 20 65 28 Z" 
+              fill="#111" filter="url(#falcon-glow)" opacity="0.9"/>
+        <!-- Head -->
+        <ellipse cx="54" cy="22" rx="7" ry="5" fill="#0d0d0d" filter="url(#falcon-glow)"/>
+        <!-- Beak -->
+        <path d="M47 21 C44 22 43 24 45 25 C47 24 49 23 47 21 Z" fill="#1a1a1a"/>
+        <!-- Eye glint -->
+        <circle cx="51" cy="21" r="1.2" fill="#ff0000" opacity="0.8"/>
+        <!-- Tail feathers -->
+        <path d="M58 48 C55 52 52 56 56 58 C58 54 60 50 58 48 Z" fill="#0a0a0a" opacity="0.85"/>
+        <path d="M60 47 C58 52 57 57 61 58 C61 53 62 49 60 47 Z" fill="#0a0a0a" opacity="0.75"/>
+      </svg>
+    </span>
+  `;
+
+  logoEl.innerHTML = falconSVG;
 
   setTimeout(() => {
-    logoEl.textContent = original;
+    logoEl.innerHTML = originalHTML;
   }, 1200);
 }
 
@@ -307,15 +304,12 @@ function triggerFailEffect() {
   }
 }
 
-// --- Effect 1: Blood Rain ---
 function fxBlood() {
   const overlay = document.getElementById('fx-blood');
   overlay.style.display = 'flex';
   const canvas = document.getElementById('blood-canvas');
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const ctx = canvas.getContext('2d');
-
   const drops = Array.from({length: 80}, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * -canvas.height,
@@ -323,7 +317,6 @@ function fxBlood() {
     len: 15 + Math.random() * 30,
     width: 1 + Math.random() * 3,
   }));
-
   let frame;
   function draw() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -340,7 +333,6 @@ function fxBlood() {
     frame = requestAnimationFrame(draw);
   }
   draw();
-
   setTimeout(() => {
     cancelAnimationFrame(frame);
     overlay.style.transition = 'opacity 1s';
@@ -349,17 +341,14 @@ function fxBlood() {
   }, 4000);
 }
 
-// --- Effect 2: Matrix / Malware ---
 function fxMalware() {
   const overlay = document.getElementById('fx-malware');
   overlay.style.display = 'flex';
   const canvas = document.getElementById('matrix-canvas');
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const ctx = canvas.getContext('2d');
   const cols = Math.floor(canvas.width / 16);
   const drops = Array(cols).fill(1);
-
   let frame;
   function drawMatrix() {
     ctx.fillStyle = 'rgba(0,0,0,0.05)';
@@ -367,8 +356,7 @@ function fxMalware() {
     ctx.fillStyle = '#00ff00';
     ctx.font = '14px monospace';
     drops.forEach((y, i) => {
-      const char = String.fromCharCode(0x30A0 + Math.random() * 96);
-      ctx.fillText(char, i * 16, y * 16);
+      ctx.fillText(String.fromCharCode(0x30A0 + Math.random() * 96), i * 16, y * 16);
       if (y * 16 > canvas.height && Math.random() > 0.975) drops[i] = 0;
       drops[i]++;
     });
@@ -379,7 +367,6 @@ function fxMalware() {
     frame = requestAnimationFrame(drawMatrix);
   }
   drawMatrix();
-
   setTimeout(() => {
     cancelAnimationFrame(frame);
     overlay.style.display = 'none';
@@ -387,41 +374,30 @@ function fxMalware() {
   }, 3000);
 }
 
-// --- Effect 3: White Rain → Black Rain → Dark Puddle ---
 function fxWhiteRain() {
   const overlay = document.getElementById('fx-rain');
   overlay.style.display = 'flex';
   overlay.style.background = '#000';
   const canvas = document.getElementById('rain-canvas');
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const ctx = canvas.getContext('2d');
-
-  let phase = 'white';
-  let bgWhiteness = 0;
-  let puddleHeight = 0;
-  let elapsed = 0;
-
+  let phase = 'white', bgWhiteness = 0, puddleHeight = 0, elapsed = 0;
   const drops = Array.from({length: 120}, () => ({
     x: Math.random() * canvas.width,
     y: Math.random() * -canvas.height,
     speed: 5 + Math.random() * 7,
     len: 12 + Math.random() * 20,
   }));
-
   let frame;
   function draw() {
     elapsed += 16;
     if (elapsed > 2000 && phase === 'white') phase = 'black';
     if (elapsed > 4000 && phase === 'black') phase = 'puddle';
-
     if (phase === 'white') {
       bgWhiteness = Math.min(bgWhiteness + 2, 255);
       overlay.style.background = `rgb(${bgWhiteness},${bgWhiteness},${bgWhiteness})`;
     }
-
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-
     if (phase !== 'puddle') {
       drops.forEach(d => {
         ctx.beginPath();
@@ -434,7 +410,6 @@ function fxWhiteRain() {
         if (d.y > canvas.height) { d.y = -d.len; d.x = Math.random() * canvas.width; }
       });
     }
-
     if (phase === 'puddle') {
       puddleHeight = Math.min(puddleHeight + 1.5, canvas.height * 0.4);
       const grad = ctx.createLinearGradient(0, canvas.height - puddleHeight, 0, canvas.height);
@@ -443,31 +418,28 @@ function fxWhiteRain() {
       ctx.fillStyle = grad;
       ctx.fillRect(0, canvas.height - puddleHeight, canvas.width, puddleHeight);
     }
-
     frame = requestAnimationFrame(draw);
   }
   draw();
-
   setTimeout(() => {
     cancelAnimationFrame(frame);
     overlay.style.transition = 'opacity 1s';
     overlay.style.opacity = '0';
     setTimeout(() => {
-      overlay.style.display='none'; overlay.style.opacity='1';
-      overlay.style.background='#000'; showHome();
+      overlay.style.display = 'none';
+      overlay.style.opacity = '1';
+      overlay.style.background = '#000';
+      showHome();
     }, 1000);
   }, 6000);
 }
 
-// --- Effect 4: TV Static ---
 function fxStatic() {
   const overlay = document.getElementById('fx-static');
   overlay.style.display = 'flex';
   const canvas = document.getElementById('static-canvas');
-  canvas.width  = window.innerWidth;
-  canvas.height = window.innerHeight;
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
   const ctx = canvas.getContext('2d');
-
   let frame;
   function drawStatic() {
     const imgData = ctx.createImageData(canvas.width, canvas.height);
@@ -480,7 +452,6 @@ function fxStatic() {
     frame = requestAnimationFrame(drawStatic);
   }
   drawStatic();
-
   setTimeout(() => {
     cancelAnimationFrame(frame);
     overlay.style.display = 'none';
@@ -488,14 +459,12 @@ function fxStatic() {
   }, 3000);
 }
 
-// --- Effect 5: Countdown ---
 function fxCountdown() {
   const overlay = document.getElementById('fx-countdown');
   overlay.style.display = 'flex';
   const numEl = document.getElementById('countdown-num');
   let count = 10;
   if (numEl) numEl.textContent = count;
-
   const interval = setInterval(() => {
     count--;
     if (numEl) numEl.textContent = count;
@@ -510,14 +479,11 @@ function fxCountdown() {
 // ============================================================
 // EXISTING EFFECTS (preserved)
 // ============================================================
-
-// Random page glitch
 setInterval(() => {
   document.body.style.transform = `translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;
   setTimeout(() => { document.body.style.transform = ""; }, 120);
 }, 7000);
 
-// Click glitch
 document.querySelectorAll(".art-card, .btn-access").forEach(el => {
   el.addEventListener("click", () => {
     el.classList.add("glitch");
