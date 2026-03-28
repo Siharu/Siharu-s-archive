@@ -1,3 +1,5 @@
+@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+
 :root { 
   --bg: #000000;
   --red: #ff0000;
@@ -19,18 +21,63 @@ body {
 /* --- CONNECTING OVERLAY --- */
 #boot {
   position: fixed;
-  inset:0;
-  background:#000;
-  color:#00ff9c;
-  font-family:"Space Mono", monospace;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  font-size:16px;
-  letter-spacing:1px;
-  z-index:9999;
+  inset: 0;
+  background: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 9999;
   transition: opacity 0.5s ease;
 }
+.boot-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 28px;
+}
+.boot-title {
+  color: #00ff9c;
+  font-family: "Space Mono", monospace;
+  font-size: 16px;
+  letter-spacing: 2px;
+  text-align: center;
+}
+
+/* --- LOADER --- */
+.loader {
+  font-family: "Press Start 2P", monospace;
+  color: #ff0044;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+.loader-text { font-size: 12px; color: #ff0044; letter-spacing: 2px; }
+.loader-bar-row {
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  white-space: nowrap;
+  line-height: 1;
+}
+.loader-bracket { font-family: "Press Start 2P", monospace; font-size: 10px; color: #ff0044; line-height: 1; }
+.loader-increment { font-family: Arial, sans-serif; font-size: 10px; color: #ffffff; display: inline-block; width: 9px; text-align: center; line-height: 1; }
+.loader-percent { font-family: "Press Start 2P", monospace; font-size: 11px; color: #ff0044; letter-spacing: 2px; }
+
+/* --- BOOT GLITCH OUT --- */
+@keyframes bootGlitchOut {
+  0%  { transform: translate(0); filter: none; opacity: 1; }
+  10% { transform: translate(-4px, 2px); filter: hue-rotate(90deg) brightness(2); }
+  20% { transform: translate(4px, -2px); filter: hue-rotate(180deg); }
+  30% { transform: translate(-6px, 0); filter: contrast(300%) brightness(3); }
+  40% { transform: translate(6px, 2px); filter: hue-rotate(270deg); }
+  50% { transform: translate(-3px, -3px); filter: invert(1); }
+  60% { transform: translate(3px, 3px); filter: hue-rotate(90deg); }
+  70% { transform: translate(-2px, 1px); filter: brightness(4); }
+  80% { transform: translate(2px, -1px); filter: none; opacity: 0.5; }
+  100% { transform: translate(0); filter: none; opacity: 0; }
+}
+#boot.glitch-out { animation: bootGlitchOut 0.5s steps(1, end) forwards; }
 
 /* --- SCANLINE GLITCH --- */
 body::after {
@@ -55,11 +102,11 @@ header {
   position:sticky; top:0; z-index:1000; 
 }
 .header-container { display:flex; justify-content:space-between; align-items:center; }
-.logo-siharu { font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.8rem; color:#fff; }
+.logo-siharu { 
+  font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.8rem; color:#fff; 
+  transition: all 0.2s ease;
+}
 .logo-link { text-decoration:none; }
-nav ul { display:flex; list-style:none; gap:20px; }
-nav a { color:#555; text-decoration:none; font-size:0.7rem; font-weight:bold; }
-nav a:hover, nav a.active { color:var(--red); }
 
 /* --- HERO --- */
 #hero { 
@@ -68,13 +115,207 @@ nav a:hover, nav a.active { color:var(--red); }
 .terminal-text { 
   font-size:clamp(2.5rem,8vw,6rem); text-transform:uppercase; margin-bottom:15px; 
 }
-.terminal-text.glitching { 
-  animation: glitchText 1s infinite; 
-}
+/* Glitch ONLY on hover */
+.terminal-text:hover { animation: glitchText 0.6s infinite; }
+
+/* Archive titles — NO auto glitch, hover only */
+.archive-title { font-size: 4rem; }
+.archive-title:hover { animation: glitchText 0.6s infinite; }
+
 .sub-text { color:#444; letter-spacing:3px; font-size:0.8rem; }
-.btn-access { margin-top:40px; padding:12px 30px; border:1px solid var(--red); color:var(--red); text-decoration:none; font-size:0.8rem; transition:0.3s; display:inline-block; }
+.btn-access { 
+  margin-top:40px; padding:12px 30px; border:1px solid var(--red); color:var(--red); 
+  text-decoration:none; font-size:0.8rem; transition:0.3s; display:inline-block; 
+  cursor:pointer; background:transparent; font-family:'Space Mono',monospace; 
+}
 .btn-access:hover { background:var(--red); color:#fff; box-shadow:0 0 20px rgba(255,0,0,0.3); }
 .btn-access:active { animation: glitch 0.25s linear; }
+
+/* --- HIDDEN SIGNAL (RNG CREDENTIALS) --- */
+.hidden-signal {
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  opacity: 0;
+  transition: opacity 0.4s ease;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  cursor: default;
+  z-index: 500;
+}
+.hidden-signal:hover { opacity: 1; }
+.hidden-signal::before {
+  content: '·';
+  position: absolute;
+  bottom: 0;
+  right: 0;
+  font-size: 8px;
+  color: #1a1a1a;
+  opacity: 0.4;
+}
+.signal-label {
+  font-family: "Press Start 2P", monospace;
+  font-size: 7px;
+  color: #00ff9c;
+  letter-spacing: 1px;
+}
+.signal-cred {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  color: #ff0044;
+  letter-spacing: 1px;
+  background: #000;
+  padding: 3px 6px;
+  border: 1px solid #ff004430;
+}
+
+/* --- LOGIN SCREEN --- */
+#login-screen {
+  min-height: 70vh;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 60px 20px;
+}
+
+.login-box {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  width: 100%;
+  max-width: 500px;
+  border: 1px solid var(--red);
+  padding: 40px;
+  background: #050505;
+  position: relative;
+  overflow: hidden;
+}
+
+/* Static canvas inside login box — covers title area */
+#login-static-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 80px;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+  z-index: 2;
+}
+#login-static-canvas.active { opacity: 1; }
+
+.login-title {
+  font-family: "Press Start 2P", monospace;
+  font-size: 14px;
+  color: #00ff9c;
+  letter-spacing: 2px;
+  position: relative;
+  z-index: 3;
+  transition: opacity 0.5s ease;
+}
+.login-title.hidden { opacity: 0; }
+
+.login-subtitle {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  color: #555;
+  letter-spacing: 2px;
+  margin-top: -10px;
+}
+.login-field { display: flex; flex-direction: column; gap: 8px; }
+.login-label {
+  font-family: "Press Start 2P", monospace;
+  font-size: 8px;
+  color: var(--red);
+  letter-spacing: 1px;
+}
+.login-input {
+  background: #000;
+  border: 1px solid #333;
+  border-bottom: 1px solid var(--red);
+  color: #fff;
+  font-family: "Press Start 2P", monospace;
+  font-size: 10px;
+  padding: 10px 8px;
+  outline: none;
+  letter-spacing: 2px;
+  transition: border-color 0.3s;
+}
+.login-input:focus { border-color: var(--red); box-shadow: 0 0 8px rgba(255,0,0,0.3); }
+.login-error {
+  font-family: "Press Start 2P", monospace;
+  font-size: 7px;
+  color: var(--red);
+  min-height: 14px;
+  letter-spacing: 1px;
+}
+.login-btn {
+  margin-top: 10px;
+  font-family: "Press Start 2P", monospace;
+  font-size: 9px;
+  letter-spacing: 2px;
+  width: 100%;
+  text-align: center;
+}
+
+/* --- ARCHIVE SELECT --- */
+#archive-select { position: relative; overflow: hidden; }
+#stripe-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 10;
+}
+#archive-content {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- FAILURE OVERLAYS --- */
+.fx-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 8000;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  background: #000;
+  overflow: hidden;
+}
+.fx-msg {
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(10px, 2vw, 16px);
+  color: var(--red);
+  text-align: center;
+  z-index: 10;
+  position: relative;
+  line-height: 2;
+  padding: 20px;
+  animation: glitchText 0.5s infinite;
+}
+#fx-blood canvas, #fx-malware canvas, #fx-rain canvas { position: absolute; inset: 0; }
+#static-canvas { position: absolute; inset: 0; opacity: 0.85; }
+
+/* Effect 5: Countdown */
+#fx-countdown { background: #000; gap: 20px; }
+.countdown-clock {
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(60px, 15vw, 120px);
+  color: var(--red);
+  animation: glitchText 1s infinite;
+}
+.countdown-label {
+  font-family: "Press Start 2P", monospace;
+  font-size: 9px;
+  color: #555;
+  letter-spacing: 2px;
+}
 
 /* --- ABOUT FOOTER --- */
 #about {
@@ -89,11 +330,7 @@ nav a:hover, nav a.active { color:var(--red); }
   font-size: 0.9rem;
 }
 .about-container { display:flex; justify-content:space-between; align-items:center; width:100%; max-width:1200px; margin:0 auto; }
-.about-text { color: var(--red); font-weight: normal; letter-spacing:1px; white-space: nowrap; }
 .status-code { color: var(--red); font-weight:bold; display:block; margin-top:6px; }
-.qr-mini { display:flex; align-items:center; gap:10px; background:transparent; border:none; padding:0; }
-.qr-mini img { width:60px; height:60px; display:block; }
-.qr-label { color:var(--red); font-weight:bold; font-family:'Space Mono',monospace; font-size:0.8rem; user-select:none; }
 
 /* --- RESPONSIVE --- */
 @media(max-width:900px){.masonry-grid{column-count:2;}}
@@ -113,115 +350,66 @@ nav a:hover, nav a.active { color:var(--red); }
   90%{transform:translate(-1px,2px);} 
   100%{transform:translate(0);filter:none;} 
 }
-
-/* --- TERMINAL TEXT GLITCH --- */
 @keyframes glitchText {
   0% { text-shadow: 2px 0 red, -2px 0 cyan; }
   25% { text-shadow: -2px 0 red, 2px 0 cyan; }
   50% { text-shadow: 2px 0 cyan, -2px 0 red; }
   75% { text-shadow: -2px 0 cyan, 2px 0 red; }
   100% { text-shadow: 2px 0 red, -2px 0 cyan; }
-
 }
+
+/* --- FALCON LOGO --- */
+@keyframes falconPop {
+  0%   { transform: scale(0.5); opacity: 0; }
+  20%  { transform: scale(1.3); opacity: 1; }
+  80%  { transform: scale(1);   opacity: 1; }
+  100% { transform: scale(0.5); opacity: 0; }
+}
+.logo-falcon {
+  font-size: 2rem;
+  display: inline-block;
+  animation: falconPop 1s ease-in-out forwards;
+  filter: drop-shadow(0 0 8px #ff0000);
+}
+
 /* --- HIDDEN EASTER EGG --- */
 #secret-code-section {
-  display: grid;
-  gap: 1rem;
-  align-items: center;
-  justify-content: center;
-  margin-top: 80px; 
-  transform: scale(0.35); /* Makes it very small */
-  opacity: 0.2; /* Hides it in the shadows */
-  transition: opacity 0.4s ease;
+  display: grid; gap: 1rem; align-items: center; justify-content: center;
+  margin-top: 80px; transform: scale(0.35); opacity: 0.2; transition: opacity 0.4s ease;
 }
-
-#secret-code-section:hover {
-  opacity: 1; /* Lights up when they find it */
-}
-
+#secret-code-section:hover { opacity: 1; }
 #secret-code-section p {
-  margin: 0;
-  font-size: 2.25rem;
-  text-align: center;
+  margin: 0; font-size: 2.25rem; text-align: center;
   background: linear-gradient(hsl(0 0% 80%), hsl(0 0% 50%));
-  color: transparent;
-  -webkit-background-clip: text;
-  background-clip: text;
-  letter-spacing: 5px;
+  color: transparent; -webkit-background-clip: text; background-clip: text; letter-spacing: 5px;
 }
-
 .secret-code-list {
-  font-size: 3rem;
-  display: flex;
-  flex-wrap: nowrap;
-  color: hsl(0 0% 100%);
-  border-radius: 1rem;
-  background: hsl(0 0% 6%);
-  justify-content: center;
-  box-shadow: 0 1px hsl(0 0% 100% / 0.25) inset;
-  list-style: none; /* Removes bullet points */
-  padding: 0;
-  margin: 0;
+  font-size: 3rem; display: flex; flex-wrap: nowrap; color: hsl(0 0% 100%);
+  border-radius: 1rem; background: hsl(0 0% 6%); justify-content: center;
+  box-shadow: 0 1px hsl(0 0% 100% / 0.25) inset; list-style: none; padding: 0; margin: 0;
 }
-
-.secret-code-list:hover {
-  cursor: grab;
-}
-
-.secret-digit {
-  display: flex;
-  height: 100%;
-  padding: 4rem 1rem;
-  outline: none;
-}
-
-.secret-digit:focus-visible {
-  outline-color: hsl(0 0% 50% / 0.25);
-  outline-offset: 1rem;
-}
-
+.secret-code-list:hover { cursor: grab; }
+.secret-digit { display: flex; height: 100%; padding: 4rem 1rem; outline: none; }
+.secret-digit:focus-visible { outline-color: hsl(0 0% 50% / 0.25); outline-offset: 1rem; }
 .secret-digit span {
   scale: calc(var(--active, 0) + 0.5);
   filter: blur(calc((1 - var(--active, 0)) * 1rem));
   transition: scale calc(((1 - var(--active, 0)) + 0.2) * 1s), filter calc(((1 - var(--active, 0)) + 0.2) * 1s);
 }
-
-.secret-digit:first-of-type {
-  padding-left: 3rem;
-}
-.secret-digit:last-of-type {
-  padding-right: 3rem;
-}
-
+.secret-digit:first-of-type { padding-left: 3rem; }
+.secret-digit:last-of-type { padding-right: 3rem; }
 :root {
-  --lerp-0: 1; /* === sin(90deg) */
-  --lerp-1: calc(sin(50deg));
-  --lerp-2: calc(sin(45deg));
-  --lerp-3: calc(sin(35deg));
-  --lerp-4: calc(sin(25deg));
-  --lerp-5: calc(sin(15deg));
+  --lerp-0: 1; --lerp-1: calc(sin(50deg)); --lerp-2: calc(sin(45deg));
+  --lerp-3: calc(sin(35deg)); --lerp-4: calc(sin(25deg)); --lerp-5: calc(sin(15deg));
 }
-
-.secret-digit:is(:hover, :focus-visible) {
-  --active: var(--lerp-0);
-}
+.secret-digit:is(:hover, :focus-visible) { --active: var(--lerp-0); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit,
-.secret-digit:has(+ .secret-digit:is(:hover, :focus-visible)) {
-  --active: var(--lerp-1);
-}
+.secret-digit:has(+ .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-1); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit + .secret-digit,
-.secret-digit:has(+ .secret-digit + .secret-digit:is(:hover, :focus-visible)) {
-  --active: var(--lerp-2);
-}
+.secret-digit:has(+ .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-2); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit + .secret-digit + .secret-digit,
-.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) {
-  --active: var(--lerp-3);
-}
+.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-3); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit + .secret-digit + .secret-digit + .secret-digit,
-.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) {
-  --active: var(--lerp-4);
-}
+.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-4); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit + .secret-digit + .secret-digit + .secret-digit + .secret-digit,
-.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) {
-  --active: var(--lerp-5);
-}
+.secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-5); }
