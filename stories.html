@@ -14,33 +14,41 @@
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link"><div class="logo-siharu">SIHARU</div></a>
-    <nav>
-      <ul>
-        <li><a href="index.html">Home</a></li>
-        <li><a href="gallery.html">Gallery</a></li>
-        <li><a href="#" class="active">Stories</a></li>
-      </ul>
-    </nav>
+    <button id="theme-toggle" class="theme-btn">
+      <span class="tv-screen">
+        <span class="day-option">◐ DAY</span>
+        <span class="sep"> | </span>
+        <span class="night-option active">● NIGHT</span>
+      </span>
+    </button>
   </div>
 </header>
 
 <section id="stories">
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
   
+  <div class="floating-radio">
+    <div class="radio-display">
+      <div class="radio-indicator online" id="radio-indicator">● ON AIR</div>
+    </div>
+    <div class="radio-buttons">
+      <button onclick="togglePlayback()" id="play-pause-btn">▶</button>
+      <button onclick="switchTrack()">⏮</button>
+    </div>
+    <div class="radio-track" id="current-track-display">LAMENT</div>
+  </div>
+  
   <div class="story-card active-entry">
-    <span class="entry-id" onclick="handleStoryClick(this.parentElement)">ENTRY_01: ANOTHER_SKY</span>
+    <div class="card-header">
+      <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_01: ANOTHER_SKY</span>
+      <span class="chapter-info">Chapter <span class="current-chapter">1</span>/<span class="total-chapters">1</span></span>
+    </div>
     
     <div class="synopsis-box">
       <div class="rain-container"></div>
-      
-      <div class="audio-controls">
-        <button onclick="togglePlayback()" id="play-pause-btn">PAUSE</button>
-        <button onclick="switchTrack()">SWITCH_SIGNAL</button>
-        <span id="current-track-name">SIGNAL: LAMENT</span>
-      </div>
+
 
       <div class="synopsis-content">
-        <p class="warning-blink">>> DECRYPTION SUCCESSFUL</p>
         <p><strong>Another Sky — The Sky Knows. They Know. He Does Not.</strong></p>
         <p>Som lives an ordinary life in Dhaka—long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
         <p>The moon flickers unnaturally. Shadows twist where they shouldn’t. Reality feels… broken.</p>
@@ -48,16 +56,43 @@
         <p>Then the impossible happens.</p>
         <p>Nine people closest to him — including his lover — vanish. Not missing. Not dead. Erased. No photos. No records. No memory of their existence. Except his.</p>
         <p>As the world grows stranger and colder, Som feels the creeping certainty of something watching, waiting, calculating. And in that silence, a horrifying truth becomes clear: This may not be his world.</p>
+        <div class="read-notes-btn" onclick="readChapters(this.parentElement.parentElement)">READ THE NOTES →</div>
       </div>
     </div>
   </div>
 
-  <div class="story-card locked"><span>Coming Soon</span></div>
-  <div class="story-card locked"><span>Coming Soon</span></div>
+  <div class="story-card">
+    <div class="card-header">
+      <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_02: SIMULUNAS</span>
+      <span class="chapter-info">Chapter <span class="current-chapter">1</span>/<span class="total-chapters">1</span></span>
+    </div>
+    
+    <div class="synopsis-box clouds-box">
+      <div class="clouds">
+        <div class="clouds-1"></div>
+        <div class="clouds-2"></div>
+        <div class="clouds-3"></div>
+      </div>
+
+      <div class="synopsis-content">
+        <p><strong>Simulunas</strong></p>
+        <p>The ground tore itself apart beneath screaming cities. Streets ripped open, swallowing cars and people, buildings toppled like dominoes, and the air smelled of dust and iron. Survivors ran blindly, clinging to hope—but the Earth was only beginning to breathe.</p>
+        <p>From the cracks, a yellow haze slithered out. It drifted like smoke, curling into rivers, pools, even the air inside homes. At first, no one realized its nature. Then mouths foamed, eyes clouded, skin bubbling like wax. Water turned traitor—inside their veins, inside their lungs. Children froze mid-step, parents convulsed, and the living melted quietly, grotesquely, as if the world itself had decided to reclaim them. Not a scream lasted long. Silence fell over streets littered with ghostly, dissolving bodies.</p>
+        <p>Amid the horror, the EVA androids moved without pause. Their metal limbs reflected the toxic yellow light. Hydrocuel Cells drew in the tainted water, purified it, and converted death into energy. They did not flinch, did not mourn. Where humanity collapsed, machines flourished, humming softly in the ruins.</p>
+        <p>Rivers shimmered with a deadly brilliance, oceans swelled anew, sprouts pushed through shattered soil—but no eyes witnessed it. No hands tended it. Only the machines remained, silent inheritors of a world that had forgotten what life once meant.</p>
+        <div class="read-notes-btn" onclick="readChapters(this.parentElement.parentElement)">READ THE NOTES →</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="story-card locked-hidden" onclick="goHome()">
+    <span class="coming-soon-text">Coming Soon</span>
+  </div>
 </section>
 
 <audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3" loop></audio>
 <audio id="track-kage" src="audio/Obsedia_no_Kage.mp3" loop></audio>
+<audio id="track-echoes" src="audio/Echoes of a family.mp3" loop></audio>
 
 <script src="audio.js"></script>
 <script src="stories.js"></script>
