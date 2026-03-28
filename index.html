@@ -38,7 +38,7 @@
   <div class="sub-text">Explore the archives</div>
   <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
 
-  <!-- Hidden RNG credential revealer — tiny dot bottom-right -->
+  <!-- Hidden RNG credential revealer -->
   <div class="hidden-signal" id="hidden-signal">
     <span class="signal-label">// SIGNAL DETECTED</span>
     <span class="signal-cred" id="signal-user"></span>
@@ -49,7 +49,6 @@
 <!-- Login Screen -->
 <section id="login-screen" style="display:none;">
   <div class="login-box">
-    <!-- Static canvas behind the title -->
     <canvas id="login-static-canvas"></canvas>
     <div class="login-title" id="login-title">&gt; ARCHIVE_ACCESS</div>
     <div class="login-subtitle">AUTHENTICATION REQUIRED</div>
@@ -67,8 +66,7 @@
 </section>
 
 <!-- Archive Selection -->
-<section id="archive-select" style="display:none; text-align:center; padding:100px 20px; position:relative;">
-  <!-- Stripe canvas overlay for reveal effect -->
+<section id="archive-select" style="display:none;">
   <canvas id="stripe-canvas"></canvas>
   <div id="archive-content">
     <div class="terminal-text archive-title">Archives of My Vision</div>
