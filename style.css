@@ -28,12 +28,15 @@ body {
   justify-content: center;
   z-index: 9999;
   transition: opacity 0.5s ease;
+  padding: 20px;
 }
 .boot-inner {
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 28px;
+  width: 100%;
+  max-width: 600px;
 }
 .boot-title {
   color: #00ff9c;
@@ -51,6 +54,7 @@ body {
   flex-direction: column;
   align-items: center;
   gap: 14px;
+  width: 100%;
 }
 .loader-text { font-size: 12px; color: #ff0044; letter-spacing: 2px; }
 .loader-bar-row {
@@ -59,8 +63,10 @@ body {
   align-items: center;
   white-space: nowrap;
   line-height: 1;
+  overflow: hidden;
+  max-width: 100%;
 }
-.loader-bracket { font-family: "Press Start 2P", monospace; font-size: 10px; color: #ff0044; line-height: 1; }
+.loader-bracket { font-family: "Press Start 2P", monospace; font-size: 10px; color: #ff0044; line-height: 1; flex-shrink: 0; }
 .loader-increment { font-family: Arial, sans-serif; font-size: 10px; color: #ffffff; display: inline-block; width: 9px; text-align: center; line-height: 1; }
 .loader-percent { font-family: "Press Start 2P", monospace; font-size: 11px; color: #ff0044; letter-spacing: 2px; }
 
@@ -96,10 +102,10 @@ body::after {
 
 /* --- HEADER --- */
 header { 
-  padding:15px 40px; 
-  border-bottom:1px solid var(--red); 
+  padding: 15px 40px; 
+  border-bottom: 1px solid var(--red); 
   background: rgba(0,0,0,0.9); 
-  position:sticky; top:0; z-index:1000; 
+  position: sticky; top: 0; z-index: 1000; 
 }
 .header-container { display:flex; justify-content:space-between; align-items:center; }
 .logo-siharu { 
@@ -110,23 +116,36 @@ header {
 
 /* --- HERO --- */
 #hero { 
-  min-height:70vh; display:flex; flex-direction:column; justify-content:center; align-items:center; text-align:center; padding:60px 20px; 
+  min-height: 70vh;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  padding: 60px 20px;
 }
 .terminal-text { 
-  font-size:clamp(2.5rem,8vw,6rem); text-transform:uppercase; margin-bottom:15px; 
+  font-size: clamp(2.5rem, 8vw, 6rem);
+  text-transform: uppercase;
+  margin-bottom: 15px; 
 }
-/* Glitch ONLY on hover */
 .terminal-text:hover { animation: glitchText 0.6s infinite; }
-
-/* Archive titles — NO auto glitch, hover only */
-.archive-title { font-size: 4rem; }
+.archive-title { font-size: clamp(1.8rem, 6vw, 4rem); }
 .archive-title:hover { animation: glitchText 0.6s infinite; }
 
 .sub-text { color:#444; letter-spacing:3px; font-size:0.8rem; }
 .btn-access { 
-  margin-top:40px; padding:12px 30px; border:1px solid var(--red); color:var(--red); 
-  text-decoration:none; font-size:0.8rem; transition:0.3s; display:inline-block; 
-  cursor:pointer; background:transparent; font-family:'Space Mono',monospace; 
+  margin-top: 40px;
+  padding: 12px 30px;
+  border: 1px solid var(--red);
+  color: var(--red); 
+  text-decoration: none;
+  font-size: 0.8rem;
+  transition: 0.3s;
+  display: inline-block; 
+  cursor: pointer;
+  background: transparent;
+  font-family: 'Space Mono', monospace; 
 }
 .btn-access:hover { background:var(--red); color:#fff; box-shadow:0 0 20px rgba(255,0,0,0.3); }
 .btn-access:active { animation: glitch 0.25s linear; }
@@ -149,8 +168,7 @@ header {
 .hidden-signal::before {
   content: '·';
   position: absolute;
-  bottom: 0;
-  right: 0;
+  bottom: 0; right: 0;
   font-size: 8px;
   color: #1a1a1a;
   opacity: 0.4;
@@ -177,9 +195,8 @@ header {
   display: flex;
   justify-content: center;
   align-items: center;
-  padding: 60px 20px;
+  padding: 40px 20px;
 }
-
 .login-box {
   display: flex;
   flex-direction: column;
@@ -192,12 +209,9 @@ header {
   position: relative;
   overflow: hidden;
 }
-
-/* Static canvas inside login box — covers title area */
 #login-static-canvas {
   position: absolute;
-  top: 0;
-  left: 0;
+  top: 0; left: 0;
   width: 100%;
   height: 80px;
   pointer-events: none;
@@ -206,7 +220,6 @@ header {
   z-index: 2;
 }
 #login-static-canvas.active { opacity: 1; }
-
 .login-title {
   font-family: "Press Start 2P", monospace;
   font-size: 14px;
@@ -217,7 +230,6 @@ header {
   transition: opacity 0.5s ease;
 }
 .login-title.hidden { opacity: 0; }
-
 .login-subtitle {
   font-family: "Press Start 2P", monospace;
   font-size: 8px;
@@ -243,6 +255,7 @@ header {
   outline: none;
   letter-spacing: 2px;
   transition: border-color 0.3s;
+  width: 100%;
 }
 .login-input:focus { border-color: var(--red); box-shadow: 0 0 8px rgba(255,0,0,0.3); }
 .login-error {
@@ -262,7 +275,7 @@ header {
 }
 
 /* --- ARCHIVE SELECT --- */
-#archive-select { position: relative; overflow: hidden; }
+#archive-select { position: relative; overflow: hidden; padding: 80px 20px; }
 #stripe-canvas {
   position: absolute;
   inset: 0;
@@ -274,6 +287,7 @@ header {
 #archive-content {
   position: relative;
   z-index: 1;
+  text-align: center;
 }
 
 /* --- FAILURE OVERLAYS --- */
@@ -287,10 +301,11 @@ header {
   align-items: center;
   background: #000;
   overflow: hidden;
+  padding: 20px;
 }
 .fx-msg {
   font-family: "Press Start 2P", monospace;
-  font-size: clamp(10px, 2vw, 16px);
+  font-size: clamp(8px, 2.5vw, 16px);
   color: var(--red);
   text-align: center;
   z-index: 10;
@@ -299,22 +314,24 @@ header {
   padding: 20px;
   animation: glitchText 0.5s infinite;
 }
-#fx-blood canvas, #fx-malware canvas, #fx-rain canvas { position: absolute; inset: 0; }
+#fx-blood canvas,
+#fx-malware canvas,
+#fx-rain canvas { position: absolute; inset: 0; }
 #static-canvas { position: absolute; inset: 0; opacity: 0.85; }
 
-/* Effect 5: Countdown */
 #fx-countdown { background: #000; gap: 20px; }
 .countdown-clock {
   font-family: "Press Start 2P", monospace;
-  font-size: clamp(60px, 15vw, 120px);
+  font-size: clamp(50px, 20vw, 120px);
   color: var(--red);
   animation: glitchText 1s infinite;
 }
 .countdown-label {
   font-family: "Press Start 2P", monospace;
-  font-size: 9px;
+  font-size: clamp(6px, 2vw, 9px);
   color: #555;
   letter-spacing: 2px;
+  text-align: center;
 }
 
 /* --- ABOUT FOOTER --- */
@@ -331,10 +348,6 @@ header {
 }
 .about-container { display:flex; justify-content:space-between; align-items:center; width:100%; max-width:1200px; margin:0 auto; }
 .status-code { color: var(--red); font-weight:bold; display:block; margin-top:6px; }
-
-/* --- RESPONSIVE --- */
-@media(max-width:900px){.masonry-grid{column-count:2;}}
-@media(max-width:600px){.masonry-grid{column-count:1;}.about-container{flex-direction:column;align-items:center;text-align:center;gap:30px;}}
 
 /* --- GLITCH --- */
 @keyframes glitch { 
@@ -413,3 +426,93 @@ header {
 .secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-4); }
 .secret-digit:is(:hover, :focus-visible) + .secret-digit + .secret-digit + .secret-digit + .secret-digit + .secret-digit,
 .secret-digit:has(+ .secret-digit + .secret-digit + .secret-digit + .secret-digit + .secret-digit:is(:hover, :focus-visible)) { --active: var(--lerp-5); }
+
+/* ============================================================
+   MOBILE RESPONSIVE — index page
+   ============================================================ */
+@media (max-width: 600px) {
+
+  /* Boot overlay */
+  .boot-title {
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+  .loader-text { font-size: 9px; }
+  .loader-percent { font-size: 9px; }
+  .loader-bracket { font-size: 8px; }
+  .loader-increment { width: 6px; font-size: 8px; }
+
+  /* Header */
+  header { padding: 12px 20px; }
+  .logo-siharu { font-size: 1.3rem; letter-spacing: 2px; }
+
+  /* Hero */
+  #hero { padding: 40px 16px; min-height: 60vh; }
+  .terminal-text { font-size: clamp(2rem, 12vw, 3rem); }
+  .sub-text { font-size: 0.65rem; letter-spacing: 1px; }
+  .btn-access {
+    margin-top: 24px;
+    padding: 10px 20px;
+    font-size: 0.65rem;
+  }
+
+  /* Hidden signal — use touch-friendly tap area */
+  .hidden-signal {
+    bottom: 12px;
+    right: 12px;
+  }
+  .signal-cred { font-size: 7px; }
+
+  /* Login screen */
+  #login-screen { padding: 20px 16px; align-items: flex-start; padding-top: 30px; }
+  .login-box {
+    padding: 24px 20px;
+    gap: 16px;
+  }
+  .login-title { font-size: 10px; letter-spacing: 1px; }
+  .login-subtitle { font-size: 6px; letter-spacing: 1px; }
+  .login-label { font-size: 7px; }
+  .login-input {
+    font-size: 9px;
+    padding: 10px 6px;
+    letter-spacing: 1px;
+  }
+  .login-error { font-size: 6px; }
+  .login-btn { font-size: 7px; letter-spacing: 1px; padding: 10px; }
+
+  /* Archive selection */
+  #archive-select { padding: 50px 16px; }
+  .archive-title { font-size: clamp(1.4rem, 8vw, 2.2rem); }
+
+  /* Failure overlays */
+  .fx-msg {
+    font-size: clamp(7px, 3vw, 11px);
+    padding: 12px;
+    line-height: 1.8;
+  }
+  .countdown-clock { font-size: clamp(40px, 22vw, 90px); }
+  .countdown-label { font-size: clamp(5px, 2.5vw, 8px); }
+
+  /* Falcon */
+  .logo-falcon { font-size: 1.5rem; }
+}
+
+/* Tablet range */
+@media (min-width: 601px) and (max-width: 900px) {
+  header { padding: 14px 24px; }
+  .logo-siharu { font-size: 1.5rem; }
+  .login-box { padding: 32px 28px; }
+  .login-title { font-size: 12px; }
+  .archive-title { font-size: clamp(2rem, 5vw, 3rem); }
+  .boot-title { font-size: 13px; }
+}
+
+/* Touch devices — reveal hidden signal on tap via focus */
+@media (hover: none) {
+  .hidden-signal {
+    opacity: 0;
+  }
+  .hidden-signal:active {
+    opacity: 1;
+  }
+}
