@@ -5,57 +5,106 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIHARU | Official Site</title>
 <link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 </head>
 <body>
 
 <!-- Connecting Overlay -->
-<div id="boot">CONNECTING TO ARCHIVES...</div>
+<div id="boot">
+  <div class="boot-inner">
+    <div class="boot-title">CONNECTING TO ARCHIVES...</div>
+    <div class="loader">
+      <div class="loader-text">Loading...</div>
+      <div class="loader-bar-row">
+        <span class="loader-bracket">[</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-bracket">]</span>
+      </div>
+      <span class="loader-percent">000.0%</span>
+    </div>
+  </div>
+</div>
 
 <!-- Header -->
 <header>
   <div class="header-container">
-    <a href="index.html" class="logo-link"><div class="logo-siharu">SIHARU</div></a>
-    <nav>
-      <ul>
-        <li><a href="#" class="active">Home</a></li>
-        <li><a href="gallery.html">Gallery</a></li>
-        <li><a href="stories.html">Stories</a></li>
-      </ul>
-    </nav>
+    <a href="index.html" class="logo-link">
+      <div class="logo-siharu" id="logo-siharu">SIHARU</div>
+    </a>
   </div>
 </header>
 
 <!-- Hero -->
 <section id="hero">
-  <div class="terminal-text">Welcome</div>
+  <div class="terminal-text" id="welcome-text">Welcome</div>
   <div class="sub-text">Explore the archives</div>
-  <a href="#archive-select" class="btn-access" id="enter-archive">Enter Archives</a>
+  <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
+
+  <!-- Hidden RNG credential revealer — tiny dot bottom-right -->
+  <div class="hidden-signal" id="hidden-signal">
+    <span class="signal-label">// SIGNAL DETECTED</span>
+    <span class="signal-cred" id="signal-user"></span>
+    <span class="signal-cred" id="signal-pass"></span>
+  </div>
+</section>
+
+<!-- Login Screen -->
+<section id="login-screen" style="display:none;">
+  <div class="login-box">
+    <!-- Static canvas behind the title -->
+    <canvas id="login-static-canvas"></canvas>
+    <div class="login-title" id="login-title">&gt; ARCHIVE_ACCESS</div>
+    <div class="login-subtitle">AUTHENTICATION REQUIRED</div>
+    <div class="login-field">
+      <label class="login-label">&gt; USER_ID:</label>
+      <input type="text" id="login-user" class="login-input" autocomplete="off" spellcheck="false" />
+    </div>
+    <div class="login-field">
+      <label class="login-label">&gt; PASS_KEY:</label>
+      <input type="password" id="login-pass" class="login-input" autocomplete="off" />
+    </div>
+    <div class="login-error" id="login-error"></div>
+    <button class="btn-access login-btn" id="login-submit">&gt; AUTHENTICATE</button>
+  </div>
 </section>
 
 <!-- Archive Selection -->
-<section id="archive-select" style="display:none; text-align:center; padding:100px 20px;">
-  <div class="terminal-text glitching" style="font-size:4rem;">Archives of My Vision</div>
-  <a href="gallery.html" class="btn-access" style="margin:20px;">Go to Drawings</a>
-  <div class="terminal-text glitching" style="font-size:4rem; margin-top:60px;">Archives of My Mind</div>
-  <a href="stories.html" class="btn-access" style="margin:20px;">Go to Stories</a>
+<section id="archive-select" style="display:none; text-align:center; padding:100px 20px; position:relative;">
+  <!-- Stripe canvas overlay for reveal effect -->
+  <canvas id="stripe-canvas"></canvas>
+  <div id="archive-content">
+    <div class="terminal-text archive-title">Archives of My Vision</div>
+    <a href="gallery.html" class="btn-access" style="margin:20px;">Go to Drawings</a>
+    <div class="terminal-text archive-title" style="margin-top:60px;">Archives of My Mind</div>
+    <a href="stories.html" class="btn-access" style="margin:20px;">Go to Stories</a>
+  </div>
 </section>
 
-<script src="main.js"></script>
-<script>
-  const enterBtn = document.getElementById('enter-archive');
-  const archiveSelect = document.getElementById('archive-select');
-  if(enterBtn){
-    enterBtn.addEventListener('click', e=>{
-      e.preventDefault();
-      // Hide hero, show selection
-      document.getElementById('hero').style.display='none';
-      archiveSelect.style.display='block';
-      // Optional: page glitch effect
-      document.body.style.animation='glitch 0.3s';
-      setTimeout(()=>document.body.style.animation='',300);
-    });
-  }
-</script>
+<!-- Failure Overlays -->
+<div id="fx-blood" class="fx-overlay" style="display:none;">
+  <div class="fx-msg">YOU ARE NOT SUPPOSED TO BE HERE</div>
+  <canvas id="blood-canvas"></canvas>
+</div>
 
+<div id="fx-malware" class="fx-overlay" style="display:none;">
+  <div class="fx-msg" style="color:#00ff00;">MALWARE DETECTED</div>
+  <canvas id="matrix-canvas"></canvas>
+</div>
+
+<div id="fx-rain" class="fx-overlay" style="display:none; background:#000;">
+  <div class="fx-msg" id="fx-rain-msg" style="color:#fff;">I WISH I WAS HELPFUL TO YOU</div>
+  <canvas id="rain-canvas"></canvas>
+</div>
+
+<div id="fx-static" class="fx-overlay" style="display:none;">
+  <div class="fx-msg" style="z-index:20;text-shadow:0 0 10px #fff;color:#fff;">HEY MAN YOU ARE NOT FROM HERE ARE YOU?<br>GET BACK TO YOUR PLACE</div>
+  <canvas id="static-canvas"></canvas>
+</div>
+
+<div id="fx-countdown" class="fx-overlay" style="display:none;">
+  <div class="fx-msg">INVALID USERNAME AND PASSWORD</div>
+  <div class="countdown-clock" id="countdown-num">10</div>
+  <div class="countdown-label">RETURNING TO HOME...</div>
+</div>
+
+<script src="main.js"></script>
 </body>
 </html>
