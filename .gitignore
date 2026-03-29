@@ -1,0 +1,17 @@
+# Dependencies
+node_modules/
+
+# Build outputs
+dist/
+build/
+.next/
+.turbo/
+out/
+
+# Cache
+.vercel/
+.cache/
+.parcel-cache/
+
+# Build info
+*.tsbuildinfo
