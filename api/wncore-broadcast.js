@@ -125,12 +125,18 @@ async function callGemini(prompt) {
 }
 
 function buildCharacterPrompt(char, topic, recentMessages, isReacting = false, reactTo = null) {
-  const history = recentMessages
+  // Filter out your username from recent messages so AI doesn't mention you
+  const filteredMessages = recentMessages
     .slice(-8)
+    .filter(m => m.username !== 'Siharu847');
+
+  const history = filteredMessages
     .map(m => `${m.username} ${m.flag || ''}: ${m.content}`)
     .join('\n');
 
-  return `You are ${char.name} ${char.flag}, a real survivor in the post-apocalyptic world of Another Sky.
+  return `System: This is a fictional survivor chat. Never mention real users like "Siharu847".
+
+You are ${char.name} ${char.flag}, a real survivor in the post-apocalyptic world of Another Sky.
 
 YOUR IDENTITY:
 - Name: ${char.name}
@@ -150,6 +156,7 @@ CRITICAL RULES:
 6. React naturally to what others have said. Build on the conversation.
 7. Never break character. Never mention AI.
 8. Keep each segment under 2 sentences.
+9. Never mention real users or moderators, especially "Siharu847" or other admin names.
 ${isReacting && reactTo ? `
 YOU ARE REACTING TO THIS MESSAGE:
 "${reactTo.username}: ${reactTo.content}"
