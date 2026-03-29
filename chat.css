@@ -457,6 +457,61 @@
 }
 #chat-send-btn:hover { background: var(--chat-bg); color: var(--chat-accent); filter: brightness(1.4); }
 
+/* ── WNCORE login prompt ─────────────────────────────────── */
+#wncore-login {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--chat-border);
+  background: var(--chat-bg-header);
+  flex-shrink: 0;
+}
+.wncore-login-title {
+  font-size: 0.5rem;
+  color: var(--chat-accent);
+  letter-spacing: 2px;
+  font-family: 'Space Mono', monospace;
+  margin-bottom: 2px;
+}
+#wncore-auth-btn {
+  background: transparent;
+  border: 1px solid var(--chat-accent-dim);
+  color: var(--chat-accent);
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  padding: 6px;
+  cursor: pointer;
+  letter-spacing: 1px;
+  transition: 0.2s;
+}
+#wncore-auth-btn:hover { border-color: var(--chat-accent); }
+#wncore-auth-error {
+  font-size: 0.45rem;
+  color: #ff0000;
+  letter-spacing: 1px;
+  min-height: 12px;
+  font-family: 'Space Mono', monospace;
+}
+
+/* ── WNCORE view-only bar ────────────────────────────────── */
+#wncore-viewonly {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 12px;
+  background: var(--chat-bg-header);
+  border-top: 1px solid var(--chat-border);
+  flex-shrink: 0;
+}
+.viewonly-label {
+  font-size: 0.45rem;
+  color: var(--chat-text-dim);
+  letter-spacing: 1px;
+  font-family: 'Space Mono', monospace;
+  text-align: center;
+}
+
 /* ── Mobile ──────────────────────────────────────────────── */
 @media (max-width: 600px) {
   #chat-panel {
