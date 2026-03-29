@@ -5,7 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIHARU | Official Site</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="chat.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
+<!-- Supabase JS client -->
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -104,5 +107,13 @@
 </div>
 
 <script src="main.js"></script>
+
+<!-- Chat system config — replace with your actual Supabase keys -->
+<script>
+  window.SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
+  window.SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
+</script>
+<script src="chat.js"></script>
+
 </body>
 </html>
