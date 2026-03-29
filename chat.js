@@ -1,5 +1,6 @@
 // chat.js — Another Sky Chat System
 // Supabase realtime + Gemini AI characters + cat silhouette toggle
+// + fullscreen mode + colour themes
 
 // ── Config ──────────────────────────────────────────────────
 const SUPABASE_URL  = window.SUPABASE_URL  || '';
@@ -16,17 +17,17 @@ function generateUsername() {
 }
 
 // ── State ────────────────────────────────────────────────────
-let sbClient        = null;   // renamed from 'supabase' to avoid clash with CDN global
+let sbClient        = null;
 let currentUser     = null;
 let currentRoom     = null;
 let currentRoomType = 'global';
 let realtimeChannel = null;
 let chatOpen        = false;
+let isFullscreen    = false;
 let messageHistory  = [];
 
 // ── Init Supabase ────────────────────────────────────────────
 function initSupabase() {
-  // The CDN exposes window.supabase — use that to create the client
   if (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON) {
     sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
   }
@@ -51,14 +52,27 @@ function injectChatUI() {
   </div>
 
   <div id="chat-panel" class="chat-hidden">
+
     <div id="chat-header">
       <div id="chat-title">
         <span id="chat-room-name">GLOBAL SIGNAL</span>
         <span id="chat-status-dot"></span>
       </div>
       <div id="chat-header-btns">
+        <button id="chat-fullscreen-btn" title="Expand">⛶</button>
         <button id="chat-close-btn" title="Close">✕</button>
       </div>
+    </div>
+
+    <div id="chat-theme-bar">
+      <div class="theme-dot theme-dot-purple active" data-theme="purple" title="Purple"></div>
+      <div class="theme-dot theme-dot-red"    data-theme="red"    title="Red"></div>
+      <div class="theme-dot theme-dot-green"  data-theme="green"  title="Green"></div>
+      <div class="theme-dot theme-dot-blue"   data-theme="blue"   title="Blue"></div>
+      <div class="theme-custom-wrap" title="Custom colour">
+        <input type="color" id="theme-custom-picker" value="#7700aa" />
+      </div>
+      <span class="theme-bar-label">SIGNAL_COLOR</span>
     </div>
 
     <div id="chat-rooms">
@@ -95,22 +109,99 @@ function injectChatUI() {
       <input id="chat-input" class="chat-input-field" placeholder="Type a message..." maxlength="500" />
       <button id="chat-send-btn">▶</button>
     </div>
+
   </div>
   `;
 
-  const wrapper = document.createElement('div');
-  wrapper.id    = 'chat-wrapper';
+  const wrapper     = document.createElement('div');
+  wrapper.id        = 'chat-wrapper';
   wrapper.innerHTML = html;
   document.body.appendChild(wrapper);
 
+  // Restore saved theme
+  const savedTheme = localStorage.getItem('chat_theme') || 'purple';
+  applyTheme(savedTheme);
+
   bindChatEvents();
+}
+
+// ── Theme system ─────────────────────────────────────────────
+function applyTheme(theme, customColor) {
+  const wrapper = document.getElementById('chat-wrapper');
+  if (!wrapper) return;
+
+  // Remove all theme classes
+  wrapper.classList.remove('theme-red','theme-green','theme-blue','theme-custom');
+
+  if (theme === 'custom' && customColor) {
+    // Apply custom colour via CSS variable override
+    wrapper.classList.add('theme-custom');
+    setCustomThemeColor(wrapper, customColor);
+    localStorage.setItem('chat_theme', 'custom');
+    localStorage.setItem('chat_theme_color', customColor);
+  } else if (theme !== 'purple') {
+    wrapper.classList.add('theme-' + theme);
+    localStorage.setItem('chat_theme', theme);
+  } else {
+    localStorage.setItem('chat_theme', 'purple');
+  }
+
+  // Update active dot
+  document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
+  const activeDot = document.querySelector(`.theme-dot[data-theme="${theme}"]`);
+  if (activeDot) activeDot.classList.add('active');
+}
+
+function setCustomThemeColor(wrapper, hex) {
+  // Convert hex to rgba for glow
+  const r = parseInt(hex.slice(1,3),16);
+  const g = parseInt(hex.slice(3,5),16);
+  const b = parseInt(hex.slice(5,7),16);
+  const dimHex = darkenHex(hex, 0.3);
+
+  wrapper.style.setProperty('--chat-accent',       hex);
+  wrapper.style.setProperty('--chat-accent-dim',   dimHex);
+  wrapper.style.setProperty('--chat-accent-glow',  `rgba(${r},${g},${b},0.15)`);
+  wrapper.style.setProperty('--chat-border',       dimHex);
+  wrapper.style.setProperty('--chat-text',         `rgba(${Math.min(r+150,255)},${Math.min(g+150,255)},${Math.min(b+150,255)},0.8)`);
+  wrapper.style.setProperty('--chat-text-dim',     `rgba(${r},${g},${b},0.5)`);
+  wrapper.style.setProperty('--chat-sender',       hex);
+  wrapper.style.setProperty('--chat-dot-glow',     `rgba(${r},${g},${b},0.4)`);
+  wrapper.style.setProperty('--chat-bubble-own',   `rgba(${r},${g},${b},0.08)`);
+  wrapper.style.setProperty('--chat-bubble-ai',    `rgba(${r},${g},${b},0.05)`);
+}
+
+function darkenHex(hex, factor) {
+  const r = Math.floor(parseInt(hex.slice(1,3),16) * factor);
+  const g = Math.floor(parseInt(hex.slice(3,5),16) * factor);
+  const b = Math.floor(parseInt(hex.slice(5,7),16) * factor);
+  return `rgb(${r},${g},${b})`;
 }
 
 // ── Events ───────────────────────────────────────────────────
 function bindChatEvents() {
   document.getElementById('chat-cat').addEventListener('click', toggleChat);
   document.getElementById('chat-close-btn').addEventListener('click', toggleChat);
+  document.getElementById('chat-fullscreen-btn').addEventListener('click', toggleFullscreen);
 
+  // Theme dots
+  document.querySelectorAll('.theme-dot').forEach(dot => {
+    dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
+  });
+
+  // Custom colour picker
+  const picker = document.getElementById('theme-custom-picker');
+  if (picker) {
+    // Restore saved custom colour
+    const savedColor = localStorage.getItem('chat_theme_color');
+    if (savedColor) picker.value = savedColor;
+
+    picker.addEventListener('input', () => {
+      applyTheme('custom', picker.value);
+    });
+  }
+
+  // Room tabs
   document.querySelectorAll('.room-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.room-tab').forEach(b => b.classList.remove('active'));
@@ -139,6 +230,11 @@ function bindChatEvents() {
   document.getElementById('chat-input').addEventListener('keydown', e => {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
+
+  // ESC to exit fullscreen
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && isFullscreen) toggleFullscreen();
+  });
 }
 
 // ── Toggle chat ──────────────────────────────────────────────
@@ -156,7 +252,31 @@ function toggleChat() {
     panel.classList.add('chat-hidden');
     panel.classList.remove('chat-visible');
     cat.classList.remove('cat-active');
+    // Exit fullscreen when closing
+    if (isFullscreen) {
+      isFullscreen = false;
+      panel.classList.remove('chat-fullscreen');
+      document.getElementById('chat-fullscreen-btn').textContent = '⛶';
+    }
   }
+}
+
+// ── Toggle fullscreen ────────────────────────────────────────
+function toggleFullscreen() {
+  isFullscreen = !isFullscreen;
+  const panel = document.getElementById('chat-panel');
+  const btn   = document.getElementById('chat-fullscreen-btn');
+
+  if (isFullscreen) {
+    panel.classList.add('chat-fullscreen');
+    btn.textContent = '⊡';
+    btn.title = 'Exit fullscreen';
+  } else {
+    panel.classList.remove('chat-fullscreen');
+    btn.textContent = '⛶';
+    btn.title = 'Expand';
+  }
+  scrollToBottom();
 }
 
 // ── Join Room ────────────────────────────────────────────────
@@ -170,22 +290,19 @@ async function joinRoom(roomId, roomType) {
   document.getElementById('chat-messages').innerHTML    = '';
   messageHistory = [];
 
-  if (realtimeChannel && sbClient) {
-    sbClient.removeChannel(realtimeChannel);
-  }
+  if (realtimeChannel && sbClient) sbClient.removeChannel(realtimeChannel);
 
   if (!sbClient) {
     appendSystemMsg('⚠ Supabase not connected. Check your keys.');
     return;
   }
 
-  // Load messages
   let query = sbClient
     .from('messages')
     .select('*')
     .eq('room_id', roomId)
     .order('created_at', { ascending: true })
-    .limit(50);
+    .limit(60);
 
   if (roomType === 'global') {
     const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
@@ -199,7 +316,6 @@ async function joinRoom(roomId, roomType) {
     scrollToBottom();
   }
 
-  // Realtime subscription
   realtimeChannel = sbClient
     .channel('room:' + roomId)
     .on('postgres_changes', {
@@ -278,20 +394,18 @@ async function triggerAIResponse(userMessage) {
         if (idx === segments.length - 1) hideTyping();
 
         const aiMsg = {
-          room_id:      currentRoom,
-          username:     charData.name,
-          content:      segment,
-          is_ai:        true,
-          created_at:   new Date().toISOString()
+          room_id:    currentRoom,
+          username:   charData.name,
+          content:    segment,
+          is_ai:      true,
+          created_at: new Date().toISOString()
         };
 
         renderMessage(aiMsg);
         messageHistory.push(aiMsg);
         scrollToBottom();
 
-        if (sbClient) {
-          await sbClient.from('messages').insert(aiMsg);
-        }
+        if (sbClient) await sbClient.from('messages').insert(aiMsg);
       }, segDelay);
     });
 
@@ -306,23 +420,23 @@ function renderMessage(msg) {
   const isOwn      = msg.username === currentUser;
   const isAI       = msg.is_ai;
 
-  const wrap   = document.createElement('div');
-  wrap.className = 'chat-msg-wrap ' + (isOwn ? 'msg-own' : 'msg-other');
+  const wrap       = document.createElement('div');
+  wrap.className   = 'chat-msg-wrap ' + (isOwn ? 'msg-own' : 'msg-other');
 
-  const bubble = document.createElement('div');
+  const bubble     = document.createElement('div');
   bubble.className = 'chat-bubble ' + (isOwn ? 'bubble-own' : isAI ? 'bubble-ai' : 'bubble-other');
 
   const sender       = document.createElement('div');
   sender.className   = 'msg-sender';
   sender.textContent = isOwn ? 'you' : msg.username;
 
-  const text       = document.createElement('div');
-  text.className   = 'msg-text';
-  text.textContent = msg.content;
+  const text         = document.createElement('div');
+  text.className     = 'msg-text';
+  text.textContent   = msg.content;
 
-  const time       = document.createElement('div');
-  time.className   = 'msg-time';
-  time.textContent = formatTime(msg.created_at);
+  const time         = document.createElement('div');
+  time.className     = 'msg-time';
+  time.textContent   = formatTime(msg.created_at);
 
   bubble.appendChild(sender);
   bubble.appendChild(text);
@@ -362,4 +476,11 @@ document.addEventListener('DOMContentLoaded', () => {
   injectChatUI();
   const el = document.getElementById('chat-username-display');
   if (el) el.textContent = currentUser;
+
+  // Restore custom theme if saved
+  const savedTheme = localStorage.getItem('chat_theme');
+  if (savedTheme === 'custom') {
+    const savedColor = localStorage.getItem('chat_theme_color');
+    if (savedColor) applyTheme('custom', savedColor);
+  }
 });
