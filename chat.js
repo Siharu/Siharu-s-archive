@@ -1,14 +1,16 @@
 // chat.js — Another Sky Chat System
-// Supabase realtime + Gemini AI characters + cat silhouette toggle
-// + fullscreen mode + colour themes
+// Supabase realtime + Gemini AI + WNCORE admin system + colour themes + fullscreen
 
-// ── Config ──────────────────────────────────────────────────
 const SUPABASE_URL  = window.SUPABASE_URL  || '';
 const SUPABASE_ANON = window.SUPABASE_ANON || '';
 
+// WNCORE admin credentials
+const WNCORE_ADMIN_USER = 'Siharu847';
+const WNCORE_ADMIN_PASS = 'iwishiwasthere5555';
+
 // Funny username generator
-const ADJ  = ['poggy','banana','fuzzy','glitch','static','hollow','signal','rainy','broken','neon','shadow','ghost','rusty','velvet','cursed'];
-const NOUN = ['eater','man','walker','drifter','sender','watcher','catcher','runner','seeker','finder','bearer','caller','keeper','hunter','dreamer'];
+const ADJ  = ['poggy','banana','fuzzy','glitch','static','hollow','signal','rainy','broken','neon','shadow','ghost','rusty','velvet','cursed','misty','fallen','echo','void','drift'];
+const NOUN = ['eater','man','walker','drifter','sender','watcher','catcher','runner','seeker','finder','bearer','caller','keeper','hunter','dreamer','signer','fader','ghost','wanderer','lurker'];
 function generateUsername() {
   const a   = ADJ[Math.floor(Math.random() * ADJ.length)];
   const n   = NOUN[Math.floor(Math.random() * NOUN.length)];
@@ -19,6 +21,8 @@ function generateUsername() {
 // ── State ────────────────────────────────────────────────────
 let sbClient        = null;
 let currentUser     = null;
+let isAdmin         = false;
+let wncoreUnlocked  = false;
 let currentRoom     = null;
 let currentRoomType = 'global';
 let realtimeChannel = null;
@@ -26,20 +30,20 @@ let chatOpen        = false;
 let isFullscreen    = false;
 let messageHistory  = [];
 
-// ── Init Supabase ────────────────────────────────────────────
 function initSupabase() {
   if (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON) {
     sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
   }
 }
 
-// ── Username ─────────────────────────────────────────────────
 function getOrCreateUser() {
   let user = localStorage.getItem('chat_user');
   if (!user) {
     user = generateUsername();
     localStorage.setItem('chat_user', user);
   }
+  // Check if user is admin
+  if (user === WNCORE_ADMIN_USER) isAdmin = true;
   return user;
 }
 
@@ -93,6 +97,15 @@ function injectChatUI() {
       </div>
     </div>
 
+    <!-- WNCORE admin login prompt -->
+    <div id="wncore-login" style="display:none;">
+      <div class="wncore-login-title">⚡ WNCORE OPERATOR ACCESS</div>
+      <input type="text"     id="wncore-user-input" class="chat-input-field" placeholder="OPERATOR ID..." autocomplete="off" spellcheck="false"/>
+      <input type="password" id="wncore-pass-input" class="chat-input-field" placeholder="AUTH KEY..." autocomplete="off"/>
+      <button id="wncore-auth-btn">AUTHENTICATE</button>
+      <div id="wncore-auth-error"></div>
+    </div>
+
     <div id="chat-user-bar">
       <span id="chat-username-display"></span>
       <span id="chat-room-tag"></span>
@@ -103,6 +116,11 @@ function injectChatUI() {
     <div id="chat-typing" style="display:none;">
       <span id="chat-typing-name"></span>
       <span class="typing-dots"><span>.</span><span>.</span><span>.</span></span>
+    </div>
+
+    <!-- View-only bar for non-admin WNCORE -->
+    <div id="wncore-viewonly" style="display:none;">
+      <span class="viewonly-label">👁 VIEW ONLY — WNCORE RESTRICTED CHANNEL</span>
     </div>
 
     <div id="chat-input-row">
@@ -118,9 +136,13 @@ function injectChatUI() {
   wrapper.innerHTML = html;
   document.body.appendChild(wrapper);
 
-  // Restore saved theme
   const savedTheme = localStorage.getItem('chat_theme') || 'purple';
-  applyTheme(savedTheme);
+  if (savedTheme === 'custom') {
+    const savedColor = localStorage.getItem('chat_theme_color');
+    if (savedColor) applyTheme('custom', savedColor);
+  } else {
+    applyTheme(savedTheme);
+  }
 
   bindChatEvents();
 }
@@ -129,12 +151,14 @@ function injectChatUI() {
 function applyTheme(theme, customColor) {
   const wrapper = document.getElementById('chat-wrapper');
   if (!wrapper) return;
-
-  // Remove all theme classes
   wrapper.classList.remove('theme-red','theme-green','theme-blue','theme-custom');
 
+  // Clear any inline custom props first
+  ['--chat-accent','--chat-accent-dim','--chat-accent-glow','--chat-border',
+   '--chat-text','--chat-text-dim','--chat-sender','--chat-dot-glow',
+   '--chat-bubble-own','--chat-bubble-ai'].forEach(p => wrapper.style.removeProperty(p));
+
   if (theme === 'custom' && customColor) {
-    // Apply custom colour via CSS variable override
     wrapper.classList.add('theme-custom');
     setCustomThemeColor(wrapper, customColor);
     localStorage.setItem('chat_theme', 'custom');
@@ -146,36 +170,26 @@ function applyTheme(theme, customColor) {
     localStorage.setItem('chat_theme', 'purple');
   }
 
-  // Update active dot
   document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
-  const activeDot = document.querySelector(`.theme-dot[data-theme="${theme}"]`);
-  if (activeDot) activeDot.classList.add('active');
+  const dot = document.querySelector(`.theme-dot[data-theme="${theme}"]`);
+  if (dot) dot.classList.add('active');
 }
 
 function setCustomThemeColor(wrapper, hex) {
-  // Convert hex to rgba for glow
   const r = parseInt(hex.slice(1,3),16);
   const g = parseInt(hex.slice(3,5),16);
   const b = parseInt(hex.slice(5,7),16);
-  const dimHex = darkenHex(hex, 0.3);
-
-  wrapper.style.setProperty('--chat-accent',       hex);
-  wrapper.style.setProperty('--chat-accent-dim',   dimHex);
-  wrapper.style.setProperty('--chat-accent-glow',  `rgba(${r},${g},${b},0.15)`);
-  wrapper.style.setProperty('--chat-border',       dimHex);
-  wrapper.style.setProperty('--chat-text',         `rgba(${Math.min(r+150,255)},${Math.min(g+150,255)},${Math.min(b+150,255)},0.8)`);
-  wrapper.style.setProperty('--chat-text-dim',     `rgba(${r},${g},${b},0.5)`);
-  wrapper.style.setProperty('--chat-sender',       hex);
-  wrapper.style.setProperty('--chat-dot-glow',     `rgba(${r},${g},${b},0.4)`);
-  wrapper.style.setProperty('--chat-bubble-own',   `rgba(${r},${g},${b},0.08)`);
-  wrapper.style.setProperty('--chat-bubble-ai',    `rgba(${r},${g},${b},0.05)`);
-}
-
-function darkenHex(hex, factor) {
-  const r = Math.floor(parseInt(hex.slice(1,3),16) * factor);
-  const g = Math.floor(parseInt(hex.slice(3,5),16) * factor);
-  const b = Math.floor(parseInt(hex.slice(5,7),16) * factor);
-  return `rgb(${r},${g},${b})`;
+  const dim = `rgba(${Math.floor(r*0.3)},${Math.floor(g*0.3)},${Math.floor(b*0.3)},1)`;
+  wrapper.style.setProperty('--chat-accent',      hex);
+  wrapper.style.setProperty('--chat-accent-dim',  dim);
+  wrapper.style.setProperty('--chat-accent-glow', `rgba(${r},${g},${b},0.15)`);
+  wrapper.style.setProperty('--chat-border',      dim);
+  wrapper.style.setProperty('--chat-text',        `rgba(${Math.min(r+150,255)},${Math.min(g+150,255)},${Math.min(b+150,255)},0.85)`);
+  wrapper.style.setProperty('--chat-text-dim',    `rgba(${r},${g},${b},0.5)`);
+  wrapper.style.setProperty('--chat-sender',      hex);
+  wrapper.style.setProperty('--chat-dot-glow',    `rgba(${r},${g},${b},0.4)`);
+  wrapper.style.setProperty('--chat-bubble-own',  `rgba(${r},${g},${b},0.08)`);
+  wrapper.style.setProperty('--chat-bubble-ai',   `rgba(${r},${g},${b},0.05)`);
 }
 
 // ── Events ───────────────────────────────────────────────────
@@ -184,24 +198,17 @@ function bindChatEvents() {
   document.getElementById('chat-close-btn').addEventListener('click', toggleChat);
   document.getElementById('chat-fullscreen-btn').addEventListener('click', toggleFullscreen);
 
-  // Theme dots
   document.querySelectorAll('.theme-dot').forEach(dot => {
     dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
   });
 
-  // Custom colour picker
   const picker = document.getElementById('theme-custom-picker');
   if (picker) {
-    // Restore saved custom colour
-    const savedColor = localStorage.getItem('chat_theme_color');
-    if (savedColor) picker.value = savedColor;
-
-    picker.addEventListener('input', () => {
-      applyTheme('custom', picker.value);
-    });
+    const saved = localStorage.getItem('chat_theme_color');
+    if (saved) picker.value = saved;
+    picker.addEventListener('input', () => applyTheme('custom', picker.value));
   }
 
-  // Room tabs
   document.querySelectorAll('.room-tab').forEach(btn => {
     btn.addEventListener('click', () => {
       document.querySelectorAll('.room-tab').forEach(b => b.classList.remove('active'));
@@ -210,8 +217,17 @@ function bindChatEvents() {
       const roomId   = btn.dataset.room;
       if (roomType === 'private') {
         document.getElementById('private-setup').style.display = 'flex';
-      } else {
+        document.getElementById('wncore-login').style.display  = 'none';
+        document.getElementById('wncore-viewonly').style.display = 'none';
+        document.getElementById('chat-input-row').style.display  = 'flex';
+      } else if (roomType === 'wncore') {
         document.getElementById('private-setup').style.display = 'none';
+        joinRoom(roomId, roomType);
+      } else {
+        document.getElementById('private-setup').style.display  = 'none';
+        document.getElementById('wncore-login').style.display   = 'none';
+        document.getElementById('wncore-viewonly').style.display = 'none';
+        document.getElementById('chat-input-row').style.display  = 'flex';
         joinRoom(roomId, roomType);
       }
     });
@@ -219,11 +235,19 @@ function bindChatEvents() {
 
   document.getElementById('private-join-btn').addEventListener('click', () => {
     const code = document.getElementById('private-room-input').value.trim();
-    if (code) joinRoom('private_' + code, 'private');
+    if (code) {
+      document.getElementById('private-setup').style.display = 'none';
+      joinRoom('private_' + code, 'private');
+    }
   });
-
   document.getElementById('private-room-input').addEventListener('keydown', e => {
     if (e.key === 'Enter') document.getElementById('private-join-btn').click();
+  });
+
+  // WNCORE admin auth
+  document.getElementById('wncore-auth-btn').addEventListener('click', handleWNCOREAuth);
+  document.getElementById('wncore-pass-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') handleWNCOREAuth();
   });
 
   document.getElementById('chat-send-btn').addEventListener('click', sendMessage);
@@ -231,10 +255,31 @@ function bindChatEvents() {
     if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
   });
 
-  // ESC to exit fullscreen
   document.addEventListener('keydown', e => {
     if (e.key === 'Escape' && isFullscreen) toggleFullscreen();
   });
+}
+
+// ── WNCORE admin auth ────────────────────────────────────────
+function handleWNCOREAuth() {
+  const user = document.getElementById('wncore-user-input').value.trim();
+  const pass = document.getElementById('wncore-pass-input').value.trim();
+  const err  = document.getElementById('wncore-auth-error');
+
+  if (user === WNCORE_ADMIN_USER && pass === WNCORE_ADMIN_PASS) {
+    wncoreUnlocked = true;
+    isAdmin        = true;
+    currentUser    = WNCORE_ADMIN_USER;
+    localStorage.setItem('chat_user', WNCORE_ADMIN_USER);
+    document.getElementById('chat-username-display').textContent = WNCORE_ADMIN_USER + ' (ADM)';
+    document.getElementById('wncore-login').style.display    = 'none';
+    document.getElementById('chat-input-row').style.display  = 'flex';
+    document.getElementById('chat-input').placeholder        = 'Broadcast to WNCORE...';
+    appendSystemMsg('⚡ WNCORE OPERATOR ACCESS GRANTED — Welcome, Siharu847');
+  } else {
+    err.textContent = '// ACCESS DENIED — INVALID CREDENTIALS';
+    setTimeout(() => { err.textContent = ''; }, 3000);
+  }
 }
 
 // ── Toggle chat ──────────────────────────────────────────────
@@ -242,7 +287,6 @@ function toggleChat() {
   chatOpen = !chatOpen;
   const panel = document.getElementById('chat-panel');
   const cat   = document.getElementById('chat-cat');
-
   if (chatOpen) {
     panel.classList.remove('chat-hidden');
     panel.classList.add('chat-visible');
@@ -252,29 +296,20 @@ function toggleChat() {
     panel.classList.add('chat-hidden');
     panel.classList.remove('chat-visible');
     cat.classList.remove('cat-active');
-    // Exit fullscreen when closing
-    if (isFullscreen) {
-      isFullscreen = false;
-      panel.classList.remove('chat-fullscreen');
-      document.getElementById('chat-fullscreen-btn').textContent = '⛶';
-    }
+    if (isFullscreen) { isFullscreen = false; panel.classList.remove('chat-fullscreen'); }
   }
 }
 
-// ── Toggle fullscreen ────────────────────────────────────────
 function toggleFullscreen() {
   isFullscreen = !isFullscreen;
   const panel = document.getElementById('chat-panel');
   const btn   = document.getElementById('chat-fullscreen-btn');
-
   if (isFullscreen) {
     panel.classList.add('chat-fullscreen');
-    btn.textContent = '⊡';
-    btn.title = 'Exit fullscreen';
+    btn.textContent = '⊡'; btn.title = 'Exit fullscreen';
   } else {
     panel.classList.remove('chat-fullscreen');
-    btn.textContent = '⛶';
-    btn.title = 'Expand';
+    btn.textContent = '⛶'; btn.title = 'Expand';
   }
   scrollToBottom();
 }
@@ -292,8 +327,29 @@ async function joinRoom(roomId, roomType) {
 
   if (realtimeChannel && sbClient) sbClient.removeChannel(realtimeChannel);
 
+  // WNCORE access control
+  if (roomType === 'wncore') {
+    if (!wncoreUnlocked && !isAdmin) {
+      // Show view-only + login prompt for non-admin
+      document.getElementById('wncore-viewonly').style.display  = 'flex';
+      document.getElementById('chat-input-row').style.display   = 'none';
+      document.getElementById('wncore-login').style.display     = 'flex';
+      appendSystemMsg('📡 WNCORE COALITION — Survivor Intelligence Network');
+      appendSystemMsg('👁 You are in VIEW MODE. Operator credentials required to broadcast.');
+    } else {
+      document.getElementById('wncore-viewonly').style.display  = 'none';
+      document.getElementById('chat-input-row').style.display   = 'flex';
+      document.getElementById('wncore-login').style.display     = 'none';
+    }
+  } else {
+    document.getElementById('wncore-viewonly').style.display  = 'none';
+    document.getElementById('wncore-login').style.display     = 'none';
+    document.getElementById('chat-input-row').style.display   = 'flex';
+    document.getElementById('chat-input').placeholder         = 'Type a message...';
+  }
+
   if (!sbClient) {
-    appendSystemMsg('⚠ Supabase not connected. Check your keys.');
+    appendSystemMsg('⚠ Supabase not connected.');
     return;
   }
 
@@ -319,9 +375,7 @@ async function joinRoom(roomId, roomType) {
   realtimeChannel = sbClient
     .channel('room:' + roomId)
     .on('postgres_changes', {
-      event: 'INSERT',
-      schema: 'public',
-      table: 'messages',
+      event: 'INSERT', schema: 'public', table: 'messages',
       filter: `room_id=eq.${roomId}`
     }, payload => {
       const msg = payload.new;
@@ -339,6 +393,10 @@ async function sendMessage() {
   const input   = document.getElementById('chat-input');
   const content = input.value.trim();
   if (!content || !currentRoom) return;
+
+  // Block non-admin from WNCORE
+  if (currentRoomType === 'wncore' && !wncoreUnlocked && !isAdmin) return;
+
   input.value = '';
 
   const msg = {
@@ -346,6 +404,7 @@ async function sendMessage() {
     username:   currentUser,
     content,
     is_ai:      false,
+    flag:       isAdmin ? '⚡' : null,
     created_at: new Date().toISOString()
   };
 
@@ -366,6 +425,8 @@ async function sendMessage() {
 // ── AI Response ──────────────────────────────────────────────
 async function triggerAIResponse(userMessage) {
   if (Math.random() < 0.12) return;
+  // In WNCORE only admin triggers AI responses
+  if (currentRoomType === 'wncore' && !isAdmin) return;
 
   try {
     const res = await fetch('/api/chat', {
@@ -374,7 +435,8 @@ async function triggerAIResponse(userMessage) {
       body: JSON.stringify({
         message: userMessage,
         roomType: currentRoomType,
-        recentMessages: messageHistory.slice(-10)
+        recentMessages: messageHistory.slice(-10),
+        senderUsername: currentUser
       })
     });
 
@@ -392,19 +454,17 @@ async function triggerAIResponse(userMessage) {
       const segDelay = delay + idx * (800 + Math.random() * 1200);
       setTimeout(async () => {
         if (idx === segments.length - 1) hideTyping();
-
         const aiMsg = {
           room_id:    currentRoom,
           username:   charData.name,
           content:    segment,
           is_ai:      true,
+          flag:       charData.flag || null,
           created_at: new Date().toISOString()
         };
-
         renderMessage(aiMsg);
         messageHistory.push(aiMsg);
         scrollToBottom();
-
         if (sbClient) await sbClient.from('messages').insert(aiMsg);
       }, segDelay);
     });
@@ -419,6 +479,7 @@ function renderMessage(msg) {
   const messagesEl = document.getElementById('chat-messages');
   const isOwn      = msg.username === currentUser;
   const isAI       = msg.is_ai;
+  const flag       = msg.flag || '';
 
   const wrap       = document.createElement('div');
   wrap.className   = 'chat-msg-wrap ' + (isOwn ? 'msg-own' : 'msg-other');
@@ -428,7 +489,11 @@ function renderMessage(msg) {
 
   const sender       = document.createElement('div');
   sender.className   = 'msg-sender';
-  sender.textContent = isOwn ? 'you' : msg.username;
+  // Show flag only for AI characters and admin — others see just username
+  const showFlag     = isAI || msg.username === 'Siharu847';
+  sender.textContent = isOwn
+    ? (isAdmin ? 'you (ADM) ⚡' : 'you')
+    : (showFlag && flag ? `${msg.username} ${flag}` : msg.username);
 
   const text         = document.createElement('div');
   text.className     = 'msg-text';
@@ -457,17 +522,9 @@ function showTyping(name) {
   document.getElementById('chat-typing').style.display    = 'flex';
   scrollToBottom();
 }
-function hideTyping() {
-  document.getElementById('chat-typing').style.display = 'none';
-}
-function scrollToBottom() {
-  const el = document.getElementById('chat-messages');
-  if (el) el.scrollTop = el.scrollHeight;
-}
-function formatTime(iso) {
-  const d = new Date(iso);
-  return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-}
+function hideTyping() { document.getElementById('chat-typing').style.display = 'none'; }
+function scrollToBottom() { const el = document.getElementById('chat-messages'); if (el) el.scrollTop = el.scrollHeight; }
+function formatTime(iso) { const d = new Date(iso); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
 
 // ── Boot ─────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
@@ -475,12 +532,5 @@ document.addEventListener('DOMContentLoaded', () => {
   currentUser = getOrCreateUser();
   injectChatUI();
   const el = document.getElementById('chat-username-display');
-  if (el) el.textContent = currentUser;
-
-  // Restore custom theme if saved
-  const savedTheme = localStorage.getItem('chat_theme');
-  if (savedTheme === 'custom') {
-    const savedColor = localStorage.getItem('chat_theme_color');
-    if (savedColor) applyTheme('custom', savedColor);
-  }
+  if (el) el.textContent = isAdmin ? currentUser + ' (ADM)' : currentUser;
 });
