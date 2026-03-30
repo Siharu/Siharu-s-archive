@@ -682,22 +682,24 @@
 }
 #tv-close-btn:hover { background: #330000; }
 
-/* ── NEWS TICKER — fully responsive and fixed below header ───────── */
+/* ── NEWS TICKER — fully responsive, hidden during boot ───────── */
+#boot #news-ticker-wrap {
+  display: none; /* hide ticker during connecting overlay */
+}
+
 #news-ticker-wrap {
   position: fixed;
-  top: 64px; /* adjusted to clear header */
+  top: 57px; /* below header */
   left: 0;
   right: 0;
-  z-index: 11000; /* high to stay on top */
+  z-index: 990;
   background: #0a0000;
   border-bottom: 1px solid #330000;
   border-top: 1px solid #1a0000;
   overflow: hidden;
-  height: clamp(28px, 4vh, 40px);
+  height: clamp(28px, 4vh, 40px); /* responsive height */
   display: flex;
   align-items: center;
-  box-sizing: border-box;
-  padding-left: 8px; /* small left padding */
 }
 
 .ticker-label {
@@ -707,16 +709,12 @@
   font-family: 'Space Mono', monospace;
   font-size: clamp(0.55rem, 1.2vw, 0.75rem);
   font-weight: bold;
-  padding: 0 clamp(8px, 1vw, 16px);
+  padding: clamp(0 8px, 0 1vw, 0 16px);
   letter-spacing: 2px;
   height: 100%;
   display: flex;
   align-items: center;
   white-space: nowrap;
-  min-width: 80px;
-  box-sizing: border-box;
-  position: relative;
-  z-index: 1;
 }
 
 .ticker-track {
@@ -731,7 +729,7 @@
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: tickerScroll 60s linear infinite; /* slower scroll */
+  animation: tickerScroll 60s linear infinite; /* slower, smoother */
   will-change: transform;
 }
 
@@ -755,21 +753,8 @@
 
 /* ── MOBILE / SMALL SCREENS ───────────────── */
 @media (max-width: 600px) {
-  #news-ticker-wrap {
-    top: 49px;
-    height: clamp(24px, 6vw, 32px);
-    padding-left: 4px;
-  }
-  .ticker-label {
-    font-size: clamp(0.5rem, 2.5vw, 0.65rem);
-    padding: 0 8px;
-    min-width: 60px;
-  }
-  .ticker-item {
-    font-size: clamp(0.45rem, 2.5vw, 0.55rem);
-    padding: 0 20px;
-  }
-  .ticker-sep {
-    font-size: clamp(0.5rem, 2.5vw, 0.7rem);
-  }
+  #news-ticker-wrap { top: 49px; height: clamp(24px, 6vw, 32px); }
+  .ticker-label { font-size: clamp(0.5rem, 2.5vw, 0.65rem); padding: 0 8px; }
+  .ticker-item { font-size: clamp(0.45rem, 2.5vw, 0.55rem); padding: 0 20px; }
+  .ticker-sep { font-size: clamp(0.5rem, 2.5vw, 0.7rem); }
 }
