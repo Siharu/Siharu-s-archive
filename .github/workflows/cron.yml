@@ -4,6 +4,7 @@ name: WNCore Broadcast
 on:
   schedule:
     - cron: "*/5 * * * *"  # every 5 minutes
+  workflow_dispatch:      # (Optional) Adds a manual "Run" button to test it
 
 jobs:
   ping:
@@ -11,4 +12,7 @@ jobs:
 
     steps:
       - name: Call Vercel API
-        run: curl https://siharu.vercel.app/api/wncore-broadcast
+        run: |
+          curl -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
+               -H "x-vercel-cron: 1" \
+               https://siharu.vercel.app/api/wncore-broadcast
