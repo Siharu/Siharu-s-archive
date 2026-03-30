@@ -587,7 +587,7 @@
 #retro-tv:hover * { cursor: none; }
 
 /* Glitchy cursor on TV hover */
-#retro-tv { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='24' font-size='20'>📺</text></svg>") 16 16, pointer; }
+#retro-tv { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='32' height='32'><text y='24' font-size='20'>██████</text></svg>") 16 16, pointer; }
 
 .tv-body {
   width: 120px;
@@ -682,20 +682,22 @@
 }
 #tv-close-btn:hover { background: #330000; }
 
-/* ── NEWS TICKER — fully responsive and smooth ───────── */
+/* ── NEWS TICKER — fully responsive and fixed below header ───────── */
 #news-ticker-wrap {
   position: fixed;
-  top: 57px; /* below header */
+  top: 64px; /* adjusted to clear header */
   left: 0;
   right: 0;
-  z-index: 990;
+  z-index: 11000; /* high to stay on top */
   background: #0a0000;
   border-bottom: 1px solid #330000;
   border-top: 1px solid #1a0000;
   overflow: hidden;
-  height: clamp(28px, 4vh, 40px); /* responsive height */
+  height: clamp(28px, 4vh, 40px);
   display: flex;
   align-items: center;
+  box-sizing: border-box;
+  padding-left: 8px; /* small left padding */
 }
 
 .ticker-label {
@@ -729,7 +731,7 @@
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: tickerScroll 60s linear infinite; /* slower, smoother */
+  animation: tickerScroll 60s linear infinite; /* slower scroll */
   will-change: transform;
 }
 
@@ -756,6 +758,7 @@
   #news-ticker-wrap {
     top: 49px;
     height: clamp(24px, 6vw, 32px);
+    padding-left: 4px;
   }
   .ticker-label {
     font-size: clamp(0.5rem, 2.5vw, 0.65rem);
