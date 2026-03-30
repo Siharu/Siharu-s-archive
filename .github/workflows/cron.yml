@@ -1,18 +1,17 @@
-name: WNCore Broadcast
+name: WNCORE Broadcast
 
-# Trigger schedule
 on:
   schedule:
-    - cron: "*/5 * * * *"  # every 5 minutes
-  workflow_dispatch:      # (Optional) Adds a manual "Run" button to test it
+    - cron: "*/5 * * * *"   # every 5 minutes
+  workflow_dispatch:         # manual trigger button in GitHub Actions
 
 jobs:
-  ping:
+  broadcast:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Call Vercel API
+      - name: Ping WNCORE broadcast endpoint
         run: |
-          curl -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
-               -H "x-vercel-cron: 1" \
-               https://siharu.vercel.app/api/wncore-broadcast
+          curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
+            -H "x-vercel-cron: 1" \
+            https://siharu.vercel.app/api/wncore-broadcast
