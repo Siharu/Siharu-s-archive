@@ -38,8 +38,11 @@ const TICKER_ITEMS = [
 ];
 
 function injectTicker() {
-  if (document.getElementById('news-ticker-wrap')) return;
-
+  if (document.getElementById('news-ticker-wrap')) {
+    populateTicker('ticker-inner-stories');
+    return;
+  }
+ 
   const wrap = document.createElement('div');
   wrap.id = 'news-ticker-wrap';
   wrap.innerHTML = `
@@ -48,17 +51,28 @@ function injectTicker() {
       <div class="ticker-inner" id="ticker-inner-stories"></div>
     </div>
   `;
-
+ 
+  // Insert right after header
   const header = document.querySelector('header');
-  if (header) {
+  if (header && header.nextSibling) {
     header.parentNode.insertBefore(wrap, header.nextSibling);
+  } else if (header) {
+    header.parentNode.appendChild(wrap);
   } else {
     document.body.prepend(wrap);
   }
-
-  const inner = document.getElementById('ticker-inner-stories');
-  const all = [...TICKER_ITEMS, ...TICKER_ITEMS]; // duplicate for seamless scroll
-  inner.innerHTML = all.map(item => `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`).join('');
+ 
+  populateTicker('ticker-inner-stories');
 }
-
+ 
+function populateTicker(innerId) {
+  const inner = document.getElementById(innerId);
+  if (!inner || inner.children.length > 0) return;
+  // Double for seamless loop
+  const all = [...TICKER_ITEMS, ...TICKER_ITEMS];
+  inner.innerHTML = all.map(item =>
+    `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`
+  ).join('');
+}
+ 
 document.addEventListener('DOMContentLoaded', injectTicker);
