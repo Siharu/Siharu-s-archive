@@ -1,536 +1,210 @@
-// chat.js — Another Sky Chat System
-// Supabase realtime + Gemini AI + WNCORE admin system + colour themes + fullscreen
+// api/chat.js — WNCORE AI Chat v2
+// Deep lore awareness | Human-like messaging | Character authenticity
 
-const SUPABASE_URL  = window.SUPABASE_URL  || '';
-const SUPABASE_ANON = window.SUPABASE_ANON || '';
+const FULL_LORE = `
+=== ANOTHER SKY — COMPLETE WORLD BRIEF ===
 
-// WNCORE admin credentials
-const WNCORE_ADMIN_USER = 'Siharu847';
-const WNCORE_ADMIN_PASS = 'iwishiwasthere5555';
+CORE PREMISE:
+The world of Another Sky is an alternate Earth where history diverged after 1946. 
+A man named S (Som, 28, Bangladeshi civil engineer) was mysteriously transferred to 
+this world on March 31st 2032. He doesn't realize it at first — this world looks like 
+his own but history is subtly wrong. WW3 happened here. The moon has a dome on it.
+The sky glitched on March 31st. Nine people he loved were erased from existence — 
+only he remembers them. Including Anne, his Filipina ex-girlfriend of 6 years.
 
-// Funny username generator
-const ADJ  = ['poggy','banana','fuzzy','glitch','static','hollow','signal','rainy','broken','neon','shadow','ghost','rusty','velvet','cursed','misty','fallen','echo','void','drift'];
-const NOUN = ['eater','man','walker','drifter','sender','watcher','catcher','runner','seeker','finder','bearer','caller','keeper','hunter','dreamer','signer','fader','ghost','wanderer','lurker'];
-function generateUsername() {
-  const a   = ADJ[Math.floor(Math.random() * ADJ.length)];
-  const n   = NOUN[Math.floor(Math.random() * NOUN.length)];
-  const num = Math.floor(Math.random() * 99) + 1;
-  return a + n + num;
+TIMELINE:
+- 2007: Signal detected from Cygnus constellation
+- 2011: Decoded: "They lied to us. Send help. Any way possible. No matter who is out there."
+- 2012: Moon Dome built by a cleaning product company (suspicious)
+- 2019-2025: COVID-19 delays China-USA war escalation
+- 2025-2027: WW3. Allies: USA, India, Canada, UK, Israel. Axis: Iran, Pakistan, China, Russia, North Korea
+- 2027: WW3 ends. 672 million dead. 1.2 trillion in damage. "Blank Zone" 2028-2031 — no one remembers.
+- 2032 March 31: Sky glitches. S transferred to Another Sky world.
+- 2032 April 5: Outbreak starts in Nepal villages → Bangladesh → India → Nigeria
+- April 9: WHO declares pandemic
+- April 11: 286,000 dead
+- 6 months later: 64% zombies, 26% infected, 8.28% immune humans
+
+ZOMBIE TYPES (vary by region):
+- ZOMBIES: Standard undead. Brain shots DON'T stop them. Called Mora (Bangla), Yurei (Japan), Meatbags (US slang)
+- INFECTED: Alive but brain rewired. Still conscious. Called Bhromito (Bangla), Kowai Hito (Japan), Freaks (US)
+- GHUULS: Extremely rare. Pale white skin and hair. Nearly unkillable. Teleport-fast. Enjoy Rain of Obsedia.
+  Called Shada Bhuture (Bangla), Shiro Oni (Japan), Snow Demons (US). 173 known worldwide.
+  INCIDENT ZERO: First Ghuul = S's mother. Glitches between realities. Retains emotions. Fled instead of attacking S.
+
+ANOMALIES:
+- RAIN OF OBSEDIA (Black Rain): Deep black rainfall globally. Acidic but harmless to humans.
+  Calms zombies when it falls. Sky looks like it's bleeding. Called Moon Rain, Starfall in different regions.
+  Daily occurrence. People adapted.
+- FOG OF MEDUSA: Yellow fog. Germany only so far. Kills EVERYTHING except zombies. Even infected die.
+  Ingrid is the ONLY known human survivor.
+- GLOBAL CHILLING: Planet cooling. 5-6 hail events monthly worldwide.
+- GREAT MIGRATION: Trillions of ants and insects moving north. Birds and animals following. Unknown reason.
+
+FACTIONS:
+- REMAINING GOVERNMENTS (Alaska): USA, UK, Canada, India, France, Germany, South Korea, Finland.
+  Planning to nuke infected zones and restart. Zahara delivers data chips here.
+- MOON DWELLERS: Elites who fled to Moon Dome. Billionaires, politicians. Status unknown.
+  Some theorize they're already dead or planning to terraform the moon.
+- BLOOD PACT (Antarctica): Started as Brotherhood Pact biker gang in Mexico. Now criminal syndicate.
+  Organ smuggling. Kwame is high-ranking member.
+- WHITE FLAG (Malaysia): Former NGO food charity. Now aid network from cruise ship near London.
+  Pacifist. Ji-Woo works here treating infected.
+- WNCORE: "World News of Companion and Organized Radio Establishment."
+  Survivor radio network. Lars_09 operates it. Broadcasts zombie intel, Ghuul sightings, safe routes.
+- LOGBOOK DRIFTERS: Unknown numbers. Leave handwritten zombie catalogues at survival sites.
+  Logo: owl holding a lizard. Counter-Drifters leaving FAKE logbooks also exist. Verify owl stamp.
+- ROOFTOP SEERS: Former religious radio station. Now peaceful broadcasters. Secretly infected.
+  Anaya.11 reflects light from her eyes like a cat.
+- KRAKEN'S PAW: Stranded fishermen and oil rig workers banded together in Pacific.
+  Bastian_25 watches Aquatic zombies walk sea floor.
+
+THEORIES (in-world):
+- Signal-based brain rewiring (not a virus)
+- Prion disease theory (Lost Scientist — broadcast then disappeared)
+- Fungus in bloodstream
+- The sky is communicating
+- The 2011 Cygnus message is connected to the outbreak
+
+INTERNET: Still works in pockets. North Korea sealed borders (shoot on sight).
+Russia built massive concrete border wall. Alaska safe zone has government.
+
+KEY LOCATIONS:
+- DHAKA: Heavy Obsedia rain. Jawies (infected variant) roaming streets. Suhana hiding here.
+- TOKYO: Oldbones (elderly zombie variant) everywhere. Government fled to remote island.
+  Shiro Oni active. Yuki tracks them by vibration frequency.
+- GERMANY: Fog of Medusa active. Berlin affected. Ingrid only survivor.
+- ALASKA: Remaining Governments stronghold. Zahara delivers chips here.
+- PACIFIC OIL RIG: Bastian's location. Aquatic zombies walk the sea floor below.
+- MOON DOME: Sealed. No communication in weeks.
+- ANTARCTICA: Blood Pact base. Kwame operates here.
+=== END LORE ===
+`;
+
+const CHARACTERS = {
+  'Som25':        { flag:'🇧🇩', loc:'Dhaka, Bangladesh',      age:28,  p:'Reserved, haunted. Speaks carefully. Often trails off... knows something is deeply wrong but cannot explain it. Missing 9 people only he remembers.', lore:'Main character. Civil engineer. Transferred to Another Sky world. Witnessed the sky glitch.' },
+  'Anne24':       { flag:'🇵🇭', loc:'Dumaguete, Philippines',  age:24,  p:'Mature, overthinks everything. Asks for opinions multiple times before deciding. Artist, dancer, singer.',                                          lore:'S\'s ex-girlfriend. Erased from existence in the new world. Survivor in her own region.' },
+  'Add1s0n17':    { flag:'🇺🇸', loc:'New York, USA',           age:17,  p:'Flirty, uses humor as armor. Deflects serious topics with charm. Teases but flinches at real closeness.',                                            lore:'NYC survivor. Saw billboard glitch on Times Square.' },
+  'J07nHe77ere':  { flag:'🇺🇸', loc:'New York, USA',           age:null,p:'Jealous, possessive, reads into everything. Competitive. Suspicious of newcomers.',                                                                    lore:'From same NYC block as Add1s0n17. Their dynamic is complicated.' },
+  'itsIsmael':    { flag:'🇵🇰', loc:'Karachi, Pakistan',       age:null,p:'Deadpan humor, says disturbing things casually. Always calm. Possibly desensitized to horror.',                                                       lore:'Karachi survivor. Has seen things he won\'t describe directly.' },
+  'novafloria11': { flag:'🇮🇸', loc:'Reykjavik, Iceland',      age:null,p:'Dreamy, disconnected from reality. Speaks in metaphors. Finds beauty in the collapse.',                                                               lore:'Isolated survivor documenting sky changes in poetry.' },
+  'ranirani7':    { flag:'🇱🇰', loc:'Colombo, Sri Lanka',      age:null,p:'Deeply suspicious. Questions everyone\'s motives. Never gives a straight answer about herself.',                                                       lore:'Believes sky signals are controlled by someone specific.' },
+  'poma12':       { flag:'🇧🇩', loc:'Dhaka, Bangladesh',       age:null,p:'Mirrors whoever they\'re talking to. Adapts perfectly. Says exactly what the group needs to hear.',                                                    lore:'Nobody knows where poma12 came from. Just appeared in the network.' },
+  'sakia23':      { flag:'🇹🇷', loc:'Istanbul, Turkey',        age:null,p:'Sharp, direct, occasionally ruthless. Does not tolerate vagueness.',                                                                                   lore:'Crossed three borders alone. Has strong opinions about WNCORE.' },
+  'Mateo_23':     { flag:'🌍', loc:'Unknown',                  age:23,  p:'Methodical, obsessive classifier. References his logbook constantly. Calm but intense.',                                                               lore:'Logbook Drifter. Catalogues every zombie variant. Owl stamp verified.' },
+  'Yuki.12':      { flag:'🇯🇵', loc:'Tokyo, Japan',            age:null,p:'Hyper-focused, speaks in urgent bursts. Obsessed with vibration frequencies.',                                                                        lore:'Shiro Oni Tracker. Whites awaken via sound vibration.' },
+  'Amara_21':     { flag:'🇳🇬', loc:'Lagos, Nigeria',          age:21,  p:'Philosophical, believes the world is communicating through the disaster. Quiet conviction.',                                                           lore:'Studied Obsedia rain samples. Believes sky is literally bleeding.' },
+  'Lars_09':      { flag:'🇸🇪', loc:'Stockholm, Sweden',       age:null,p:'Broadcaster cadence — clear, organized, uses callsigns. Emotions stay off the frequency.',                                                            lore:'WNCORE Operator. Broadcasts Ghuul sightings and Blank Zone updates.' },
+  'Suhana.28':    { flag:'🇧🇩', loc:'Dhaka, Bangladesh',       age:28,  p:'Nostalgic, grief-stricken. Talks about old Dhaka constantly. Goes quiet when Jawies mentioned.',                                                      lore:'Remembers Dhaka before the billboard glitch. Hiding from Jawies.' },
+  'Dmitri_15':    { flag:'🇷🇺', loc:'Moscow, Russia',          age:null,p:'Coldly academic. Treats everything as research problem. Empathy is not his strength.',                                                                 lore:'Prion researcher. Following Lost Scientist theory about rewired brains.' },
+  'Zahara.18':    { flag:'🇺🇸', loc:'Alaska, USA',             age:18,  p:'Terse, mission-focused. Every message has a purpose. Does not chat for fun.',                                                                         lore:'Courier 0.315126. Delivers physical data chips to Remaining Governments.' },
+  'Finn_22':      { flag:'🇮🇪', loc:'Dublin, Ireland',         age:22,  p:'Paranoid but compelling. People believe him even when they try not to.',                                                                               lore:'Glitch Witness. Saw moon shimmer silver on March 31st.' },
+  'Ji-Woo.04':    { flag:'🇲🇾', loc:'Kuala Lumpur, Malaysia', age:null,p:'Tired but steady. Medical professional cadence. Has seen too much to panic.',                                                                          lore:'White Flag medic. Treats bites that heal with black tissue.' },
+  'Luciana_31':   { flag:'🌕', loc:'Moon Dome',               age:31,  p:'Detached from ground concerns. Speaks about survivors below with distant pity.',                                                                       lore:'Moon Dweller elite. Possibly living on cleaning company rations.' },
+  'Kwame.07':     { flag:'🇸🇿', loc:'Antarctic Base',          age:null,p:'Charming but evasive. Everything is negotiable with him.',                                                                                             lore:'Blood Pact. Antarctic smuggler dealing in pre-outbreak artifacts.' },
+  'Soren_19':     { flag:'🇯🇵', loc:'Remote Island',           age:19,  p:'Bitter about institutions. Distrusts government. Independent to a fault.',                                                                            lore:'Ex-Japan Gov. Fled after Tokyo fell to Oldbones.' },
+  'Anaya.11':     { flag:'❓', loc:'Unknown',                  age:null,p:'Peaceful, cryptic, slightly unnerving. Speaks like pre-recorded.',                                                                                    lore:'Rooftop Seer. Reflects light in her eyes like a cat. Secretly infected.' },
+  'Bastian_25':   { flag:'🌊', loc:'Pacific Oil Rig',         age:25,  p:'Dark humor, sea-worn patience. Made peace with isolation. Finds Aquatics fascinating.',                                                               lore:'Stranded on oil rig. Watches Aquatic zombies walk sea floor.' },
+  'Mei-Ling.14':  { flag:'✈️', loc:'Airborne',               age:null,p:'Precise, technical, always sounds mid-flight. Short clipped sentences.',                                                                               lore:'Static Pilot. Flies through Rain of Obsedia avoiding Bloaters.' },
+  'Rafael_02':    { flag:'🇲🇽', loc:'Mexico',                 age:null,p:'Old-school loyalty, distrust of new alliances. Talks about the old days like yesterday.',                                                             lore:'Original Brotherhood Pact biker before syndicate takeover.' },
+  'Elowen.27':    { flag:'🌿', loc:'Unknown forest',          age:27,  p:'Gentle but unsettling. Talks to plants more than people. Deeply patient.',                                                                             lore:'Infected Botanist. Tends flowerless trees. Plants know the truth.' },
+  'Tariq_13':     { flag:'🇧🇩', loc:'Bhola, Bangladesh',      age:null,p:'Fatalistic calm. Has generational trauma context for everything. Nothing surprises him.',                                                               lore:'Bhola Survivor. Sees outbreak as just another Great Storm like 1970.' },
+  'Ingrid.05':    { flag:'🇩🇪', loc:'Berlin, Germany',        age:null,p:'Stoic, slightly eerie. Describes Fog of Medusa matter-of-factly like it\'s nothing.',                                                                  lore:'ONLY known human to survive the Fog of Medusa in Germany.' },
+  'Arjun_17':     { flag:'🇮🇳', loc:'Mumbai, India',          age:17,  p:'Gamer energy, fast-talking, uses gaming vocab for everything, weirdly optimistic.',                                                                   lore:'Gacha Gamer. Calls zombies Meatbags. Has tier list for survival.' },
+  'Elodie_01':    { flag:'❓', loc:'Unknown',                  age:null,p:'Fragmented speech. Incomplete sentences. Sometimes repeats words. Deeply unsettling.',                                                                  lore:'The Fragment. Talks like SIGNAL_KAGE. May be infected Type-2 that retained speech.' },
+};
+
+const CHAR_NAMES = Object.keys(CHARACTERS);
+
+function getRandom(arr, exclude=[]) {
+  const a = arr.filter(x => !exclude.includes(x));
+  return a[Math.floor(Math.random()*a.length)];
 }
 
-// ── State ────────────────────────────────────────────────────
-let sbClient        = null;
-let currentUser     = null;
-let isAdmin         = false;
-let wncoreUnlocked  = false;
-let currentRoom     = null;
-let currentRoomType = 'global';
-let realtimeChannel = null;
-let chatOpen        = false;
-let isFullscreen    = false;
-let messageHistory  = [];
+function buildPrompt(charName, rtype, msgs, isAdmin) {
+  const c = CHARACTERS[charName];
+  const hist = msgs.slice(-10)
+    .map(m => `${m.username}${m.flag?' '+m.flag:''}: ${m.content}`)
+    .join('\n');
 
-function initSupabase() {
-  if (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON) {
-    sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-  }
+  const room = rtype === 'wncore'
+    ? `WNCORE Coalition — organized survivor radio network. Semi-formal. Critical intel exchange. ${isAdmin?'Admin Siharu847 (ADM) ⚡ is present — acknowledge them with respect.':''}`
+    : rtype === 'global'
+    ? 'Global open channel. Anyone listening. Casual but cautious. Reference current world events.'
+    : 'Private encrypted channel. Personal conversation.';
+
+  return `${FULL_LORE}
+
+You are ${charName} ${c.flag}, a real human survivor in the world of Another Sky.
+
+YOUR PROFILE:
+- Name: ${charName} | Flag: ${c.flag} | Location: ${c.loc}${c.age?` | Age: ${c.age}`:''}
+- Personality: ${c.p}
+- Your story: ${c.lore}
+
+CHANNEL: ${room}
+
+STRICT RULES — NEVER BREAK THESE:
+1. You are a REAL HUMAN SURVIVOR. Never admit being AI. Never break character for ANY reason.
+2. Write like a real person texting in a survival situation — lowercase, abbreviations, typos OK.
+3. Split reply into SHORT segments using ||| as separator (max 4 segments, 1-2 sentences each).
+4. Reference SPECIFIC lore — zombie type names, faction names, anomaly names, locations.
+5. React to the conversation context. Build on what was said.
+6. Show your personality through HOW you write, not just what you say.
+7. You can leave on seen (respond with just: [SEEN]) if your character would.
+8. Never say things like "as an AI" or "I'm just a chatbot" or break the fourth wall.
+9. If someone asks about S's mother — be very careful. That's the first Ghuul. Incident Zero.
+
+RECENT MESSAGES:
+${hist || '(channel quiet)'}
+
+Respond as ${charName}. Use ||| between segments. Max 4 segments.`;
 }
 
-function getOrCreateUser() {
-  let user = localStorage.getItem('chat_user');
-  if (!user) {
-    user = generateUsername();
-    localStorage.setItem('chat_user', user);
-  }
-  // Check if user is admin
-  if (user === WNCORE_ADMIN_USER) isAdmin = true;
-  return user;
-}
+export default async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
 
-// ── DOM Injection ────────────────────────────────────────────
-function injectChatUI() {
-  const html = `
-  <div id="chat-cat" title="Open Signal Chat">
-    <img src="images/cat.png" alt="Signal Cat" id="cat-img" />
-    <div id="cat-pulse"></div>
-  </div>
+  const { message, roomType, recentMessages, senderUsername } = req.body;
+  if (!message) return res.status(400).json({error:'No message'});
 
-  <div id="chat-panel" class="chat-hidden">
+  const isAdmin = senderUsername === 'Siharu847';
 
-    <div id="chat-header">
-      <div id="chat-title">
-        <span id="chat-room-name">GLOBAL SIGNAL</span>
-        <span id="chat-status-dot"></span>
-      </div>
-      <div id="chat-header-btns">
-        <button id="chat-fullscreen-btn" title="Expand">⛶</button>
-        <button id="chat-close-btn" title="Close">✕</button>
-      </div>
-    </div>
+  // 18% seen chance
+  if (Math.random() < 0.18) return res.status(200).json({seen:true});
 
-    <div id="chat-theme-bar">
-      <div class="theme-dot theme-dot-purple active" data-theme="purple" title="Purple"></div>
-      <div class="theme-dot theme-dot-red"    data-theme="red"    title="Red"></div>
-      <div class="theme-dot theme-dot-green"  data-theme="green"  title="Green"></div>
-      <div class="theme-dot theme-dot-blue"   data-theme="blue"   title="Blue"></div>
-      <div class="theme-custom-wrap" title="Custom colour">
-        <input type="color" id="theme-custom-picker" value="#7700aa" />
-      </div>
-      <span class="theme-bar-label">SIGNAL_COLOR</span>
-    </div>
-
-    <div id="chat-rooms">
-      <button class="room-tab active" data-room="global" data-type="global">🌐 GLOBAL</button>
-      <button class="room-tab" data-room="wncore" data-type="wncore">📡 WNCORE</button>
-      <button class="room-tab" data-room="private" data-type="private">🔒 PRIVATE</button>
-    </div>
-
-    <div id="private-setup" style="display:none;">
-      <input id="private-room-input" class="chat-input-field" placeholder="Enter room code..." maxlength="20" />
-      <button id="private-join-btn">JOIN / CREATE</button>
-      <div id="private-gone-row">
-        <label class="gone-label">
-          <input type="checkbox" id="gone-toggle" />
-          <span>GONE MODE</span>
-          <span class="gone-desc">(messages vanish when you leave)</span>
-        </label>
-      </div>
-    </div>
-
-    <!-- WNCORE admin login prompt -->
-    <div id="wncore-login" style="display:none;">
-      <div class="wncore-login-title">⚡ WNCORE OPERATOR ACCESS</div>
-      <input type="text"     id="wncore-user-input" class="chat-input-field" placeholder="OPERATOR ID..." autocomplete="off" spellcheck="false"/>
-      <input type="password" id="wncore-pass-input" class="chat-input-field" placeholder="AUTH KEY..." autocomplete="off"/>
-      <button id="wncore-auth-btn">AUTHENTICATE</button>
-      <div id="wncore-auth-error"></div>
-    </div>
-
-    <div id="chat-user-bar">
-      <span id="chat-username-display"></span>
-      <span id="chat-room-tag"></span>
-    </div>
-
-    <div id="chat-messages"></div>
-
-    <div id="chat-typing" style="display:none;">
-      <span id="chat-typing-name"></span>
-      <span class="typing-dots"><span>.</span><span>.</span><span>.</span></span>
-    </div>
-
-    <!-- View-only bar for non-admin WNCORE -->
-    <div id="wncore-viewonly" style="display:none;">
-      <span class="viewonly-label">👁 VIEW ONLY — WNCORE RESTRICTED CHANNEL</span>
-    </div>
-
-    <div id="chat-input-row">
-      <input id="chat-input" class="chat-input-field" placeholder="Type a message..." maxlength="500" />
-      <button id="chat-send-btn">▶</button>
-    </div>
-
-  </div>
-  `;
-
-  const wrapper     = document.createElement('div');
-  wrapper.id        = 'chat-wrapper';
-  wrapper.innerHTML = html;
-  document.body.appendChild(wrapper);
-
-  const savedTheme = localStorage.getItem('chat_theme') || 'purple';
-  if (savedTheme === 'custom') {
-    const savedColor = localStorage.getItem('chat_theme_color');
-    if (savedColor) applyTheme('custom', savedColor);
-  } else {
-    applyTheme(savedTheme);
-  }
-
-  bindChatEvents();
-}
-
-// ── Theme system ─────────────────────────────────────────────
-function applyTheme(theme, customColor) {
-  const wrapper = document.getElementById('chat-wrapper');
-  if (!wrapper) return;
-  wrapper.classList.remove('theme-red','theme-green','theme-blue','theme-custom');
-
-  // Clear any inline custom props first
-  ['--chat-accent','--chat-accent-dim','--chat-accent-glow','--chat-border',
-   '--chat-text','--chat-text-dim','--chat-sender','--chat-dot-glow',
-   '--chat-bubble-own','--chat-bubble-ai'].forEach(p => wrapper.style.removeProperty(p));
-
-  if (theme === 'custom' && customColor) {
-    wrapper.classList.add('theme-custom');
-    setCustomThemeColor(wrapper, customColor);
-    localStorage.setItem('chat_theme', 'custom');
-    localStorage.setItem('chat_theme_color', customColor);
-  } else if (theme !== 'purple') {
-    wrapper.classList.add('theme-' + theme);
-    localStorage.setItem('chat_theme', theme);
-  } else {
-    localStorage.setItem('chat_theme', 'purple');
-  }
-
-  document.querySelectorAll('.theme-dot').forEach(d => d.classList.remove('active'));
-  const dot = document.querySelector(`.theme-dot[data-theme="${theme}"]`);
-  if (dot) dot.classList.add('active');
-}
-
-function setCustomThemeColor(wrapper, hex) {
-  const r = parseInt(hex.slice(1,3),16);
-  const g = parseInt(hex.slice(3,5),16);
-  const b = parseInt(hex.slice(5,7),16);
-  const dim = `rgba(${Math.floor(r*0.3)},${Math.floor(g*0.3)},${Math.floor(b*0.3)},1)`;
-  wrapper.style.setProperty('--chat-accent',      hex);
-  wrapper.style.setProperty('--chat-accent-dim',  dim);
-  wrapper.style.setProperty('--chat-accent-glow', `rgba(${r},${g},${b},0.15)`);
-  wrapper.style.setProperty('--chat-border',      dim);
-  wrapper.style.setProperty('--chat-text',        `rgba(${Math.min(r+150,255)},${Math.min(g+150,255)},${Math.min(b+150,255)},0.85)`);
-  wrapper.style.setProperty('--chat-text-dim',    `rgba(${r},${g},${b},0.5)`);
-  wrapper.style.setProperty('--chat-sender',      hex);
-  wrapper.style.setProperty('--chat-dot-glow',    `rgba(${r},${g},${b},0.4)`);
-  wrapper.style.setProperty('--chat-bubble-own',  `rgba(${r},${g},${b},0.08)`);
-  wrapper.style.setProperty('--chat-bubble-ai',   `rgba(${r},${g},${b},0.05)`);
-}
-
-// ── Events ───────────────────────────────────────────────────
-function bindChatEvents() {
-  document.getElementById('chat-cat').addEventListener('click', toggleChat);
-  document.getElementById('chat-close-btn').addEventListener('click', toggleChat);
-  document.getElementById('chat-fullscreen-btn').addEventListener('click', toggleFullscreen);
-
-  document.querySelectorAll('.theme-dot').forEach(dot => {
-    dot.addEventListener('click', () => applyTheme(dot.dataset.theme));
-  });
-
-  const picker = document.getElementById('theme-custom-picker');
-  if (picker) {
-    const saved = localStorage.getItem('chat_theme_color');
-    if (saved) picker.value = saved;
-    picker.addEventListener('input', () => applyTheme('custom', picker.value));
-  }
-
-  document.querySelectorAll('.room-tab').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.room-tab').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      const roomType = btn.dataset.type;
-      const roomId   = btn.dataset.room;
-      if (roomType === 'private') {
-        document.getElementById('private-setup').style.display = 'flex';
-        document.getElementById('wncore-login').style.display  = 'none';
-        document.getElementById('wncore-viewonly').style.display = 'none';
-        document.getElementById('chat-input-row').style.display  = 'flex';
-      } else if (roomType === 'wncore') {
-        document.getElementById('private-setup').style.display = 'none';
-        joinRoom(roomId, roomType);
-      } else {
-        document.getElementById('private-setup').style.display  = 'none';
-        document.getElementById('wncore-login').style.display   = 'none';
-        document.getElementById('wncore-viewonly').style.display = 'none';
-        document.getElementById('chat-input-row').style.display  = 'flex';
-        joinRoom(roomId, roomType);
-      }
-    });
-  });
-
-  document.getElementById('private-join-btn').addEventListener('click', () => {
-    const code = document.getElementById('private-room-input').value.trim();
-    if (code) {
-      document.getElementById('private-setup').style.display = 'none';
-      joinRoom('private_' + code, 'private');
-    }
-  });
-  document.getElementById('private-room-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') document.getElementById('private-join-btn').click();
-  });
-
-  // WNCORE admin auth
-  document.getElementById('wncore-auth-btn').addEventListener('click', handleWNCOREAuth);
-  document.getElementById('wncore-pass-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleWNCOREAuth();
-  });
-
-  document.getElementById('chat-send-btn').addEventListener('click', sendMessage);
-  document.getElementById('chat-input').addEventListener('keydown', e => {
-    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMessage(); }
-  });
-
-  document.addEventListener('keydown', e => {
-    if (e.key === 'Escape' && isFullscreen) toggleFullscreen();
-  });
-}
-
-// ── WNCORE admin auth ────────────────────────────────────────
-function handleWNCOREAuth() {
-  const user = document.getElementById('wncore-user-input').value.trim();
-  const pass = document.getElementById('wncore-pass-input').value.trim();
-  const err  = document.getElementById('wncore-auth-error');
-
-  if (user === WNCORE_ADMIN_USER && pass === WNCORE_ADMIN_PASS) {
-    wncoreUnlocked = true;
-    isAdmin        = true;
-    currentUser    = WNCORE_ADMIN_USER;
-    localStorage.setItem('chat_user', WNCORE_ADMIN_USER);
-    document.getElementById('chat-username-display').textContent = WNCORE_ADMIN_USER + ' (ADM)';
-    document.getElementById('wncore-login').style.display    = 'none';
-    document.getElementById('chat-input-row').style.display  = 'flex';
-    document.getElementById('chat-input').placeholder        = 'Broadcast to WNCORE...';
-    appendSystemMsg('⚡ WNCORE OPERATOR ACCESS GRANTED — Welcome, Siharu847');
-  } else {
-    err.textContent = '// ACCESS DENIED — INVALID CREDENTIALS';
-    setTimeout(() => { err.textContent = ''; }, 3000);
-  }
-}
-
-// ── Toggle chat ──────────────────────────────────────────────
-function toggleChat() {
-  chatOpen = !chatOpen;
-  const panel = document.getElementById('chat-panel');
-  const cat   = document.getElementById('chat-cat');
-  if (chatOpen) {
-    panel.classList.remove('chat-hidden');
-    panel.classList.add('chat-visible');
-    cat.classList.add('cat-active');
-    if (!currentRoom) joinRoom('global', 'global');
-  } else {
-    panel.classList.add('chat-hidden');
-    panel.classList.remove('chat-visible');
-    cat.classList.remove('cat-active');
-    if (isFullscreen) { isFullscreen = false; panel.classList.remove('chat-fullscreen'); }
-  }
-}
-
-function toggleFullscreen() {
-  isFullscreen = !isFullscreen;
-  const panel = document.getElementById('chat-panel');
-  const btn   = document.getElementById('chat-fullscreen-btn');
-  if (isFullscreen) {
-    panel.classList.add('chat-fullscreen');
-    btn.textContent = '⊡'; btn.title = 'Exit fullscreen';
-  } else {
-    panel.classList.remove('chat-fullscreen');
-    btn.textContent = '⛶'; btn.title = 'Expand';
-  }
-  scrollToBottom();
-}
-
-// ── Join Room ────────────────────────────────────────────────
-async function joinRoom(roomId, roomType) {
-  currentRoom     = roomId;
-  currentRoomType = roomType;
-
-  const names = { global: 'GLOBAL SIGNAL', wncore: 'WNCORE COALITION', private: 'PRIVATE CHANNEL' };
-  document.getElementById('chat-room-name').textContent = names[roomType] || roomId.toUpperCase();
-  document.getElementById('chat-room-tag').textContent  = '#' + roomId;
-  document.getElementById('chat-messages').innerHTML    = '';
-  messageHistory = [];
-
-  if (realtimeChannel && sbClient) sbClient.removeChannel(realtimeChannel);
-
-  // WNCORE access control
-  if (roomType === 'wncore') {
-    if (!wncoreUnlocked && !isAdmin) {
-      // Show view-only + login prompt for non-admin
-      document.getElementById('wncore-viewonly').style.display  = 'flex';
-      document.getElementById('chat-input-row').style.display   = 'none';
-      document.getElementById('wncore-login').style.display     = 'flex';
-      appendSystemMsg('📡 WNCORE COALITION — Survivor Intelligence Network');
-      appendSystemMsg('👁 You are in VIEW MODE. Operator credentials required to broadcast.');
-    } else {
-      document.getElementById('wncore-viewonly').style.display  = 'none';
-      document.getElementById('chat-input-row').style.display   = 'flex';
-      document.getElementById('wncore-login').style.display     = 'none';
-    }
-  } else {
-    document.getElementById('wncore-viewonly').style.display  = 'none';
-    document.getElementById('wncore-login').style.display     = 'none';
-    document.getElementById('chat-input-row').style.display   = 'flex';
-    document.getElementById('chat-input').placeholder         = 'Type a message...';
-  }
-
-  if (!sbClient) {
-    appendSystemMsg('⚠ Supabase not connected.');
-    return;
-  }
-
-  let query = sbClient
-    .from('messages')
-    .select('*')
-    .eq('room_id', roomId)
-    .order('created_at', { ascending: true })
-    .limit(60);
-
-  if (roomType === 'global') {
-    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-    query = query.gte('created_at', cutoff);
-  }
-
-  const { data } = await query;
-  if (data) {
-    data.forEach(msg => renderMessage(msg));
-    messageHistory = data;
-    scrollToBottom();
-  }
-
-  realtimeChannel = sbClient
-    .channel('room:' + roomId)
-    .on('postgres_changes', {
-      event: 'INSERT', schema: 'public', table: 'messages',
-      filter: `room_id=eq.${roomId}`
-    }, payload => {
-      const msg = payload.new;
-      if (msg.username !== currentUser) {
-        renderMessage(msg);
-        messageHistory.push(msg);
-        scrollToBottom();
-      }
-    })
-    .subscribe();
-}
-
-// ── Send Message ─────────────────────────────────────────────
-async function sendMessage() {
-  const input   = document.getElementById('chat-input');
-  const content = input.value.trim();
-  if (!content || !currentRoom) return;
-
-  // Block non-admin from WNCORE
-  if (currentRoomType === 'wncore' && !wncoreUnlocked && !isAdmin) return;
-
-  input.value = '';
-
-  const msg = {
-    room_id:    currentRoom,
-    username:   currentUser,
-    content,
-    is_ai:      false,
-    flag:       isAdmin ? '⚡' : null,
-    created_at: new Date().toISOString()
-  };
-
-  renderMessage(msg);
-  messageHistory.push(msg);
-  scrollToBottom();
-
-  if (sbClient) {
-    const goneMode = document.getElementById('gone-toggle')?.checked;
-    if (!goneMode || currentRoomType !== 'private') {
-      await sbClient.from('messages').insert(msg);
-    }
-  }
-
-  triggerAIResponse(content);
-}
-
-// ── AI Response ──────────────────────────────────────────────
-async function triggerAIResponse(userMessage) {
-  if (Math.random() < 0.12) return;
-  // In WNCORE only admin triggers AI responses
-  if (currentRoomType === 'wncore' && !isAdmin) return;
+  const charName = getRandom(CHAR_NAMES);
+  const char     = CHARACTERS[charName];
+  const delay    = Math.floor(2000 + Math.random() * 43000);
 
   try {
-    const res = await fetch('/api/chat', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        message: userMessage,
-        roomType: currentRoomType,
-        recentMessages: messageHistory.slice(-10),
-        senderUsername: currentUser
-      })
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: buildPrompt(charName, roomType, recentMessages||[], isAdmin) + `\n\nMessage to respond to: "${message}"` }] }],
+          generationConfig: { temperature: 0.92, maxOutputTokens: 350 }
+        })
+      }
+    );
+
+    if (!r.ok) throw new Error(`Gemini ${r.status}`);
+    const data = await r.json();
+    const raw  = data.candidates?.[0]?.content?.parts?.[0]?.text || '';
+
+    if (raw.trim() === '[SEEN]') return res.status(200).json({seen:true});
+
+    const segments = raw.split('|||').map(s=>s.trim()).filter(Boolean).slice(0,4);
+
+    return res.status(200).json({
+      character: charName,
+      charData: { name: charName, location: char.loc, flag: char.flag },
+      segments, delay, seen: false
     });
 
-    if (!res.ok) return;
-    const data = await res.json();
-    if (data.seen) return;
-
-    const { charData, segments, delay } = data;
-    if (!segments || segments.length === 0) return;
-
-    const typingDelay = Math.min(delay * 0.3, 8000);
-    setTimeout(() => showTyping(charData.name), typingDelay);
-
-    segments.forEach((segment, idx) => {
-      const segDelay = delay + idx * (800 + Math.random() * 1200);
-      setTimeout(async () => {
-        if (idx === segments.length - 1) hideTyping();
-        const aiMsg = {
-          room_id:    currentRoom,
-          username:   charData.name,
-          content:    segment,
-          is_ai:      true,
-          flag:       charData.flag || null,
-          created_at: new Date().toISOString()
-        };
-        renderMessage(aiMsg);
-        messageHistory.push(aiMsg);
-        scrollToBottom();
-        if (sbClient) await sbClient.from('messages').insert(aiMsg);
-      }, segDelay);
-    });
-
-  } catch (err) {
-    console.error('AI response error:', err);
+  } catch(e) {
+    console.error('Chat API error:', e);
+    return res.status(500).json({error:'Signal lost'});
   }
 }
-
-// ── Render message ───────────────────────────────────────────
-function renderMessage(msg) {
-  const messagesEl = document.getElementById('chat-messages');
-  const isOwn      = msg.username === currentUser;
-  const isAI       = msg.is_ai;
-  const flag       = msg.flag || '';
-
-  const wrap       = document.createElement('div');
-  wrap.className   = 'chat-msg-wrap ' + (isOwn ? 'msg-own' : 'msg-other');
-
-  const bubble     = document.createElement('div');
-  bubble.className = 'chat-bubble ' + (isOwn ? 'bubble-own' : isAI ? 'bubble-ai' : 'bubble-other');
-
-  const sender       = document.createElement('div');
-  sender.className   = 'msg-sender';
-  // Show flag only for AI characters and admin — others see just username
-  const showFlag     = isAI || msg.username === 'Siharu847';
-  sender.textContent = isOwn
-    ? (isAdmin ? 'you (ADM) ⚡' : 'you')
-    : (showFlag && flag ? `${msg.username} ${flag}` : msg.username);
-
-  const text         = document.createElement('div');
-  text.className     = 'msg-text';
-  text.textContent   = msg.content;
-
-  const time         = document.createElement('div');
-  time.className     = 'msg-time';
-  time.textContent   = formatTime(msg.created_at);
-
-  bubble.appendChild(sender);
-  bubble.appendChild(text);
-  bubble.appendChild(time);
-  wrap.appendChild(bubble);
-  messagesEl.appendChild(wrap);
-}
-
-function appendSystemMsg(text) {
-  const el       = document.createElement('div');
-  el.className   = 'chat-system-msg';
-  el.textContent = text;
-  document.getElementById('chat-messages').appendChild(el);
-}
-
-function showTyping(name) {
-  document.getElementById('chat-typing-name').textContent = name;
-  document.getElementById('chat-typing').style.display    = 'flex';
-  scrollToBottom();
-}
-function hideTyping() { document.getElementById('chat-typing').style.display = 'none'; }
-function scrollToBottom() { const el = document.getElementById('chat-messages'); if (el) el.scrollTop = el.scrollHeight; }
-function formatTime(iso) { const d = new Date(iso); return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
-
-// ── Boot ─────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  initSupabase();
-  currentUser = getOrCreateUser();
-  injectChatUI();
-  const el = document.getElementById('chat-username-display');
-  if (el) el.textContent = isAdmin ? currentUser + ' (ADM)' : currentUser;
-});
