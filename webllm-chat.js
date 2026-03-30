@@ -181,8 +181,8 @@ async function postKageAutonomous() {
 // Called from chat.js when a message is sent in global
 async function kageReactToMessage(userMsg, history) {
   if (!llmReady || !llmEnabled || !sb) return;
-  // 15% chance KAGE reacts to a user message
-  if (Math.random() > 0.15) return;
+  // 75% chance KAGE reacts to a user message
+  if (Math.random() > 0.75) return;
 
   // Small delay — feels human
   const delay = 8000 + Math.random() * 20000;
