@@ -9,8 +9,6 @@
 <link rel="stylesheet" href="chat.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<!-- AdSense placeholder — add your script tag here when approved -->
-<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
 <body>
 
@@ -25,9 +23,9 @@
   <p>Another Sky is an original post-apocalyptic sci-fi story set in 2032. Follow Som, a Bangladeshi civil engineer who discovers he has been transferred to an alternate Earth where a zombie outbreak has devastated 64% of humanity, the sky rains black Obsedia, and nine people closest to him have been erased from existence.</p>
   <a href="stories.html">Read Another Sky and Simulunas</a>
   <h2>WNCORE Survivor Network</h2>
-  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence. Features AI characters including Lars, Zahara, Mateo, Ji-Woo, Finn, Dmitri, Suhana, Ingrid, Yuki, Amara, and more — all deeply embedded in the Another Sky lore.</p>
+  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence. Features AI characters including Lars, Zahara, Mateo, Ji-Woo, Finn, Dmitri, Suhana, Ingrid, Yuki, Amara, and more.</p>
   <h2>Original Music</h2>
-  <p>Original music tracks: Another Sky WWIII Lament, Obsedia no Kage, and Echoes of a Family — composed to accompany the stories.</p>
+  <p>Original music tracks: Another Sky WWIII Lament, Obsedia no Kage, and Echoes of a Family.</p>
 </div>
 <!-- ═══ END CRAWLER SECTION ═══ -->
 
@@ -60,7 +58,6 @@
   <div class="terminal-text" id="welcome-text">Welcome</div>
   <div class="sub-text">Explore the archives</div>
   <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
-
   <div class="hidden-signal" id="hidden-signal">
     <span class="signal-label">// SIGNAL DETECTED</span>
     <span class="signal-cred" id="signal-user"></span>
@@ -124,11 +121,10 @@
 <script src="main.js"></script>
 
 <script>
-  // Site light/dark mode toggle
-  const siteThemeBtn = document.getElementById('site-theme-btn');
+  // Site light/dark mode
+  const siteThemeBtn   = document.getElementById('site-theme-btn');
   const savedSiteTheme = localStorage.getItem('site_theme') || 'dark';
   if (savedSiteTheme === 'light') document.body.classList.add('site-light');
-
   siteThemeBtn.addEventListener('click', () => {
     document.body.classList.toggle('site-light');
     const isLight = document.body.classList.contains('site-light');
@@ -138,12 +134,14 @@
   siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
 </script>
 
-<!-- Chat system -->
+<!-- Supabase + Chat -->
 <script>
   window.SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
   window.SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
 </script>
 <script src="chat.js"></script>
+<script src="survivors.js"></script>
+<script src="webllm-chat.js"></script>
 
 </body>
 </html>
