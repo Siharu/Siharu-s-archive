@@ -516,3 +516,57 @@ header {
     opacity: 1;
   }
 }
+/* ============================================================
+   ADDITIONS TO style.css — paste these at the very end
+   ============================================================ */
+
+/* ── Site theme toggle button ────────────────────────────── */
+#site-theme-btn {
+  background: transparent;
+  border: 1px solid #330000;
+  color: #660000;
+  font-family: 'Space Mono', monospace;
+  font-size: 1rem;
+  padding: 4px 10px;
+  cursor: pointer;
+  transition: 0.2s;
+  border-radius: 2px;
+}
+#site-theme-btn:hover { border-color: var(--red); color: var(--red); }
+
+/* ── Site light mode ─────────────────────────────────────── */
+body.site-light {
+  background-color: #f0f0f0;
+  color: #111;
+  background-image: radial-gradient(#ccc 1px, transparent 0);
+}
+body.site-light header {
+  background: rgba(240,240,240,0.95);
+  border-bottom-color: #cc0000;
+}
+body.site-light .logo-siharu { color: #111; }
+body.site-light nav a { color: #888; }
+body.site-light nav a:hover,
+body.site-light nav a.active { color: #cc0000; }
+body.site-light #hero { background: transparent; }
+body.site-light .terminal-text { color: #111; }
+body.site-light .sub-text { color: #888; }
+body.site-light .btn-access { border-color: #cc0000; color: #cc0000; }
+body.site-light .btn-access:hover { background: #cc0000; color: #fff; }
+body.site-light .login-box { background: #fff; border-color: #cc0000; }
+body.site-light .login-input { background: #f5f5f5; color: #111; border-bottom-color: #cc0000; }
+body.site-light .login-title { color: #006600; }
+body.site-light .login-label { color: #cc0000; }
+body.site-light .login-subtitle { color: #888; }
+body.site-light #archive-select { background: #f0f0f0; }
+body.site-light .archive-title { color: #111; }
+body.site-light #site-theme-btn { border-color: #cc0000; color: #cc0000; }
+
+/* Ticker padding for header offset */
+body { padding-top: 0; }
+/* Push content below ticker on pages that have it */
+.has-ticker #hero,
+.has-ticker #login-screen,
+.has-ticker #archive-select {
+  margin-top: 24px;
+}
