@@ -24,7 +24,7 @@ const TICKER_ITEMS = [
   '🏥 MEDICAL ADVISORY — Wounds from large██████ants heal with black, necrotic tissue[cite: 135, 152, 182]. No known cure[cite: 78, 80].',
   '👁 HIGH-THREAT SIGHTING — Extremely pale white figure spotted with ██████ agility. Avoid all contact[cite: 189].',
   '🕰 BLANK ZONE — Investigation into the 20███–20███ memory gap remains stagnant[cite: 68]. Three years of history have been erased.',
-  '💀 THE UNSEEN — Reports of "OLD" 20███s protruding from their backsin Tokyo,Japan [cite: 141, 143].'
+  '💀 THE UNSEEN — Reports of "OLD" 20███s protruding from their backsin Tokyo,Japan [cite: 141, 143].',
   '📡 FREQUENCY ANOMALY — Scrambling detected on 88.7. Decoded string: "0.315126". Source: UNKNOWN.',
   '👁 HIGH-THREAT SIGHTING — Extremely agile white-haired entities reported in D██████ sector. Hair color shifts to brown in dark rain[cite: 190, 195].',
   '🌑 LUNAR ANOMALY — Ground-based telescopes confirm a "silver shimmer" on the moon’s surface. R██████bility index: UNSTABLE[cite: 272, 273].',
@@ -38,7 +38,6 @@ const TICKER_ITEMS = [
 ];
 
 function injectTicker() {
-  // Don't inject if already exists
   if (document.getElementById('news-ticker-wrap')) return;
 
   const wrap = document.createElement('div');
@@ -50,20 +49,16 @@ function injectTicker() {
     </div>
   `;
 
-  // Insert after header
   const header = document.querySelector('header');
-  if (header && header.nextSibling) {
+  if (header) {
     header.parentNode.insertBefore(wrap, header.nextSibling);
   } else {
     document.body.prepend(wrap);
   }
 
-  // Populate with doubled items for seamless loop
   const inner = document.getElementById('ticker-inner-stories');
-  const all   = [...TICKER_ITEMS, ...TICKER_ITEMS];
-  inner.innerHTML = all.map(item =>
-    `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`
-  ).join('');
+  const all = [...TICKER_ITEMS, ...TICKER_ITEMS]; // duplicate for seamless scroll
+  inner.innerHTML = all.map(item => `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`).join('');
 }
 
 document.addEventListener('DOMContentLoaded', injectTicker);
