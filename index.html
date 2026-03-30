@@ -3,14 +3,33 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>SIHARU | Official Site</title>
+<title>SIHARU | Official Site —Archive</title>
+<meta name="description" content="Siharu's Archive — original digital art, post-apocalyptic stories, and the Another Sky universe. Explore the WNCORE survivor network, gallery of original drawings, and dark fiction.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
-<!-- Supabase JS client -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- AdSense placeholder — add your script tag here when approved -->
+<!-- <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-XXXXXXXXXXXXXXXX" crossorigin="anonymous"></script> -->
 </head>
 <body>
+
+<!-- ═══ CRAWLER SECTION — invisible to users, visible to Google ═══ -->
+<div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
+  <h1>Siharu's Archive — Another Sky</h1>
+  <p>Welcome to Siharu's Archive, a creative portfolio featuring original digital artwork created in Krita, post-apocalyptic fiction set in the Another Sky universe, and an interactive survivor chat network called WNCORE.</p>
+  <h2>Original Digital Art Gallery</h2>
+  <p>Browse original hand-drawn digital artworks including: Dawning Sunset, Death in the Morning, Dream, Ever Lasting Paradise, Hard Life, Her View, Mindspace, Murmuration, Nibius, Primo, Scorching, Seraphic Bloom, Strangers, and The Strange Dreams.</p>
+  <a href="gallery.html">View Full Art Gallery</a>
+  <h2>Another Sky — Original Fiction</h2>
+  <p>Another Sky is an original post-apocalyptic sci-fi story set in 2032. Follow Som, a Bangladeshi civil engineer who discovers he has been transferred to an alternate Earth where a zombie outbreak has devastated 64% of humanity, the sky rains black Obsedia, and nine people closest to him have been erased from existence.</p>
+  <a href="stories.html">Read Another Sky and Simulunas</a>
+  <h2>WNCORE Survivor Network</h2>
+  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence. Features AI characters including Lars, Zahara, Mateo, Ji-Woo, Finn, Dmitri, Suhana, Ingrid, Yuki, Amara, and more — all deeply embedded in the Another Sky lore.</p>
+  <h2>Original Music</h2>
+  <p>Original music tracks: Another Sky WWIII Lament, Obsedia no Kage, and Echoes of a Family — composed to accompany the stories.</p>
+</div>
+<!-- ═══ END CRAWLER SECTION ═══ -->
 
 <!-- Connecting Overlay -->
 <div id="boot">
@@ -32,6 +51,7 @@
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
+    <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
   </div>
 </header>
 
@@ -41,7 +61,6 @@
   <div class="sub-text">Explore the archives</div>
   <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
 
-  <!-- Hidden RNG credential revealer -->
   <div class="hidden-signal" id="hidden-signal">
     <span class="signal-label">// SIGNAL DETECTED</span>
     <span class="signal-cred" id="signal-user"></span>
@@ -84,22 +103,18 @@
   <div class="fx-msg">YOU ARE NOT SUPPOSED TO BE HERE</div>
   <canvas id="blood-canvas"></canvas>
 </div>
-
 <div id="fx-malware" class="fx-overlay" style="display:none;">
   <div class="fx-msg" style="color:#00ff00;">MALWARE DETECTED</div>
   <canvas id="matrix-canvas"></canvas>
 </div>
-
 <div id="fx-rain" class="fx-overlay" style="display:none; background:#000;">
   <div class="fx-msg" id="fx-rain-msg" style="color:#fff;">I WISH I WAS HELPFUL TO YOU</div>
   <canvas id="rain-canvas"></canvas>
 </div>
-
 <div id="fx-static" class="fx-overlay" style="display:none;">
   <div class="fx-msg" style="z-index:20;text-shadow:0 0 10px #fff;color:#fff;">HEY MAN YOU ARE NOT FROM HERE ARE YOU?<br>GET BACK TO YOUR PLACE</div>
   <canvas id="static-canvas"></canvas>
 </div>
-
 <div id="fx-countdown" class="fx-overlay" style="display:none;">
   <div class="fx-msg">INVALID USERNAME AND PASSWORD</div>
   <div class="countdown-clock" id="countdown-num">10</div>
@@ -108,7 +123,22 @@
 
 <script src="main.js"></script>
 
-<!-- Chat system config — replace with your actual Supabase keys -->
+<script>
+  // Site light/dark mode toggle
+  const siteThemeBtn = document.getElementById('site-theme-btn');
+  const savedSiteTheme = localStorage.getItem('site_theme') || 'dark';
+  if (savedSiteTheme === 'light') document.body.classList.add('site-light');
+
+  siteThemeBtn.addEventListener('click', () => {
+    document.body.classList.toggle('site-light');
+    const isLight = document.body.classList.contains('site-light');
+    localStorage.setItem('site_theme', isLight ? 'light' : 'dark');
+    siteThemeBtn.textContent = isLight ? '●' : '◐';
+  });
+  siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
+</script>
+
+<!-- Chat system -->
 <script>
   window.SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
   window.SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
