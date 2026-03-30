@@ -6,8 +6,37 @@
     <title>Stories - Siharu Archives</title>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="stories.css">
+    <style>
+        #news-ticker-wrap {
+            position: fixed; top: 57px; left: 0; right: 0; z-index: 990;
+            background: #0a0000; border-bottom: 1px solid #330000;
+            border-top: 1px solid #1a0000; overflow: hidden; height: 24px;
+            display: flex; align-items: center;
+        }
+        .ticker-label {
+            flex-shrink: 0; background: #ff0000; color: #000;
+            font-family: 'Space Mono', monospace; font-size: 0.45rem;
+            font-weight: bold; padding: 0 8px; letter-spacing: 2px;
+            height: 100%; display: flex; align-items: center; white-space: nowrap;
+        }
+        .ticker-track { flex: 1; overflow: hidden; height: 100%; position: relative; }
+        .ticker-inner { display: flex; align-items: center; height: 100%;
+            white-space: nowrap; animation: tickerScroll 60s linear infinite; }
+        .ticker-item { font-family: 'Space Mono', monospace; font-size: 0.5rem;
+            color: #cc4444; padding: 0 30px; letter-spacing: 1px; }
+        .ticker-sep { color: #660000; font-size: 0.6rem; }
+        @keyframes tickerScroll { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
+    </style>
 </head>
 <body class="cyber-bg">
+
+<div id="news-ticker-wrap">
+    <div class="ticker-label">WNCORE_BROADCAST</div>
+    <div class="ticker-track">
+        <div class="ticker-inner">
+            </div>
+    </div>
+</div>
 
 <div id="flash-overlay"></div>
 
@@ -27,7 +56,6 @@
 <section id="stories">
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
   
-  <!-- Vintage broken radio -->
   <div class="floating-radio">
     <div class="radio-display">
       <div class="radio-on-air-row">
@@ -43,7 +71,6 @@
     <div class="radio-track" id="current-track-display">LAMENT</div>
   </div>
   
-  <!-- ENTRY 01: ANOTHER SKY -->
   <div class="story-card active-entry">
     <div class="card-header">
       <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_01: ANOTHER_SKY</span>
@@ -65,7 +92,6 @@
     </div>
   </div>
 
-  <!-- ENTRY 02: SIMULUNAS -->
   <div class="story-card">
     <div class="card-header">
       <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_02: SIMULUNAS</span>
@@ -89,7 +115,6 @@
     </div>
   </div>
 
-  <!-- Hidden card -->
   <div class="story-card locked-hidden" onclick="goHome()">
     <span class="coming-soon-text">Coming Soon</span>
   </div>
@@ -101,6 +126,7 @@
 
 <script src="audio.js"></script>
 <script src="stories.js"></script>
+<script src="ticker.js"></script>
 
 </body>
 </html>
