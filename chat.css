@@ -682,7 +682,7 @@
 }
 #tv-close-btn:hover { background: #330000; }
 
-/* ── NEWS TICKER — fully responsive ───────── */
+/* ── NEWS TICKER — fully responsive and smooth ───────── */
 #news-ticker-wrap {
   position: fixed;
   top: 57px; /* below header */
@@ -703,14 +703,18 @@
   background: #ff0000;
   color: #000;
   font-family: 'Space Mono', monospace;
-  font-size: clamp(0.55rem, 1.2vw, 0.75rem); /* scales with screen */
+  font-size: clamp(0.55rem, 1.2vw, 0.75rem);
   font-weight: bold;
-  padding: clamp(0 8px, 0 1vw, 0 16px); /* responsive horizontal padding */
+  padding: 0 clamp(8px, 1vw, 16px);
   letter-spacing: 2px;
   height: 100%;
   display: flex;
   align-items: center;
   white-space: nowrap;
+  min-width: 80px;
+  box-sizing: border-box;
+  position: relative;
+  z-index: 1;
 }
 
 .ticker-track {
@@ -725,7 +729,7 @@
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: tickerScroll 30s linear infinite;
+  animation: tickerScroll 60s linear infinite; /* slower, smoother */
   will-change: transform;
 }
 
@@ -749,8 +753,20 @@
 
 /* ── MOBILE / SMALL SCREENS ───────────────── */
 @media (max-width: 600px) {
-  #news-ticker-wrap { top: 49px; height: clamp(24px, 6vw, 32px); }
-  .ticker-label { font-size: clamp(0.5rem, 2.5vw, 0.65rem); padding: 0 8px; }
-  .ticker-item { font-size: clamp(0.45rem, 2.5vw, 0.55rem); padding: 0 20px; }
-  .ticker-sep { font-size: clamp(0.5rem, 2.5vw, 0.7rem); }
+  #news-ticker-wrap {
+    top: 49px;
+    height: clamp(24px, 6vw, 32px);
+  }
+  .ticker-label {
+    font-size: clamp(0.5rem, 2.5vw, 0.65rem);
+    padding: 0 8px;
+    min-width: 60px;
+  }
+  .ticker-item {
+    font-size: clamp(0.45rem, 2.5vw, 0.55rem);
+    padding: 0 20px;
+  }
+  .ticker-sep {
+    font-size: clamp(0.5rem, 2.5vw, 0.7rem);
+  }
 }
