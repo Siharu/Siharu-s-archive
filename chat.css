@@ -733,15 +733,19 @@
   font-family: 'Space Mono', monospace;
   font-size: clamp(0.5rem, 1vw, 0.65rem);
   color: #cc4444;
-  padding: clamp(0 20px, 0 3vw, 0 40px);
+  /* Use simple values for horizontal padding to ensure it works */
+  padding: 0 80px; 
   letter-spacing: 1.5px;
+  display: inline-block;
 }
 
 .ticker-sep {
   color: #660000;
-  font-size: clamp(0.6rem, 1vw, 0.75rem);
+  /* A bit larger to act as a clear 'wall' between news items */
+  font-size: 1.2rem; 
+  font-weight: bold;
+  padding: 0 10px;
 }
-
 @keyframes tickerScroll {
   0%   { transform: translateX(0); }
   100% { transform: translateX(-50%); } /* seamless scroll using doubled items */
