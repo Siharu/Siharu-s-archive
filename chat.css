@@ -682,7 +682,7 @@
 }
 #tv-close-btn:hover { background: #330000; }
 
-/* ── NEWS TICKER ─────────────────────────────────────────── */
+/* ── NEWS TICKER — fully responsive ───────── */
 #news-ticker-wrap {
   position: fixed;
   top: 57px; /* below header */
@@ -693,7 +693,7 @@
   border-bottom: 1px solid #330000;
   border-top: 1px solid #1a0000;
   overflow: hidden;
-  height: 24px;
+  height: clamp(28px, 4vh, 40px); /* responsive height */
   display: flex;
   align-items: center;
 }
@@ -703,9 +703,9 @@
   background: #ff0000;
   color: #000;
   font-family: 'Space Mono', monospace;
-  font-size: 0.45rem;
+  font-size: clamp(0.55rem, 1.2vw, 0.75rem); /* scales with screen */
   font-weight: bold;
-  padding: 0 8px;
+  padding: clamp(0 8px, 0 1vw, 0 16px); /* responsive horizontal padding */
   letter-spacing: 2px;
   height: 100%;
   display: flex;
@@ -725,44 +725,32 @@
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: tickerScroll 60s linear infinite;
+  animation: tickerScroll 30s linear infinite;
   will-change: transform;
 }
 
 .ticker-item {
   font-family: 'Space Mono', monospace;
-  font-size: 0.5rem;
+  font-size: clamp(0.5rem, 1vw, 0.65rem);
   color: #cc4444;
-  padding: 0 30px;
-  letter-spacing: 1px;
+  padding: clamp(0 20px, 0 3vw, 0 40px);
+  letter-spacing: 1.5px;
 }
 
 .ticker-sep {
   color: #660000;
-  font-size: 0.6rem;
+  font-size: clamp(0.6rem, 1vw, 0.75rem);
 }
 
 @keyframes tickerScroll {
   0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+  100% { transform: translateX(-100%); }
 }
 
-/* ── MOBILE ──────────────────────────────────────────────── */
+/* ── MOBILE / SMALL SCREENS ───────────────── */
 @media (max-width: 600px) {
-  #chat-panel {
-    width: 100vw !important;
-    height: 65vh !important;
-    border-radius: 0 !important;
-    border-left: none !important;
-    border-right: none !important;
-  }
-  #chat-panel.chat-fullscreen {
-    height: 100vh !important;
-  }
-  #chat-toggle-btn {
-    width: 52px;
-    height: 52px;
-  }
-  .tv-body { width: 90px; }
-  #news-ticker-wrap { top: 49px; }
+  #news-ticker-wrap { top: 49px; height: clamp(24px, 6vw, 32px); }
+  .ticker-label { font-size: clamp(0.5rem, 2.5vw, 0.65rem); padding: 0 8px; }
+  .ticker-item { font-size: clamp(0.45rem, 2.5vw, 0.55rem); padding: 0 20px; }
+  .ticker-sep { font-size: clamp(0.5rem, 2.5vw, 0.7rem); }
 }
