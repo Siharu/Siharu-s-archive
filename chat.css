@@ -682,14 +682,10 @@
 }
 #tv-close-btn:hover { background: #330000; }
 
-/* ── NEWS TICKER — fully responsive, hidden during boot ───────── */
-#boot #news-ticker-wrap {
-  display: none; /* hide ticker during connecting overlay */
-}
-
+/* ── NEWS TICKER — fully responsive, slower and above header issues ───────── */
 #news-ticker-wrap {
   position: fixed;
-  top: 57px; /* below header */
+  top: calc(var(--header-height, 57px)); /* always below header */
   left: 0;
   right: 0;
   z-index: 990;
@@ -697,7 +693,7 @@
   border-bottom: 1px solid #330000;
   border-top: 1px solid #1a0000;
   overflow: hidden;
-  height: clamp(28px, 4vh, 40px); /* responsive height */
+  height: clamp(28px, 4vh, 40px);
   display: flex;
   align-items: center;
 }
@@ -709,7 +705,7 @@
   font-family: 'Space Mono', monospace;
   font-size: clamp(0.55rem, 1.2vw, 0.75rem);
   font-weight: bold;
-  padding: clamp(0 8px, 0 1vw, 0 16px);
+  padding: 0 12px;
   letter-spacing: 2px;
   height: 100%;
   display: flex;
@@ -729,7 +725,7 @@
   align-items: center;
   height: 100%;
   white-space: nowrap;
-  animation: tickerScroll 60s linear infinite; /* slower, smoother */
+  animation: tickerScroll 90s linear infinite; /* slower for readability */
   will-change: transform;
 }
 
@@ -748,12 +744,13 @@
 
 @keyframes tickerScroll {
   0%   { transform: translateX(0); }
-  100% { transform: translateX(-100%); }
+  100% { transform: translateX(-50%); } /* seamless scroll using doubled items */
 }
 
 /* ── MOBILE / SMALL SCREENS ───────────────── */
 @media (max-width: 600px) {
-  #news-ticker-wrap { top: 49px; height: clamp(24px, 6vw, 32px); }
+  :root { --header-height: 49px; }
+  #news-ticker-wrap { height: clamp(24px, 6vw, 32px); }
   .ticker-label { font-size: clamp(0.5rem, 2.5vw, 0.65rem); padding: 0 8px; }
   .ticker-item { font-size: clamp(0.45rem, 2.5vw, 0.55rem); padding: 0 20px; }
   .ticker-sep { font-size: clamp(0.5rem, 2.5vw, 0.7rem); }
