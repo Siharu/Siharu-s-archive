@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Chapters — Siharu Archives</title>
+  <link rel="stylesheet" href="style.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
+  <style>
+    :root { --red: #ff0000; --dark-red: #440000; --border: #1a0000; }
+
+    body {
+      background: #040000;
+      color: #ccc;
+      font-family: 'Space Mono', monospace;
+    }
+
+    /* Header */
+    header { padding: 15px 40px; border-bottom: 1px solid var(--red); background: rgba(0,0,0,0.9); position: sticky; top: 0; z-index: 100; }
+    .header-container { display:flex; justify-content:space-between; align-items:center; }
+    .logo-siharu { font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.8rem; color:#fff; }
+    .logo-link { text-decoration: none; }
+
+    /* Chapter layout */
+    #chapter-shell {
+      display: flex;
+      min-height: calc(100vh - 60px);
+    }
+
+    /* Sidebar */
+    #chapter-sidebar {
+      width: 240px;
+      flex-shrink: 0;
+      background: #030000;
+      border-right: 1px solid #220000;
+      padding: 24px 0;
+      position: sticky;
+      top: 60px;
+      height: calc(100vh - 60px);
+      overflow-y: auto;
+      scrollbar-width: thin;
+      scrollbar-color: #330000 transparent;
+    }
+
+    .sidebar-story-title {
+      font-family: 'Anton', sans-serif;
+      font-size: 1rem;
+      color: #cc0000;
+      letter-spacing: 2px;
+      padding: 0 20px 16px;
+      border-bottom: 1px solid #1a0000;
+      margin-bottom: 16px;
+    }
+
+    .chapter-nav-btn {
+      display: block; width: 100%;
+      padding: 10px 20px;
+      background: transparent; border: none;
+      color: #440000; text-align: left;
+      font-family: 'Space Mono', monospace; font-size: 0.5rem;
+      cursor: pointer; letter-spacing: 1px;
+      transition: 0.2s; border-left: 2px solid transparent;
+    }
+    .chapter-nav-btn:hover { color: #880000; border-left-color: #440000; }
+    .chapter-nav-btn.active { color: #cc0000; border-left-color: #cc0000; background: rgba(255,0,0,0.05); }
+    .chapter-nav-btn .ch-num { font-size: 0.38rem; color: #330000; display: block; margin-bottom: 2px; }
+    .chapter-nav-btn.locked { color: #1a0000; cursor: not-allowed; }
+
+    /* Admin upload btn */
+    #admin-upload-btn {
+      display: none; /* shown only if admin */
+      margin: 16px 20px 0;
+      padding: 8px 12px;
+      background: transparent; border: 1px solid #440000;
+      color: #660000; font-family: 'Space Mono', monospace;
+      font-size: 0.45rem; cursor: pointer; letter-spacing: 1px;
+      width: calc(100% - 40px);
+      transition: 0.2s;
+    }
+    #admin-upload-btn:hover { border-color: #cc0000; color: #cc0000; }
+
+    /* Main reading area */
+    #chapter-main {
+      flex: 1;
+      max-width: 720px;
+      margin: 0 auto;
+      padding: 48px 40px;
+    }
+
+    /* Chapter header */
+    .ch-header {
+      margin-bottom: 32px;
+      padding-bottom: 20px;
+      border-bottom: 1px solid #1a0000;
+    }
+
+    .ch-meta {
+      font-size: 0.45rem; color: #440000; letter-spacing: 2px; margin-bottom: 8px;
+    }
+
+    .ch-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      color: #fff;
+      letter-spacing: 2px;
+      text-transform: uppercase;
+      text-shadow: 0 0 20px rgba(255,0,0,0.3);
+      margin-bottom: 6px;
+    }
+
+    .ch-date { font-size: 0.4rem; color: #330000; letter-spacing: 1px; }
+
+    /* Chapter body */
+    #chapter-body {
+      font-size: 1.05rem;
+      line-height: 1.9;
+      color: #bbb;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    #chapter-body p { margin-bottom: 1.4em; }
+
+    /* No chapter selected */
+    #chapter-placeholder {
+      display: flex; flex-direction: column;
+      align-items: center; justify-content: center;
+      min-height: 60vh; color: #330000; text-align: center;
+    }
+    .placeholder-title { font-family: 'Anton', sans-serif; font-size: 2rem; color: #220000; letter-spacing: 4px; margin-bottom: 12px; }
+    .placeholder-sub { font-size: 0.5rem; letter-spacing: 2px; color: #1a0000; }
+
+    /* Nav buttons */
+    .ch-nav-row {
+      display: flex; gap: 12px; margin-top: 40px; padding-top: 20px;
+      border-top: 1px solid #1a0000;
+    }
+    .ch-nav-btn {
+      flex: 1; padding: 10px;
+      background: transparent; border: 1px solid #330000;
+      color: #550000; font-family: 'Space Mono', monospace;
+      font-size: 0.5rem; cursor: pointer; letter-spacing: 1px;
+      transition: 0.2s;
+    }
+    .ch-nav-btn:hover { border-color: #cc0000; color: #cc0000; }
+    .ch-nav-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+
+    /* Upload modal */
+    #upload-modal {
+      display: none;
+      position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+      z-index: 9000; align-items: center; justify-content: center;
+    }
+    #upload-modal.open { display: flex; }
+    .upload-box {
+      width: 480px; max-width: 95vw;
+      background: #050000; border: 1px solid #440000;
+      border-top: 2px solid #cc0000; padding: 28px;
+      font-family: 'Space Mono', monospace;
+    }
+    .upload-title { font-size: 0.6rem; color: #cc0000; letter-spacing: 2px; margin-bottom: 20px; }
+    .upload-field { margin-bottom: 14px; }
+    .upload-label { font-size: 0.45rem; color: #660000; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+    .upload-input {
+      width: 100%; background: #000; border: none; border-bottom: 1px solid #440000;
+      color: #cc8888; font-family: 'Space Mono', monospace; font-size: 0.55rem;
+      padding: 8px 6px; outline: none; letter-spacing: 1px;
+    }
+    .upload-input:focus { border-bottom-color: #cc0000; }
+    .upload-textarea {
+      width: 100%; height: 200px; resize: vertical;
+      background: #000; border: 1px solid #220000;
+      color: #cc8888; font-family: 'Space Mono', monospace;
+      font-size: 0.55rem; padding: 10px; outline: none; letter-spacing: 0.5px;
+      line-height: 1.6;
+    }
+    .upload-textarea:focus { border-color: #440000; }
+    .upload-actions { display: flex; gap: 10px; margin-top: 16px; }
+    .upload-submit {
+      flex: 1; padding: 10px; background: transparent;
+      border: 1px solid #cc0000; color: #cc0000;
+      font-family: 'Space Mono', monospace; font-size: 0.5rem;
+      cursor: pointer; letter-spacing: 2px; transition: 0.2s;
+    }
+    .upload-submit:hover { background: rgba(200,0,0,0.1); }
+    .upload-cancel {
+      padding: 10px 16px; background: transparent;
+      border: 1px solid #330000; color: #440000;
+      font-family: 'Space Mono', monospace; font-size: 0.5rem;
+      cursor: pointer; transition: 0.2s;
+    }
+    .upload-cancel:hover { border-color: #660000; color: #660000; }
+
+    /* Mobile */
+    @media (max-width: 700px) {
+      #chapter-sidebar { display: none; }
+      #chapter-main { padding: 24px 16px; }
+      #chapter-shell { flex-direction: column; }
+      /* Mobile: show sidebar as top bar */
+      #mobile-chapter-select {
+        display: block;
+        width: 100%; background: #030000;
+        border-bottom: 1px solid #220000;
+        color: #cc0000; font-family: 'Space Mono', monospace;
+        font-size: 0.55rem; padding: 10px 16px;
+        outline: none; border-radius: 0;
+        -webkit-appearance: none;
+      }
+    }
+    @media (min-width: 701px) {
+      #mobile-chapter-select { display: none; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <a href="stories.html" class="logo-link"><div class="logo-siharu">← SIHARU</div></a>
+    <span id="chapter-story-label" style="font-size:0.5rem;color:#440000;letter-spacing:2px;"></span>
+  </div>
+</header>
+
+<!-- Mobile chapter select -->
+<select id="mobile-chapter-select" onchange="loadChapter(this.value)">
+  <option value="">SELECT CHAPTER...</option>
+</select>
+
+<div id="chapter-shell">
+  <!-- Sidebar -->
+  <nav id="chapter-sidebar">
+    <div class="sidebar-story-title" id="sidebar-story-name">LOADING...</div>
+    <div id="chapter-nav-list"></div>
+    <button id="admin-upload-btn" onclick="openUploadModal()">+ ADD CHAPTER</button>
+  </nav>
+
+  <!-- Main -->
+  <main id="chapter-main">
+    <div id="chapter-placeholder">
+      <div class="placeholder-title">████████</div>
+      <div class="placeholder-sub">SELECT A CHAPTER TO BEGIN</div>
+    </div>
+    <div id="chapter-content" style="display:none;">
+      <div class="ch-header">
+        <div class="ch-meta" id="ch-meta"></div>
+        <div class="ch-title" id="ch-title"></div>
+        <div class="ch-date" id="ch-date"></div>
+      </div>
+      <div id="chapter-body"></div>
+      <div class="ch-nav-row">
+        <button class="ch-nav-btn" id="prev-btn" onclick="navigateChapter(-1)">← PREVIOUS</button>
+        <button class="ch-nav-btn" id="next-btn" onclick="navigateChapter(1)">NEXT →</button>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- Upload Modal (admin only) -->
+<div id="upload-modal">
+  <div class="upload-box">
+    <div class="upload-title">⚡ ADD NEW CHAPTER — OPERATOR ONLY</div>
+    <div class="upload-field">
+      <label class="upload-label">CHAPTER NUMBER:</label>
+      <input type="number" class="upload-input" id="upload-chapter-num" min="1" placeholder="e.g. 1" />
+    </div>
+    <div class="upload-field">
+      <label class="upload-label">CHAPTER TITLE:</label>
+      <input type="text" class="upload-input" id="upload-chapter-title" placeholder="e.g. The Sky Glitches" maxlength="80" />
+    </div>
+    <div class="upload-field">
+      <label class="upload-label">CHAPTER CONTENT (paste full text):</label>
+      <textarea class="upload-textarea" id="upload-chapter-body" placeholder="Paste chapter text here..."></textarea>
+    </div>
+    <div class="upload-actions">
+      <button class="upload-submit" onclick="submitChapter()">▶ PUBLISH CHAPTER</button>
+      <button class="upload-cancel" onclick="closeUploadModal()">CANCEL</button>
+    </div>
+    <div id="upload-status" style="font-size:0.45rem;color:#cc0000;margin-top:10px;"></div>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+  const SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
+  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
+
+  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  const me = localStorage.getItem('chat_user') || '';
+  const isAdmin = me === 'Siharu847';
+
+  // Get story from URL
+  const params = new URLSearchParams(window.location.search);
+  const storyId = params.get('story') || 'another-sky';
+  const storyNames = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
+  const storyName = storyNames[storyId] || storyId.toUpperCase();
+
+  document.getElementById('sidebar-story-name').textContent = storyName;
+  document.getElementById('chapter-story-label').textContent = storyName;
+  document.title = storyName + ' — Siharu Archives';
+
+  if (isAdmin) {
+    document.getElementById('admin-upload-btn').style.display = 'block';
+  }
+
+  let chapters = [];
+  let currentChapterIdx = -1;
+
+  async function loadChapters() {
+    const { data, error } = await sb
+      .from('chapters')
+      .select('*')
+      .eq('story_id', storyId)
+      .order('chapter_num', { ascending: true });
+
+    if (error) {
+      console.error('Error loading chapters:', error);
+      chapters = [];
+    } else {
+      chapters = data || [];
+    }
+
+    renderSidebar();
+  }
+
+  function renderSidebar() {
+    const list = document.getElementById('chapter-nav-list');
+    const mobileSelect = document.getElementById('mobile-chapter-select');
+    list.innerHTML = '';
+    mobileSelect.innerHTML = '<option value="">SELECT CHAPTER...</option>';
+
+    if (chapters.length === 0) {
+      list.innerHTML = '<div style="padding:0 20px;font-size:0.42rem;color:#220000;letter-spacing:1px;">No chapters yet.</div>';
+      return;
+    }
+
+    chapters.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.className = 'chapter-nav-btn';
+      btn.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
+      btn.onclick = () => loadChapter(idx);
+      list.appendChild(btn);
+
+      const opt = document.createElement('option');
+      opt.value = idx;
+      opt.textContent = `Ch. ${ch.chapter_num} — ${ch.title}`;
+      mobileSelect.appendChild(opt);
+    });
+  }
+
+  function loadChapter(idx) {
+    if (idx === '' || idx === null) return;
+    idx = parseInt(idx);
+    if (isNaN(idx) || idx < 0 || idx >= chapters.length) return;
+
+    currentChapterIdx = idx;
+    const ch = chapters[idx];
+
+    document.getElementById('chapter-placeholder').style.display = 'none';
+    document.getElementById('chapter-content').style.display = 'block';
+
+    document.getElementById('ch-meta').textContent = `CHAPTER ${ch.chapter_num} · ${storyName}`;
+    document.getElementById('ch-title').textContent = ch.title;
+    document.getElementById('ch-date').textContent = ch.published_at
+      ? new Date(ch.published_at).toDateString().toUpperCase()
+      : 'DATE UNKNOWN';
+
+    // Render body — split by double newline into paragraphs
+    const bodyEl = document.getElementById('chapter-body');
+    bodyEl.innerHTML = '';
+    const paras = ch.content.split(/\n\n+/).filter(p => p.trim());
+    paras.forEach(para => {
+      const p = document.createElement('p');
+      p.textContent = para.trim();
+      bodyEl.appendChild(p);
+    });
+
+    // Update nav
+    document.getElementById('prev-btn').disabled = idx <= 0;
+    document.getElementById('next-btn').disabled = idx >= chapters.length - 1;
+
+    // Update sidebar active
+    document.querySelectorAll('.chapter-nav-btn').forEach((b, i) => {
+      b.classList.toggle('active', i === idx);
+    });
+
+    // Scroll to top
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function navigateChapter(dir) {
+    loadChapter(currentChapterIdx + dir);
+  }
+
+  function openUploadModal() {
+    document.getElementById('upload-modal').classList.add('open');
+    document.getElementById('upload-chapter-num').value = chapters.length + 1;
+  }
+
+  function closeUploadModal() {
+    document.getElementById('upload-modal').classList.remove('open');
+    document.getElementById('upload-status').textContent = '';
+  }
+
+  async function submitChapter() {
+    const num     = parseInt(document.getElementById('upload-chapter-num').value);
+    const title   = document.getElementById('upload-chapter-title').value.trim();
+    const content = document.getElementById('upload-chapter-body').value.trim();
+    const status  = document.getElementById('upload-status');
+
+    if (!num || !title || !content) {
+      status.textContent = '// All fields required.';
+      return;
+    }
+
+    status.textContent = 'Publishing...';
+
+    const { error } = await sb.from('chapters').insert({
+      story_id:     storyId,
+      chapter_num:  num,
+      title,
+      content,
+      published_at: new Date().toISOString(),
+      published_by: me,
+    });
+
+    if (error) {
+      status.textContent = '// Error: ' + error.message;
+    } else {
+      status.textContent = '// Chapter published.';
+      setTimeout(() => {
+        closeUploadModal();
+        loadChapters();
+      }, 1200);
+    }
+  }
+
+  // Boot
+  loadChapters();
+</script>
+</body>
+</html>
