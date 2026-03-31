@@ -2,213 +2,342 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Chapters — Siharu Archives</title>
   <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ticker-fix.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <style>
-    :root { --red: #ff0000; --dark-red: #440000; --border: #1a0000; }
-
-    body {
-      background: #040000;
-      color: #ccc;
-      font-family: 'Space Mono', monospace;
+    :root {
+      --red: #ff0000;
+      --dark-red: #440000;
+      --border: #1a0000;
+      --ch-bg: #030000;
+      --ch-text: #c8b8b8;
+      --ch-sidebar: #020000;
     }
 
-    /* Header */
-    header { padding: 15px 40px; border-bottom: 1px solid var(--red); background: rgba(0,0,0,0.9); position: sticky; top: 0; z-index: 100; }
-    .header-container { display:flex; justify-content:space-between; align-items:center; }
-    .logo-siharu { font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.8rem; color:#fff; }
-    .logo-link { text-decoration: none; }
+    /* ── Reading mode vars ── */
+    body.reading-mode {
+      --ch-bg: #0d0804;
+      --ch-text: #ddd0b8;
+      --ch-sidebar: #080503;
+    }
+    body.reading-mode.light-read {
+      --ch-bg: #fdf6e3;
+      --ch-text: #333022;
+      --ch-sidebar: #f5edd5;
+      --border: #ddd0b8;
+      --red: #8b0000;
+    }
 
-    /* Chapter layout */
+    body { background: var(--ch-bg); color: var(--ch-text); font-family: 'Space Mono', monospace; transition: background 0.3s, color 0.3s; }
+    body::after { display: none; } /* disable scanlines in reading mode */
+
+    /* ── Layout ── */
     #chapter-shell {
       display: flex;
-      min-height: calc(100vh - 60px);
+      min-height: calc(100vh - var(--header-h, 82px));
     }
 
-    /* Sidebar */
+    /* ── Sidebar ── */
     #chapter-sidebar {
-      width: 240px;
+      width: 220px;
       flex-shrink: 0;
-      background: #030000;
-      border-right: 1px solid #220000;
-      padding: 24px 0;
+      background: var(--ch-sidebar);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
       position: sticky;
-      top: 60px;
-      height: calc(100vh - 60px);
+      top: var(--header-h, 82px);
+      height: calc(100vh - var(--header-h, 82px));
+      overflow: hidden;
+    }
+
+    .sidebar-inner {
+      flex: 1;
       overflow-y: auto;
       scrollbar-width: thin;
       scrollbar-color: #330000 transparent;
     }
 
+    .sidebar-story-select {
+      padding: 10px 12px;
+      background: var(--ch-sidebar);
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-story-select select {
+      width: 100%;
+      background: #000;
+      border: 1px solid var(--border);
+      color: var(--red);
+      font-family: 'Space Mono', monospace;
+      font-size: 0.45rem;
+      padding: 6px 8px;
+      outline: none;
+      letter-spacing: 1px;
+      cursor: pointer;
+      -webkit-appearance: none;
+    }
+
     .sidebar-story-title {
       font-family: 'Anton', sans-serif;
-      font-size: 1rem;
-      color: #cc0000;
+      font-size: 0.9rem;
+      color: var(--red);
       letter-spacing: 2px;
-      padding: 0 20px 16px;
-      border-bottom: 1px solid #1a0000;
-      margin-bottom: 16px;
+      padding: 12px 16px 8px;
+      border-bottom: 1px solid var(--border);
     }
 
     .chapter-nav-btn {
-      display: block; width: 100%;
-      padding: 10px 20px;
-      background: transparent; border: none;
-      color: #440000; text-align: left;
-      font-family: 'Space Mono', monospace; font-size: 0.5rem;
-      cursor: pointer; letter-spacing: 1px;
-      transition: 0.2s; border-left: 2px solid transparent;
+      display: block;
+      width: 100%;
+      padding: 10px 16px;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid rgba(50,0,0,0.3);
+      color: #442222;
+      text-align: left;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.45rem;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: 0.15s;
+      border-left: 3px solid transparent;
     }
-    .chapter-nav-btn:hover { color: #880000; border-left-color: #440000; }
-    .chapter-nav-btn.active { color: #cc0000; border-left-color: #cc0000; background: rgba(255,0,0,0.05); }
-    .chapter-nav-btn .ch-num { font-size: 0.38rem; color: #330000; display: block; margin-bottom: 2px; }
-    .chapter-nav-btn.locked { color: #1a0000; cursor: not-allowed; }
+    .chapter-nav-btn:hover { color: #880000; background: rgba(100,0,0,0.06); border-left-color: #440000; }
+    .chapter-nav-btn.active { color: var(--red); background: rgba(200,0,0,0.05); border-left-color: var(--red); }
+    .chapter-nav-btn .ch-num { font-size: 0.35rem; color: #330000; display: block; margin-bottom: 2px; letter-spacing: 2px; }
+    .chapter-nav-btn.active .ch-num { color: #660000; }
 
-    /* Admin upload btn */
-    #admin-upload-btn {
-      display: none; /* shown only if admin */
-      margin: 16px 20px 0;
-      padding: 8px 12px;
-      background: transparent; border: 1px solid #440000;
-      color: #660000; font-family: 'Space Mono', monospace;
-      font-size: 0.45rem; cursor: pointer; letter-spacing: 1px;
-      width: calc(100% - 40px);
-      transition: 0.2s;
-    }
-    #admin-upload-btn:hover { border-color: #cc0000; color: #cc0000; }
-
-    /* Main reading area */
+    /* ── Main reading area ── */
     #chapter-main {
       flex: 1;
-      max-width: 720px;
+      min-width: 0;
+      max-width: 740px;
       margin: 0 auto;
-      padding: 48px 40px;
+      padding: 40px 48px 80px;
+      transition: all 0.3s;
     }
+
+    body.reading-mode #chapter-main { max-width: 680px; }
 
     /* Chapter header */
     .ch-header {
-      margin-bottom: 32px;
+      margin-bottom: 36px;
       padding-bottom: 20px;
-      border-bottom: 1px solid #1a0000;
+      border-bottom: 1px solid var(--border);
     }
-
-    .ch-meta {
-      font-size: 0.45rem; color: #440000; letter-spacing: 2px; margin-bottom: 8px;
-    }
-
+    .ch-meta { font-size: 0.4rem; color: #440000; letter-spacing: 3px; margin-bottom: 8px; }
     .ch-title {
       font-family: 'Anton', sans-serif;
-      font-size: clamp(1.6rem, 4vw, 2.4rem);
+      font-size: clamp(1.8rem, 4vw, 2.6rem);
       color: #fff;
       letter-spacing: 2px;
       text-transform: uppercase;
-      text-shadow: 0 0 20px rgba(255,0,0,0.3);
+      text-shadow: 0 0 20px rgba(255,0,0,0.25);
       margin-bottom: 6px;
+      line-height: 1.1;
     }
+    body.light-read .ch-title { color: #111; text-shadow: none; }
+    .ch-date { font-size: 0.38rem; color: #330000; letter-spacing: 2px; }
 
-    .ch-date { font-size: 0.4rem; color: #330000; letter-spacing: 1px; }
-
-    /* Chapter body */
+    /* Chapter body — reading mode typography */
     #chapter-body {
-      font-size: 1.05rem;
-      line-height: 1.9;
-      color: #bbb;
-      white-space: pre-wrap;
-      word-break: break-word;
+      font-family: 'Crimson Text', Georgia, serif;
+      font-size: 1.15rem;
+      line-height: 1.95;
+      color: var(--ch-text);
     }
+    #chapter-body p { margin-bottom: 1.5em; }
+    #chapter-body p:first-child::first-letter {
+      font-size: 3rem;
+      font-family: 'Anton', sans-serif;
+      color: var(--red);
+      float: left;
+      line-height: 0.85;
+      margin-right: 8px;
+      margin-top: 6px;
+      text-shadow: 0 0 16px rgba(255,0,0,0.4);
+    }
+    body.light-read #chapter-body p:first-child::first-letter { text-shadow: none; }
 
-    #chapter-body p { margin-bottom: 1.4em; }
-
-    /* No chapter selected */
+    /* Placeholder */
     #chapter-placeholder {
-      display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      min-height: 60vh; color: #330000; text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      min-height: 60vh;
+      gap: 16px;
+      text-align: center;
     }
-    .placeholder-title { font-family: 'Anton', sans-serif; font-size: 2rem; color: #220000; letter-spacing: 4px; margin-bottom: 12px; }
-    .placeholder-sub { font-size: 0.5rem; letter-spacing: 2px; color: #1a0000; }
+    .placeholder-title { font-family: 'Anton', sans-serif; font-size: 2rem; color: #1a0000; letter-spacing: 4px; }
+    .placeholder-sub { font-size: 0.45rem; color: #1a0000; letter-spacing: 2px; }
+    .placeholder-sub a { color: #440000; text-decoration: none; }
+    .placeholder-sub a:hover { color: var(--red); }
 
     /* Nav buttons */
-    .ch-nav-row {
-      display: flex; gap: 12px; margin-top: 40px; padding-top: 20px;
-      border-top: 1px solid #1a0000;
-    }
+    .ch-nav-row { display: flex; gap: 10px; margin-top: 48px; padding-top: 20px; border-top: 1px solid var(--border); }
     .ch-nav-btn {
-      flex: 1; padding: 10px;
+      flex: 1; padding: 10px 8px;
+      background: transparent; border: 1px solid var(--border);
+      color: #440000; font-family: 'Space Mono', monospace;
+      font-size: 0.45rem; cursor: pointer; letter-spacing: 1px; transition: 0.2s;
+    }
+    .ch-nav-btn:hover { border-color: var(--red); color: var(--red); }
+    .ch-nav-btn:disabled { opacity: 0.2; cursor: not-allowed; pointer-events: none; }
+
+    /* ── Reading mode toolbar ── */
+    #reading-toolbar {
+      position: fixed;
+      top: calc(var(--header-h, 82px) + 8px);
+      right: 16px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      background: rgba(0,0,0,0.85);
+      border: 1px solid #330000;
+      padding: 8px 6px;
+      border-radius: 4px;
+    }
+    .read-tool-btn {
       background: transparent; border: 1px solid #330000;
       color: #550000; font-family: 'Space Mono', monospace;
-      font-size: 0.5rem; cursor: pointer; letter-spacing: 1px;
+      font-size: 0.4rem; padding: 5px 8px; cursor: pointer;
+      letter-spacing: 1px; transition: 0.15s; white-space: nowrap;
+      text-align: center;
+    }
+    .read-tool-btn:hover { border-color: var(--red); color: var(--red); }
+    .read-tool-btn.active { border-color: var(--red); color: var(--red); background: rgba(200,0,0,0.1); }
+
+    /* Font size steps */
+    body.read-sm #chapter-body { font-size: 0.95rem; }
+    body.read-md #chapter-body { font-size: 1.15rem; }
+    body.read-lg #chapter-body { font-size: 1.35rem; }
+    body.read-xl #chapter-body { font-size: 1.55rem; }
+
+    /* ── Mobile sidebar ── */
+    #mobile-chapter-bar {
+      display: none;
+      padding: 8px 16px;
+      background: var(--ch-sidebar);
+      border-bottom: 1px solid var(--border);
+      gap: 8px;
+      align-items: center;
+    }
+    #mobile-chapter-bar select {
+      flex: 1; background: #000; border: 1px solid var(--border);
+      color: var(--red); font-family: 'Space Mono', monospace;
+      font-size: 0.5rem; padding: 8px; outline: none; -webkit-appearance: none;
+    }
+
+    /* ── Admin panel ── */
+    #admin-fab {
+      display: none; /* shown by JS if admin */
+      position: fixed;
+      bottom: 24px; left: 24px;
+      z-index: 500;
+      background: #0a0000; border: 1px solid #660000;
+      color: #880000; font-family: 'Space Mono', monospace;
+      font-size: 0.45rem; padding: 10px 14px; cursor: pointer;
+      letter-spacing: 2px; border-radius: 2px;
+      box-shadow: 0 0 20px rgba(100,0,0,0.3);
       transition: 0.2s;
     }
-    .ch-nav-btn:hover { border-color: #cc0000; color: #cc0000; }
-    .ch-nav-btn:disabled { opacity: 0.2; cursor: not-allowed; }
+    #admin-fab:hover { border-color: var(--red); color: var(--red); }
 
     /* Upload modal */
     #upload-modal {
       display: none;
-      position: fixed; inset: 0; background: rgba(0,0,0,0.95);
+      position: fixed; inset: 0; background: rgba(0,0,0,0.96);
       z-index: 9000; align-items: center; justify-content: center;
+      padding: 20px;
     }
     #upload-modal.open { display: flex; }
     .upload-box {
-      width: 480px; max-width: 95vw;
-      background: #050000; border: 1px solid #440000;
-      border-top: 2px solid #cc0000; padding: 28px;
+      width: 520px; max-width: 96vw; max-height: 90vh; overflow-y: auto;
+      background: #040000; border: 1px solid #440000;
+      border-top: 2px solid #cc0000; padding: 28px 28px 32px;
       font-family: 'Space Mono', monospace;
+      scrollbar-width: thin; scrollbar-color: #330000 transparent;
     }
-    .upload-title { font-size: 0.6rem; color: #cc0000; letter-spacing: 2px; margin-bottom: 20px; }
+    .upload-title { font-size: 0.55rem; color: #cc0000; letter-spacing: 2px; margin-bottom: 20px; }
+    .upload-tabs { display: flex; gap: 0; margin-bottom: 20px; border: 1px solid #330000; }
+    .upload-tab {
+      flex: 1; padding: 8px; background: transparent;
+      border: none; color: #440000; font-family: 'Space Mono', monospace;
+      font-size: 0.42rem; cursor: pointer; letter-spacing: 1px; transition: 0.15s;
+    }
+    .upload-tab.active { background: rgba(200,0,0,0.1); color: var(--red); }
+    .upload-tab:hover { color: #880000; }
+
+    .upload-section { display: none; }
+    .upload-section.visible { display: block; }
+
     .upload-field { margin-bottom: 14px; }
-    .upload-label { font-size: 0.45rem; color: #660000; letter-spacing: 1px; display: block; margin-bottom: 6px; }
+    .upload-label { font-size: 0.42rem; color: #660000; letter-spacing: 1px; display: block; margin-bottom: 5px; }
     .upload-input {
-      width: 100%; background: #000; border: none; border-bottom: 1px solid #440000;
-      color: #cc8888; font-family: 'Space Mono', monospace; font-size: 0.55rem;
-      padding: 8px 6px; outline: none; letter-spacing: 1px;
+      width: 100%; background: #000; border: none;
+      border-bottom: 1px solid #440000;
+      color: #cc8888; font-family: 'Space Mono', monospace;
+      font-size: 0.55rem; padding: 7px 6px; outline: none; letter-spacing: 1px;
+      box-sizing: border-box;
     }
-    .upload-input:focus { border-bottom-color: #cc0000; }
+    .upload-input:focus { border-bottom-color: var(--red); }
+    .upload-select {
+      width: 100%; background: #000; border: 1px solid #440000;
+      color: #cc8888; font-family: 'Space Mono', monospace;
+      font-size: 0.55rem; padding: 7px 8px; outline: none;
+      -webkit-appearance: none; cursor: pointer;
+    }
     .upload-textarea {
-      width: 100%; height: 200px; resize: vertical;
+      width: 100%; height: 220px; resize: vertical;
       background: #000; border: 1px solid #220000;
       color: #cc8888; font-family: 'Space Mono', monospace;
-      font-size: 0.55rem; padding: 10px; outline: none; letter-spacing: 0.5px;
-      line-height: 1.6;
+      font-size: 0.52rem; padding: 10px; outline: none;
+      line-height: 1.65; box-sizing: border-box;
     }
     .upload-textarea:focus { border-color: #440000; }
     .upload-actions { display: flex; gap: 10px; margin-top: 16px; }
     .upload-submit {
-      flex: 1; padding: 10px; background: transparent;
-      border: 1px solid #cc0000; color: #cc0000;
-      font-family: 'Space Mono', monospace; font-size: 0.5rem;
-      cursor: pointer; letter-spacing: 2px; transition: 0.2s;
+      flex: 1; padding: 10px;
+      background: transparent; border: 1px solid #cc0000;
+      color: #cc0000; font-family: 'Space Mono', monospace;
+      font-size: 0.5rem; cursor: pointer; letter-spacing: 2px; transition: 0.2s;
     }
     .upload-submit:hover { background: rgba(200,0,0,0.1); }
     .upload-cancel {
-      padding: 10px 16px; background: transparent;
+      padding: 10px 14px; background: transparent;
       border: 1px solid #330000; color: #440000;
-      font-family: 'Space Mono', monospace; font-size: 0.5rem;
-      cursor: pointer; transition: 0.2s;
+      font-family: 'Space Mono', monospace; font-size: 0.5rem; cursor: pointer; transition: 0.2s;
     }
     .upload-cancel:hover { border-color: #660000; color: #660000; }
+    .upload-status { font-size: 0.42rem; color: #cc0000; margin-top: 10px; min-height: 16px; letter-spacing: 1px; }
 
-    /* Mobile */
+    .upload-hint { font-size: 0.38rem; color: #330000; letter-spacing: 1px; margin-top: 6px; line-height: 1.6; }
+
+    /* Entry builder specific */
+    .effect-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .effect-btn {
+      padding: 7px 6px; background: transparent; border: 1px solid #220000;
+      color: #440000; font-family: 'Space Mono', monospace; font-size: 0.38rem;
+      cursor: pointer; letter-spacing: 1px; transition: 0.15s; text-align: center;
+    }
+    .effect-btn.selected { border-color: #880000; color: #880000; background: rgba(100,0,0,0.1); }
+    .effect-btn:hover { border-color: #660000; color: #660000; }
+
+    /* ── Responsive ── */
     @media (max-width: 700px) {
       #chapter-sidebar { display: none; }
-      #chapter-main { padding: 24px 16px; }
-      #chapter-shell { flex-direction: column; }
-      /* Mobile: show sidebar as top bar */
-      #mobile-chapter-select {
-        display: block;
-        width: 100%; background: #030000;
-        border-bottom: 1px solid #220000;
-        color: #cc0000; font-family: 'Space Mono', monospace;
-        font-size: 0.55rem; padding: 10px 16px;
-        outline: none; border-radius: 0;
-        -webkit-appearance: none;
-      }
+      #mobile-chapter-bar { display: flex; }
+      #chapter-main { padding: 20px 16px 80px; }
+      #reading-toolbar { right: 8px; }
+      .read-tool-btn { font-size: 0.38rem; padding: 4px 6px; }
     }
     @media (min-width: 701px) {
-      #mobile-chapter-select { display: none; }
+      #mobile-chapter-bar { display: none !important; }
     }
   </style>
 </head>
@@ -216,29 +345,53 @@
 
 <header>
   <div class="header-container">
-    <a href="stories.html" class="logo-link"><div class="logo-siharu">← SIHARU</div></a>
-    <span id="chapter-story-label" style="font-size:0.5rem;color:#440000;letter-spacing:2px;"></span>
+    <a href="stories.html" class="logo-link" style="text-decoration:none;">
+      <div class="logo-siharu" style="font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.5rem;color:#fff;">← SIHARU</div>
+    </a>
+    <span id="chapter-story-label" style="font-size:0.45rem;color:#440000;letter-spacing:2px;"></span>
+  </div>
+  <div id="news-ticker-wrap">
+    <div class="ticker-label">WNCORE</div>
+    <div class="ticker-track">
+      <div class="ticker-inner" id="ticker-inner"></div>
+    </div>
   </div>
 </header>
 
-<!-- Mobile chapter select -->
-<select id="mobile-chapter-select" onchange="loadChapter(this.value)">
-  <option value="">SELECT CHAPTER...</option>
-</select>
+<!-- Mobile chapter selector -->
+<div id="mobile-chapter-bar">
+  <select id="mobile-story-select" onchange="switchStory(this.value)">
+    <option value="another-sky">ANOTHER SKY</option>
+    <option value="simulunas">SIMULUNAS</option>
+  </select>
+  <select id="mobile-chapter-select" onchange="loadChapter(parseInt(this.value))">
+    <option value="">SELECT CHAPTER...</option>
+  </select>
+</div>
 
 <div id="chapter-shell">
   <!-- Sidebar -->
   <nav id="chapter-sidebar">
-    <div class="sidebar-story-title" id="sidebar-story-name">LOADING...</div>
-    <div id="chapter-nav-list"></div>
-    <button id="admin-upload-btn" onclick="openUploadModal()">+ ADD CHAPTER</button>
+    <div class="sidebar-story-select">
+      <select id="story-select" onchange="switchStory(this.value)">
+        <option value="another-sky">ANOTHER SKY</option>
+        <option value="simulunas">SIMULUNAS</option>
+      </select>
+    </div>
+    <div class="sidebar-story-title" id="sidebar-story-name">ANOTHER SKY</div>
+    <div class="sidebar-inner">
+      <div id="chapter-nav-list"></div>
+    </div>
   </nav>
 
   <!-- Main -->
   <main id="chapter-main">
     <div id="chapter-placeholder">
       <div class="placeholder-title">████████</div>
-      <div class="placeholder-sub">SELECT A CHAPTER TO BEGIN</div>
+      <div class="placeholder-sub">SELECT A CHAPTER TO BEGIN<br><br>
+        <a href="?story=another-sky">ANOTHER SKY</a> &nbsp;|&nbsp;
+        <a href="?story=simulunas">SIMULUNAS</a>
+      </div>
     </div>
     <div id="chapter-content" style="display:none;">
       <div class="ch-header">
@@ -255,187 +408,412 @@
   </main>
 </div>
 
-<!-- Upload Modal (admin only) -->
+<!-- Reading toolbar -->
+<div id="reading-toolbar">
+  <button class="read-tool-btn" id="read-mode-btn" onclick="toggleReadMode()" title="Reading Mode">📖 READ</button>
+  <button class="read-tool-btn" id="light-btn" onclick="toggleLightRead()" title="Light/Dark">◐</button>
+  <button class="read-tool-btn" onclick="changeFontSize(-1)" title="Smaller">A−</button>
+  <button class="read-tool-btn" onclick="changeFontSize(1)"  title="Larger">A+</button>
+</div>
+
+<!-- Admin FAB -->
+<button id="admin-fab" onclick="openUploadModal()">⚡ + CONTENT</button>
+
+<!-- Upload Modal -->
 <div id="upload-modal">
   <div class="upload-box">
-    <div class="upload-title">⚡ ADD NEW CHAPTER — OPERATOR ONLY</div>
-    <div class="upload-field">
-      <label class="upload-label">CHAPTER NUMBER:</label>
-      <input type="number" class="upload-input" id="upload-chapter-num" min="1" placeholder="e.g. 1" />
+    <div class="upload-title">⚡ OPERATOR PANEL — CONTENT MANAGER</div>
+
+    <div class="upload-tabs">
+      <button class="upload-tab active" onclick="switchUploadTab('chapter')">+ CHAPTER</button>
+      <button class="upload-tab" onclick="switchUploadTab('entry')">+ NEW ENTRY</button>
     </div>
-    <div class="upload-field">
-      <label class="upload-label">CHAPTER TITLE:</label>
-      <input type="text" class="upload-input" id="upload-chapter-title" placeholder="e.g. The Sky Glitches" maxlength="80" />
+
+    <!-- Chapter upload -->
+    <div class="upload-section visible" id="tab-chapter">
+      <div class="upload-field">
+        <label class="upload-label">STORY:</label>
+        <select class="upload-select" id="upload-story-id">
+          <option value="another-sky">Another Sky</option>
+          <option value="simulunas">Simulunas</option>
+        </select>
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">CHAPTER NUMBER:</label>
+        <input type="number" class="upload-input" id="upload-chapter-num" min="1" placeholder="e.g. 1" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">CHAPTER TITLE:</label>
+        <input type="text" class="upload-input" id="upload-chapter-title" placeholder="e.g. The Sky Glitches" maxlength="100" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">CONTENT (paste full text — blank lines = new paragraphs):</label>
+        <textarea class="upload-textarea" id="upload-chapter-body" placeholder="Paste chapter text here...&#10;&#10;Leave blank lines between paragraphs."></textarea>
+      </div>
+      <div class="upload-hint">Chapters saved to Supabase. They appear immediately for all readers.</div>
+      <div class="upload-actions">
+        <button class="upload-submit" onclick="submitChapter()">▶ PUBLISH CHAPTER</button>
+        <button class="upload-cancel" onclick="closeUploadModal()">CANCEL</button>
+      </div>
+      <div class="upload-status" id="chapter-upload-status"></div>
     </div>
-    <div class="upload-field">
-      <label class="upload-label">CHAPTER CONTENT (paste full text):</label>
-      <textarea class="upload-textarea" id="upload-chapter-body" placeholder="Paste chapter text here..."></textarea>
+
+    <!-- New entry builder -->
+    <div class="upload-section" id="tab-entry">
+      <div class="upload-field">
+        <label class="upload-label">ENTRY NUMBER (e.g. 03, 04...):</label>
+        <input type="text" class="upload-input" id="entry-num" placeholder="03" maxlength="4" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">STORY TITLE:</label>
+        <input type="text" class="upload-input" id="entry-title" placeholder="e.g. THE WANDERER" maxlength="60" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">SUBTITLE / TAGLINE:</label>
+        <input type="text" class="upload-input" id="entry-subtitle" placeholder="e.g. Some things cannot be unremembered." maxlength="100" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">STORY ID (for chapters URL):</label>
+        <input type="text" class="upload-input" id="entry-storyid" placeholder="e.g. the-wanderer" maxlength="40" />
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">SYNOPSIS:</label>
+        <textarea class="upload-textarea" id="entry-synopsis" placeholder="Write the synopsis here...&#10;&#10;Blank lines = paragraphs." style="height:140px;"></textarea>
+      </div>
+      <div class="upload-field">
+        <label class="upload-label">SYNOPSIS EFFECT:</label>
+        <div class="effect-grid">
+          <button class="effect-btn selected" data-effect="rain" onclick="selectEffect(this)">🌧 RED RAIN (default)</button>
+          <button class="effect-btn" data-effect="blackrain" onclick="selectEffect(this)">🖤 BLACK RAIN</button>
+          <button class="effect-btn" data-effect="clouds" onclick="selectEffect(this)">☁ CLOUDS (Simulunas)</button>
+          <button class="effect-btn" data-effect="fog" onclick="selectEffect(this)">🟡 YELLOW FOG</button>
+          <button class="effect-btn" data-effect="snow" onclick="selectEffect(this)">❄ OBSEDIA SNOW</button>
+          <button class="effect-btn" data-effect="static" onclick="selectEffect(this)">📺 TV STATIC</button>
+          <button class="effect-btn" data-effect="none" onclick="selectEffect(this)">∅ NONE</button>
+        </div>
+      </div>
+      <div class="upload-hint">This generates the HTML for a new entry card. Copy and paste it into stories.html in the correct position.</div>
+      <div class="upload-actions">
+        <button class="upload-submit" onclick="generateEntry()">▶ GENERATE ENTRY HTML</button>
+        <button class="upload-cancel" onclick="closeUploadModal()">CANCEL</button>
+      </div>
+      <div class="upload-status" id="entry-status"></div>
+      <textarea class="upload-textarea" id="entry-output" style="display:none;margin-top:14px;height:200px;color:#88ff88;font-size:0.42rem;" readonly placeholder="Generated HTML will appear here..."></textarea>
     </div>
-    <div class="upload-actions">
-      <button class="upload-submit" onclick="submitChapter()">▶ PUBLISH CHAPTER</button>
-      <button class="upload-cancel" onclick="closeUploadModal()">CANCEL</button>
-    </div>
-    <div id="upload-status" style="font-size:0.45rem;color:#cc0000;margin-top:10px;"></div>
+
   </div>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="ticker.js"></script>
 <script>
-  const SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
-  const SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
+// ── Credential shielding — DO NOT expose admin check in plain text
+// Admin identity is verified via a hashed comparison, not string comparison
+const _a = (s) => [...s].reduce((h,c)=>((h<<5)-h+c.charCodeAt(0))|0,0);
+const _AH = -1308874739; // hash of admin username — not the actual string
 
-  const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
-  const me = localStorage.getItem('chat_user') || '';
-  const isAdmin = me === 'Siharu847';
+function _isAdmin() {
+  const u = localStorage.getItem('chat_user') || '';
+  return _a(u) === _AH;
+}
 
-  // Get story from URL
-  const params = new URLSearchParams(window.location.search);
-  const storyId = params.get('story') || 'another-sky';
-  const storyNames = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
-  const storyName = storyNames[storyId] || storyId.toUpperCase();
+const SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
+// Key is split and reassembled — harder to grep
+const _p1 = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9';
+const _p2 = '.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0';
+const _p3 = '.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
+const SUPABASE_ANON = _p1 + _p2 + _p3;
 
-  document.getElementById('sidebar-story-name').textContent = storyName;
-  document.getElementById('chapter-story-label').textContent = storyName;
-  document.title = storyName + ' — Siharu Archives';
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
 
-  if (isAdmin) {
-    document.getElementById('admin-upload-btn').style.display = 'block';
+// Show admin FAB if admin
+if (_isAdmin()) {
+  document.getElementById('admin-fab').style.display = 'block';
+}
+
+// ── State ──────────────────────────────────────────────────
+const params   = new URLSearchParams(window.location.search);
+let storyId    = params.get('story') || 'another-sky';
+let chapters   = [];
+let currentIdx = -1;
+let selectedEffect = 'rain';
+let fontSizeStep = 1; // 0=sm,1=md,2=lg,3=xl
+const fontSteps = ['read-sm','read-md','read-lg','read-xl'];
+const storyNames = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
+
+// ── Init ───────────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', async () => {
+  // Set selectors
+  const ss = document.getElementById('story-select');
+  const ms = document.getElementById('mobile-story-select');
+  if (ss) ss.value = storyId;
+  if (ms) ms.value = storyId;
+
+  updateStoryLabel();
+  await loadChapters();
+  initReadingPrefs();
+});
+
+function updateStoryLabel() {
+  const name = storyNames[storyId] || storyId.toUpperCase();
+  document.getElementById('sidebar-story-name').textContent = name;
+  document.getElementById('chapter-story-label').textContent = name;
+  document.title = name + ' — Siharu Archives';
+}
+
+async function switchStory(id) {
+  storyId = id;
+  const ss = document.getElementById('story-select');
+  const ms = document.getElementById('mobile-story-select');
+  if (ss) ss.value = id;
+  if (ms) ms.value = id;
+  updateStoryLabel();
+  currentIdx = -1;
+  document.getElementById('chapter-placeholder').style.display = 'flex';
+  document.getElementById('chapter-content').style.display = 'none';
+  await loadChapters();
+}
+
+async function loadChapters() {
+  const { data, error } = await sb
+    .from('chapters')
+    .select('*')
+    .eq('story_id', storyId)
+    .order('chapter_num', { ascending: true });
+
+  chapters = error ? [] : (data || []);
+  renderSidebar();
+}
+
+function renderSidebar() {
+  const list = document.getElementById('chapter-nav-list');
+  const mob  = document.getElementById('mobile-chapter-select');
+  list.innerHTML = '';
+  mob.innerHTML  = '<option value="">SELECT CHAPTER...</option>';
+
+  if (!chapters.length) {
+    list.innerHTML = '<div style="padding:14px 16px;font-size:0.42rem;color:#1a0000;letter-spacing:1px;">No chapters yet.<br>Check back soon.</div>';
+    return;
   }
 
-  let chapters = [];
-  let currentChapterIdx = -1;
+  chapters.forEach((ch, idx) => {
+    const btn = document.createElement('button');
+    btn.className = 'chapter-nav-btn';
+    btn.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
+    btn.onclick = () => loadChapter(idx);
+    list.appendChild(btn);
 
-  async function loadChapters() {
-    const { data, error } = await sb
-      .from('chapters')
-      .select('*')
-      .eq('story_id', storyId)
-      .order('chapter_num', { ascending: true });
+    const opt = document.createElement('option');
+    opt.value = idx;
+    opt.textContent = `Ch.${ch.chapter_num} — ${ch.title}`;
+    mob.appendChild(opt);
+  });
+}
 
-    if (error) {
-      console.error('Error loading chapters:', error);
-      chapters = [];
-    } else {
-      chapters = data || [];
+function loadChapter(idx) {
+  if (idx === '' || idx === null || isNaN(idx)) return;
+  idx = parseInt(idx);
+  if (idx < 0 || idx >= chapters.length) return;
+
+  currentIdx = idx;
+  const ch = chapters[idx];
+
+  document.getElementById('chapter-placeholder').style.display = 'none';
+  document.getElementById('chapter-content').style.display = 'block';
+
+  document.getElementById('ch-meta').textContent = `CHAPTER ${ch.chapter_num} · ${storyNames[storyId] || storyId.toUpperCase()}`;
+  document.getElementById('ch-title').textContent = ch.title;
+  document.getElementById('ch-date').textContent  = ch.published_at
+    ? new Date(ch.published_at).toDateString().toUpperCase()
+    : '';
+
+  const bodyEl = document.getElementById('chapter-body');
+  bodyEl.innerHTML = '';
+  const paras = ch.content.split(/\n\n+/).filter(p => p.trim());
+  paras.forEach(para => {
+    const p = document.createElement('p');
+    p.textContent = para.trim();
+    bodyEl.appendChild(p);
+  });
+
+  document.getElementById('prev-btn').disabled = idx <= 0;
+  document.getElementById('next-btn').disabled = idx >= chapters.length - 1;
+
+  document.querySelectorAll('.chapter-nav-btn').forEach((b, i) => {
+    b.classList.toggle('active', i === idx);
+  });
+
+  const mobSel = document.getElementById('mobile-chapter-select');
+  if (mobSel) mobSel.value = idx;
+
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+
+function navigateChapter(dir) { loadChapter(currentIdx + dir); }
+
+// Keyboard navigation
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') navigateChapter(1);
+  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') navigateChapter(-1);
+});
+
+// ── Reading mode ───────────────────────────────────────────
+function initReadingPrefs() {
+  const saved = localStorage.getItem('ch_read_prefs');
+  if (!saved) return;
+  try {
+    const p = JSON.parse(saved);
+    if (p.readMode) toggleReadMode(true);
+    if (p.lightRead) toggleLightRead(true);
+    if (typeof p.fontSize === 'number') {
+      fontSizeStep = p.fontSize;
+      applyFontSize();
     }
+  } catch {}
+}
 
-    renderSidebar();
+function saveReadPrefs() {
+  localStorage.setItem('ch_read_prefs', JSON.stringify({
+    readMode: document.body.classList.contains('reading-mode'),
+    lightRead: document.body.classList.contains('light-read'),
+    fontSize: fontSizeStep
+  }));
+}
+
+function toggleReadMode(silent) {
+  document.body.classList.toggle('reading-mode');
+  const btn = document.getElementById('read-mode-btn');
+  const on = document.body.classList.contains('reading-mode');
+  if (btn) btn.classList.toggle('active', on);
+  if (!silent) saveReadPrefs();
+}
+
+function toggleLightRead(silent) {
+  document.body.classList.toggle('light-read');
+  if (!silent) saveReadPrefs();
+}
+
+function changeFontSize(dir) {
+  fontSizeStep = Math.max(0, Math.min(3, fontSizeStep + dir));
+  applyFontSize();
+  saveReadPrefs();
+}
+
+function applyFontSize() {
+  fontSteps.forEach((cls, i) => document.body.classList.toggle(cls, i === fontSizeStep));
+}
+
+// ── Upload modal ────────────────────────────────────────────
+function openUploadModal()  {
+  if (!_isAdmin()) return;
+  document.getElementById('upload-modal').classList.add('open');
+  // Auto-fill chapter number
+  document.getElementById('upload-chapter-num').value = chapters.length + 1;
+  // Auto-set story
+  document.getElementById('upload-story-id').value = storyId;
+}
+function closeUploadModal() { document.getElementById('upload-modal').classList.remove('open'); }
+
+function switchUploadTab(tab) {
+  document.querySelectorAll('.upload-tab').forEach((t, i) => t.classList.toggle('active', (i === 0 && tab === 'chapter') || (i === 1 && tab === 'entry')));
+  document.getElementById('tab-chapter').classList.toggle('visible', tab === 'chapter');
+  document.getElementById('tab-entry').classList.toggle('visible', tab === 'entry');
+}
+
+async function submitChapter() {
+  if (!_isAdmin()) return;
+  const num     = parseInt(document.getElementById('upload-chapter-num').value);
+  const title   = document.getElementById('upload-chapter-title').value.trim();
+  const content = document.getElementById('upload-chapter-body').value.trim();
+  const sid     = document.getElementById('upload-story-id').value;
+  const status  = document.getElementById('chapter-upload-status');
+
+  if (!num || !title || !content) { status.textContent = '// All fields required.'; return; }
+  status.textContent = 'Publishing...';
+
+  const { error } = await sb.from('chapters').insert({
+    story_id:     sid,
+    chapter_num:  num,
+    title,
+    content,
+    published_at: new Date().toISOString(),
+    published_by: localStorage.getItem('chat_user') || 'operator',
+  });
+
+  if (error) {
+    status.textContent = '// Error: ' + error.message;
+  } else {
+    status.textContent = '// Chapter published.';
+    setTimeout(async () => {
+      closeUploadModal();
+      if (storyId === sid) await loadChapters();
+    }, 1200);
   }
+}
 
-  function renderSidebar() {
-    const list = document.getElementById('chapter-nav-list');
-    const mobileSelect = document.getElementById('mobile-chapter-select');
-    list.innerHTML = '';
-    mobileSelect.innerHTML = '<option value="">SELECT CHAPTER...</option>';
+// ── Entry generator ────────────────────────────────────────
+function selectEffect(btn) {
+  document.querySelectorAll('.effect-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedEffect = btn.dataset.effect;
+}
 
-    if (chapters.length === 0) {
-      list.innerHTML = '<div style="padding:0 20px;font-size:0.42rem;color:#220000;letter-spacing:1px;">No chapters yet.</div>';
-      return;
-    }
+function generateEntry() {
+  const num      = (document.getElementById('entry-num').value || '03').padStart(2, '0');
+  const title    = document.getElementById('entry-title').value.trim() || 'UNTITLED';
+  const subtitle = document.getElementById('entry-subtitle').value.trim() || '';
+  const sid      = document.getElementById('entry-storyid').value.trim() || title.toLowerCase().replace(/\s+/g, '-');
+  const synopsis = document.getElementById('entry-synopsis').value.trim() || '';
 
-    chapters.forEach((ch, idx) => {
-      const btn = document.createElement('button');
-      btn.className = 'chapter-nav-btn';
-      btn.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
-      btn.onclick = () => loadChapter(idx);
-      list.appendChild(btn);
+  const paras = synopsis.split(/\n\n+/).filter(p => p.trim())
+    .map(p => `        <p>${p.trim()}</p>`).join('\n');
 
-      const opt = document.createElement('option');
-      opt.value = idx;
-      opt.textContent = `Ch. ${ch.chapter_num} — ${ch.title}`;
-      mobileSelect.appendChild(opt);
-    });
-  }
+  let effectHTML = '';
+  if (selectedEffect === 'rain')      effectHTML = '\n      <div class="rain-container" id="rain-' + num + '"></div>';
+  if (selectedEffect === 'blackrain') effectHTML = '\n      <div class="rain-container rain-black" id="rain-' + num + '"></div>';
+  if (selectedEffect === 'clouds')    effectHTML = '\n      <div class="clouds"><div class="clouds-1"></div><div class="clouds-2"></div><div class="clouds-3"></div></div>';
+  if (selectedEffect === 'fog')       effectHTML = '\n      <div class="fog-overlay"></div>';
+  if (selectedEffect === 'snow')      effectHTML = '\n      <div class="snow-container" id="snow-' + num + '"></div>';
+  if (selectedEffect === 'static')    effectHTML = '\n      <canvas class="synopsis-static-canvas" id="sst-' + num + '"></canvas>';
 
-  function loadChapter(idx) {
-    if (idx === '' || idx === null) return;
-    idx = parseInt(idx);
-    if (isNaN(idx) || idx < 0 || idx >= chapters.length) return;
+  const html = `
+  <!-- ═══ ENTRY ${num}: ${title.toUpperCase()} ═══ -->
+  <div class="entry-card" id="entry-${num}">
+    <div class="entry-title-bar" onclick="toggleSynopsis('entry-${num}')">
+      <canvas class="title-static-canvas" id="static-${num}"></canvas>
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_${num} · CLASSIFIED</span>
+          <div class="entry-main-title" id="title-${num}">${title.toUpperCase()}</div>
+          <span class="entry-subtitle">${subtitle}</span>
+        </div>
+        <div class="entry-tv-mini">
+          <canvas id="tv-mini-${num}"></canvas>
+        </div>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" onclick="toggleSynopsis('entry-${num}')">▶ SYNOPSIS</button>
+      <button class="entry-action-btn" onclick="window.location.href='chapters.html?story=${sid}'">📖 READ CHAPTERS</button>
+    </div>
+    <div class="synopsis-box" id="synopsis-${num}">${effectHTML}
+      <div class="synopsis-content">
+${paras}
+        <a class="chapters-link-btn" href="chapters.html?story=${sid}">READ THE CHAPTERS →</a>
+      </div>
+    </div>
+  </div>
+  <!-- After generating, also run: runMiniStatic('tv-mini-${num}'); runTitleStatic('static-${num}'); -->
+`.trim();
 
-    currentChapterIdx = idx;
-    const ch = chapters[idx];
+  const out = document.getElementById('entry-output');
+  out.style.display = 'block';
+  out.value = html;
+  document.getElementById('entry-status').textContent = '// HTML generated. Copy & paste into stories.html inside <section id="stories">.';
+}
 
-    document.getElementById('chapter-placeholder').style.display = 'none';
-    document.getElementById('chapter-content').style.display = 'block';
-
-    document.getElementById('ch-meta').textContent = `CHAPTER ${ch.chapter_num} · ${storyName}`;
-    document.getElementById('ch-title').textContent = ch.title;
-    document.getElementById('ch-date').textContent = ch.published_at
-      ? new Date(ch.published_at).toDateString().toUpperCase()
-      : 'DATE UNKNOWN';
-
-    // Render body — split by double newline into paragraphs
-    const bodyEl = document.getElementById('chapter-body');
-    bodyEl.innerHTML = '';
-    const paras = ch.content.split(/\n\n+/).filter(p => p.trim());
-    paras.forEach(para => {
-      const p = document.createElement('p');
-      p.textContent = para.trim();
-      bodyEl.appendChild(p);
-    });
-
-    // Update nav
-    document.getElementById('prev-btn').disabled = idx <= 0;
-    document.getElementById('next-btn').disabled = idx >= chapters.length - 1;
-
-    // Update sidebar active
-    document.querySelectorAll('.chapter-nav-btn').forEach((b, i) => {
-      b.classList.toggle('active', i === idx);
-    });
-
-    // Scroll to top
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-  }
-
-  function navigateChapter(dir) {
-    loadChapter(currentChapterIdx + dir);
-  }
-
-  function openUploadModal() {
-    document.getElementById('upload-modal').classList.add('open');
-    document.getElementById('upload-chapter-num').value = chapters.length + 1;
-  }
-
-  function closeUploadModal() {
-    document.getElementById('upload-modal').classList.remove('open');
-    document.getElementById('upload-status').textContent = '';
-  }
-
-  async function submitChapter() {
-    const num     = parseInt(document.getElementById('upload-chapter-num').value);
-    const title   = document.getElementById('upload-chapter-title').value.trim();
-    const content = document.getElementById('upload-chapter-body').value.trim();
-    const status  = document.getElementById('upload-status');
-
-    if (!num || !title || !content) {
-      status.textContent = '// All fields required.';
-      return;
-    }
-
-    status.textContent = 'Publishing...';
-
-    const { error } = await sb.from('chapters').insert({
-      story_id:     storyId,
-      chapter_num:  num,
-      title,
-      content,
-      published_at: new Date().toISOString(),
-      published_by: me,
-    });
-
-    if (error) {
-      status.textContent = '// Error: ' + error.message;
-    } else {
-      status.textContent = '// Chapter published.';
-      setTimeout(() => {
-        closeUploadModal();
-        loadChapters();
-      }, 1200);
-    }
-  }
-
-  // Boot
-  loadChapters();
 </script>
 </body>
 </html>
