@@ -1,41 +1,298 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Stories - Siharu Archives</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="stylesheet" href="stories.css">
-    <style>
-        #news-ticker-wrap {
-            position: fixed; top: 57px; left: 0; right: 0; z-index: 990;
-            background: #0a0000; border-bottom: 1px solid #330000;
-            border-top: 1px solid #1a0000; overflow: hidden; height: 24px;
-            display: flex; align-items: center;
-        }
-        .ticker-label {
-            flex-shrink: 0; background: #ff0000; color: #000;
-            font-family: 'Space Mono', monospace; font-size: 0.45rem;
-            font-weight: bold; padding: 0 8px; letter-spacing: 2px;
-            height: 100%; display: flex; align-items: center; white-space: nowrap;
-        }
-        .ticker-track { flex: 1; overflow: hidden; height: 100%; position: relative; }
-        .ticker-inner { display: flex; align-items: center; height: 100%;
-            white-space: nowrap; animation: tickerScroll 60s linear infinite; }
-        .ticker-item { font-family: 'Space Mono', monospace; font-size: 0.5rem;
-            color: #cc4444; padding: 0 30px; letter-spacing: 1px; }
-        .ticker-sep { color: #660000; font-size: 0.6rem; }
-        @keyframes tickerScroll { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Stories — Siharu Archives</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="stories.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
+  <style>
+    /* ── Ticker ──────────────────────────────────────────── */
+    #news-ticker-wrap {
+      position: fixed; top: 57px; left: 0; right: 0; z-index: 990;
+      background: #060000; border-bottom: 1px solid #330000;
+      border-top: 1px solid #1a0000; overflow: hidden; height: 26px;
+      display: flex; align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.7);
+    }
+    .ticker-label {
+      flex-shrink: 0; background: #cc0000; color: #000;
+      font-family: 'Space Mono', monospace; font-size: 0.45rem;
+      font-weight: bold; padding: 0 10px; letter-spacing: 2px;
+      height: 100%; display: flex; align-items: center; white-space: nowrap;
+    }
+    .ticker-track { flex: 1; overflow: hidden; height: 100%; }
+    .ticker-inner {
+      display: flex; align-items: center; height: 100%;
+      white-space: nowrap; animation: tickerScroll 90s linear infinite;
+    }
+    .ticker-item { font-family: 'Space Mono', monospace; font-size: 0.52rem; color: #cc3333; padding: 0 30px; letter-spacing: 0.5px; }
+    .ticker-sep { color: #550000; font-size: 0.55rem; }
+    @keyframes tickerScroll { 0%{transform:translateX(0);} 100%{transform:translateX(-50%);} }
+
+    /* ── Section spacing ─────────────────────────────────── */
+    #stories {
+      padding: 60px 40px 80px;
+      padding-top: calc(57px + 26px + 40px);
+      background: var(--black);
+      min-height: 100vh;
+    }
+
+    /* ── ENTRY CARD — Dramatic Red Box ───────────────────── */
+    .entry-card {
+      width: 100%;
+      margin-bottom: 40px;
+      font-family: 'Space Mono', monospace;
+      position: relative;
+    }
+
+    /* Title bar — the dramatic box */
+    .entry-title-bar {
+      background: #0a0000;
+      border: 2px solid #cc0000;
+      border-bottom: none;
+      padding: 0;
+      position: relative;
+      overflow: hidden;
+      cursor: pointer;
+      transition: border-color 0.3s;
+    }
+    .entry-title-bar:hover { border-color: #ff0000; }
+    .entry-title-bar:hover .title-bleed { opacity: 1; }
+
+    /* Red gradient top stripe */
+    .entry-title-bar::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0; height: 3px;
+      background: linear-gradient(90deg, #000, #cc0000 30%, #ff0000 50%, #cc0000 70%, #000);
+    }
+
+    /* TV static canvas behind title */
+    .title-static-canvas {
+      position: absolute;
+      inset: 0; width: 100%; height: 100%;
+      pointer-events: none; opacity: 0.18;
+    }
+
+    /* Bleeding red effect on hover */
+    .title-bleed {
+      position: absolute;
+      bottom: 0; left: 0; right: 0; height: 60%;
+      background: linear-gradient(to bottom, transparent, rgba(180,0,0,0.15));
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.4s;
+    }
+
+    .entry-title-inner {
+      position: relative; z-index: 2;
+      display: flex; align-items: stretch;
+      min-height: 90px;
+    }
+
+    /* Red left stripe */
+    .entry-num-badge {
+      width: 6px;
+      background: #cc0000;
+      flex-shrink: 0;
+      box-shadow: 2px 0 8px rgba(255,0,0,0.4);
+    }
+
+    .entry-title-text-block {
+      flex: 1;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 6px;
+    }
+
+    .entry-label {
+      font-size: 0.42rem;
+      color: #660000;
+      letter-spacing: 3px;
+      font-family: 'Space Mono', monospace;
+    }
+
+    .entry-main-title {
+      font-family: 'Anton', sans-serif;
+      font-size: clamp(1.6rem, 5vw, 2.8rem);
+      color: #fff;
+      letter-spacing: 3px;
+      text-transform: uppercase;
+      text-shadow:
+        0 0 20px rgba(255,0,0,0.4),
+        2px 2px 0 #440000;
+      line-height: 1;
+    }
+
+    /* Bleeding red drip on title — appears on hover */
+    .entry-main-title.bleeding::after {
+      content: '';
+      display: block;
+      width: 100%; height: 3px;
+      background: linear-gradient(90deg, #cc0000, #ff0000 40%, transparent);
+      margin-top: 6px;
+      box-shadow: 0 2px 8px rgba(255,0,0,0.6);
+      animation: titleBleed 0.8s ease-out forwards;
+    }
+    @keyframes titleBleed {
+      0% { width: 0; opacity: 1; }
+      100% { width: 100%; opacity: 0.8; }
+    }
+
+    .entry-subtitle {
+      font-size: 0.5rem;
+      color: #550000;
+      letter-spacing: 2px;
+      font-style: italic;
+    }
+
+    /* TV static small icon — right side */
+    .entry-tv-mini {
+      width: 80px; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center;
+      border-left: 1px solid #220000;
+      background: #000;
+      padding: 10px;
+    }
+    .entry-tv-mini canvas {
+      width: 60px; height: 45px; display: block;
+      border: 1px solid #330000;
+    }
+
+    /* Action row below title bar */
+    .entry-actions {
+      display: flex;
+      border: 2px solid #cc0000;
+      border-top: 1px solid #440000;
+      background: #070000;
+    }
+    .entry-action-btn {
+      flex: 1; padding: 10px;
+      background: transparent; border: none;
+      color: #660000; font-family: 'Space Mono', monospace;
+      font-size: 0.45rem; letter-spacing: 2px; cursor: pointer;
+      transition: 0.2s; text-transform: uppercase;
+      border-right: 1px solid #220000;
+    }
+    .entry-action-btn:last-child { border-right: none; }
+    .entry-action-btn:hover { background: rgba(180,0,0,0.1); color: #cc0000; }
+    .entry-action-btn.active { color: #ff0000; background: rgba(255,0,0,0.06); }
+
+    /* Synopsis box */
+    .synopsis-box {
+      display: none;
+      position: relative;
+      border: 2px solid #cc0000;
+      border-top: none;
+      overflow: hidden;
+      min-height: 220px;
+    }
+
+    /* Rain container — full cover */
+    .rain-container {
+      position: absolute;
+      top: 0; left: -5%;
+      width: 110%; height: 110%;
+      pointer-events: none;
+      z-index: 3;
+      overflow: hidden;
+    }
+
+    .drop {
+      position: absolute;
+      top: -80px;
+      width: 1.5px;
+      border-radius: 0 0 2px 2px;
+      background: linear-gradient(to bottom, transparent, rgba(150,0,0,0.5) 40%, rgba(200,0,0,0.9));
+      rotate: 18deg;
+      animation: rainFall linear infinite;
+    }
+
+    body.light-mode .drop {
+      background: linear-gradient(to bottom, transparent, rgba(0,0,0,0.35) 40%, rgba(0,0,0,0.8));
+      rotate: 26deg;
+    }
+
+    @keyframes rainFall {
+      0%  { transform: translate(0, 0); opacity: 0; }
+      5%  { opacity: 1; }
+      95% { opacity: 1; }
+      100%{ transform: translate(var(--wind-x, 80px), var(--fall-y, 1000px)); opacity: 0; }
+    }
+
+    .synopsis-content {
+      position: relative; z-index: 5;
+      padding: 28px 30px;
+      text-align: left;
+      color: var(--text-color);
+      font-size: 0.95rem; line-height: 1.75;
+      background: rgba(0,0,0,0.78);
+    }
+    body.light-mode .synopsis-content {
+      background: rgba(255,255,255,0.88);
+      color: #111;
+    }
+
+    .synopsis-content p { margin-bottom: 14px; }
+    .synopsis-content p:last-child { margin-bottom: 0; }
+
+    /* ── CHAPTERS link ───────────────────────────────────── */
+    .chapters-link-btn {
+      display: inline-block;
+      margin-top: 18px;
+      padding: 10px 18px;
+      background: rgba(200,0,0,0.1);
+      border: 1px solid #cc0000;
+      color: #cc0000;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.7rem;
+      letter-spacing: 2px;
+      text-decoration: none;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    .chapters-link-btn:hover {
+      background: rgba(200,0,0,0.22);
+      box-shadow: 0 0 12px rgba(255,0,0,0.3);
+    }
+
+    /* ── Radio player ────────────────────────────────────── */
+    /* (inherited from stories.css) */
+
+    /* ── Simulunas clouds ────────────────────────────────── */
+    .clouds-box {
+      background: linear-gradient(180deg, #2a2a2a 0%, #444 40%, #333 100%) !important;
+    }
+    body.light-mode .clouds-box {
+      background: linear-gradient(180deg, #b8d4f1 0%, #e8f4f8 40%, #d4e8f0 100%) !important;
+    }
+
+    /* ── Mobile ──────────────────────────────────────────── */
+    @media (max-width: 600px) {
+      #stories { padding: 40px 16px 80px; padding-top: calc(49px + 26px + 30px); }
+      .entry-main-title { font-size: 1.4rem; letter-spacing: 1px; }
+      .entry-tv-mini { display: none; }
+      .entry-label { font-size: 0.38rem; }
+      .entry-subtitle { font-size: 0.42rem; }
+      .entry-title-inner { min-height: 70px; }
+      .synopsis-content { padding: 18px 16px; font-size: 0.85rem; }
+
+      /* Rain — full cover on mobile */
+      .rain-container { width: 120%; left: -10%; }
+    }
+  </style>
 </head>
 <body class="cyber-bg">
 
 <div id="news-ticker-wrap">
-    <div class="ticker-label">WNCORE_BROADCAST</div>
-    <div class="ticker-track">
-        <div class="ticker-inner">
-            </div>
-    </div>
+  <div class="ticker-label">WNCORE_BROADCAST</div>
+  <div class="ticker-track">
+    <div class="ticker-inner" id="ticker-inner-stories"></div>
+  </div>
 </div>
 
 <div id="flash-overlay"></div>
@@ -55,7 +312,8 @@
 
 <section id="stories">
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
-  
+
+  <!-- Floating Radio Player -->
   <div class="floating-radio">
     <div class="radio-display">
       <div class="radio-on-air-row">
@@ -66,65 +324,277 @@
     </div>
     <div class="radio-buttons">
       <button onclick="togglePlayback()" id="play-pause-btn">▶</button>
-      <button onclick="switchTrack()">⏮</button>
+      <button onclick="switchTrack()">⏭</button>
     </div>
     <div class="radio-track" id="current-track-display">LAMENT</div>
   </div>
-  
-  <div class="story-card active-entry">
-    <div class="card-header">
-      <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_01: ANOTHER_SKY</span>
-      <span class="chapter-info">Chapter <span class="current-chapter">1</span>/<span class="total-chapters">1</span></span>
+
+  <!-- ═══ ENTRY 01: ANOTHER SKY ═══ -->
+  <div class="entry-card" id="entry-01">
+    <div class="entry-title-bar" onclick="toggleSynopsis('entry-01')">
+      <canvas class="title-static-canvas" id="static-01"></canvas>
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_01 · CLASSIFIED · ANOTHER SKY UNIVERSE</span>
+          <div class="entry-main-title" id="title-01">ANOTHER SKY</div>
+          <span class="entry-subtitle">The sky knows. They know. He does not.</span>
+        </div>
+        <div class="entry-tv-mini">
+          <canvas id="tv-mini-01"></canvas>
+        </div>
+      </div>
     </div>
-    
-    <div class="synopsis-box">
-      <div class="rain-container"></div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" onclick="toggleSynopsis('entry-01')">▶ SYNOPSIS</button>
+      <button class="entry-action-btn" onclick="window.location.href='chapters.html?story=another-sky'">📖 READ CHAPTERS</button>
+      <button class="entry-action-btn" onclick="toggleSynopsis('entry-01'); playAnotherSkyAudio()">🔊 SIGNAL ON</button>
+    </div>
+    <div class="synopsis-box" id="synopsis-01">
+      <div class="rain-container" id="rain-01"></div>
       <div class="synopsis-content">
         <p><strong>Another Sky — The Sky Knows. They Know. He Does Not.</strong></p>
-        <p>Som lives an ordinary life in Dhaka—long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
+        <p>Som lives an ordinary life in Dhaka — long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
         <p>The moon flickers unnaturally. Shadows twist where they shouldn't. Reality feels… broken.</p>
         <p>Soon, Som notices things no one else seems to see. History doesn't match his memories. Strange signals pulse across the airwaves. Villages fall silent overnight. And a dark, oily rain begins to drip from the sky, suffocating the light.</p>
         <p>Then the impossible happens.</p>
-        <p>Nine people closest to him — including his lover — vanish. Not missing. Not dead. Erased. No photos. No records. No memory of their existence. Except his.</p>
+        <p>Nine people closest to him — including his lover — vanish. Not missing. Not dead. <strong>Erased.</strong> No photos. No records. No memory of their existence. Except his.</p>
         <p>As the world grows stranger and colder, Som feels the creeping certainty of something watching, waiting, calculating. And in that silence, a horrifying truth becomes clear: This may not be his world.</p>
-        <div class="read-notes-btn" onclick="readChapters(this.parentElement.parentElement)">READ THE NOTES →</div>
+        <a class="chapters-link-btn" href="chapters.html?story=another-sky">READ THE CHAPTERS →</a>
       </div>
     </div>
   </div>
 
-  <div class="story-card">
-    <div class="card-header">
-      <span class="entry-id" onclick="handleStoryClick(this.parentElement.parentElement)">ENTRY_02: SIMULUNAS</span>
-      <span class="chapter-info">Chapter <span class="current-chapter">1</span>/<span class="total-chapters">1</span></span>
+  <!-- ═══ ENTRY 02: SIMULUNAS ═══ -->
+  <div class="entry-card" id="entry-02">
+    <div class="entry-title-bar" onclick="toggleSynopsis('entry-02')">
+      <canvas class="title-static-canvas" id="static-02"></canvas>
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_02 · CLASSIFIED · SIMULUNAS UNIVERSE</span>
+          <div class="entry-main-title" id="title-02">SIMULUNAS</div>
+          <span class="entry-subtitle">The earth split. The machines remained.</span>
+        </div>
+        <div class="entry-tv-mini">
+          <canvas id="tv-mini-02"></canvas>
+        </div>
+      </div>
     </div>
-    
-    <div class="synopsis-box clouds-box">
+    <div class="entry-actions">
+      <button class="entry-action-btn" onclick="toggleSynopsis('entry-02')">▶ SYNOPSIS</button>
+      <button class="entry-action-btn" onclick="window.location.href='chapters.html?story=simulunas'">📖 READ CHAPTERS</button>
+      <button class="entry-action-btn" onclick="toggleSynopsis('entry-02')">🔊 SIGNAL ON</button>
+    </div>
+    <div class="synopsis-box clouds-box" id="synopsis-02">
       <div class="clouds">
         <div class="clouds-1"></div>
         <div class="clouds-2"></div>
         <div class="clouds-3"></div>
       </div>
       <div class="synopsis-content">
-        <p><strong>Simulunas</strong></p>
-        <p>The ground tore itself apart beneath screaming cities. Streets ripped open, swallowing cars and people, buildings toppled like dominoes, and the air smelled of dust and iron. Survivors ran blindly, clinging to hope—but the Earth was only beginning to breathe.</p>
-        <p>From the cracks, a yellow haze slithered out. It drifted like smoke, curling into rivers, pools, even the air inside homes. At first, no one realized its nature. Then mouths foamed, eyes clouded, skin bubbling like wax. Water turned traitor—inside their veins, inside their lungs. Children froze mid-step, parents convulsed, and the living melted quietly, grotesquely, as if the world itself had decided to reclaim them. Not a scream lasted long. Silence fell over streets littered with ghostly, dissolving bodies.</p>
-        <p>Amid the horror, the EVA androids moved without pause. Their metal limbs reflected the toxic yellow light. Hydrocuel Cells drew in the tainted water, purified it, and converted death into energy. They did not flinch, did not mourn. Where humanity collapsed, machines flourished, humming softly in the ruins.</p>
-        <p>Rivers shimmered with a deadly brilliance, oceans swelled anew, sprouts pushed through shattered soil—but no eyes witnessed it. No hands tended it. Only the machines remained, silent inheritors of a world that had forgotten what life once meant.</p>
-        <div class="read-notes-btn" onclick="readChapters(this.parentElement.parentElement)">READ THE NOTES →</div>
+        <p><strong>Simulunas — When the Machines Inherited the Earth</strong></p>
+        <p>The ground tore itself apart beneath screaming cities. Streets ripped open, swallowing cars and people, buildings toppled like dominoes, and the air smelled of dust and iron.</p>
+        <p>From the cracks, a yellow haze slithered out. It drifted like smoke, curling into rivers, pools, even the air inside homes. Mouths foamed. Eyes clouded. Skin bubbled like wax. Children froze mid-step. Parents convulsed. The living melted quietly, grotesquely, as if the world itself had decided to reclaim them.</p>
+        <p>Amid the horror, the EVA androids moved without pause. Their metal limbs reflected the toxic yellow light. Hydrocuel Cells drew in the tainted water, purified it, and converted death into energy. They did not flinch, did not mourn. Where humanity collapsed, machines flourished.</p>
+        <p>Rivers shimmered with deadly brilliance. Oceans swelled anew. Sprouts pushed through shattered soil — but no eyes witnessed it. No hands tended it. Only the machines remained, silent inheritors of a world that had forgotten what life once meant.</p>
+        <a class="chapters-link-btn" href="chapters.html?story=simulunas">READ THE CHAPTERS →</a>
       </div>
     </div>
   </div>
 
-  <div class="story-card locked-hidden" onclick="goHome()">
-    <span class="coming-soon-text">Coming Soon</span>
+  <!-- ═══ COMING SOON ═══ -->
+  <div class="entry-card" style="opacity:0.3; pointer-events:none;">
+    <div class="entry-title-bar">
+      <div class="entry-title-inner">
+        <div class="entry-num-badge" style="background:#330000;"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_03 · SIGNAL LOST · DECRYPTION PENDING</span>
+          <div class="entry-main-title" style="color:#330000;">████████████</div>
+          <span class="entry-subtitle">This file has not been recovered yet.</span>
+        </div>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" style="cursor:not-allowed;">▶ LOCKED</button>
+    </div>
   </div>
+
 </section>
 
-<audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3" loop></audio>
-<audio id="track-kage" src="audio/Obsedia_no_Kage.mp3" loop></audio>
-<audio id="track-echoes" src="audio/Echoes of a family.mp3" loop></audio>
+<audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3"></audio>
+<audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3"></audio>
+<audio id="track-echoes" src="audio/Echoes of a family.mp3"></audio>
 
 <script src="audio.js"></script>
+<script>
+// ── Autoplay next track on end ───────────────────────────────
+const tracks = [
+  document.getElementById('track-lament'),
+  document.getElementById('track-kage'),
+  document.getElementById('track-echoes'),
+];
+
+let currentTrackIdx = 0;
+
+tracks.forEach((track, idx) => {
+  track.volume = 0.6;
+  track.addEventListener('ended', () => {
+    tracks[idx].pause();
+    tracks[idx].currentTime = 0;
+    currentTrackIdx = (idx + 1) % tracks.length;
+    tracks[currentTrackIdx].play().catch(() => {});
+    updateRadioIndicator(true);
+    document.getElementById('current-track-display').textContent = ['LAMENT','KAGE','ECHOES'][currentTrackIdx];
+    // Keep play btn in sync
+    const btn = document.getElementById('play-pause-btn');
+    if (btn) btn.textContent = '⏸';
+  });
+});
+
+// Override audio.js functions to use indexed approach
+window.playAnotherSkyAudio = function() {
+  tracks[currentTrackIdx].volume = 0.6;
+  tracks[currentTrackIdx].play().catch(() => {});
+  updateRadioIndicator(true);
+  document.getElementById('current-track-display').textContent = ['LAMENT','KAGE','ECHOES'][currentTrackIdx];
+  const btn = document.getElementById('play-pause-btn');
+  if (btn) btn.textContent = '⏸';
+};
+
+window.togglePlayback = function() {
+  const t = tracks[currentTrackIdx];
+  if (t.paused) {
+    t.play().catch(() => {});
+    updateRadioIndicator(true);
+    const btn = document.getElementById('play-pause-btn');
+    if (btn) btn.textContent = '⏸';
+  } else {
+    t.pause();
+    updateRadioIndicator(false);
+    const btn = document.getElementById('play-pause-btn');
+    if (btn) btn.textContent = '▶';
+  }
+};
+
+window.switchTrack = function() {
+  tracks[currentTrackIdx].pause();
+  tracks[currentTrackIdx].currentTime = 0;
+  currentTrackIdx = (currentTrackIdx + 1) % tracks.length;
+  tracks[currentTrackIdx].volume = 0.6;
+  tracks[currentTrackIdx].play().catch(() => {});
+  updateRadioIndicator(true);
+  document.getElementById('current-track-display').textContent = ['LAMENT','KAGE','ECHOES'][currentTrackIdx];
+};
+
+// ── TV Static on entry title bars ───────────────────────────
+function runMiniStatic(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  function draw() {
+    c.width  = c.offsetWidth  || 60;
+    c.height = c.offsetHeight || 45;
+    const img = ctx.createImageData(c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() > 0.5 ? Math.floor(Math.random()*80) : 0;
+      d[i]=v>0?Math.min(v+80,200):0; d[i+1]=0; d[i+2]=0; d[i+3]=200;
+    }
+    ctx.putImageData(img, 0, 0);
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+// Full-width background static on title bars
+function runTitleStatic(canvasId) {
+  const c = document.getElementById(canvasId);
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  function draw() {
+    c.width  = c.offsetWidth  || 800;
+    c.height = c.offsetHeight || 90;
+    const img = ctx.createImageData(c.width, c.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() > 0.92 ? Math.floor(Math.random()*50) : 0;
+      d[i]=v>0?Math.min(v+60,120):0; d[i+1]=0; d[i+2]=0; d[i+3]=180;
+    }
+    ctx.putImageData(img, 0, 0);
+    requestAnimationFrame(draw);
+  }
+  draw();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  runMiniStatic('tv-mini-01');
+  runMiniStatic('tv-mini-02');
+  runTitleStatic('static-01');
+  runTitleStatic('static-02');
+});
+
+// ── Title bleed effect on hover ──────────────────────────────
+document.querySelectorAll('.entry-title-bar').forEach(bar => {
+  bar.addEventListener('mouseenter', () => {
+    const title = bar.querySelector('.entry-main-title');
+    if (title) {
+      title.classList.add('bleeding');
+      setTimeout(() => title.classList.remove('bleeding'), 1200);
+    }
+  });
+});
+
+// ── Synopsis toggle ──────────────────────────────────────────
+function toggleSynopsis(entryId) {
+  const card = document.getElementById(entryId);
+  const box = card.querySelector('.synopsis-box');
+  const rainEl = card.querySelector('.rain-container');
+  const isOpen = box.style.display === 'block';
+
+  if (!isOpen) {
+    box.style.display = 'block';
+    buildRain(rainEl);
+    if (typeof playAnotherSkyAudio === 'function') playAnotherSkyAudio();
+  } else {
+    box.style.display = 'none';
+    if (rainEl) rainEl.innerHTML = '';
+  }
+}
+
+function buildRain(container) {
+  if (!container) return;
+  container.innerHTML = '';
+  const isDay = document.body.classList.contains('light-mode');
+  const count = window.innerWidth <= 600 ? 60 : 90;
+
+  for (let i = 0; i < count; i++) {
+    const drop = document.createElement('div');
+    drop.className = 'drop';
+    drop.style.left    = (Math.random() * 110 - 10) + '%';
+    drop.style.height  = (Math.random() * 35 + 20) + 'px';
+    drop.style.width   = (Math.random() * 1.2 + 0.8) + 'px';
+    drop.style.opacity = (Math.random() * 0.4 + 0.55).toString();
+    drop.style.animationDuration = (Math.random() * 0.35 + 0.28).toFixed(2) + 's';
+    drop.style.animationDelay   = (Math.random() * -2).toFixed(2) + 's';
+
+    const windX  = isDay ? (Math.random()*70+60) : (Math.random()*50+40);
+    const fallY  = Math.random()*300 + 900;
+    drop.style.setProperty('--wind-x', windX + 'px');
+    drop.style.setProperty('--fall-y', fallY + 'px');
+    container.appendChild(drop);
+  }
+}
+
+// Expose for stories.js compat
+window.handleStoryClick = (card) => {
+  const entryId = card.id;
+  if (entryId) toggleSynopsis(entryId);
+};
+</script>
+
 <script src="stories.js"></script>
 <script src="ticker.js"></script>
 
