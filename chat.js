@@ -522,12 +522,11 @@ async function joinRoom(rid, rtype) {
   if (rtChannel && sb) sb.removeChannel(rtChannel);
   if (!sb) { systemMsg('⚠ Signal lost. Supabase disconnected.'); return; }
 
-  let q = sb.from('messages').select('*').eq('room_id', rid)
-            .order('created_at', { ascending: true }).limit(60);
-  if (rtype === 'global') {
-    const cutoff = new Date(Date.now() - 86400000).toISOString();
-    q = q.gte('created_at', cutoff);
-  }
+  let q = sb.from('messages')
+          .select('*')
+          .eq('room_id', rid)
+          .order('created_at', { ascending: true })
+          .limit(500);
   const { data } = await q;
   if (data) { data.forEach(renderMsg); history = data; scrollBottom(); }
 
