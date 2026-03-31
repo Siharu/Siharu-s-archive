@@ -1,12 +1,11 @@
-// chat.js — WNCORE Signal Chat System v2
-// Draggable messenger popup | Fixed private rooms | Lore-aware AI | WNCORE logo
+// chat.js — WNCORE Signal Chat System v3
+// Mobile-optimized | No scroll interference | Distinct themes | Homepage only
 
 const SUPABASE_URL  = window.SUPABASE_URL  || '';
 const SUPABASE_ANON = window.SUPABASE_ANON || '';
 const WNCORE_USER   = 'Siharu847';
 const WNCORE_PASS   = 'iwishiwasthere5555';
 
-// ── Username generator ───────────────────────────────────────
 const ADJ  = ['hollow','static','broken','signal','rainy','neon','shadow','ghost','rusty','cursed','misty','fallen','echo','void','drift','pale','silent','ashen','lost','dead'];
 const NOUN = ['drifter','walker','sender','watcher','runner','seeker','bearer','caller','keeper','wanderer','lurker','signal','carrier','remnant','survivor','echo','trace','shard','ember','voice'];
 function genUser() {
@@ -15,32 +14,26 @@ function genUser() {
          (Math.floor(Math.random()*99)+1);
 }
 
-// ── State ────────────────────────────────────────────────────
-let sb              = null;
-let me              = null;
-let isAdmin         = false;
-let wncoreUnlocked  = false;
-let room            = null;
-let roomType        = 'global';
-let rtChannel       = null;
-let panelOpen       = false;
-let isFullscreen    = false;
-let history         = [];
-let unread          = 0;
-let currentTheme    = 'wncore';
+let sb             = null;
+let me             = null;
+let isAdmin        = false;
+let wncoreUnlocked = false;
+let room           = null;
+let roomType       = 'global';
+let rtChannel      = null;
+let panelOpen      = false;
+let isFullscreen   = false;
+let history        = [];
+let unread         = 0;
+let currentTheme   = 'wncore';
+let tvAnimFrame    = null;
 
-// Dragging state
-let dragging = false;
-let dragOffX = 0, dragOffY = 0;
+// Drag state
+let dragging = false, dragOffX = 0, dragOffY = 0, dragStartX = 0, dragStartY = 0;
 
-// TV state
-let tvAnimFrame = null;
-let tvFullOpen  = false;
-
-// ── Init ─────────────────────────────────────────────────────
 function initSB() {
   if (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON) {
-    sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+    sb = window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
   }
 }
 
@@ -51,75 +44,18 @@ function getUser() {
   return u;
 }
 
-// ── TV positions (random per refresh) ───────────────────────
-const TV_POSITIONS = [
-  { bottom: '120px', left: '20px' },
-  { bottom: '80px',  right: '20px' },
-  { top: '80px',     left: '60px' },
-  { top: '120px',    right: '60px' },
-  { bottom: '160px', left: '50%', transform: 'translateX(-50%)' }
-];
-
-function getRandomTVPos() {
-  const saved = sessionStorage.getItem('tv_pos');
-  if (saved) return JSON.parse(saved);
-  const pos = TV_POSITIONS[Math.floor(Math.random() * TV_POSITIONS.length)];
-  sessionStorage.setItem('tv_pos', JSON.stringify(pos));
-  return pos;
-}
-
-// ── News ticker content ──────────────────────────────────────
-const TICKER_ITEMS = [
-  '⚠ WNCORE BROADCAST — Rain of Black ██████ reported over Japan, UK, Russia, Bangladesh, Nepal, Bhutan, AU, Singapore, India, and UAE for 3rd consecutive day[cite: 92, 93, 95]. Signal loss in non-WNCORE sectors; global blackout remains in effect[cite: 1, 82].',
-  '📡 SIGNAL DETECTED — Frequency 88.7 intermittent[cite: 61]. Decoded transmission (2011) re-looping: "THEY LIED TO US. SEND HELP. ANY WAY POSSIBLE"[cite: 62].',
-  '❗ CRITICAL ALERT — Unknown yellow gas spreading beyond German borders[cite: 108]. Contact renders water supplies toxic; fatal to all local fauna and humans[cite: 109]. Maintain 30m minimum distance from low-altitude smoke.',
-  '☣ VARIANT IDENTIFIED — "INC██████ ZERO" variant spotted in South Asian sectors. High-speed ██████ confirmed ██████ween ██████[cite: 172, 175].',
-  '❄ GLOBAL CHILLING — Rapid temperature drops recorded across 47 regions[cite: 110, 111]. Severe hail warning issued[cite: 113].██████infused ice detected[cite: 114].',
-  '📖 WNCORE BULLETIN — "Logbook Drifters" formation confirmed by the only remaining active radio station in UK [cite: 252]. Verify entries against the Premium "OWL" stamp to avoid fabricated intelligence[cite: 259].',
-  '🌑 LUNAR SILENCE — No transmissions from the Moon Structure in 72 hours[cite: 63, 226]. Status of high-society govermental and VIP residents unknown[cite: 227, 228].',
-  '🦋 MIGRATION ANOMALY — Trillions of insects and birds moving North[cite: 115, 116]. Origin point: Unknown. Are they running? [cite: 117]',
-  '📅 MARCH 31st — Survivors reporting recurring Sky phenomena[cite: 26, 273]. Moon shimmer detected[cite: 272]. THE SKY██████[cite: 3].',
-  '🧪 LAB REPORT — Black rain samples contain an unknown acidic compound[cite: 99]. Molecular structure suggests it is not natural, maybe man-made?[cite: 100].',
-  '⚓ MARITIME ALERT — Pacific oil rig signals active[cite: 245, 247]. Rare ██████ spotted walking on the sea floor[cite: 153, 154].',
-  '📻 CASUALTY UPDATE — Global population reduction confirmed at 64%[cite: 76]. The transformation process is accelerating. Unknown causes of deaths are rising rapidly',
-  '👤 THE ERASED — Reports of individuals vanishing from all records and memories[cite: 43, 52]. If you remember or have images someone who "does not exist," report to Node 09[cite: 55].',
-  '🌸 BOTANIST REPORT — Flowerless trees spreading through Southern forests[cite: 129, 131]. Infected wood is toxic; flowers have lost all scent.',
-  '✈ AIR CORRIDOR — Unknown Pilot reports temporary clear route at 30,000ft. Avoid the dark, gooey clouds [cite: 102, 103].',
-  '🚫 ALASKA PERIMETER — Government remnants in the Safe Zone have authorized lethal force[cite: 216, 219]. Survivors killed within 80m of the military wall.',
-  '⚡ VIBRATION ALERT — "WH██████nts awakening via ground movement[cite: 138]. Calcified fingers can penetrate concrete[cite: 140].',
-  '🏙 ROOFTOP SEERS — Broadcast interrupted[cite: 239]. Warning: Some broadcasters are not what they seem[cite: 240].',
-  '⚖ THEORETICAL DATA — Intercepted broadcast: "The outbreak is a system delete, not a virus"[cite: 208, 265]. Signal terminated at source.',
-  '🏥 MEDICAL ADVISORY — Wounds from large██████ants heal with black, necrotic tissue[cite: 135, 152, 182]. No known cure[cite: 78, 80].',
-  '👁 HIGH-THREAT SIGHTING — Extremely pale white figure spotted with ██████ agility. Avoid all contact[cite: 189].',
-  '🕰 BLANK ZONE — Investigation into the 20███–20███ memory gap remains stagnant[cite: 68]. Three years of history have been erased.',
-  '💀 THE UNSEEN — Reports of "OLD" 20███s protruding from their backsin Tokyo,Japan [cite: 141, 143].',
-  '📡 FREQUENCY ANOMALY — Scrambling detected on 88.7. Decoded string: "0.315126". Source: UNKNOWN.',
-  '👁 HIGH-THREAT SIGHTING — Extremely agile white-haired entities reported in D██████ sector. Hair color shifts to brown in dark rain[cite: 190, 195].',
-  '🌑 LUNAR ANOMALY — Ground-based telescopes confirm a "silver shimmer" on the moon’s surface. R██████bility index: UNSTABLE[cite: 272, 273].',
-  '❗ CRITICAL ADVISORY — Do not touch the bark of orange to dark brown infected trees. Growth mimics neural pathways; floral scent production has ceased[cite: 129, 131].',
-  '🚶 SECTOR UPDATE — Early-stage ██████ variants have reached full decay. Minimal threat reported in arid zones[cite: 124].',
-  '🌊 SUB-SURFACE WARNING — Rare variants confirmed walking underwater in European sectors. Not even the sea floor is a safe zone[cite: 154, 156].',
-  '☣ VARIANT DATA — ██████ confirmed to possess metal-crushing bite force. Reinforce all survival base entry points[cite: 135, 136].',
-  '👤 MEMORY AUDIT — Survivors report "Phantom Grief" for individuals they cannot name. ██████ is accelerating[cite: 48, 52, 54].',
-  '⚡ VIBRATION WARNING — Certain female figures can detect ground movement from kilometers away. Avoid heavy machinery[cite: 138, 139].',
-  '📻 WORLD NEWS — WNCORE reports 173 high-threat entities active worldwide. Avoid all pale, white-haired figures[cite: 190, 205].'
-];
-
 // ── DOM Injection ────────────────────────────────────────────
 function inject() {
   const html = `
-  <!-- WNCORE Chat Toggle Button -->
   <div id="chat-toggle-btn" title="WNCORE Signal Chat">
-    <img src="images/wncorelogo.png" alt="WNCORE" />
+    <img src="images/wncorelogo.png" alt="WNCORE" onerror="this.style.display='none'" />
     <div id="chat-unread-badge"></div>
   </div>
 
-  <!-- Chat Panel -->
   <div id="chat-panel" class="chat-hidden">
-
     <div id="chat-header">
       <div id="chat-header-left">
-        <img src="images/wncorelogo.png" alt="W" id="chat-header-logo" />
+        <img src="images/wncorelogo.png" alt="W" id="chat-header-logo" onerror="this.style.display='none'" />
         <span id="chat-room-name">GLOBAL SIGNAL</span>
         <div id="chat-status-dot"></div>
       </div>
@@ -132,13 +68,10 @@ function inject() {
     <div id="chat-toolbar">
       <button class="theme-switch-btn active" data-theme="wncore">WNCORE</button>
       <button class="theme-switch-btn" data-theme="classic">CLASSIC</button>
-      <div class="color-dot color-dot-red"    data-color="red"    title="Red"></div>
-      <div class="color-dot color-dot-green"  data-color="green"  title="Green"></div>
-      <div class="color-dot color-dot-blue"   data-color="blue"   title="Blue"></div>
-      <div class="color-dot color-dot-purple" data-color="purple" title="Purple"></div>
-      <input type="color" id="color-custom" value="#ff0000" title="Custom" />
+      <button class="theme-switch-btn" data-theme="bunker">BUNKER</button>
+      <button class="theme-switch-btn" data-theme="signal">SIGNAL</button>
       <span class="toolbar-spacer"></span>
-      <span class="toolbar-label">SIGNAL_HQ</span>
+      <input type="color" id="color-custom" value="#ff0000" title="Custom color" />
     </div>
 
     <div id="chat-tabs">
@@ -149,18 +82,17 @@ function inject() {
 
     <div id="private-setup">
       <input id="private-room-input" placeholder="ENTER ROOM CODE..." maxlength="24" />
-      <button id="private-join-btn">▶ JOIN / CREATE</button>
       <label class="gone-row">
         <input type="checkbox" id="gone-toggle" />
-        <span>GONE MODE</span>
-        <span class="gone-note">(vanish on exit)</span>
+        <span>GONE MODE</span><span class="gone-note">(vanish on exit)</span>
       </label>
+      <button id="private-join-btn">▶ JOIN / CREATE</button>
     </div>
 
     <div id="wncore-login">
       <div class="wncore-login-title">⚡ WNCORE OPERATOR AUTH</div>
-      <input type="text"     id="wncore-user-input" placeholder="OPERATOR ID..." autocomplete="off" spellcheck="false" />
-      <input type="password" id="wncore-pass-input" placeholder="AUTH KEY..."    autocomplete="off" />
+      <input type="text"     id="wncore-user-input" placeholder="OPERATOR ID..."  autocomplete="off" spellcheck="false" />
+      <input type="password" id="wncore-pass-input" placeholder="AUTH KEY..."     autocomplete="off" />
       <button id="wncore-auth-btn">AUTHENTICATE</button>
       <div id="wncore-auth-error"></div>
     </div>
@@ -185,10 +117,8 @@ function inject() {
       <input id="chat-input" placeholder="TRANSMIT MESSAGE..." maxlength="500" />
       <button id="chat-send-btn">▶</button>
     </div>
-
   </div>
 
-  <!-- Retro TV -->
   <div id="retro-tv">
     <div class="tv-body">
       <div class="tv-screen-wrap">
@@ -197,19 +127,16 @@ function inject() {
       </div>
       <div class="tv-label">SIGNAL TV</div>
       <div class="tv-knobs">
-        <div class="tv-knob"></div>
-        <div class="tv-knob"></div>
+        <div class="tv-knob"></div><div class="tv-knob"></div>
       </div>
     </div>
   </div>
 
-  <!-- TV Fullscreen -->
   <div id="tv-fullscreen">
     <canvas id="tv-fullscreen-canvas"></canvas>
     <button id="tv-close-btn">✕ CLOSE</button>
   </div>
 
-  <!-- News Ticker -->
   <div id="news-ticker-wrap">
     <div class="ticker-label">📡 WNCORE</div>
     <div class="ticker-track">
@@ -219,59 +146,59 @@ function inject() {
   `;
 
   const wrap = document.createElement('div');
-  wrap.id    = 'chat-wrapper';
+  wrap.id = 'chat-wrapper';
   wrap.innerHTML = html;
   document.body.appendChild(wrap);
 
-  // Position toggle button
   positionToggleBtn();
-
-  // Position TV
   positionTV();
-
-  // Init ticker
   initTicker();
 
-  // Restore theme
   const t = localStorage.getItem('chat_theme') || 'wncore';
   applyTheme(t);
 
   bindEvents();
-
   const el = document.getElementById('chat-username');
   if (el) el.textContent = isAdmin ? me + ' ⚡' : me;
 }
 
 function positionToggleBtn() {
   const btn = document.getElementById('chat-toggle-btn');
-  // Get saved position or default
   const sx = localStorage.getItem('chat_btn_x');
   const sy = localStorage.getItem('chat_btn_y');
   if (sx && sy) {
     btn.style.left = sx + 'px';
     btn.style.top  = sy + 'px';
   } else {
-    btn.style.bottom = '28px';
-    btn.style.left   = '28px';
+    // Bottom left, above mobile nav thumb zone
+    btn.style.bottom = '80px';
+    btn.style.left   = '20px';
   }
 }
 
 function positionTV() {
-  const tv  = document.getElementById('retro-tv');
-  const pos = getRandomTVPos();
-  Object.entries(pos).forEach(([k, v]) => { tv.style[k] = v; });
+  const tv = document.getElementById('retro-tv');
+  // Always bottom right on mobile, random on desktop
+  if (window.innerWidth <= 600) {
+    tv.style.bottom = '80px';
+    tv.style.right  = '20px';
+  } else {
+    const positions = [
+      { bottom:'160px', right:'20px' },
+      { top:'100px', right:'20px' },
+      { bottom:'160px', left:'100px' },
+    ];
+    const pos = positions[Math.floor(Math.random() * positions.length)];
+    Object.entries(pos).forEach(([k,v]) => { tv.style[k] = v; });
+  }
 }
 
-// ── Ticker ───────────────────────────────────────────────────
 function initTicker() {
   const inner = document.getElementById('ticker-inner');
   if (!inner) return;
-
-  // Duplicate items for seamless loop
-  const all = [...TICKER_ITEMS, ...TICKER_ITEMS];
-  inner.innerHTML = all.map(item =>
-    `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`
-  ).join('');
+  if (window.buildTickerHTML) {
+    inner.innerHTML = window.buildTickerHTML();
+  }
 }
 
 // ── TV Static ────────────────────────────────────────────────
@@ -279,130 +206,108 @@ function startTVStatic(canvasId) {
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
   const ctx = canvas.getContext('2d');
-
-  function drawStatic() {
+  function draw() {
     canvas.width  = canvas.offsetWidth  || 120;
     canvas.height = canvas.offsetHeight || 90;
     const img = ctx.createImageData(canvas.width, canvas.height);
     const d   = img.data;
     for (let i = 0; i < d.length; i += 4) {
       const v = Math.random() > 0.5 ? Math.floor(Math.random() * 80) : 0;
-      const r = v > 0 ? Math.min(v + Math.floor(Math.random()*30), 120) : 0;
-      d[i]=r; d[i+1]=0; d[i+2]=0; d[i+3]=220;
+      d[i] = v > 0 ? Math.min(v+50,180) : 0;
+      d[i+1]=0; d[i+2]=0; d[i+3]=220;
     }
     ctx.putImageData(img, 0, 0);
-    // Occasional horizontal glitch line
     if (Math.random() > 0.85) {
       const y = Math.floor(Math.random() * canvas.height);
-      ctx.fillStyle = `rgba(255,0,0,${Math.random()*0.3})`;
+      ctx.fillStyle = `rgba(255,0,0,${Math.random()*0.4})`;
       ctx.fillRect(0, y, canvas.width, 1 + Math.floor(Math.random()*3));
     }
-    tvAnimFrame = requestAnimationFrame(drawStatic);
+    tvAnimFrame = requestAnimationFrame(draw);
   }
-  drawStatic();
+  draw();
 }
 
-function stopTVStatic() {
-  if (tvAnimFrame) { cancelAnimationFrame(tvAnimFrame); tvAnimFrame = null; }
-}
-
-// ── Theme ────────────────────────────────────────────────────
-const THEME_COLORS = {
-  red:    { accent:'#cc0000', dim:'#330000', glow:'rgba(200,0,0,0.15)', border:'#1a0000', bg:'#060000', bgh:'#0a0000', bgi:'#000', text:'#ccaaaa', textd:'#550000', bo:'#180000', bother:'#0a0000', bai:'#0d0000', sender:'#990000', dot:'rgba(255,0,0,0.4)', tab:'#cc0000', sys:'#330000' },
-  green:  { accent:'#00aa44', dim:'#003311', glow:'rgba(0,170,68,0.12)', border:'#001a00', bg:'#000600', bgh:'#000a00', bgi:'#000', text:'#aaccaa', textd:'#005500', bo:'#001500', bother:'#000a00', bai:'#001000', sender:'#009900', dot:'rgba(0,200,68,0.4)', tab:'#00aa44', sys:'#003311' },
-  blue:   { accent:'#0077cc', dim:'#001133', glow:'rgba(0,100,200,0.12)', border:'#00001a', bg:'#000006', bgh:'#00000a', bgi:'#000', text:'#aabbcc', textd:'#002255', bo:'#000820', bother:'#00000a', bai:'#000010', sender:'#0055aa', dot:'rgba(0,120,255,0.4)', tab:'#0077cc', sys:'#001133' },
-  purple: { accent:'#7700aa', dim:'#330033', glow:'rgba(100,0,200,0.12)', border:'#1a001a', bg:'#060006', bgh:'#0a000a', bgi:'#000', text:'#ccaacc', textd:'#550055', bo:'#1a0020', bother:'#0a000a', bai:'#080010', sender:'#770099', dot:'rgba(120,0,255,0.4)', tab:'#7700aa', sys:'#330033' },
+// ── Themes ───────────────────────────────────────────────────
+const THEMES = {
+  wncore: {
+    '--c-accent':'#ff0000','--c-accent-dim':'#440000','--c-glow':'rgba(255,0,0,0.15)',
+    '--c-bg':'#080808','--c-bg-head':'#0d0000','--c-bg-input':'#050000',
+    '--c-border':'#2a0000','--c-text':'#ddbbbb','--c-text-dim':'#662222',
+    '--c-bubble-own':'#1a0000','--c-bubble-other':'#0a0000','--c-bubble-ai':'#110000',
+    '--c-sender':'#cc0000','--c-dot':'rgba(255,0,0,0.5)','--c-tab-active':'#ff0000','--c-system':'#440000',
+  },
+  classic: {
+    '--c-accent':'#00cc44','--c-accent-dim':'#003311','--c-glow':'rgba(0,200,68,0.1)',
+    '--c-bg':'#0a0f0a','--c-bg-head':'#0d120d','--c-bg-input':'#060a06',
+    '--c-border':'#1a2e1a','--c-text':'#aaccaa','--c-text-dim':'#336633',
+    '--c-bubble-own':'#001a00','--c-bubble-other':'#0a0f0a','--c-bubble-ai':'#001100',
+    '--c-sender':'#00aa33','--c-dot':'rgba(0,200,68,0.5)','--c-tab-active':'#00cc44','--c-system':'#003311',
+  },
+  bunker: {
+    '--c-accent':'#ff8800','--c-accent-dim':'#3a1a00','--c-glow':'rgba(255,136,0,0.1)',
+    '--c-bg':'#0a0800','--c-bg-head':'#100d00','--c-bg-input':'#060500',
+    '--c-border':'#2a1a00','--c-text':'#ddcc88','--c-text-dim':'#664400',
+    '--c-bubble-own':'#1a0e00','--c-bubble-other':'#0a0800','--c-bubble-ai':'#110b00',
+    '--c-sender':'#cc6600','--c-dot':'rgba(255,136,0,0.5)','--c-tab-active':'#ff8800','--c-system':'#3a1a00',
+  },
+  signal: {
+    '--c-accent':'#00ccff','--c-accent-dim':'#001a2a','--c-glow':'rgba(0,200,255,0.08)',
+    '--c-bg':'#000a10','--c-bg-head':'#000d15','--c-bg-input':'#000508',
+    '--c-border':'#001a2a','--c-text':'#88ccdd','--c-text-dim':'#225566',
+    '--c-bubble-own':'#001a2a','--c-bubble-other':'#000a10','--c-bubble-ai':'#001015',
+    '--c-sender':'#0099cc','--c-dot':'rgba(0,200,255,0.5)','--c-tab-active':'#00ccff','--c-system':'#001a2a',
+  },
 };
 
 function applyTheme(theme, customHex) {
   const wrap = document.getElementById('chat-wrapper');
   if (!wrap) return;
-
   currentTheme = theme;
   localStorage.setItem('chat_theme', theme);
 
-  // Remove existing theme classes
-  wrap.className = wrap.className.replace(/theme-\S+/g, '').trim();
-
-  if (theme === 'classic') {
-    wrap.classList.add('theme-classic');
-    // Clear inline vars
-    clearInlineVars(wrap);
-  } else if (theme === 'wncore') {
-    clearInlineVars(wrap);
-  } else if (THEME_COLORS[theme]) {
-    const c = THEME_COLORS[theme];
-    applyColorVars(wrap, c);
+  const vars = THEMES[theme];
+  if (vars) {
+    Object.entries(vars).forEach(([k,v]) => wrap.style.setProperty(k, v));
   } else if (theme === 'custom' && customHex) {
     applyCustomColor(wrap, customHex);
     localStorage.setItem('chat_custom_color', customHex);
   }
 
-  // Update active buttons
   document.querySelectorAll('.theme-switch-btn').forEach(b => {
-    b.classList.toggle('active', b.dataset.theme === (theme === 'wncore' || !THEME_COLORS[theme] ? theme : theme));
+    b.classList.toggle('active', b.dataset.theme === theme);
   });
-}
-
-function clearInlineVars(el) {
-  ['--c-accent','--c-accent-dim','--c-glow','--c-border','--c-bg','--c-bg-head','--c-bg-input',
-   '--c-text','--c-text-dim','--c-bubble-own','--c-bubble-other','--c-bubble-ai',
-   '--c-sender','--c-dot','--c-tab-active','--c-system'].forEach(v => el.style.removeProperty(v));
-}
-
-function applyColorVars(el, c) {
-  el.style.setProperty('--c-accent',       c.accent);
-  el.style.setProperty('--c-accent-dim',   c.dim);
-  el.style.setProperty('--c-glow',         c.glow);
-  el.style.setProperty('--c-border',       c.border);
-  el.style.setProperty('--c-bg',           c.bg);
-  el.style.setProperty('--c-bg-head',      c.bgh);
-  el.style.setProperty('--c-bg-input',     c.bgi);
-  el.style.setProperty('--c-text',         c.text);
-  el.style.setProperty('--c-text-dim',     c.textd);
-  el.style.setProperty('--c-bubble-own',   c.bo);
-  el.style.setProperty('--c-bubble-other', c.bother);
-  el.style.setProperty('--c-bubble-ai',    c.bai);
-  el.style.setProperty('--c-sender',       c.sender);
-  el.style.setProperty('--c-dot',          c.dot);
-  el.style.setProperty('--c-tab-active',   c.tab);
-  el.style.setProperty('--c-system',       c.sys);
 }
 
 function applyCustomColor(el, hex) {
-  const r = parseInt(hex.slice(1,3),16);
-  const g = parseInt(hex.slice(3,5),16);
-  const b = parseInt(hex.slice(5,7),16);
-  applyColorVars(el, {
-    accent:  hex,
-    dim:     `rgb(${Math.floor(r*.3)},${Math.floor(g*.3)},${Math.floor(b*.3)})`,
-    glow:    `rgba(${r},${g},${b},0.12)`,
-    border:  `rgb(${Math.floor(r*.15)},${Math.floor(g*.15)},${Math.floor(b*.15)})`,
-    bg:      `rgb(${Math.floor(r*.02)},${Math.floor(g*.02)},${Math.floor(b*.02)})`,
-    bgh:     `rgb(${Math.floor(r*.04)},${Math.floor(g*.04)},${Math.floor(b*.04)})`,
-    bgi:     '#000',
-    text:    `rgb(${Math.min(r+150,255)},${Math.min(g+150,255)},${Math.min(b+150,255)})`,
-    textd:   `rgba(${r},${g},${b},0.5)`,
-    bo:      `rgba(${r},${g},${b},0.08)`,
-    bother:  `rgb(${Math.floor(r*.03)},${Math.floor(g*.03)},${Math.floor(b*.03)})`,
-    bai:     `rgba(${r},${g},${b},0.05)`,
-    sender:  hex,
-    dot:     `rgba(${r},${g},${b},0.4)`,
-    tab:     hex,
-    sys:     `rgb(${Math.floor(r*.2)},${Math.floor(g*.2)},${Math.floor(b*.2)})`,
-  });
+  const r=parseInt(hex.slice(1,3),16), g=parseInt(hex.slice(3,5),16), b=parseInt(hex.slice(5,7),16);
+  const vars = {
+    '--c-accent': hex,
+    '--c-accent-dim': `rgb(${Math.floor(r*.25)},${Math.floor(g*.25)},${Math.floor(b*.25)})`,
+    '--c-glow': `rgba(${r},${g},${b},0.12)`,
+    '--c-bg': `rgb(${Math.floor(r*.03)},${Math.floor(g*.03)},${Math.floor(b*.03)})`,
+    '--c-bg-head': `rgb(${Math.floor(r*.05)},${Math.floor(g*.05)},${Math.floor(b*.05)})`,
+    '--c-bg-input': '#000',
+    '--c-border': `rgb(${Math.floor(r*.15)},${Math.floor(g*.15)},${Math.floor(b*.15)})`,
+    '--c-text': `rgb(${Math.min(r+140,255)},${Math.min(g+140,255)},${Math.min(b+140,255)})`,
+    '--c-text-dim': `rgba(${r},${g},${b},0.5)`,
+    '--c-bubble-own': `rgba(${r},${g},${b},0.1)`,
+    '--c-bubble-other': `rgb(${Math.floor(r*.04)},${Math.floor(g*.04)},${Math.floor(b*.04)})`,
+    '--c-bubble-ai': `rgba(${r},${g},${b},0.06)`,
+    '--c-sender': hex,
+    '--c-dot': `rgba(${r},${g},${b},0.4)`,
+    '--c-tab-active': hex,
+    '--c-system': `rgb(${Math.floor(r*.2)},${Math.floor(g*.2)},${Math.floor(b*.2)})`,
+  };
+  Object.entries(vars).forEach(([k,v]) => el.style.setProperty(k,v));
 }
 
 // ── Events ───────────────────────────────────────────────────
 function bindEvents() {
   const toggleBtn = document.getElementById('chat-toggle-btn');
   const panel     = document.getElementById('chat-panel');
-  const header    = document.getElementById('chat-header');
 
-  // Toggle open/close
-  toggleBtn.addEventListener('click', e => {
-    if (!dragging) togglePanel();
-  });
+  // --- Toggle: click only, NOT on drag ---
+  toggleBtn.addEventListener('click', () => { if (!dragging) togglePanel(); });
 
   document.getElementById('chat-close-btn').addEventListener('click', () => {
     panelOpen = false;
@@ -413,25 +318,21 @@ function bindEvents() {
 
   document.getElementById('chat-fs-btn').addEventListener('click', toggleFullscreen);
 
-  // Dragging the toggle button
+  // --- Drag (mouse only) ---
   toggleBtn.addEventListener('mousedown', startDrag);
   document.addEventListener('mousemove', onDrag);
-  document.addEventListener('mouseup',   endDrag);
-  toggleBtn.addEventListener('touchstart', startDragTouch, { passive: true });
-  document.addEventListener('touchmove',   onDragTouch,    { passive: false });
-  document.addEventListener('touchend',    endDragTouch);
+  document.addEventListener('mouseup', endDrag);
+
+  // --- Touch: tap to open, no drag interference ---
+  // On mobile, the button is a simple tap. No dragging on touch to avoid scroll conflict.
+  toggleBtn.addEventListener('touchend', (e) => {
+    e.preventDefault();
+    togglePanel();
+  }, { passive: false });
 
   // Theme switches
   document.querySelectorAll('.theme-switch-btn').forEach(btn => {
-    btn.addEventListener('click', () => {
-      document.querySelectorAll('.theme-switch-btn').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-      applyTheme(btn.dataset.theme);
-    });
-  });
-
-  document.querySelectorAll('.color-dot').forEach(dot => {
-    dot.addEventListener('click', () => applyTheme(dot.dataset.color));
+    btn.addEventListener('click', () => applyTheme(btn.dataset.theme));
   });
 
   const picker = document.getElementById('color-custom');
@@ -448,14 +349,10 @@ function bindEvents() {
       tab.classList.add('active');
       const rt = tab.dataset.type;
       const ri = tab.dataset.room;
-
       document.getElementById('private-setup').classList.remove('visible');
       document.getElementById('wncore-login').classList.remove('visible');
-
       if (rt === 'private') {
         document.getElementById('private-setup').classList.add('visible');
-      } else if (rt === 'wncore') {
-        joinRoom(ri, rt);
       } else {
         joinRoom(ri, rt);
       }
@@ -492,9 +389,7 @@ function bindEvents() {
   });
 }
 
-// ── Dragging ─────────────────────────────────────────────────
-let dragStartX, dragStartY, btnStartLeft, btnStartTop;
-
+// ── Drag (mouse only) ─────────────────────────────────────────
 function startDrag(e) {
   const btn = document.getElementById('chat-toggle-btn');
   const r   = btn.getBoundingClientRect();
@@ -514,14 +409,12 @@ function onDrag(e) {
   if (!dragging) return;
 
   const btn = document.getElementById('chat-toggle-btn');
-  const x   = Math.max(0, Math.min(window.innerWidth  - btn.offsetWidth,  e.clientX - dragOffX));
-  const y   = Math.max(0, Math.min(window.innerHeight - btn.offsetHeight, e.clientY - dragOffY));
-  btn.style.left   = x + 'px';
-  btn.style.top    = y + 'px';
+  const x = Math.max(0, Math.min(window.innerWidth - btn.offsetWidth,  e.clientX - dragOffX));
+  const y = Math.max(0, Math.min(window.innerHeight - btn.offsetHeight, e.clientY - dragOffY));
+  btn.style.left = x + 'px';
+  btn.style.top  = y + 'px';
   btn.style.bottom = 'auto';
   btn.style.right  = 'auto';
-
-  // Move panel with button
   repositionPanel();
 }
 
@@ -536,53 +429,27 @@ function endDrag() {
   setTimeout(() => { dragging = false; }, 50);
 }
 
-function startDragTouch(e) {
-  const t   = e.touches[0];
-  const btn = document.getElementById('chat-toggle-btn');
-  const r   = btn.getBoundingClientRect();
-  dragOffX  = t.clientX - r.left;
-  dragOffY  = t.clientY - r.top;
-  dragStartX = t.clientX;
-  dragStartY = t.clientY;
-  dragging  = false;
-}
-function onDragTouch(e) {
-  const t  = e.touches[0];
-  const dx = Math.abs(t.clientX - dragStartX);
-  const dy = Math.abs(t.clientY - dragStartY);
-  if (dx > 5 || dy > 5) { dragging = true; e.preventDefault(); }
-  if (!dragging) return;
-  const btn = document.getElementById('chat-toggle-btn');
-  const x   = Math.max(0, Math.min(window.innerWidth  - btn.offsetWidth,  t.clientX - dragOffX));
-  const y   = Math.max(0, Math.min(window.innerHeight - btn.offsetHeight, t.clientY - dragOffY));
-  btn.style.left = x + 'px'; btn.style.top = y + 'px';
-  btn.style.bottom = 'auto'; btn.style.right = 'auto';
-  repositionPanel();
-}
-function endDragTouch() { endDrag(); }
-
 function repositionPanel() {
   const btn   = document.getElementById('chat-toggle-btn');
   const panel = document.getElementById('chat-panel');
-  if (!panelOpen) return;
-  const bRect = btn.getBoundingClientRect();
-  const pw    = panel.offsetWidth;
-  const ph    = panel.offsetHeight;
-  let left    = bRect.right + 8;
-  let top     = bRect.top - ph + btn.offsetHeight;
-  if (left + pw > window.innerWidth)  left = bRect.left - pw - 8;
-  if (top < 0)                        top  = bRect.bottom + 8;
+  if (!panelOpen || isFullscreen) return;
+  const br = btn.getBoundingClientRect();
+  const pw = panel.offsetWidth;
+  const ph = panel.offsetHeight;
+  let left = br.right + 8;
+  let top  = br.top - ph + btn.offsetHeight;
+  if (left + pw > window.innerWidth)  left = br.left - pw - 8;
+  if (top < 0)                        top  = br.bottom + 8;
   if (top + ph > window.innerHeight)  top  = window.innerHeight - ph - 8;
   panel.style.left = Math.max(0, left) + 'px';
   panel.style.top  = Math.max(0, top)  + 'px';
 }
 
-// ── Toggle panel ─────────────────────────────────────────────
+// ── Panel ────────────────────────────────────────────────────
 function togglePanel() {
   panelOpen = !panelOpen;
   const panel = document.getElementById('chat-panel');
   const badge = document.getElementById('chat-unread-badge');
-
   if (panelOpen) {
     panel.classList.remove('chat-hidden');
     panel.classList.add('chat-visible');
@@ -614,38 +481,32 @@ function exitFullscreen() {
   document.getElementById('chat-fs-btn').textContent = '⛶';
 }
 
-// ── TV ───────────────────────────────────────────────────────
+// ── TV ────────────────────────────────────────────────────────
 function openTVFullscreen() {
-  tvFullOpen = true;
-  const overlay = document.getElementById('tv-fullscreen');
-  overlay.classList.add('visible');
+  document.getElementById('tv-fullscreen').classList.add('visible');
   startTVStatic('tv-fullscreen-canvas');
 }
 function closeTVFullscreen() {
-  tvFullOpen = false;
   document.getElementById('tv-fullscreen').classList.remove('visible');
 }
 
-// ── Join Room ────────────────────────────────────────────────
+// ── Rooms ────────────────────────────────────────────────────
 function joinPrivate() {
   const code = document.getElementById('private-room-input').value.trim();
   if (!code) return;
   document.getElementById('private-setup').classList.remove('visible');
-  // Private rooms use a hashed room ID so they're truly isolated
   joinRoom('priv_' + btoa(code).replace(/[^a-zA-Z0-9]/g,'').slice(0,20), 'private');
 }
 
 async function joinRoom(rid, rtype) {
   room     = rid;
   roomType = rtype;
-
   const names = { global:'GLOBAL SIGNAL', wncore:'WNCORE COALITION', private:'PRIVATE CHANNEL' };
   document.getElementById('chat-room-name').textContent = names[rtype] || rid.toUpperCase();
   document.getElementById('chat-roomtag').textContent   = '#' + rid;
   document.getElementById('chat-messages').innerHTML    = '';
   history = [];
 
-  // Reset UI state
   document.getElementById('wncore-login').classList.remove('visible');
   document.getElementById('wncore-viewonly').classList.remove('visible');
   document.getElementById('chat-input-area').style.display = 'flex';
@@ -661,15 +522,12 @@ async function joinRoom(rid, rtype) {
   if (rtChannel && sb) sb.removeChannel(rtChannel);
   if (!sb) { systemMsg('⚠ Signal lost. Supabase disconnected.'); return; }
 
-  // Load messages — private rooms scoped by exact room ID (base64 encoded code)
   let q = sb.from('messages').select('*').eq('room_id', rid)
             .order('created_at', { ascending: true }).limit(60);
-
   if (rtype === 'global') {
     const cutoff = new Date(Date.now() - 86400000).toISOString();
     q = q.gte('created_at', cutoff);
   }
-
   const { data } = await q;
   if (data) { data.forEach(renderMsg); history = data; scrollBottom(); }
 
@@ -693,12 +551,10 @@ async function joinRoom(rid, rtype) {
     .subscribe();
 }
 
-// ── WNCORE auth ───────────────────────────────────────────────
 function handleWNCOREAuth() {
   const u   = document.getElementById('wncore-user-input').value.trim();
   const p   = document.getElementById('wncore-pass-input').value.trim();
   const err = document.getElementById('wncore-auth-error');
-
   if (u === WNCORE_USER && p === WNCORE_PASS) {
     wncoreUnlocked = true; isAdmin = true;
     me = WNCORE_USER;
@@ -715,7 +571,6 @@ function handleWNCOREAuth() {
   }
 }
 
-// ── Send ──────────────────────────────────────────────────────
 async function send() {
   const inp     = document.getElementById('chat-input');
   const content = inp.value.trim();
@@ -738,13 +593,11 @@ async function send() {
     if (!gone || roomType !== 'private') await sb.from('messages').insert(msg);
   }
 
-  triggerAI(content);
+  if (roomType !== 'wncore') triggerAI(content);
 }
 
-// ── AI ────────────────────────────────────────────────────────
 async function triggerAI(msg) {
-  if (Math.random() < 0.12) return;
-  if (roomType === 'wncore' && !isAdmin) return;
+  if (Math.random() < 0.1) return;
 
   try {
     const res = await fetch('/api/chat', {
@@ -752,7 +605,7 @@ async function triggerAI(msg) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         message: msg, roomType,
-        recentMessages: history.slice(-10),
+        recentMessages: history.slice(-15),
         senderUsername: me
       })
     });
@@ -775,17 +628,25 @@ async function triggerAI(msg) {
         history.push(aiMsg);
         scrollBottom();
         if (sb) await sb.from('messages').insert(aiMsg);
-      }, delay + i * (900 + Math.random() * 1100));
+      }, delay + i * (800 + Math.random() * 1200));
     });
   } catch(e) { console.error('AI err:', e); }
 }
 
-// ── Render ────────────────────────────────────────────────────
 function renderMsg(msg) {
   const el    = document.getElementById('chat-messages');
   const isOwn = msg.username === me;
   const isAI  = msg.is_ai;
   const flag  = msg.flag || '';
+  const isSystem = msg.username === 'WNCORE_SYSTEM';
+
+  if (isSystem) {
+    const div = document.createElement('div');
+    div.className = 'system-broadcast-msg';
+    div.innerHTML = `<span class="broadcast-icon">📡</span> ${msg.content}`;
+    el.append(div);
+    return;
+  }
 
   const wrap   = document.createElement('div');
   wrap.className = 'msg-wrap ' + (isOwn ? 'msg-own' : 'msg-other');
@@ -795,10 +656,9 @@ function renderMsg(msg) {
 
   const sender = document.createElement('div');
   sender.className = 'msg-sender';
-  const showFlag = isAI || msg.username === WNCORE_USER;
   sender.textContent = isOwn
     ? (isAdmin ? 'you ⚡' : 'you')
-    : (showFlag && flag ? `${msg.username} ${flag}` : msg.username);
+    : (flag ? `${msg.username} ${flag}` : msg.username);
 
   const text = document.createElement('div');
   text.className = 'msg-text';
