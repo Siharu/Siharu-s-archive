@@ -1,5 +1,6 @@
-// ticker.js — WNCORE News Ticker v3
-// Fixed overlap, proper speed, redacted zombie/location names with ████
+// ticker.js — WNCORE News Ticker v4
+// Pure CSS animation — runs forever without JS intervention
+// Triple-loop so it never gaps out
 
 const TICKER_ITEMS = [
   '⚠ WNCORE BROADCAST — Rain of ████████ reported over Japan, UK, Russia, Bangladesh, Nepal, Bhutan, Australia, Singapore, India, UAE — 3rd consecutive day. Signal loss in non-WNCORE sectors; global blackout in effect.',
@@ -40,32 +41,41 @@ const TICKER_ITEMS = [
 ];
 
 function buildTickerHTML() {
-  // Double for seamless loop
-  const all = [...TICKER_ITEMS, ...TICKER_ITEMS];
-  return all.map(item =>
+  // Triple the items so the ticker never visibly loops/gaps
+  // The CSS animation translates -33.33% which = 1 full copy
+  const triple = [...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS];
+  return triple.map(item =>
     `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`
   ).join('');
 }
 
 function initTicker() {
-  // stories.html has its own ticker-wrap already in HTML
-  const existing = document.getElementById('news-ticker-wrap');
-  if (existing) {
-    const inner = existing.querySelector('.ticker-inner, #ticker-inner, #ticker-inner-stories');
-    if (inner && inner.children.length === 0) {
-      inner.innerHTML = buildTickerHTML();
-    }
-    return;
-  }
+  // Find all ticker inner elements on the page
+  const targets = [
+    document.getElementById('ticker-inner'),
+    document.getElementById('ticker-inner-stories'),
+  ].filter(Boolean);
 
-  // chat.js also injects a ticker on index — just populate it
-  const chatInner = document.getElementById('ticker-inner');
-  if (chatInner && chatInner.children.length === 0) {
-    chatInner.innerHTML = buildTickerHTML();
-  }
+  targets.forEach(el => {
+    if (el.children.length === 0) {
+      el.innerHTML = buildTickerHTML();
+    }
+  });
+
+  // Also handle any .ticker-inner that hasn't been populated
+  document.querySelectorAll('.ticker-inner').forEach(el => {
+    if (el.children.length === 0) {
+      el.innerHTML = buildTickerHTML();
+    }
+  });
 }
 
-// Also expose for chat.js to call
+// Expose for chat.js
 window.buildTickerHTML = buildTickerHTML;
 
-document.addEventListener('DOMContentLoaded', initTicker);
+// Run on DOM ready
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initTicker);
+} else {
+  initTicker();
+}
