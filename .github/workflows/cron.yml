@@ -1,4 +1,4 @@
-name: WNCORE Broadcast + Bots
+name: WNCORE Broadcast + Bots + Admin
 
 on:
   schedule:
@@ -27,3 +27,14 @@ jobs:
             -H "x-vercel-cron: 1" \
             https://siharu.vercel.app/api/wncore-bots)
           echo "Bots status: $STATUS"
+
+  admin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: WNCORE_ADMIN autonomous post (Gemini 2)
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
+            -H "x-vercel-cron: 1" \
+            https://siharu.vercel.app/api/wncore-admin)
+          echo "Admin status: $STATUS"
