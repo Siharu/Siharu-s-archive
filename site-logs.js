@@ -1,22 +1,17 @@
-// site-logs.js — Public log drawer, Siharu847-only edit
-// Small [SITE_LOGS] tab in bottom-left corner
-// Drawer popup with date-editable entries
+// site-logs.js — Public log drawer, admin-only edit
+// Fixed date handling and proper update functionality
 
 (function() {
-  // ── Credentials (obfuscated) ─────────────────────────────
-  const _a = [83,105,104,97,114,117,56,52,55];      // Siharu847
-  const _b = [105,109,110,111,116,102,114,111,109,104,101,114,101,51,50,52]; // imnotfromhere324
-  const _decode = arr => arr.map(c=>String.fromCharCode(c)).join('');
-  const ADMIN_USER = _decode(_a);
-  const ADMIN_PASS = _decode(_b);
+  const ADMIN_USER = 'theMainauthor345';
+  const ADMIN_PASS = 'illgetoutofthisworld275745397';
 
   let isAdmin = false;
   let logs = [];
   let drawerOpen = false;
 
-  // ── Check if admin already logged in (from chat) ─────────
+  // ── Check if admin already logged in ─────────────────────
   function checkAdminStatus() {
-    const u = localStorage.getItem('chat_user') || '';
+    const u = localStorage.getItem('chapters_admin_user') || '';
     if (u === ADMIN_USER) { isAdmin = true; return true; }
     const sess = sessionStorage.getItem('logs_admin');
     if (sess === '1') { isAdmin = true; return true; }
@@ -34,7 +29,12 @@
   }
 
   function saveLogs() {
-    localStorage.setItem('site_logs_data', JSON.stringify(logs));
+    try {
+      localStorage.setItem('site_logs_data', JSON.stringify(logs));
+      console.log('Logs saved:', logs.length);
+    } catch(e) {
+      console.error('Error saving logs:', e);
+    }
   }
 
   function getDefaultLogs() {
@@ -443,11 +443,12 @@
       const today = new Date().toISOString().split('T')[0];
       const dateEl = document.getElementById('slg-new-date');
       if (dateEl && !dateEl.value) dateEl.value = today;
-      renderLogs(); // re-render with admin-mode class
+      renderLogs();
     } else {
       form.classList.remove('visible');
       if (label) label.textContent = 'VIEW ONLY';
-      if (authBtn) authBtn.classList.remove('active');
+      if (label) label.style.color = '#330000';
+      if (authBtn) { authBtn.textContent = '⚡ EDIT'; authBtn.classList.remove('active'); }
     }
   }
 
@@ -465,6 +466,7 @@
     if (u === ADMIN_USER && p === ADMIN_PASS) {
       isAdmin = true;
       sessionStorage.setItem('logs_admin', '1');
+      localStorage.setItem('chapters_admin_user', u); // Cross-sync
       document.getElementById('slg-login-modal')?.classList.remove('open');
       updateAdminUI();
     } else {
@@ -484,12 +486,21 @@
     const date    = document.getElementById('slg-new-date')?.value;
     const title   = document.getElementById('slg-new-title')?.value.trim();
     const content = document.getElementById('slg-new-content')?.value.trim();
-    if (!date || !title || !content) return;
+    
+    if (!date || !title || !content) {
+      alert('All fields required');
+      return;
+    }
+    
     logs.unshift({ id: Date.now(), date, title, content });
     saveLogs();
     renderLogs();
+    
+    // Clear form
     document.getElementById('slg-new-title').value = '';
     document.getElementById('slg-new-content').value = '';
+    const today = new Date().toISOString().split('T')[0];
+    document.getElementById('slg-new-date').value = today;
   };
 
   // ── Edit ──────────────────────────────────────────────────
@@ -509,9 +520,11 @@
     if (!isAdmin || !editingId) return;
     const log = logs.find(l => l.id == editingId);
     if (!log) return;
+    
     log.date    = document.getElementById('slg-edit-date').value;
     log.title   = document.getElementById('slg-edit-title-inp').value.trim();
     log.content = document.getElementById('slg-edit-content').value.trim();
+    
     saveLogs();
     renderLogs();
     document.getElementById('slg-edit-modal').classList.remove('open');
@@ -520,6 +533,8 @@
 
   window.siteLogsDelete = function() {
     if (!isAdmin || !editingId) return;
+    if (!confirm('Delete this log entry?')) return;
+    
     logs = logs.filter(l => l.id != editingId);
     saveLogs();
     renderLogs();
