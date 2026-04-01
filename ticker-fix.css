@@ -1,14 +1,15 @@
 /* ============================================================
-   TICKER-FIX v4 — Ticker lives INSIDE the header bar
-   No overlap. No z-index fights. Works on all pages.
+   TICKER-FIX v5 — Ticker lives INSIDE the sticky header.
+   No overlap. No z-index fights. Works everywhere.
    ============================================================ */
 
 :root {
-  --header-h: 82px;   /* header (58px) + ticker (24px) = 82px */
-  --ticker-h: 24px;
+  --ticker-h: 22px;
+  --header-inner-h: 54px;
+  --header-h: calc(var(--header-inner-h) + var(--ticker-h));
 }
 
-/* ── Header becomes a flex column ── */
+/* header becomes a flex-column container */
 header {
   display: flex !important;
   flex-direction: column !important;
@@ -20,34 +21,30 @@ header {
   border-bottom: none !important;
 }
 
-/* ── Original header row ── */
+/* nav row */
 .header-container {
   display: flex !important;
   justify-content: space-between !important;
   align-items: center !important;
-  padding: 12px 40px !important;
+  padding: 10px 36px !important;
   border-bottom: 1px solid #ff0000 !important;
-  min-height: 58px !important;
+  min-height: var(--header-inner-h) !important;
   box-sizing: border-box !important;
 }
 
-/* ── Ticker strip — lives at bottom of header ── */
+/* ticker strip — static inside header */
 #news-ticker-wrap {
-  position: static !important;   /* NOT fixed — inside header flow */
-  top: auto !important;
-  left: auto !important;
-  right: auto !important;
+  position: static !important;
   width: 100% !important;
   height: var(--ticker-h) !important;
-  background: #060000 !important;
-  border-top: 1px solid #1a0000 !important;
-  border-bottom: 1px solid #330000 !important;
+  background: #050000 !important;
+  border-top: none !important;
+  border-bottom: 1px solid #2a0000 !important;
   display: flex !important;
   align-items: center !important;
   overflow: hidden !important;
-  box-shadow: 0 2px 10px rgba(0,0,0,0.9) !important;
-  pointer-events: none;
   flex-shrink: 0 !important;
+  pointer-events: none;
 }
 
 .ticker-label {
@@ -55,10 +52,10 @@ header {
   background: #cc0000 !important;
   color: #000 !important;
   font-family: 'Space Mono', monospace !important;
-  font-size: 0.5rem !important;
+  font-size: 0.48rem !important;
   font-weight: bold !important;
-  padding: 0 10px !important;
-  letter-spacing: 2px !important;
+  padding: 0 9px !important;
+  letter-spacing: 1.5px !important;
   height: 100% !important;
   display: flex !important;
   align-items: center !important;
@@ -76,22 +73,22 @@ header {
   align-items: center !important;
   height: 100% !important;
   white-space: nowrap !important;
-  animation: tickerScroll 90s linear infinite !important;
+  animation: tickerScroll 55s linear infinite !important; /* faster */
   will-change: transform !important;
 }
 
 .ticker-item {
   font-family: 'Space Mono', monospace !important;
-  font-size: 0.55rem !important;
-  color: #cc3333 !important;
-  padding: 0 32px !important;
-  letter-spacing: 0.5px !important;
+  font-size: 0.52rem !important;
+  color: #bb2222 !important;
+  padding: 0 28px !important;
+  letter-spacing: 0.3px !important;
   line-height: 1 !important;
 }
 
 .ticker-sep {
-  color: #550000 !important;
-  font-size: 0.55rem !important;
+  color: #440000 !important;
+  font-size: 0.5rem !important;
   flex-shrink: 0 !important;
 }
 
@@ -100,30 +97,32 @@ header {
   100% { transform: translateX(-50%); }
 }
 
-/* ── Page content — no padding needed, header is sticky block ── */
+/* body — no extra padding needed (header is sticky block) */
 body { padding-top: 0 !important; }
 
-/* index.html sections */
-#hero, #login-screen, #archive-select { margin-top: 0 !important; }
+/* hero / login sections — just need breathing room */
+#hero        { padding-top: 40px !important; }
+#login-screen{ padding-top: 0 !important; }
+#archive-select { padding-top: 40px !important; }
 
-/* stories.html */
-#stories { padding-top: 30px !important; }
+/* stories */
+#stories { padding-top: 28px !important; }
 
-/* gallery.html */
-#archive { padding-top: 30px !important; }
+/* gallery */
+#archive { padding-top: 28px !important; }
 
-/* chapters.html */
-#chapter-shell { margin-top: 0 !important; }
+/* chapters sidebar top */
+#chapter-sidebar { top: var(--header-h) !important; height: calc(100vh - var(--header-h)) !important; }
 
 /* ── Mobile ── */
 @media (max-width: 600px) {
   :root {
-    --header-h: 68px;
-    --ticker-h: 22px;
+    --ticker-h: 20px;
+    --header-inner-h: 46px;
   }
   .header-container {
-    padding: 10px 16px !important;
-    min-height: 46px !important;
+    padding: 8px 14px !important;
+    min-height: var(--header-inner-h) !important;
   }
   .ticker-label {
     font-size: 0.38rem !important;
@@ -131,8 +130,8 @@ body { padding-top: 0 !important; }
     letter-spacing: 1px !important;
   }
   .ticker-item {
-    font-size: 0.45rem !important;
-    padding: 0 18px !important;
+    font-size: 0.44rem !important;
+    padding: 0 16px !important;
   }
-  .ticker-inner { animation-duration: 70s !important; }
+  .ticker-inner { animation-duration: 42s !important; }
 }
