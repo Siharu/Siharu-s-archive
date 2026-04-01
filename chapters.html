@@ -393,26 +393,25 @@ The image will appear exactly where you place the tag."></textarea>
 <script src="ticker.js"></script>
 <script>
 // ════════════════════════════════════════════════════════
-// AUTH — dual credential check
-// Supports both: Siharu847/iwishiwasthere5555 (chat login)
-//            AND Siharu847/imnotfromhere324  (chapters-specific)
+// AUTH — New admin credentials
+// User: theMainauthor345
+// Pass: illgetoutofthisworld275745397
 // ════════════════════════════════════════════════════════
 function _h(s) { return [...s].reduce((h,c)=>((h<<5)-h+c.charCodeAt(0))|0,0); }
 
-// Store BOTH password hashes so either works
-const ADMIN_U_HASH = -1308874739;  // hash('Siharu847')
-const PASS_HASHES  = [455732668, 1569494987]; // hash('imnotfromhere324'), hash('iwishiwasthere5555')
+const ADMIN_U_HASH = _h('theMainauthor345');
+const ADMIN_P_HASH = _h('illgetoutofthisworld275745397');
 
 function checkCreds(u, p) {
-  return _h(u) === ADMIN_U_HASH && PASS_HASHES.includes(_h(p));
+  return _h(u) === ADMIN_U_HASH && _h(p) === ADMIN_P_HASH;
 }
 function isOperator(u) { return _h(u) === ADMIN_U_HASH; }
 
 let isAdmin = false;
 
-// Auto-detect from chat login in localStorage
+// Auto-detect from localStorage 
 function autoDetect() {
-  const u = localStorage.getItem('chat_user') || '';
+  const u = localStorage.getItem('chapters_admin_user') || '';
   if (isOperator(u)) { isAdmin = true; showFab(); }
 }
 
@@ -629,7 +628,7 @@ function doLogin() {
   const p = document.getElementById('li-pass').value.trim();
   if (checkCreds(u, p)) {
     isAdmin = true;
-    localStorage.setItem('chat_user', u);
+    localStorage.setItem('chapters_admin_user', u);
     showFab(); closeLogin(); openUpload();
   } else {
     document.getElementById('li-err').textContent = '// ACCESS DENIED';
@@ -716,7 +715,7 @@ async function submitChapter() {
     story_id: sid, chapter_num: num, title, content: body,
     image_blocks: ibs.length ? ibs : null,
     published_at: new Date().toISOString(),
-    published_by: localStorage.getItem('chat_user')||'operator',
+    published_by: localStorage.getItem('chapters_admin_user')||'operator',
   });
 
   if (error) { stat.textContent = '// Error: ' + error.message; return; }
