@@ -1,6 +1,5 @@
 /* ============================================================
-   TICKER-FIX v5 — Ticker lives INSIDE the sticky header.
-   No overlap. No z-index fights. Works everywhere.
+   TICKER-FIX v6 — Triple content, never stops scrolling
    ============================================================ */
 
 :root {
@@ -9,7 +8,6 @@
   --header-h: calc(var(--header-inner-h) + var(--ticker-h));
 }
 
-/* header becomes a flex-column container */
 header {
   display: flex !important;
   flex-direction: column !important;
@@ -21,7 +19,6 @@ header {
   border-bottom: none !important;
 }
 
-/* nav row */
 .header-container {
   display: flex !important;
   justify-content: space-between !important;
@@ -32,13 +29,11 @@ header {
   box-sizing: border-box !important;
 }
 
-/* ticker strip — static inside header */
 #news-ticker-wrap {
   position: static !important;
   width: 100% !important;
   height: var(--ticker-h) !important;
   background: #050000 !important;
-  border-top: none !important;
   border-bottom: 1px solid #2a0000 !important;
   display: flex !important;
   align-items: center !important;
@@ -68,14 +63,26 @@ header {
   height: 100% !important;
 }
 
+/*
+  CRITICAL: ticker-inner contains TRIPLE the items.
+  We animate from 0 to -33.333% which = exactly 1 copy width.
+  This gives infinite seamless scroll. Duration = items * time per item.
+  35 items × ~4s each ≈ 140s feels natural and readable.
+*/
 .ticker-inner {
-  display: flex !important;
+  display: inline-flex !important;
   align-items: center !important;
   height: 100% !important;
   white-space: nowrap !important;
-  animation: tickerScroll 55s linear infinite !important; /* faster */
+  /* Use translate3d for GPU acceleration, -33.333% = 1 copy out of 3 */
+  animation: tickerScrollFull 160s linear infinite !important;
   will-change: transform !important;
+  /* Ensure animation runs even when tab is in background */
+  animation-play-state: running !important;
 }
+
+/* Pause on hover only if you want — disabled by default */
+/* .ticker-track:hover .ticker-inner { animation-play-state: paused !important; } */
 
 .ticker-item {
   font-family: 'Space Mono', monospace !important;
@@ -84,37 +91,33 @@ header {
   padding: 0 28px !important;
   letter-spacing: 0.3px !important;
   line-height: 1 !important;
+  display: inline-block !important;
+  white-space: nowrap !important;
 }
 
 .ticker-sep {
   color: #440000 !important;
   font-size: 0.5rem !important;
   flex-shrink: 0 !important;
+  display: inline-block !important;
 }
 
-@keyframes tickerScroll {
-  0%   { transform: translateX(0); }
-  100% { transform: translateX(-50%); }
+@keyframes tickerScrollFull {
+  0%   { transform: translate3d(0, 0, 0); }
+  100% { transform: translate3d(-33.3333%, 0, 0); }
 }
 
-/* body — no extra padding needed (header is sticky block) */
+/* body */
 body { padding-top: 0 !important; }
-
-/* hero / login sections — just need breathing room */
 #hero        { padding-top: 40px !important; }
 #login-screen{ padding-top: 0 !important; }
 #archive-select { padding-top: 40px !important; }
-
-/* stories */
 #stories { padding-top: 28px !important; }
-
-/* gallery */
 #archive { padding-top: 28px !important; }
-
-/* chapters sidebar top */
 #chapter-sidebar { top: var(--header-h) !important; height: calc(100vh - var(--header-h)) !important; }
+#sidebar { top: var(--header-h) !important; height: calc(100vh - var(--header-h)) !important; }
 
-/* ── Mobile ── */
+/* Mobile */
 @media (max-width: 600px) {
   :root {
     --ticker-h: 20px;
@@ -133,5 +136,6 @@ body { padding-top: 0 !important; }
     font-size: 0.44rem !important;
     padding: 0 16px !important;
   }
-  .ticker-inner { animation-duration: 42s !important; }
+  /* Faster on mobile so more text is visible */
+  .ticker-inner { animation-duration: 100s !important; }
 }
