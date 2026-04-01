@@ -241,6 +241,7 @@ function bindEvents() {
     panelOpen = false;
     panel.classList.add('chat-hidden');
     panel.classList.remove('chat-visible');
+    document.getElementById('chat-toggle-btn').classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
   });
   document.getElementById('chat-fs-btn').addEventListener('click', toggleFullscreen);
@@ -298,14 +299,17 @@ function togglePanel() {
   panelOpen = !panelOpen;
   const panel = document.getElementById('chat-panel');
   const badge = document.getElementById('chat-unread-badge');
+  const btn   = document.getElementById('chat-toggle-btn');
   if (panelOpen) {
     panel.classList.remove('chat-hidden');
     panel.classList.add('chat-visible');
+    if (btn) btn.classList.add('chat-open');
     if (!room) joinRoom('global', 'global');
     unread = 0; badge.classList.remove('visible');
   } else {
     panel.classList.add('chat-hidden');
     panel.classList.remove('chat-visible');
+    if (btn) btn.classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
   }
 }
