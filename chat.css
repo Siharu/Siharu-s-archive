@@ -1,7 +1,7 @@
 /* ============================================================
-   WNCORE CHAT — chat.css v4
-   Fixed left-middle panel | 4 distinct themes | Mobile fullscreen
-   TV non-overlapping | Supply drop broadcast styles
+   WNCORE CHAT — chat.css v5
+   Chat circle: fixed left-center | TV: fixed right-center
+   Both vertically centered on screen edges | Mobile responsive
    ============================================================ */
 
 /* ── Default WNCORE theme vars ─────────────────────────────── */
@@ -24,12 +24,12 @@
   --c-system:      #440000;
 }
 
-/* ══ TOGGLE BUTTON — fixed bottom-left, stays there ══════════ */
+/* ══ TOGGLE BUTTON — fixed LEFT, vertically centered ════════ */
 #chat-toggle-btn {
   position: fixed !important;
-  bottom: 28px;
   left: 20px;
-  /* Don't move — override any JS-saved position on desktop */
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 5000;
   cursor: pointer;
   width: 52px;
@@ -47,7 +47,10 @@
   -webkit-tap-highlight-color: transparent;
   user-select: none;
 }
-#chat-toggle-btn:hover { box-shadow: 0 0 24px rgba(255,0,0,0.6), 0 4px 18px rgba(0,0,0,0.8); transform: scale(1.06); }
+#chat-toggle-btn:hover {
+  box-shadow: 0 0 24px rgba(255,0,0,0.6), 0 4px 18px rgba(0,0,0,0.8);
+  transform: translateY(-50%) scale(1.06);
+}
 #chat-toggle-btn img { width:100%;height:100%;object-fit:cover;border-radius:50%; }
 
 /* Unread badge */
@@ -64,9 +67,9 @@
 /* ══ CHAT PANEL — fixed left-middle ════════════════════════ */
 #chat-panel {
   position: fixed !important;
-  left: 14px !important;      /* always left-anchored */
+  left: 14px !important;
   top: 50% !important;
-  transform: translateY(-50%) !important; /* vertical center */
+  transform: translateY(-50%) !important;
   width: 310px;
   height: 480px;
   min-width: 270px;
@@ -95,7 +98,6 @@
   transform: translateY(-50%) scale(1) !important;
   visibility: visible;
 }
-/* Fullscreen overrides positioning */
 #chat-panel.chat-fullscreen {
   top: 0 !important;
   left: 0 !important;
@@ -108,6 +110,18 @@
 
 /* Mobile: full screen, slide up from bottom */
 @media (max-width: 600px) {
+  #chat-toggle-btn {
+    /* On mobile move to bottom-left corner instead */
+    left: 14px !important;
+    top: auto !important;
+    bottom: 20px !important;
+    transform: none !important;
+    width: 44px !important;
+    height: 44px !important;
+  }
+  #chat-toggle-btn:hover {
+    transform: scale(1.06) !important;
+  }
   #chat-panel {
     left: 0 !important;
     top: auto !important;
@@ -126,11 +140,18 @@
     transform: translateY(0) !important;
     opacity: 1;
   }
+}
+
+/* Tablet 600–768px: scale down slightly */
+@media (min-width: 601px) and (max-width: 768px) {
   #chat-toggle-btn {
-    bottom: 20px !important;
-    left: 14px !important;
-    width: 48px !important;
-    height: 48px !important;
+    width: 44px !important;
+    height: 44px !important;
+    left: 10px;
+  }
+  #chat-panel {
+    width: 280px;
+    height: 420px;
   }
 }
 
@@ -141,7 +162,7 @@
   pointer-events:none;z-index:200;
 }
 
-/* ── Header (drag disabled — panel is fixed) ─────────────── */
+/* ── Header ─────────────────────────────────────────────── */
 #chat-header {
   display:flex;align-items:center;justify-content:space-between;
   padding:7px 10px;background:var(--c-bg-head);
@@ -240,7 +261,6 @@
 
 .system-msg { text-align:center;font-size:0.38rem;color:var(--c-system);letter-spacing:1px;padding:3px 8px;border-top:1px dashed var(--c-border);border-bottom:1px dashed var(--c-border);align-self:center;width:100%; }
 
-/* Supply drop broadcast */
 .system-broadcast-msg {
   background:rgba(200,0,0,0.06);border:1px solid #2a0000;border-left:3px solid #880000;
   padding:7px 10px;font-size:0.46rem;color:#770000;letter-spacing:0.3px;
@@ -273,24 +293,29 @@
 #chat-panel.chat-fullscreen .msg-sender { font-size:0.55rem; }
 #chat-panel.chat-fullscreen .chat-tab   { font-size:0.52rem;padding:9px; }
 
-/* ══ RETRO TV — bottom-right, no overlap ════════════════════ */
+/* ══ RETRO TV — fixed RIGHT, vertically centered ════════════ */
 #retro-tv {
   position: fixed;
-  bottom: 28px;
   right: 20px;
+  top: 50%;
+  transform: translateY(-50%);
   z-index: 3000;
   cursor: pointer;
   transition: transform 0.3s, filter 0.3s;
 }
-/* Keep TV away from chat button on left */
-#retro-tv:hover { filter:brightness(1.15);transform:scale(1.03); }
+#retro-tv:hover {
+  filter: brightness(1.15);
+  transform: translateY(-50%) scale(1.03);
+}
+
 .tv-body {
   width: 100px;
   background: linear-gradient(135deg,#1a0000 0%,#0d0000 60%,#1a0505 100%);
   border: 3px solid #330000; border-radius: 8px 8px 12px 12px;
   padding: 6px;
   box-shadow: inset 0 0 8px rgba(255,0,0,0.1), 0 4px 18px rgba(0,0,0,0.9);
-  transform: perspective(200px) rotateY(-10deg); position: relative;
+  transform: perspective(200px) rotateY(10deg); /* mirror direction for right side */
+  position: relative;
 }
 .tv-screen-wrap { background:#000;border:2px solid #220000;border-radius:3px;overflow:hidden;position:relative;aspect-ratio:4/3; }
 #tv-canvas { width:100%;height:100%;display:block; }
@@ -306,7 +331,13 @@
 #tv-close-btn { position:absolute;top:20px;right:30px;background:transparent;border:1px solid #660000;color:#cc0000;font-family:'Space Mono',monospace;font-size:0.65rem;padding:6px 14px;cursor:pointer;letter-spacing:2px; }
 #tv-close-btn:hover { background:#330000; }
 
-/* ── Mobile: hide TV on small screens ─────────────────────── */
+/* ── Tablet: scale down TV and chat button ─────────────────── */
+@media (min-width: 601px) and (max-width: 768px) {
+  #retro-tv .tv-body { width: 72px; }
+  #retro-tv { right: 10px; }
+}
+
+/* ── Mobile: hide TV ─────────────────────────────────────── */
 @media (max-width: 600px) {
   #retro-tv { display: none; }
 }
@@ -314,7 +345,6 @@
 /* ── Online counter ──────────────────────────────────────── */
 #online-counter {
   position: fixed;
-  /* sits just below header ticker */
   top: calc(var(--header-h, 76px) + 6px);
   left: 14px;
   background: #050000;
