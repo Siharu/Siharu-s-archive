@@ -1,31 +1,35 @@
-// currentnews-globe.js — Interactive rotating Earth showing survivor locations
-// Shows red dots for active chat users, infection rates, WNCORE bases
+// currentnews-globe-enhanced.js — Interactive rotating Earth with full survivor tracking
+// Features: Real-time users, Ghuul sightings, signal coverage, Obsedia rain, tooltips, timeline
 
 (function() {
   let globeCanvas, ctx, rotationAngle = 0, animFrame;
   let isOpen = false;
+  let hoveredLocation = null;
+  let timelineDay = 180; // Current day (0 = outbreak start, 180 = current)
+  let obsediaRainDrops = [];
+  let ghuulSightings = [];
+  let activeUsers = [];
 
   // Survivor locations (from chat characters + real users)
   const LOCATIONS = [
     // Core characters
-    { lat: 23.8103, lon: 90.4125, name: 'Dhaka, Bangladesh', type: 'survivor', char: 'Som25, Suhana, Tariq' },
-    { lat: 35.6762, lon: 139.6503, name: 'Tokyo, Japan', type: 'survivor', char: 'Yuki.12' },
-    { lat: 40.7128, lon: -74.0060, name: 'New York, USA', type: 'survivor', char: 'Add1s0n17, J07nHe77ere' },
-    { lat: 24.8607, lon: 67.0011, name: 'Karachi, Pakistan', type: 'survivor', char: 'itsIsmael' },
-    { lat: 64.1466, lon: -21.9426, name: 'Reykjavik, Iceland', type: 'survivor', char: 'novafloria11' },
-    { lat: 6.9271, lon: 79.8612, name: 'Colombo, Sri Lanka', type: 'survivor', char: 'ranirani7' },
-    { lat: 41.0082, lon: 28.9784, name: 'Istanbul, Turkey', type: 'survivor', char: 'sakia23' },
-    { lat: 59.3293, lon: 18.0686, name: 'Stockholm, Sweden', type: 'wncore', char: 'Lars_09 (WNCORE)' },
-    { lat: 64.2008, lon: -149.4937, name: 'Alaska, USA', type: 'wncore', char: 'Zahara.18 (Gov HQ)' },
-    { lat: 3.1390, lon: 101.6869, name: 'Kuala Lumpur, Malaysia', type: 'wncore', char: 'Ji-Woo.04 (White Flag)' },
-    { lat: 53.3498, lon: -6.2603, name: 'Dublin, Ireland', type: 'survivor', char: 'Finn_22' },
-    { lat: 52.5200, lon: 13.4050, name: 'Berlin, Germany', type: 'fog', char: 'Ingrid.05 (Fog Zone)' },
-    { lat: 6.5244, lon: 3.3792, name: 'Lagos, Nigeria', type: 'survivor', char: 'Amara_21' },
-    { lat: 19.0760, lon: 72.8777, name: 'Mumbai, India', type: 'survivor', char: 'Arjun_17' },
-    { lat: 55.7558, lon: 37.6173, name: 'Moscow, Russia', type: 'survivor', char: 'Dmitri_15' },
-    { lat: -90, lon: 0, name: 'Antarctica', type: 'hostile', char: 'Blood Pact HQ' },
-    // Moon (special)
-    { lat: null, lon: null, name: 'Moon Dome', type: 'moon', char: 'SEALED — No Contact 72h+' },
+    { lat: 23.8103, lon: 90.4125, name: 'Dhaka, Bangladesh', type: 'survivor', char: 'Som25, Suhana, Tariq', day: 0 },
+    { lat: 35.6762, lon: 139.6503, name: 'Tokyo, Japan', type: 'survivor', char: 'Yuki.12', day: 15 },
+    { lat: 40.7128, lon: -74.0060, name: 'New York, USA', type: 'survivor', char: 'Add1s0n17, J07nHe77ere', day: 45 },
+    { lat: 24.8607, lon: 67.0011, name: 'Karachi, Pakistan', type: 'survivor', char: 'itsIsmael', day: 8 },
+    { lat: 64.1466, lon: -21.9426, name: 'Reykjavik, Iceland', type: 'survivor', char: 'novafloria11', day: 90 },
+    { lat: 6.9271, lon: 79.8612, name: 'Colombo, Sri Lanka', type: 'survivor', char: 'ranirani7', day: 12 },
+    { lat: 41.0082, lon: 28.9784, name: 'Istanbul, Turkey', type: 'survivor', char: 'sakia23', day: 30 },
+    { lat: 59.3293, lon: 18.0686, name: 'Stockholm, Sweden', type: 'wncore', char: 'Lars_09 (WNCORE)', day: 60 },
+    { lat: 64.2008, lon: -149.4937, name: 'Alaska, USA', type: 'wncore', char: 'Zahara.18 (Gov HQ)', day: 50 },
+    { lat: 3.1390, lon: 101.6869, name: 'Kuala Lumpur, Malaysia', type: 'wncore', char: 'Ji-Woo.04 (White Flag)', day: 70 },
+    { lat: 53.3498, lon: -6.2603, name: 'Dublin, Ireland', type: 'survivor', char: 'Finn_22', day: 55 },
+    { lat: 52.5200, lon: 13.4050, name: 'Berlin, Germany', type: 'fog', char: 'Ingrid.05 (Fog Zone)', day: 40 },
+    { lat: 6.5244, lon: 3.3792, name: 'Lagos, Nigeria', type: 'survivor', char: 'Amara_21', day: 25 },
+    { lat: 19.0760, lon: 72.8777, name: 'Mumbai, India', type: 'survivor', char: 'Arjun_17', day: 10 },
+    { lat: 55.7558, lon: 37.6173, name: 'Moscow, Russia', type: 'survivor', char: 'Dmitri_15', day: 35 },
+    { lat: -90, lon: 0, name: 'Antarctica', type: 'hostile', char: 'Blood Pact HQ', day: 120 },
+    { lat: null, lon: null, name: 'Moon Dome', type: 'moon', char: 'SEALED — No Contact 72h+', day: 150 },
   ];
 
   // Infection rates by region
@@ -36,6 +40,57 @@
     { region: 'Americas', zombies: '59%', infected: '29%', immune: '10.2%', ghuuls: 31 },
     { region: 'Africa', zombies: '71%', infected: '22%', immune: '6.5%', ghuuls: 15 },
   ];
+
+  // Signal strength zones (88.7 FM coverage)
+  const SIGNAL_ZONES = [
+    { lat: 59.3293, lon: 18.0686, strength: 0.9, radius: 800 }, // Stockholm WNCORE
+    { lat: 64.2008, lon: -149.4937, strength: 0.95, radius: 1200 }, // Alaska HQ
+    { lat: 3.1390, lon: 101.6869, strength: 0.7, radius: 600 }, // KL White Flag
+    { lat: 23.8103, lon: 90.4125, strength: 0.4, radius: 400 }, // Dhaka (weak)
+  ];
+
+  // Obsedia rain affected regions
+  const OBSEDIA_ZONES = [
+    { lat: 27.7172, lon: 85.3240, active: true }, // Nepal (origin)
+    { lat: 23.8103, lon: 90.4125, active: true }, // Bangladesh
+    { lat: 28.7041, lon: 77.1025, active: false }, // Delhi (cleared)
+  ];
+
+  // Initialize Ghuul sightings (random recent ones)
+  function initGhuulSightings() {
+    ghuulSightings = [
+      { lat: 40.7128, lon: -74.0060, time: Date.now() - 120000, intensity: 0.8 }, // NYC 2min ago
+      { lat: 51.5074, lon: -0.1278, time: Date.now() - 300000, intensity: 0.6 }, // London 5min ago
+      { lat: 35.6762, lon: 139.6503, time: Date.now() - 60000, intensity: 0.9 }, // Tokyo 1min ago
+    ];
+  }
+
+  // Simulate active chat users joining
+  function simulateActiveUsers() {
+    // In real implementation, this would track actual chat connections
+    activeUsers = [
+      { lat: 23.8103, lon: 90.4125, username: 'Som25', status: 'online', lastSeen: Date.now() },
+      { lat: 35.6762, lon: 139.6503, username: 'Yuki.12', status: 'online', lastSeen: Date.now() },
+      { lat: 40.7128, lon: -74.0060, username: 'Add1s0n17', status: 'typing', lastSeen: Date.now() },
+    ];
+  }
+
+  // Initialize Obsedia rain particles
+  function initObsediaRain() {
+    OBSEDIA_ZONES.forEach(zone => {
+      if (zone.active) {
+        for (let i = 0; i < 20; i++) {
+          obsediaRainDrops.push({
+            lat: zone.lat + (Math.random() - 0.5) * 10,
+            lon: zone.lon + (Math.random() - 0.5) * 10,
+            speed: 0.5 + Math.random() * 0.5,
+            opacity: 0.3 + Math.random() * 0.4,
+            length: 5 + Math.random() * 10
+          });
+        }
+      }
+    });
+  }
 
   function createGlobeUI() {
     // Small trigger button under SIHARU logo
@@ -56,12 +111,26 @@
         </div>
         <div class="globe-body">
           <div class="globe-canvas-container">
-            <canvas id="globe-canvas" width="400" height="400"></canvas>
+            <canvas id="globe-canvas" width="500" height="500"></canvas>
             <div class="globe-info-overlay">
               <div class="globe-stat">ACTIVE LOCATIONS: <span id="globe-loc-count">0</span></div>
               <div class="globe-stat">WNCORE BASES: <span id="globe-wncore-count">0</span></div>
               <div class="globe-stat">GHUULS TRACKED: <span id="globe-ghuul-count">173</span></div>
+              <div class="globe-stat">ONLINE USERS: <span id="globe-user-count">0</span></div>
+              <div class="globe-stat">88.7 FM SIGNAL: <span id="globe-signal-status">ACTIVE</span></div>
             </div>
+            <div class="globe-timeline">
+              <div class="timeline-label">OUTBREAK DAY: <span id="timeline-day">180</span></div>
+              <input type="range" id="timeline-slider" min="0" max="180" value="180" step="1">
+              <div class="timeline-marks">
+                <span>DAY 0<br>Nepal</span>
+                <span>DAY 45<br>Asia</span>
+                <span>DAY 90<br>Europe</span>
+                <span>DAY 135<br>Americas</span>
+                <span>DAY 180<br>Global</span>
+              </div>
+            </div>
+            <div id="globe-tooltip" class="globe-tooltip"></div>
           </div>
           <div class="globe-sidebar">
             <div class="globe-section">
@@ -69,8 +138,16 @@
               <div id="globe-infection-list"></div>
             </div>
             <div class="globe-section">
+              <div class="globe-section-title">RECENT GHUUL SIGHTINGS</div>
+              <div id="globe-ghuul-list"></div>
+            </div>
+            <div class="globe-section">
               <div class="globe-section-title">SURVIVOR LOCATIONS</div>
               <div id="globe-survivor-list"></div>
+            </div>
+            <div class="globe-section">
+              <div class="globe-section-title">ACTIVE USERS</div>
+              <div id="globe-active-users"></div>
             </div>
           </div>
         </div>
@@ -80,6 +157,100 @@
 
     // Inject styles
     injectGlobeStyles();
+
+    // Setup event listeners
+    setupEventListeners();
+  }
+
+  function setupEventListeners() {
+    // Timeline slider
+    const slider = document.getElementById('timeline-slider');
+    if (slider) {
+      slider.addEventListener('input', (e) => {
+        timelineDay = parseInt(e.target.value);
+        document.getElementById('timeline-day').textContent = timelineDay;
+        populateSidebar();
+      });
+    }
+
+    // Canvas mouse tracking for tooltips
+    const canvas = document.getElementById('globe-canvas');
+    if (canvas) {
+      canvas.addEventListener('mousemove', handleMouseMove);
+      canvas.addEventListener('mouseleave', () => {
+        hoveredLocation = null;
+        hideTooltip();
+      });
+    }
+  }
+
+  function handleMouseMove(e) {
+    const canvas = document.getElementById('globe-canvas');
+    if (!canvas) return;
+
+    const rect = canvas.getBoundingClientRect();
+    const mouseX = e.clientX - rect.left;
+    const mouseY = e.clientY - rect.top;
+
+    const W = canvas.width;
+    const H = canvas.height;
+    const centerX = W / 2;
+    const centerY = H / 2;
+    const radius = Math.min(W, H) * 0.38;
+
+    let closestLoc = null;
+    let minDist = 20; // pixels
+
+    LOCATIONS.forEach(loc => {
+      if (loc.lat === null || loc.day > timelineDay) return;
+      const coords = project3D(loc.lat, loc.lon + rotationAngle, radius, centerX, centerY);
+      if (coords.visible) {
+        const dist = Math.sqrt((coords.x - mouseX) ** 2 + (coords.y - mouseY) ** 2);
+        if (dist < minDist) {
+          minDist = dist;
+          closestLoc = loc;
+        }
+      }
+    });
+
+    if (closestLoc) {
+      hoveredLocation = closestLoc;
+      showTooltip(e.clientX, e.clientY, closestLoc);
+    } else {
+      hoveredLocation = null;
+      hideTooltip();
+    }
+  }
+
+  function showTooltip(x, y, loc) {
+    const tooltip = document.getElementById('globe-tooltip');
+    if (!tooltip) return;
+
+    const user = activeUsers.find(u => Math.abs(u.lat - loc.lat) < 0.1 && Math.abs(u.lon - loc.lon) < 0.1);
+    const lastBroadcast = user ? 'Just now' : `${Math.floor(Math.random() * 60)}m ago`;
+    
+    // Get local infection rate (simulated)
+    const localInfection = 50 + Math.floor(Math.random() * 40);
+    
+    tooltip.innerHTML = `
+      <div class="tooltip-title">${loc.name}</div>
+      <div class="tooltip-chars">${loc.char}</div>
+      <div class="tooltip-data">
+        <div>Last Broadcast: ${lastBroadcast}</div>
+        <div>Local Infection: ${localInfection}%</div>
+        <div>Status: ${loc.type === 'survivor' ? 'ACTIVE' : loc.type.toUpperCase()}</div>
+        ${user ? `<div class="tooltip-online">● ${user.username} is ${user.status}</div>` : ''}
+      </div>
+    `;
+    
+    tooltip.style.display = 'block';
+    tooltip.style.left = x + 15 + 'px';
+    tooltip.style.top = y + 15 + 'px';
+  }
+
+  function hideTooltip() {
+    const tooltip = document.getElementById('globe-tooltip');
+    if (tooltip) tooltip.style.display = 'none';
   }
 
   function injectGlobeStyles() {
@@ -150,7 +321,7 @@
       #globe-modal.open { display: flex; }
 
       .globe-shell {
-        width: min(900px, 96vw);
+        width: min(1100px, 96vw);
         max-height: 90dvh;
         background: #030000;
         border: 2px solid #330000;
@@ -197,11 +368,12 @@
         align-items: center;
         justify-content: center;
         background: #000;
-        min-height: 400px;
+        min-height: 500px;
       }
       #globe-canvas {
         max-width: 100%;
         max-height: 100%;
+        cursor: crosshair;
       }
 
       .globe-info-overlay {
@@ -225,8 +397,94 @@
         font-weight: bold;
       }
 
+      .globe-timeline {
+        position: absolute;
+        bottom: 12px;
+        left: 50%;
+        transform: translateX(-50%);
+        background: rgba(0,0,0,0.9);
+        border: 1px solid #330000;
+        padding: 12px 20px;
+        width: 90%;
+        max-width: 600px;
+      }
+      .timeline-label {
+        font-size: 0.4rem;
+        color: #cc0000;
+        letter-spacing: 2px;
+        margin-bottom: 8px;
+        text-align: center;
+      }
+      #timeline-slider {
+        width: 100%;
+        height: 6px;
+        background: #1a0000;
+        border-radius: 3px;
+        outline: none;
+        -webkit-appearance: none;
+        margin-bottom: 8px;
+      }
+      #timeline-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 16px;
+        height: 16px;
+        background: #cc0000;
+        border-radius: 50%;
+        cursor: pointer;
+        box-shadow: 0 0 8px rgba(200,0,0,0.8);
+      }
+      #timeline-slider::-moz-range-thumb {
+        width: 16px;
+        height: 16px;
+        background: #cc0000;
+        border-radius: 50%;
+        cursor: pointer;
+        border: none;
+        box-shadow: 0 0 8px rgba(200,0,0,0.8);
+      }
+      .timeline-marks {
+        display: flex;
+        justify-content: space-between;
+        font-size: 0.28rem;
+        color: #553333;
+        line-height: 1.3;
+      }
+
+      .globe-tooltip {
+        position: fixed;
+        display: none;
+        background: rgba(0,0,0,0.95);
+        border: 2px solid #cc0000;
+        padding: 10px 14px;
+        pointer-events: none;
+        z-index: 9999;
+        max-width: 280px;
+      }
+      .tooltip-title {
+        font-size: 0.42rem;
+        color: #cc0000;
+        font-weight: bold;
+        margin-bottom: 4px;
+      }
+      .tooltip-chars {
+        font-size: 0.34rem;
+        color: #880000;
+        margin-bottom: 8px;
+        padding-bottom: 8px;
+        border-bottom: 1px solid #330000;
+      }
+      .tooltip-data {
+        font-size: 0.32rem;
+        color: #666666;
+        line-height: 1.6;
+      }
+      .tooltip-online {
+        color: #00cc44 !important;
+        margin-top: 4px;
+      }
+
       .globe-sidebar {
-        width: 280px;
+        width: 300px;
         background: #040000;
         border-left: 1px solid #1a0000;
         overflow-y: auto;
@@ -270,6 +528,39 @@
         line-height: 1.5;
       }
 
+      .ghuul-item {
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(50,0,0,0.3);
+        position: relative;
+        padding-left: 16px;
+      }
+      .ghuul-item:last-child { border-bottom: none; }
+      .ghuul-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 10px;
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #ffffff;
+        box-shadow: 0 0 8px rgba(255,255,255,0.9);
+        animation: ghuulPulse 1s ease-in-out infinite;
+      }
+      @keyframes ghuulPulse {
+        0%, 100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.3); opacity: 0.6; }
+      }
+      .ghuul-location {
+        font-size: 0.36rem;
+        color: #cccccc;
+        margin-bottom: 2px;
+      }
+      .ghuul-time {
+        font-size: 0.3rem;
+        color: #666666;
+      }
+
       .survivor-item {
         padding: 6px 0;
         border-bottom: 1px solid rgba(50,0,0,0.3);
@@ -307,10 +598,43 @@
         color: #553333;
       }
 
+      .user-item {
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(50,0,0,0.3);
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .user-item:last-child { border-bottom: none; }
+      .user-status {
+        width: 8px;
+        height: 8px;
+        border-radius: 50%;
+        background: #00cc44;
+        box-shadow: 0 0 6px rgba(0,200,70,0.8);
+        flex-shrink: 0;
+      }
+      .user-status.typing {
+        background: #ffcc00;
+        box-shadow: 0 0 6px rgba(255,200,0,0.8);
+        animation: typingPulse 0.8s ease-in-out infinite;
+      }
+      @keyframes typingPulse {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+      }
+      .user-name {
+        font-size: 0.36rem;
+        color: #00cc44;
+        flex: 1;
+      }
+
       @media(max-width: 768px) {
         .globe-body { flex-direction: column; }
-        .globe-sidebar { width: 100%; border-left: none; border-top: 1px solid #1a0000; max-height: 200px; }
-        .globe-canvas-container { min-height: 300px; }
+        .globe-sidebar { width: 100%; border-left: none; border-top: 1px solid #1a0000; max-height: 250px; }
+        .globe-canvas-container { min-height: 350px; }
+        .globe-timeline { width: 95%; padding: 10px; }
+        .timeline-marks { font-size: 0.24rem; }
       }
     `;
     document.head.appendChild(style);
@@ -332,7 +656,7 @@
     ctx.fillRect(0, 0, W, H);
 
     // Stars
-    for (let i = 0; i < 80; i++) {
+    for (let i = 0; i < 100; i++) {
       ctx.fillStyle = `rgba(255,255,255,${0.2 + Math.random() * 0.6})`;
       const x = (i * 67 + rotationAngle * 2) % W;
       const y = (i * 103) % H;
@@ -383,6 +707,22 @@
       ctx.stroke();
     }
 
+    // Signal strength waves (88.7 FM)
+    const signalPulse = Math.sin(Date.now() * 0.003) * 0.5 + 0.5;
+    SIGNAL_ZONES.forEach(zone => {
+      const coords = project3D(zone.lat, zone.lon + rotationAngle, radius, centerX, centerY);
+      if (coords.visible) {
+        for (let i = 1; i <= 3; i++) {
+          const waveRadius = (zone.radius / 15) * i * (0.7 + signalPulse * 0.3);
+          ctx.strokeStyle = `rgba(0,200,70,${zone.strength * 0.3 / i})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(coords.x, coords.y, waveRadius, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+      }
+    });
+
     // Red infection zones (pulsing blobs)
     const pulse = Math.sin(Date.now() * 0.002) * 0.5 + 0.5;
     const infZones = [
@@ -404,27 +744,96 @@
       }
     });
 
+    // Obsedia rain
+    obsediaRainDrops.forEach(drop => {
+      const coords = project3D(drop.lat, drop.lon + rotationAngle, radius, centerX, centerY);
+      if (coords.visible) {
+        ctx.strokeStyle = `rgba(10,10,10,${drop.opacity})`;
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(coords.x, coords.y);
+        ctx.lineTo(coords.x, coords.y + drop.length);
+        ctx.stroke();
+      }
+      
+      // Move rain down
+      drop.lat -= drop.speed * 0.3;
+      if (drop.lat < -90) drop.lat = 90; // Reset to top
+    });
+
+    // Ghuul sightings (white pulsing dots)
+    const now = Date.now();
+    ghuulSightings.forEach(sighting => {
+      const age = now - sighting.time;
+      if (age < 600000) { // Show for 10 minutes
+        const coords = project3D(sighting.lat, sighting.lon + rotationAngle, radius, centerX, centerY);
+        if (coords.visible) {
+          const opacity = Math.max(0, 1 - (age / 600000));
+          const pulseSize = 4 + Math.sin(now * 0.01) * 2;
+          
+          ctx.fillStyle = `rgba(255,255,255,${opacity * sighting.intensity})`;
+          ctx.beginPath();
+          ctx.arc(coords.x, coords.y, pulseSize, 0, Math.PI * 2);
+          ctx.fill();
+          
+          ctx.shadowColor = 'rgba(255,255,255,0.8)';
+          ctx.shadowBlur = 10;
+          ctx.beginPath();
+          ctx.arc(coords.x, coords.y, pulseSize, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.shadowBlur = 0;
+        }
+      }
+    });
+
     // Survivor location dots
     LOCATIONS.forEach(loc => {
-      if (loc.lat === null) return; // Skip moon
+      if (loc.lat === null || loc.day > timelineDay) return; // Skip moon and future locations
       const coords = project3D(loc.lat, loc.lon + rotationAngle, radius, centerX, centerY);
       if (coords.visible) {
         let color = '#cc0000';
+        let size = 4;
+        
         if (loc.type === 'wncore') color = '#00cc44';
         else if (loc.type === 'fog') color = '#ffcc00';
         else if (loc.type === 'hostile') color = '#ff0000';
 
+        // Check if location has active user
+        const hasActiveUser = activeUsers.some(u => 
+          Math.abs(u.lat - loc.lat) < 0.1 && Math.abs(u.lon - loc.lon) < 0.1
+        );
+        if (hasActiveUser) {
+          size = 6;
+          // Blinking ring for active users
+          if (Math.sin(Date.now() * 0.008) > 0) {
+            ctx.strokeStyle = color;
+            ctx.lineWidth = 2;
+            ctx.beginPath();
+            ctx.arc(coords.x, coords.y, 10, 0, Math.PI * 2);
+            ctx.stroke();
+          }
+        }
+
+        // Highlight hovered location
+        if (hoveredLocation === loc) {
+          ctx.strokeStyle = '#ffffff';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(coords.x, coords.y, 12, 0, Math.PI * 2);
+          ctx.stroke();
+        }
+
         // Dot
         ctx.fillStyle = color;
         ctx.beginPath();
-        ctx.arc(coords.x, coords.y, 4, 0, Math.PI * 2);
+        ctx.arc(coords.x, coords.y, size, 0, Math.PI * 2);
         ctx.fill();
 
         // Glow
         ctx.shadowColor = color;
         ctx.shadowBlur = 8;
         ctx.beginPath();
-        ctx.arc(coords.x, coords.y, 4, 0, Math.PI * 2);
+        ctx.arc(coords.x, coords.y, size, 0, Math.PI * 2);
         ctx.fill();
         ctx.shadowBlur = 0;
 
@@ -485,10 +894,34 @@
       `).join('');
     }
 
-    // Survivors
+    // Ghuul sightings
+    const ghuulList = document.getElementById('globe-ghuul-list');
+    if (ghuulList) {
+      const now = Date.now();
+      const recentSightings = ghuulSightings.filter(s => now - s.time < 600000);
+      ghuulList.innerHTML = recentSightings.map(s => {
+        const minutesAgo = Math.floor((now - s.time) / 60000);
+        // Find closest location
+        let locationName = 'Unknown Location';
+        LOCATIONS.forEach(loc => {
+          if (Math.abs(loc.lat - s.lat) < 5 && Math.abs(loc.lon - s.lon) < 5) {
+            locationName = loc.name;
+          }
+        });
+        return `
+          <div class="ghuul-item">
+            <div class="ghuul-location">${locationName}</div>
+            <div class="ghuul-time">${minutesAgo}m ago • Intensity: ${Math.round(s.intensity * 100)}%</div>
+          </div>
+        `;
+      }).join('') || '<div style="color:#553333;font-size:0.32rem;padding:8px 0;">No recent sightings</div>';
+    }
+
+    // Survivors (filtered by timeline)
     const survList = document.getElementById('globe-survivor-list');
     if (survList) {
-      survList.innerHTML = LOCATIONS.map(loc => `
+      const visibleLocs = LOCATIONS.filter(l => l.day <= timelineDay);
+      survList.innerHTML = visibleLocs.map(loc => `
         <div class="survivor-item ${loc.type}">
           <div class="survivor-location">${loc.name}</div>
           <div class="survivor-char">${loc.char}</div>
@@ -496,11 +929,23 @@
       `).join('');
     }
 
+    // Active users
+    const userList = document.getElementById('globe-active-users');
+    if (userList) {
+      userList.innerHTML = activeUsers.map(u => `
+        <div class="user-item">
+          <div class="user-status ${u.status}"></div>
+          <div class="user-name">${u.username}</div>
+        </div>
+      `).join('') || '<div style="color:#553333;font-size:0.32rem;padding:8px 0;">No users online</div>';
+    }
+
     // Counts
-    const locCount = LOCATIONS.filter(l => l.lat !== null).length;
-    const wncoreCount = LOCATIONS.filter(l => l.type === 'wncore').length;
-    document.getElementById('globe-loc-count').textContent = locCount;
+    const visibleLocs = LOCATIONS.filter(l => l.lat !== null && l.day <= timelineDay);
+    const wncoreCount = visibleLocs.filter(l => l.type === 'wncore').length;
+    document.getElementById('globe-loc-count').textContent = visibleLocs.length;
     document.getElementById('globe-wncore-count').textContent = wncoreCount;
+    document.getElementById('globe-user-count').textContent = activeUsers.length;
   }
 
   window.openGlobe = function() {
@@ -510,7 +955,15 @@
       isOpen = true;
       globeCanvas = document.getElementById('globe-canvas');
       ctx = globeCanvas?.getContext('2d');
+      
+      // Initialize data
+      initGhuulSightings();
+      simulateActiveUsers();
+      initObsediaRain();
+      
       populateSidebar();
+      setupEventListeners();
+      
       if (globeCanvas && ctx) drawGlobe();
     }
   };
@@ -523,6 +976,24 @@
       if (animFrame) cancelAnimationFrame(animFrame);
     }
   };
+
+  // Simulate real-time Ghuul sighting updates
+  setInterval(() => {
+    if (isOpen && Math.random() > 0.7) {
+      const randomLoc = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+      if (randomLoc.lat !== null) {
+        ghuulSightings.push({
+          lat: randomLoc.lat + (Math.random() - 0.5) * 5,
+          lon: randomLoc.lon + (Math.random() - 0.5) * 5,
+          time: Date.now(),
+          intensity: 0.5 + Math.random() * 0.5
+        });
+        // Keep only recent sightings
+        ghuulSightings = ghuulSightings.filter(s => Date.now() - s.time < 600000);
+        populateSidebar();
+      }
+    }
+  }, 30000); // Every 30 seconds
 
   // Init
   document.addEventListener('DOMContentLoaded', () => {
