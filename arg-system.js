@@ -1,8 +1,8 @@
-// arg-system.js — ARG Mystery System v2
+// arg-system.js — ARG Mystery System v3
 // Signal Scanner | WNCORE Terminal | KAGE addresses visitor | Online counter
-// Scanner codes now match stories.html flip phone decoder
+// Supply drop cities are now fully random each time
 
-// ── 1. Signal Scanner (synced with flip phone) ───────────────
+// ── 1. Signal Scanner ────────────────────────────────────────
 function createSignalScanner() {
   if (document.getElementById('signal-scanner-overlay')) return;
 
@@ -76,7 +76,6 @@ function createSignalScanner() {
   const ctx    = canvas.getContext('2d');
   let scanFrame, currentFreq = 94.0;
 
-  // Frequencies — codes match stories.html flip phone
   const SECRETS = {
     88.7: {
       msg: '🔴 WNCORE 88.7 LOCKED\n"0.315126 — BLANK ZONE COORDINATES.\nMARCH 31 WAS NOT AN ACCIDENT. NINE."',
@@ -113,8 +112,8 @@ function createSignalScanner() {
     const img = ctx.createImageData(canvas.width, canvas.height);
     const d   = img.data;
 
-    const key       = Object.keys(SECRETS).find(f => Math.abs(freq - parseFloat(f)) < 0.35);
-    const strength  = key ? Math.max(0, 1 - Math.abs(freq - parseFloat(key)) / 0.35) : 0;
+    const key      = Object.keys(SECRETS).find(f => Math.abs(freq - parseFloat(f)) < 0.35);
+    const strength = key ? Math.max(0, 1 - Math.abs(freq - parseFloat(key)) / 0.35) : 0;
 
     for (let i = 0; i < d.length; i += 4) {
       const v = Math.random() > (0.48 + strength*0.42) ? Math.floor(Math.random()*65) : 0;
@@ -134,9 +133,9 @@ function createSignalScanner() {
       ctx.stroke();
     }
 
-    const foundEl   = document.getElementById('scan-found');
-    const readout   = document.getElementById('scan-readout');
-    const codeEl    = document.getElementById('scan-code-reward');
+    const foundEl = document.getElementById('scan-found');
+    const readout = document.getElementById('scan-readout');
+    const codeEl  = document.getElementById('scan-code-reward');
 
     if (key && strength > 0.78) {
       const s = SECRETS[key];
@@ -169,6 +168,16 @@ function createSignalScanner() {
 }
 
 // ── 2. WNCORE Terminal ────────────────────────────────────────
+// Random city pool for supply command
+const _TERM_CITIES = [
+  'Dhaka','Tokyo','Lagos','Istanbul','Dublin','Auckland','Moscow','Mumbai',
+  'Karachi','Colombo','Stockholm','Reykjavik','Nairobi','São Paulo',
+  'Singapore','Manila','Bogotá','Warsaw','Bucharest','Osaka','Cairo',
+  'Jakarta','Ulaanbaatar','Addis Ababa','Lima','Sydney','Helsinki',
+  'Sector 7-G','Grid ECHO-9','BLANK ZONE','Node NINE',
+];
+function _randCity() { return _TERM_CITIES[Math.floor(Math.random() * _TERM_CITIES.length)]; }
+
 function createWNCORETerminal() {
   if (document.getElementById('wncore-terminal-overlay')) return;
 
@@ -226,7 +235,12 @@ function createWNCORETerminal() {
     'incident-zero': () => ['  [ACCESS RESTRICTED — PARTIAL ONLY]','  First Ghuul — Dhaka, Bangladesh','  Entity retains emotional response','  Entity glitches between ██████ realities','  Connection to Subject S: [REDACTED]','  WARNING: Do not pursue. Node 09 order.','  NOTE: Entity is aware of what it is.'],
     'ghuul-count': () => ['GHUUL REGISTRY:','  Total confirmed: 173','  Shiro Oni (Japan): 23','  Shada Bhuture (Bangladesh): 4','  Snow Demons (Alaska): 8','  European sector: 31','  Germany: 0 [Fog prevents all survival]','  Incident Zero: UNTRACKED — glitches between realities'],
     cygnus: () => ['CYGNUS SIGNAL:','  Detected: 2007 | Origin: Cygnus X-1','  Decoded 2011: "They lied to us. Send help.','    Any way possible. No matter who is out there."','  Response sent: UNKNOWN','  Outbreak link: PROBABLE','  Blank Zone link: CONFIRMED (Dmitri_15 research)','  ████████████: [DATA CORRUPTED]'],
-    supply: () => { const c=['Dhaka','Tokyo','Lagos','Istanbul','Dublin','Auckland'][Math.floor(Math.random()*6)]; return ['SUPPLY REGISTRY:',`  Last drop: ${c}`,'  Next: [CALCULATING]','  Blood Pact interference: POSSIBLE','  Use WNCORE channel for live coordinates.']; },
+    // Supply command — fully random city every call
+    supply: () => {
+      const city = _randCity();
+      const contents = ['medical supplies','weapons cache','encrypted chips','rations','fuel reserves','biological samples','radio equipment'][Math.floor(Math.random()*7)];
+      return ['SUPPLY REGISTRY:',`  Last drop: ${city}`,'  Cargo: ' + contents,'  Next drop ETA: [CALCULATING]','  Blood Pact interference: POSSIBLE','  Use WNCORE channel for live coordinates.'];
+    },
     scan:  () => { setTimeout(()=>{ closeTerminal(); createSignalScanner(); },300); return ['Launching frequency scanner...']; },
     exit:  () => { setTimeout(closeTerminal,200); return ['Disconnecting from Node 09...']; },
   };
@@ -277,7 +291,7 @@ async function kageAddressVisitor(username) {
   sessionStorage.setItem('kage_addr','1');
   if (!window.sb) return;
 
-  const delay = (3 + Math.random()*6) * 60 * 1000; // 3-9 min
+  const delay = (3 + Math.random()*6) * 60 * 1000;
   setTimeout(async () => {
     if (!window.sb) return;
     const lines = [
@@ -343,14 +357,15 @@ function injectARGTriggers() {
   }, 35000);
 }
 
-// ── 6. Online counter ─────────────────────────────────────────
+// ── 6. Online counter — WNCORE_ADMIN always counts ───────────
 async function initOnlineCounter() {
   if (!window.sb) return;
   const username = localStorage.getItem('chat_user') || 'anonymous';
 
   const counter = document.createElement('div');
   counter.id = 'online-counter';
-  counter.textContent = '● 1 ONLINE';
+  // Start at 2 (user + WNCORE_ADMIN always online)
+  counter.textContent = '● 2 ONLINE';
   document.body.appendChild(counter);
 
   try {
@@ -359,8 +374,10 @@ async function initOnlineCounter() {
     });
     pc.on('presence', { event:'sync' }, () => {
       const n = Object.keys(pc.presenceState()).length;
-      counter.textContent = `● ${n} ONLINE`;
-      counter.style.color = n > 1 ? '#660000' : '#330000';
+      // Always add 1 for WNCORE_ADMIN
+      const total = n + 1;
+      counter.textContent = `● ${total} ONLINE`;
+      counter.style.color = total > 2 ? '#660000' : '#330000';
     }).subscribe(async status => {
       if (status === 'SUBSCRIBED') {
         await pc.track({ username, online_at: new Date().toISOString() });
