@@ -1,17 +1,29 @@
-name: WNCORE Broadcast
+name: WNCORE Broadcast + Bots
 
 on:
   schedule:
     - cron: "*/5 * * * *"   # every 5 minutes
-  workflow_dispatch:         # manual trigger button in GitHub Actions
+  workflow_dispatch:         # manual trigger
 
 jobs:
   broadcast:
     runs-on: ubuntu-latest
     steps:
-      - name: Ping WNCORE broadcast endpoint
+      - name: WNCORE character broadcast (Gemini)
         run: |
-          curl -s -o /dev/null -w "%{http_code}" \
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
             -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
             -H "x-vercel-cron: 1" \
-            https://siharu.vercel.app/api/wncore-broadcast
+            https://siharu.vercel.app/api/wncore-broadcast)
+          echo "Broadcast status: $STATUS"
+
+  bots:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Blank03 + SIGNAL_KAGE (Groq)
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
+            -H "x-vercel-cron: 1" \
+            https://siharu.vercel.app/api/wncore-bots)
+          echo "Bots status: $STATUS"
