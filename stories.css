@@ -460,5 +460,27 @@ body.light-mode .radio-buttons button:hover {
 body.light-mode .radio-track {
   background: #2a1a00;
   border-color: #4a3010;
+  /* stories.css — minimal companion to stories.html
+   Most styles are now self-contained in stories.html <style>
+   This file keeps only what might be needed by stories.js or external refs */
+
+/* Scan lines overlay */
+body::before {
+  content: '';
+  position: fixed; top:0; left:0; width:100%; height:100%;
+  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.025),rgba(0,0,0,0.025) 1px,transparent 1px,transparent 2px);
+  pointer-events: none; z-index: 9000;
+}
+body.light-mode::before {
+  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.01),rgba(0,0,0,0.01) 1px,transparent 1px,transparent 2px);
+}
+
+/* Flash overlay */
+#flash-overlay {
+  position:fixed; inset:0; background:#fff; opacity:0;
+  pointer-events:none; z-index:9999;
+}
+.thunder-flash { animation: flashA 0.15s ease-out; }
+@keyframes flashA { 0%,100%{opacity:0} 50%{opacity:1} }
   color: #996600;
 }
