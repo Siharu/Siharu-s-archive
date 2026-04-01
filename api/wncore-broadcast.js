@@ -1,277 +1,198 @@
-// api/wncore-broadcast.js
-// Vercel cron job — runs every 5 minutes
-// AI characters autonomously build Another Sky lore in WNCORE channel
-// Chain-reactions: AI1 posts → AI2 responds within 1-3 min
+// api/wncore-broadcast.js — v3
+// Better Gemini prompting | More human character voices | Deeper lore reactions
 
 import { createClient } from '@supabase/supabase-js';
 
-const sbClient = createClient(
-  process.env.SUPABASE_URL,
-  process.env.SUPABASE_ANON_KEY
-);
+const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_ANON_KEY);
 
-// ── Character roster with flags ──────────────────────────────
-const WNCORE_CHARACTERS = [
-  { name: 'Lars_09',     flag: '🇸🇪', location: 'Stockholm, Sweden',      role: 'WNCORE Operator — broadcasts news of Ghuuls and Blank Zone via radio' },
-  { name: 'Zahara.18',   flag: '🇺🇸', location: 'Alaska, USA',             role: 'Courier 0.315126 — delivers physical data chips to Remaining Governments' },
-  { name: 'Mateo_23',    flag: '🌍', location: 'Unknown',                  role: 'Logbook Drifter — catalogues every zombie and infected variant' },
-  { name: 'Ji-Woo.04',   flag: '🇲🇾', location: 'Kuala Lumpur, Malaysia',  role: 'Safe Zone Medic for White Flag — treats bites that heal with black tissue' },
-  { name: 'Finn_22',     flag: '🇮🇪', location: 'Dublin, Ireland',          role: 'Glitch Witness — saw the moon shimmer silver on March 31st' },
-  { name: 'Dmitri_15',   flag: '🇷🇺', location: 'Moscow, Russia',           role: 'Prion Researcher — follows the Lost Scientist theory on infected brains' },
-  { name: 'Suhana.28',   flag: '🇧🇩', location: 'Dhaka, Bangladesh',        role: 'Dhaka Survivor — remembers the city before the billboard glitch' },
-  { name: 'Ingrid.05',   flag: '🇩🇪', location: 'Berlin, Germany',          role: 'Only human known to survive the Fog of Medusa' },
-  { name: 'Yuki.12',     flag: '🇯🇵', location: 'Tokyo, Japan',             role: 'Shiro Oni Tracker — obsessed with Whites that awaken via vibration' },
-  { name: 'Amara_21',    flag: '🇳🇬', location: 'Lagos, Nigeria',           role: 'Obsedia Collector — studied the black rain, believes sky is bleeding' },
-  { name: 'Tariq_13',    flag: '🇧🇩', location: 'Bhola, Bangladesh',        role: 'Bhola Survivor — sees the outbreak as just another Great Storm' },
-  { name: 'Rafael_02',   flag: '🇲🇽', location: 'Mexico',                   role: 'Original Brotherhood Pact biker before it became a syndicate' },
-  { name: 'Mei-Ling.14', flag: '✈️',  location: 'Airborne',                 role: 'Static Pilot — flies through Rain of Obsedia avoiding Bloaters' },
-  { name: 'Elodie_01',   flag: '❓',  location: 'Unknown',                  role: 'The Fragment — talks like SIGNAL_KAGE, may be infected Type-2' },
+const CHARS = [
+  { name:'Lars_09',     flag:'🇸🇪', loc:'Stockholm, Sweden',     role:'WNCORE Operator',
+    voice:'Clear broadcaster cadence. Uses callsigns. Emotionally neutral but lets slip small personal details. Calls everyone by callsign. Gets quietly frustrated when people panic on his channel.' },
+  { name:'Zahara.18',   flag:'🇺🇸', loc:'Alaska, USA',            role:'Courier 0.315126',
+    voice:'Terse. Mission-focused. Every sentence has purpose. Occasionally reveals exhaustion without meaning to. References her last drop coordinates. Hates small talk.' },
+  { name:'Mateo_23',    flag:'🌍',  loc:'Unknown',                role:'Logbook Drifter',
+    voice:'References his logbook constantly — page numbers, entry codes. Excited by new variant sightings like a naturalist. Calm under pressure. Very precise language.' },
+  { name:'Ji-Woo.04',   flag:'🇲🇾', loc:'Kuala Lumpur, Malaysia', role:'White Flag Medic',
+    voice:'Medical professional cadence. Gives practical info first. Describes wound healing with black tissue matter-of-factly. Very tired but steady. Occasionally says something that shows how close to the edge she is.' },
+  { name:'Finn_22',     flag:'🇮🇪', loc:'Dublin, Ireland',         role:'March 31st Witness',
+    voice:'Paranoid but compelling. Obsessed with March 31st. Builds arguments from tiny observations. Gets frustrated when dismissed. Actually very funny when not on his theory.' },
+  { name:'Dmitri_15',   flag:'🇷🇺', loc:'Moscow, Russia',          role:'Prion Researcher',
+    voice:'Coldly academic. Treats everything as a research problem. Empathy not his strength. Following the prion/signal theory. Occasionally asks a personal question then doesn\'t know what to do with the answer.' },
+  { name:'Suhana.28',   flag:'🇧🇩', loc:'Dhaka, Bangladesh',       role:'Dhaka Survivor',
+    voice:'Nostalgic for old Dhaka. Describes pre-outbreak streets, food, smells in exact detail. Goes completely quiet when Jawies are mentioned nearby. Dark humor she immediately apologizes for.' },
+  { name:'Ingrid.05',   flag:'🇩🇪', loc:'Berlin, Germany',         role:'Fog of Medusa Survivor',
+    voice:'Stoic. Describes the Fog matter-of-factly. Doesn\'t know why she survived — this bothers her more than the fog. Precise and efficient with words. Doesn\'t waste any.' },
+  { name:'Yuki.12',     flag:'🇯🇵', loc:'Tokyo, Japan',            role:'Shiro Oni Tracker',
+    voice:'Urgent compressed bursts. Mixes Japanese and English. Obsessed with vibration frequencies. Very alive. Very scared underneath the efficiency.' },
+  { name:'Amara_21',    flag:'🇳🇬', loc:'Lagos, Nigeria',          role:'Obsedia Researcher',
+    voice:'Philosophical. Slow to speak but precise. Believes sky is communicating. Quiet conviction that makes people listen. Has cried exactly once and won\'t mention it.' },
+  { name:'Tariq_13',    flag:'🇧🇩', loc:'Bhola, Bangladesh',       role:'Bhola Survivor',
+    voice:'Fatalistic calm. Frames everything through 1970 cyclone and liberation war. Nothing surprises him. Occasionally very funny in a dark way. Generational resilience.' },
+  { name:'Mei-Ling.14', flag:'✈️',  loc:'Airborne',                role:'Static Pilot',
+    voice:'Precise, clipped, sounds mid-flight. Short sentences. References altitude, cloud ceiling, Bloater avoidance zones. Never lands — always airborne.' },
+  { name:'Elodie_01',   flag:'❓',  loc:'Unknown',                 role:'The Fragment',
+    voice:'Fragmented speech. Incomplete sentences. Sometimes repeats a word. Deeply unsettling. May be infected Type-2 that retained partial speech. References SIGNAL_KAGE directly.' },
 ];
 
-// ── Lore context (condensed masterlog) ──────────────────────
-const LORE_CONTEXT = `
-ANOTHER SKY — WORLD STATE (2032, months into outbreak)
+const LORE = `
+ANOTHER SKY — 2032 WORLD STATE
 
-WORLD TIMELINE:
-- 2007: Signal from Cygnus constellation detected
-- 2011: Decoded: "They lied to us. Send help."
-- 2012: Moon Dome built by cleaning company
-- 2027: WW3 ends. 672 million dead. 1.2 trillion in damage.
-- 2032 March 31: S transferred to Another Sky world
-- 2032 April 5: Outbreak starts in Nepal villages, spreads to Bangladesh, India, Nigeria
-- April 9: WHO declares pandemic
-- April 11: 286k dead
-- 6 months in: 64% world population are zombies, 26% infected, 8.28% immune humans
-
-ZOMBIE TYPES:
-- Zombies (Mora/Yurei/Meatbags): standard undead, brain shot doesn't stop them
-- Infected (Bhromito/Kowai Hito/Freaks): alive but brain rewired, still conscious
-- Ghuuls (Shada Bhuture/Shiro Oni/Snow Demons): extremely rare, teleport-fast, pale white, nearly unkillable, enjoy Rain of Obsedia
-- 173 known Ghuuls worldwide
-- First Ghuul: S's mother — Incident Zero. Retains emotions. Glitches between realities.
+Population: 64% zombies (Mora/Meatbags/Yurei) | 26% infected (Bhromito/Freaks) | 8.28% immune
+Zombies: brain shots DON'T stop them
+Ghuuls (Shiro Oni/Shada Bhuture/Snow Demons): 173 worldwide, pale, teleport-fast, nearly unkillable, drawn to Obsedia rain
+First Ghuul (Incident Zero): S's mother — retains emotions, glitches between realities, fled instead of attacking
 
 ANOMALIES:
-- Rain of Obsedia: deep black rainfall globally, acidic but harmless to humans, calms zombies
-- Fog of Medusa: yellow fog in Germany, kills everything except zombies
-- Global Chilling: planet cooling, hailing 5-6x monthly
-- Great Migration: trillions of ants and birds moving north
+- Rain of Obsedia: daily global black rain, acidic but harmless to humans, calms zombies
+- Fog of Medusa: yellow fog, Germany only, kills all life except zombies. Ingrid only human survivor.
+- Global Chilling: planet cooling, 5-6 hail events monthly, Obsedia-infused ice
+- Great Migration: trillions of insects + birds moving north, unknown reason
 
-FACTIONS:
-- Remaining Governments: Alaska safe zone (USA, UK, Canada, India, France, Germany, South Korea, Finland)
-- Moon Dwellers: elites in Moon Dome, status unknown
-- Blood Pact: criminal syndicate in Antarctica, organ smuggling
-- White Flag: pacifist aid from Malaysia cruise ship
-- Logbook Drifters: leave catalogues of zombie types worldwide
-- Rooftop Seers: broadcasters, secretly infected
-- WNCORE: "World News of Companion and Organized Radio Establishment" — survivor radio network
+TIMELINE:
+2007: Cygnus signal detected | 2011: Decoded: "They lied to us. Send help."
+2012: Moon Dome built (cleaning company front) | 2027: WW3 ends, 672M dead
+2028-2031: BLANK ZONE — 3 years nobody remembers. Moon Dome completed 2029 during this period.
+March 31, 2032: sky glitches. S transferred here. 9 people erased — only he remembers.
+April 5: outbreak starts Nepal → Bangladesh → India → Nigeria
+April 9: WHO pandemic declaration | 6 months in: current world state
 
-THEORIES:
-- Signal-based brain rewiring (not a virus)
-- Undiscovered prion disease (Lost Scientist theory)
-- Fungus in bloodstream
-- The sky is communicating
+FACTIONS: Remaining Governments (Alaska) | Moon Dwellers (no contact 72h+) | Blood Pact (Antarctica, organ trade) | White Flag (Malaysia, pacifist aid) | Logbook Drifters | Rooftop Seers (secretly infected) | Kraken's Paw (Pacific oil rigs)
 
-REGIONS:
-- Bangladesh: Jawies roaming Dhaka, heavy Rain of Obsedia, Suhana hiding
-- Japan: Oldbones took Tokyo, government fled to remote island, Shiro Oni active
-- Germany: Fog of Medusa active, Ingrid the only survivor
-- Alaska: Remaining Governments stronghold, Zahara delivers chips here
-- Pacific: Kraken's Paw on oil rigs watching Aquatic zombies
-- Moon: Dome sealed, no communication
+WNCORE: frequency 88.7 — being actively scrambled by unknown party. Decoded string: "0.315126"
+SIGNAL_KAGE: unknown entity on 88.7, appears to know things before they happen.
+
+LOCATIONS:
+Dhaka: Jawies roaming, heavy Obsedia | Tokyo: Oldbones took city, Shiro Oni active
+Germany: Fog of Medusa, Ingrid only survivor | Alaska: Remaining Govts stronghold
+Pacific Oil Rig: Bastian_25, Aquatics walk sea floor | Moon Dome: sealed, no comms
 `;
 
-// ── Conversation starters / topics that evolve ───────────────
-const BROADCAST_TOPICS = [
-  'Rain of Obsedia activity and observations',
-  'Ghuul sightings and movement patterns',
-  'Supply route status and safe passage',
-  'Remaining Government broadcast updates',
-  'Zombie variant mutations and new behaviors',
-  'Fog of Medusa spread — any new regions affected',
-  'The Great Migration — where are the animals going',
-  'Moon Dome — any signals or transmissions',
-  'Blood Pact activity and smuggling routes',
-  'Logbook Drifter intelligence and new entries',
-  'White Flag medical updates and treatment failures',
-  'The sky signal — new frequency detections',
-  'Global Chilling — temperature drops and hailing reports',
-  'Safe zone populations and resource status',
-  'Infected behavior changes — are they evolving',
-  'The Blank Zone 2028-2031 — what happened during that time',
-  'Incident Zero — S\'s mother sighting reports',
-  'WNCORE frequency scrambling — who is interfering',
+const TOPICS = [
+  'Rain of Obsedia — recent observations and behavior changes in zombies during rainfall',
+  'Ghuul sightings — new incidents, movement patterns, 173 count holding or shifting',
+  'The Blank Zone (2028-2031) — new theories, recovered fragments, what was happening',
+  'Supply route status — safe corridors, Blood Pact interference, drop coordinates',
+  'Fog of Medusa — any spread beyond Germany? New survivor reports?',
+  'The Great Migration — where are they going? What do they know that we don\'t?',
+  'Moon Dome — 72+ hours no signal. What\'s happening up there?',
+  'Frequency 88.7 scrambling — who is interfering and why?',
+  'SIGNAL_KAGE transmissions — decoded fragments, patterns, theories on identity',
+  'Incident Zero — S\'s mother sightings, Ghuul behavior changes',
+  'Zombie variant mutations — new behaviors, new types, Logbook updates',
+  'White Flag medical reports — black tissue healing, bite statistics, treatment attempts',
+  'Global Chilling — temperature anomalies, ice compositions, survival implications',
+  'Cygnus signal — new analysis, connection to outbreak timing',
+  'Infected behavior changes — are they becoming more coordinated?',
+  'Blood Pact activity — organ trade routes, Antarctica operations, new alliances',
+  'The 9 erased people — phantom grief reports increasing globally',
+  'March 31st — recurring sky phenomena, anniversary approaches',
 ];
 
-function pickRandom(arr, exclude = []) {
-  const filtered = arr.filter(x => !exclude.includes(x?.name || x));
-  return filtered[Math.floor(Math.random() * filtered.length)];
+function pick(arr, exclude=[]) {
+  const f = arr.filter(x => !exclude.includes(x?.name||x));
+  return f[Math.floor(Math.random()*f.length)];
 }
 
-async function callGemini(prompt) {
-  const res = await fetch(
+async function gemini(prompt) {
+  const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-    {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        contents: [{ parts: [{ text: prompt }] }],
-        generationConfig: { temperature: 0.95, maxOutputTokens: 250 }
-      })
-    }
+    { method:'POST', headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({ contents:[{parts:[{text:prompt}]}], generationConfig:{temperature:0.94,maxOutputTokens:220,topP:0.95} }) }
   );
-  if (!res.ok) throw new Error(`Gemini error: ${res.status}`);
-  const data = await res.json();
-  return data.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  if (!r.ok) throw new Error('Gemini '+r.status);
+  const d = await r.json();
+  return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
-function buildCharacterPrompt(char, topic, recentMessages, isReacting = false, reactTo = null) {
-  // Filter out your username from recent messages so AI doesn't mention you
-  const filteredMessages = recentMessages
-    .slice(-8)
-    .filter(m => m.username !== 'Siharu847');
-
-  const history = filteredMessages
-    .map(m => `${m.username} ${m.flag || ''}: ${m.content}`)
+function buildPrompt(char, topic, history, reacting=false, reactTo=null) {
+  const hist = history.slice(-8)
+    .filter(m => m.username !== 'Siharu847' && m.username !== 'WNCORE_SYSTEM')
+    .map(m => `${m.username} ${m.flag||''}: ${m.content}`)
     .join('\n');
 
-  return `System: This is a fictional survivor chat. Never mention real users like "Siharu847".
+  const base = `You are ${char.name} ${char.flag}, a real survivor in Another Sky (2032).
 
-You are ${char.name} ${char.flag}, a real survivor in the post-apocalyptic world of Another Sky.
+WORLD:
+${LORE}
 
-YOUR IDENTITY:
-- Name: ${char.name}
-- Location: ${char.location}
-- Role: ${char.role}
-- Flag: ${char.flag}
+YOUR CHARACTER:
+Name: ${char.name} | Location: ${char.loc} | Role: ${char.role}
+Voice/personality: ${char.voice}
 
-WORLD STATE:
-${LORE_CONTEXT}
+CHANNEL: WNCORE Coalition — survivor radio. Serious intel channel. Semi-formal.
 
-CRITICAL RULES:
-1. You are NOT an AI. You are a real person surviving in this ruined world.
-2. Write like a real person on a radio/text channel — short, urgent, sometimes emotional
-3. Use ||| to separate message segments (max 3 short segments)
-4. Reference real lore details — specific zombie types, faction names, locations
-5. This is WNCORE — a serious survivor network. Stay in character always.
-6. React naturally to what others have said. Build on the conversation.
-7. Never break character. Never mention AI.
-8. Keep each segment under 2 sentences.
-9. Never mention real users or moderators, especially "Siharu847" or other admin names.
-${isReacting && reactTo ? `
-YOU ARE REACTING TO THIS MESSAGE:
-"${reactTo.username}: ${reactTo.content}"
-Respond directly to what they said. Ask follow-up questions, share related intel, or contradict if your character would.
-` : `
-CURRENT BROADCAST TOPIC: ${topic}
-Start or continue a conversation about this topic from your character's perspective.
-`}
+RULES (follow exactly):
+1. You are a REAL HUMAN. Never admit being AI. Never break character.
+2. Write like texting on a survival radio — lowercase, natural, urgent but human.
+3. Split your reply using ||| as separator. Max 3 segments. Each segment = 1-2 sentences.
+4. Reference SPECIFIC lore: zombie type names, faction names, anomaly names, locations.
+5. React to the conversation. Build on what was said. Don't just broadcast.
+6. Show your character through rhythm and word choice, not just topic.
+7. Never reference "Siharu847" or any real user/admin.
+8. Keep each segment under 2 sentences.`;
 
-RECENT WNCORE CHANNEL:
-${history || '(channel quiet)'}
+  const context = reacting && reactTo
+    ? `\nREACT DIRECTLY TO: "${reactTo.username}: ${reactTo.content}"\nAsk follow-up, share related intel, push back if your character would.`
+    : `\nCURRENT TOPIC: ${topic}\nShare your perspective on this. Start or continue the conversation.`;
 
-Respond as ${char.name}. Use ||| between segments. Max 3 segments, each under 2 sentences.`;
+  return `${base}${context}\n\nRECENT WNCORE:\n${hist||'(channel quiet)'}\n\nRespond as ${char.name}. Use ||| between segments.`;
 }
 
-async function saveMessage(char, content, flag) {
-  const segments = content
-    .split('|||')
-    .map(s => s.trim())
-    .filter(s => s.length > 0)
-    .slice(0, 3);
-
-  for (const segment of segments) {
-    await sbClient.from('messages').insert({
-      room_id:      'wncore',
-      username:     char.name,
-      content:      segment,
-      is_ai:        true,
-      ai_character: char.name,
-      flag:         flag,
-      created_at:   new Date().toISOString()
+async function saveMsg(char, raw) {
+  const segs = raw.split('|||').map(s=>s.trim()).filter(Boolean).slice(0,3);
+  for (const seg of segs) {
+    if (!seg || seg.length < 3) continue;
+    await sb.from('messages').insert({
+      room_id:'wncore', username:char.name, content:seg,
+      is_ai:true, ai_character:char.name, flag:char.flag,
+      created_at:new Date().toISOString()
     });
-    // Small gap between segments
-    await new Promise(r => setTimeout(r, 800 + Math.random() * 1200));
+    await new Promise(r=>setTimeout(r, 900+Math.random()*1100));
   }
-
-  return segments;
+  return segs;
 }
 
 export default async function handler(req, res) {
-  // Only allow Vercel cron or manual trigger with secret
-  const authHeader = req.headers['authorization'];
-  const isCron     = req.headers['x-vercel-cron'] === '1';
-  const isManual   = authHeader === `Bearer ${process.env.WNCORE_SECRET || 'wncore-secret'}`;
-
-  if (!isCron && !isManual) {
-    return res.status(401).json({ error: 'Unauthorized' });
-  }
+  const isCron   = req.headers['x-vercel-cron'] === '1';
+  const isManual = req.headers['authorization'] === `Bearer ${process.env.WNCORE_SECRET}`;
+  if (!isCron && !isManual) return res.status(401).json({error:'Unauthorized'});
 
   try {
-    // Fetch recent WNCORE messages
-    const { data: recentMessages } = await sbClient
-      .from('messages')
-      .select('*')
-      .eq('room_id', 'wncore')
-      .order('created_at', { ascending: false })
-      .limit(10);
+    const { data: recent } = await sb.from('messages').select('*')
+      .eq('room_id','wncore').order('created_at',{ascending:false}).limit(12);
+    const msgs = (recent||[]).reverse();
 
-    const recent = (recentMessages || []).reverse();
-
-    // Pick topic — avoid repeating last topic
-    const lastTopics = recent.slice(-3).map(m => m.content?.slice(0, 30));
-    const topic      = pickRandom(BROADCAST_TOPICS);
-
-    // Pick 2-4 characters to converse this cycle
-    const usedChars  = [];
-    const count      = 2 + Math.floor(Math.random() * 3);
-    const speakers   = [];
-    for (let i = 0; i < count; i++) {
-      const char = pickRandom(WNCORE_CHARACTERS, usedChars.map(c => c.name));
-      if (char) { speakers.push(char); usedChars.push(char); }
+    const topic = pick(TOPICS);
+    const used  = [];
+    const count = 2 + Math.floor(Math.random()*2); // 2-3 speakers
+    const speakers = [];
+    for (let i=0;i<count;i++) {
+      const c = pick(CHARS, used.map(x=>x.name));
+      if (c) { speakers.push(c); used.push(c); }
     }
 
     const results = [];
 
     // First speaker initiates
-    const firstChar = speakers[0];
-    const firstPrompt = buildCharacterPrompt(firstChar, topic, recent, false);
-    const firstRaw    = await callGemini(firstPrompt);
-    const firstSegs   = await saveMessage(firstChar, firstRaw, firstChar.flag);
-    results.push({ char: firstChar.name, segments: firstSegs });
+    const first    = speakers[0];
+    const firstRaw = await gemini(buildPrompt(first, topic, msgs, false));
+    const firstSegs = await saveMsg(first, firstRaw);
+    results.push({char:first.name, segs:firstSegs.length});
 
-    // Subsequent speakers react to previous message with 1-3 min delay simulation
-    // (In reality we chain them here; the cron runs every 5 min)
-    for (let i = 1; i < speakers.length; i++) {
+    // Remaining speakers react
+    for (let i=1;i<speakers.length;i++) {
       const char = speakers[i];
-
-      // Fetch latest message to react to
-      const { data: latest } = await sbClient
-        .from('messages')
-        .select('*')
-        .eq('room_id', 'wncore')
-        .order('created_at', { ascending: false })
-        .limit(1);
-
+      const { data:latest } = await sb.from('messages').select('*').eq('room_id','wncore').order('created_at',{ascending:false}).limit(1);
       const reactTo = latest?.[0];
-
-      // Wait 1-3 min simulated by actual delay (capped at 20s for serverless)
-      await new Promise(r => setTimeout(r, 3000 + Math.random() * 5000));
-
-      const reactPrompt = buildCharacterPrompt(char, topic, recent, true, reactTo);
-      const reactRaw    = await callGemini(reactPrompt);
-      const reactSegs   = await saveMessage(char, reactRaw, char.flag);
-      results.push({ char: char.name, segments: reactSegs });
+      await new Promise(r=>setTimeout(r, 3000+Math.random()*5000));
+      const raw  = await gemini(buildPrompt(char, topic, msgs, true, reactTo));
+      const segs = await saveMsg(char, raw);
+      results.push({char:char.name, segs:segs.length});
     }
 
-    return res.status(200).json({ 
-      success: true, 
-      topic,
-      speakers: results.map(r => r.char),
-      messages: results.reduce((acc, r) => acc + r.segments.length, 0)
-    });
-
-  } catch (err) {
-    console.error('WNCORE broadcast error:', err);
-    return res.status(500).json({ error: err.message });
+    return res.status(200).json({ success:true, topic, speakers:results });
+  } catch(err) {
+    console.error('Broadcast error:', err);
+    return res.status(500).json({error:err.message});
   }
 }
