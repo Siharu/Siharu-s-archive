@@ -166,7 +166,7 @@ if (loginSubmit) {
 }
 
 // ============================================================
-// ADMIN ACCESS SHORTCUT (Ctrl+Shift+A)
+// ADMIN ACCESS SHORTCUT (Ctrl+Shift+A on desktop)
 // ============================================================
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && e.shiftKey && e.key === 'A') {
@@ -174,6 +174,78 @@ document.addEventListener('keydown', e => {
     window.open('admin.html', '_blank');
   }
 });
+
+// ============================================================
+// ADMIN ACCESS ON MOBILE (triple-tap logo)
+// ============================================================
+let logoTapCount = 0;
+let logoTapTimer = null;
+const logoEl = document.getElementById('logo-siharu');
+
+if (logoEl) {
+  logoEl.addEventListener('touchend', (e) => {
+    logoTapCount++;
+    
+    if (logoTapCount === 1) {
+      logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 500);
+    }
+    
+    if (logoTapCount === 3) {
+      clearTimeout(logoTapTimer);
+      logoTapCount = 0;
+      showMobileAdminButton();
+    }
+  });
+}
+
+function showMobileAdminButton() {
+  let adminBtn = document.getElementById('mobile-admin-btn');
+  
+  if (!adminBtn) {
+    adminBtn = document.createElement('button');
+    adminBtn.id = 'mobile-admin-btn';
+    adminBtn.textContent = '🔐 ADMIN';
+    adminBtn.style.cssText = `
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      padding: 12px 16px;
+      background: #cc0000;
+      color: #fff;
+      border: 2px solid #ff6600;
+      font-family: 'Space Mono', monospace;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      z-index: 10000;
+      border-radius: 0;
+      box-shadow: 0 0 10px rgba(204,0,0,0.5);
+      transition: all 0.3s;
+    `;
+    
+    adminBtn.addEventListener('click', () => {
+      window.open('admin.html', '_blank');
+    });
+    
+    adminBtn.addEventListener('mouseenter', () => {
+      adminBtn.style.boxShadow = '0 0 20px rgba(204,0,0,0.8)';
+      adminBtn.style.transform = 'scale(1.1)';
+    });
+    
+    adminBtn.addEventListener('mouseleave', () => {
+      adminBtn.style.boxShadow = '0 0 10px rgba(204,0,0,0.5)';
+      adminBtn.style.transform = 'scale(1)';
+    });
+    
+    document.body.appendChild(adminBtn);
+  } else {
+    adminBtn.style.display = 'block';
+  }
+  
+  setTimeout(() => {
+    if (adminBtn) adminBtn.style.opacity = '0.3';
+  }, 5000);
+}
 
 function handleLogin() {
   const user = document.getElementById('login-user').value.trim();
