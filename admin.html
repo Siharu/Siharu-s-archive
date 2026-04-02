@@ -5,7 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>WNCORE // SIHARU ARCHIVE CONTROL</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
-<script src="config.js" onerror="void(0)"></script>
+<script src="config.js"></script>
+<script>
+// Config fallback if config.js not loaded
+if (!window.CONFIG) {
+  window.CONFIG = { supabase: { url:'', key:'' }, admin: { panel_password:'', chapters_user:'', chapters_password:'', exception_codes:[] }, api:{} };
+}
+window.SB_URL  = window.CONFIG.supabase.url;
+window.SB_KEY  = window.CONFIG.supabase.key;
+</script>
 <style>
 *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
 
@@ -381,6 +389,15 @@ body::before {
   font-size: 8px;
   transition: transform var(--transition);
   color: var(--text-dim);
+  pointer-events: none;
+}
+
+.nav-group-icon {
+  pointer-events: none;
+}
+
+.nav-subitem-dot {
+  pointer-events: none;
 }
 
 .nav-group.open .nav-group-arrow { transform: rotate(90deg); }
@@ -423,6 +440,7 @@ body::before {
   border-radius: 50%;
   background: currentColor;
   flex-shrink: 0;
+  pointer-events: none;
 }
 
 .sidebar-footer {
@@ -1351,10 +1369,16 @@ body::before {
 
         <!-- ── CHAT: MESSAGES ── -->
         <div class="section" id="sec-chat-messages">
-          <div class="section-intro">Full chat message management requires Supabase integration. Sync pending.</div>
-          <div style="padding:48px;text-align:center;color:var(--text-dim);font-size:11px;letter-spacing:2px;border:1px solid var(--border);">
-            SUPABASE SYNC PENDING — MESSAGES WILL APPEAR HERE
+          <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center;">
+            <input id="msg-search" style="flex:1;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:11px;padding:8px 12px;outline:none;" placeholder="Search messages..." oninput="filterMessages()" />
+            <button class="act-btn primary" onclick="loadMessages()">⟳ Refresh</button>
+            <button class="act-btn" onclick="deleteAllMessages()" style="border-color:#ff4444;color:#ff4444;">Purge All</button>
           </div>
+          <div id="msg-status" style="font-size:10px;color:var(--text-dim);letter-spacing:2px;margin-bottom:10px;"></div>
+          <table class="item-table" id="msg-table">
+            <thead><tr><th>User</th><th>Message</th><th>Time</th><th>Actions</th></tr></thead>
+            <tbody id="messages-tbody"></tbody>
+          </table>
         </div>
 
         <!-- ── CHAT: LOGS ── -->
@@ -1402,6 +1426,10 @@ body::before {
         <!-- ── SETTINGS: SECURITY ── -->
         <div class="section" id="sec-settings-security">
           <div class="settings-block">
+            <div class="settings-block-title">Configured Access Accounts</div>
+            <div id="users-table-wrap"></div>
+          </div>
+          <div class="settings-block" style="margin-top:12px;">
             <div class="settings-block-title">Change Admin Password</div>
             <div class="form-grid" style="max-width:400px;">
               <div class="form-field">
@@ -1415,6 +1443,13 @@ body::before {
             </div>
             <div style="margin-top:14px;">
               <button class="act-btn primary" onclick="updatePassword()">Update Password</button>
+            </div>
+          </div>
+          <div class="settings-block" style="margin-top:12px;">
+            <div class="settings-block-title">Supabase Connection</div>
+            <div id="sb-status" style="font-size:11px;color:var(--text-dim);letter-spacing:1px;line-height:1.8;"></div>
+            <div style="margin-top:10px;">
+              <button class="act-btn" onclick="testSupabase()">Test Connection</button>
             </div>
           </div>
         </div>
@@ -1463,9 +1498,25 @@ body::before {
 // ══════════════════════════════════════════════
 // ADMIN DATA STORE
 // ══════════════════════════════════════════════
+// ── CONFIG-WIRED ADMIN STORE ──
+const CFG   = window.CONFIG || {};
+const ACFG  = CFG.admin || {};
+
+const VALID_PASSWORDS = [
+  ACFG.panel_password,
+  ...(ACFG.exception_codes || []).map(e => e.pass)
+].filter(Boolean);
+
+const VALID_USERS = [
+  { user: 'admin',               pass: ACFG.panel_password },
+  { user: ACFG.chapters_user,    pass: ACFG.chapters_password },
+  ...(ACFG.exception_codes || [])
+].filter(e => e && e.pass);
+
 const ADMIN = {
-  password: (window.CONFIG?.admin?.panel_password) || 'thisworldisnotmineiwanttogetgetoutoutnownow738389hre4l45p6p4m44m4m',
+  password: ACFG.panel_password || '',
   authed: false,
+  currentUser: null,
   editIndex: null,
   editType: null,
   modalSaveCallback: null,
@@ -1479,31 +1530,70 @@ const ADMIN = {
   get logs()      { return JSON.parse(localStorage.getItem('admin_logs')      || '[]'); },
   get aiSystem()  { return localStorage.getItem('ai_system_instructions')     || ''; },
 
-  save(key, data) { localStorage.setItem(key, JSON.stringify(data)); }
+  save(key, data) { localStorage.setItem(key, JSON.stringify(data)); },
+
+  // Supabase helper
+  async sbFetch(path, opts = {}) {
+    if (!window.SB_URL || !window.SB_KEY) return null;
+    try {
+      const res = await fetch(`${window.SB_URL}/rest/v1/${path}`, {
+        headers: {
+          'apikey': window.SB_KEY,
+          'Authorization': `Bearer ${window.SB_KEY}`,
+          'Content-Type': 'application/json',
+          'Prefer': 'return=representation',
+          ...opts.headers
+        },
+        ...opts
+      });
+      if (!res.ok) return null;
+      return await res.json();
+    } catch { return null; }
+  }
 };
 
 // ══════════════════════════════════════════════
 // AUTH
 // ══════════════════════════════════════════════
-document.getElementById('admin-login-btn').onclick = doLogin;
+// Bind auth buttons safely
+document.getElementById('admin-login-btn').addEventListener('click', doLogin);
 document.getElementById('admin-password').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
-document.getElementById('admin-logout-btn').onclick = doLogout;
+document.getElementById('admin-logout-btn').addEventListener('click', doLogout);
 
 function doLogin() {
-  const pw = document.getElementById('admin-password').value;
-  const err = document.getElementById('admin-login-error');
-  if (pw === ADMIN.password) {
-    ADMIN.authed = true;
-    localStorage.setItem('admin_authenticated','true');
+  const input = document.getElementById('admin-password').value.trim();
+  const err   = document.getElementById('admin-login-error');
+
+  // Match against all valid users (by password alone, or user:pass format)
+  let matched = null;
+
+  // Try "user:pass" format first
+  if (input.includes(':')) {
+    const [u, p] = input.split(':');
+    matched = VALID_USERS.find(e => e.user === u.trim() && e.pass === p.trim()) || null;
+  }
+
+  // Otherwise match password-only (any valid password works)
+  if (!matched) {
+    matched = VALID_USERS.find(e => e.pass === input) || null;
+  }
+
+  if (matched) {
+    ADMIN.authed      = true;
+    ADMIN.currentUser = matched.user || 'admin';
+    localStorage.setItem('admin_authenticated', 'true');
     localStorage.setItem('admin_login_time', Date.now());
+    localStorage.setItem('admin_current_user', ADMIN.currentUser);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
+    // Show who is logged in
+    document.querySelector('.status-pill').textContent = ADMIN.currentUser;
     gotoSection('overview');
-    addLog('Admin authenticated');
+    addLog(`Authenticated as: ${ADMIN.currentUser}`);
   } else {
     err.classList.add('show');
     setTimeout(() => err.classList.remove('show'), 3000);
-    addLog('Failed auth attempt');
+    addLog('Failed authentication attempt');
   }
 }
 
@@ -1519,9 +1609,11 @@ function doLogout() {
   if (localStorage.getItem('admin_authenticated') === 'true') {
     const t = parseInt(localStorage.getItem('admin_login_time')||0);
     if (Date.now() - t < 86400000) {
-      ADMIN.authed = true;
+      ADMIN.authed      = true;
+      ADMIN.currentUser = localStorage.getItem('admin_current_user') || 'admin';
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
+      document.querySelector('.status-pill').textContent = ADMIN.currentUser;
       gotoSection('overview');
     }
   }
@@ -1539,7 +1631,7 @@ const sectionMeta = {
   'globe-ghuuls':      { title: 'Ghuul Sightings',  actions: [{ label:'Spawn Ghuul', fn:'spawnGhuul()' }] },
   'globe-anomalies':   { title: 'Anomalies',         actions: [] },
   'globe-timeline':    { title: 'Timeline Control',  actions: [] },
-  'chat-messages':     { title: 'Messages',          actions: [] },
+  'chat-messages':     { title: 'Messages',          actions: [{ label:'⟳ Refresh', fn:'loadMessages()' }] },
   'chat-logs':         { title: 'Activity Logs',     actions: [{ label:'Clear Logs', fn:'clearLogs()' }] },
   'ai-system':         { title: 'System Instructions',actions: [] },
   'ai-bots':           { title: 'Bot Profiles',      actions: [{ label:'+ New Bot', fn:'openForm("form-bot")' }] },
@@ -1580,24 +1672,24 @@ function gotoSection(section, sub) {
   renderSection(key);
 }
 
-// Nav group click toggles
-document.querySelectorAll('.nav-group-label[data-section]').forEach(el => {
-  el.addEventListener('click', () => {
-    const section = el.dataset.section;
+// Nav — event delegation so child spans don't break click targeting
+document.querySelector('.nav-list').addEventListener('click', function(e) {
+  const subitem = e.target.closest('.nav-subitem[data-sub]');
+  if (subitem) {
+    e.stopPropagation();
+    gotoSection(subitem.dataset.section, subitem.dataset.sub);
+    return;
+  }
+  const label = e.target.closest('.nav-group-label[data-section]');
+  if (label) {
+    const section = label.dataset.section;
     if (section === 'overview') { gotoSection('overview'); return; }
-    const grp = el.closest('.nav-group');
+    const grp = label.closest('.nav-group');
     const wasOpen = grp.classList.contains('open');
     document.querySelectorAll('.nav-group').forEach(g => g.classList.remove('open'));
     if (!wasOpen) grp.classList.add('open');
     gotoSection(section);
-  });
-});
-
-document.querySelectorAll('.nav-subitem[data-sub]').forEach(el => {
-  el.addEventListener('click', e => {
-    e.stopPropagation();
-    gotoSection(el.dataset.section, el.dataset.sub);
-  });
+  }
 });
 
 // ══════════════════════════════════════════════
@@ -1611,7 +1703,9 @@ function renderSection(key) {
     'globe-news':        renderNews,
     'globe-locations':   renderLocations,
     'globe-ghuuls':      renderGhuuls,
+    'chat-messages':     loadMessages,
     'chat-logs':         renderLogs,
+    'settings-security': renderSecurity,
     'ai-system':         loadAISystem,
     'ai-bots':           renderBots,
   };
@@ -1940,6 +2034,111 @@ function saveAISystem() {
 }
 
 // ══════════════════════════════════════════════
+// SUPABASE CHAT MESSAGES
+// ══════════════════════════════════════════════
+let allMessages = [];
+
+async function loadMessages() {
+  const tbody = document.getElementById('messages-tbody');
+  const status = document.getElementById('msg-status');
+  if (!tbody) return;
+
+  if (!window.SB_URL || !window.SB_KEY) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Supabase not configured — check config.js</td></tr>';
+    return;
+  }
+
+  status.textContent = 'LOADING...';
+  tbody.innerHTML = '<tr><td colspan="4" class="empty-state" style="color:var(--text-dim);">Fetching from Supabase...</td></tr>';
+
+  // Try common table names for chat messages
+  const tables = ['messages', 'chat_messages', 'chat', 'posts', 'comments'];
+  let data = null;
+  let usedTable = null;
+
+  for (const tbl of tables) {
+    const result = await ADMIN.sbFetch(`${tbl}?order=created_at.desc&limit=200`);
+    if (result && result.length !== undefined) {
+      data = result; usedTable = tbl; break;
+    }
+  }
+
+  if (!data) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No messages table found in Supabase. Check your DB schema.</td></tr>';
+    status.textContent = 'NO TABLE FOUND';
+    return;
+  }
+
+  allMessages = data;
+  status.textContent = `${data.length} MESSAGES — TABLE: ${usedTable.toUpperCase()}`;
+  window._msgTable = usedTable;
+  renderMessageRows(data);
+  addLog(`Loaded ${data.length} messages from Supabase`);
+}
+
+function renderMessageRows(data) {
+  const tbody = document.getElementById('messages-tbody');
+  if (!data.length) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No messages found</td></tr>';
+    return;
+  }
+  tbody.innerHTML = data.map((m, i) => {
+    const user    = esc(m.username || m.user_name || m.user || m.name || m.author || 'Anonymous');
+    const msgText = esc((m.message || m.content || m.text || m.body || '').toString().substring(0, 120));
+    const time    = m.created_at || m.timestamp || m.time || '';
+    const timeStr = time ? new Date(time).toLocaleString() : '—';
+    const id      = m.id || i;
+    return `<tr>
+      <td class="name-cell" style="min-width:100px;">${user}</td>
+      <td style="font-size:11px;color:var(--text);max-width:360px;word-break:break-word;">${msgText}</td>
+      <td class="meta-cell" style="white-space:nowrap;">${timeStr}</td>
+      <td><button class="tbl-btn del" onclick="deleteMessage('${id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterMessages() {
+  const q = document.getElementById('msg-search').value.toLowerCase();
+  const filtered = q
+    ? allMessages.filter(m => {
+        const text = (m.message || m.content || m.text || m.body || '').toString().toLowerCase();
+        const user = (m.username || m.user || m.name || '').toLowerCase();
+        return text.includes(q) || user.includes(q);
+      })
+    : allMessages;
+  renderMessageRows(filtered);
+}
+
+async function deleteMessage(id) {
+  if (!confirm('Delete this message?')) return;
+  const tbl = window._msgTable;
+  if (!tbl) { alert('No table loaded'); return; }
+  const res = await ADMIN.sbFetch(`${tbl}?id=eq.${id}`, { method: 'DELETE' });
+  if (res !== null) {
+    allMessages = allMessages.filter(m => String(m.id) !== String(id));
+    renderMessageRows(allMessages);
+    addLog(`Message ${id} deleted`);
+  } else {
+    alert('Delete failed — check Supabase RLS permissions');
+  }
+}
+
+async function deleteAllMessages() {
+  if (!confirm('PURGE ALL MESSAGES? This cannot be undone.')) return;
+  const tbl = window._msgTable;
+  if (!tbl) { alert('Load messages first'); return; }
+  const res = await ADMIN.sbFetch(`${tbl}?id=neq.0`, { method: 'DELETE' });
+  allMessages = [];
+  renderMessageRows([]);
+  addLog('All messages purged');
+}
+
+window.loadMessages    = loadMessages;
+window.filterMessages  = filterMessages;
+window.deleteMessage   = deleteMessage;
+window.deleteAllMessages = deleteAllMessages;
+
+// ══════════════════════════════════════════════
 // LOGS
 // ══════════════════════════════════════════════
 function renderLogs() {
@@ -2027,6 +2226,63 @@ function updateClock() {
 }
 updateClock();
 setInterval(updateClock, 1000);
+
+// ══════════════════════════════════════════════
+// SECURITY SECTION RENDERER
+// ══════════════════════════════════════════════
+function renderSecurity() {
+  // User table
+  const wrap = document.getElementById('users-table-wrap');
+  if (wrap) {
+    const users = VALID_USERS.filter(u => u.user && u.pass);
+    if (!users.length) {
+      wrap.innerHTML = '<div style="font-size:11px;color:var(--text-dim);">No users configured in config.js</div>';
+    } else {
+      wrap.innerHTML = `<table class="item-table">
+        <thead><tr><th>Username</th><th>Access Level</th><th>Status</th></tr></thead>
+        <tbody>${users.map(u => `<tr>
+          <td class="name-cell">${esc(u.user)}</td>
+          <td class="meta-cell">${u.user === 'admin' || u.pass === ADMIN.password ? 'Full Admin' : 'Contributor'}</td>
+          <td><span class="priority-badge normal">Active</span></td>
+        </tr>`).join('')}</tbody>
+      </table>`;
+    }
+  }
+
+  // Supabase status
+  const sbEl = document.getElementById('sb-status');
+  if (sbEl) {
+    const url = window.SB_URL || '(not set)';
+    sbEl.innerHTML = `
+      <div>URL: <span style="color:var(--green);">${esc(url)}</span></div>
+      <div>Key: <span style="color:var(--green);">${window.SB_KEY ? '●●●●●●● (loaded)' : '(not set)'}</span></div>
+    `;
+  }
+}
+
+async function testSupabase() {
+  const el = document.getElementById('sb-status');
+  if (!window.SB_URL || !window.SB_KEY) {
+    el.innerHTML += '<div style="color:var(--red);margin-top:8px;">✗ Supabase not configured</div>';
+    return;
+  }
+  el.innerHTML += '<div style="color:var(--text-dim);margin-top:8px;">Testing connection...</div>';
+  try {
+    const res = await fetch(`${window.SB_URL}/rest/v1/`, {
+      headers: { 'apikey': window.SB_KEY, 'Authorization': `Bearer ${window.SB_KEY}` }
+    });
+    if (res.ok || res.status === 200) {
+      el.innerHTML += '<div style="color:var(--green);margin-top:4px;">✓ Connected to Supabase</div>';
+      addLog('Supabase connection test: OK');
+    } else {
+      el.innerHTML += `<div style="color:var(--red);margin-top:4px;">✗ HTTP ${res.status}</div>`;
+    }
+  } catch(err) {
+    el.innerHTML += `<div style="color:var(--red);margin-top:4px;">✗ ${err.message}</div>`;
+  }
+}
+
+window.testSupabase = testSupabase;
 
 // ══════════════════════════════════════════════
 // UTILS
