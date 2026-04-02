@@ -165,6 +165,16 @@ if (loginSubmit) {
   });
 }
 
+// ============================================================
+// ADMIN ACCESS SHORTCUT (Ctrl+Shift+A)
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.ctrlKey && e.shiftKey && e.key === 'A') {
+    e.preventDefault();
+    window.open('admin.html', '_blank');
+  }
+});
+
 function handleLogin() {
   const user = document.getElementById('login-user').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
