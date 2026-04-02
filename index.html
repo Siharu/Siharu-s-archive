@@ -27,6 +27,8 @@
   <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence. Features AI characters including Lars, Zahara, Mateo, Ji-Woo, Finn, Dmitri, Suhana, Ingrid, Yuki, Amara, and more.</p>
   <h2>Original Music</h2>
   <p>Original music tracks: Another Sky WWIII Lament, Obsedia no Kage, and Echoes of a Family.</p>
+  <h2>Global Survivor Network Globe</h2>
+  <p>An interactive 3D rotating Earth showing survivor locations, WNCORE bases, Ghuul sightings, signal coverage, and real-time user tracking across 45+ locations worldwide.</p>
 </div>
 <!-- ═══ END CRAWLER SECTION ═══ -->
 
@@ -44,13 +46,17 @@
   </div>
 </div>
 
-<!-- Header -->
+<!-- Header (sticky, includes ticker) -->
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
     <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
+  </div>
+  <div id="news-ticker-wrap">
+    <div class="ticker-label">WNCORE</div>
+    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
 </header>
 
@@ -135,15 +141,11 @@
   siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
 </script>
 
-<!-- Supabase + Chat -->
-<script>
-  window.SUPABASE_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
-  window.SUPABASE_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
-</script>
+<!-- GLOBE ONLY — No chat/survivors auto-load on index.html -->
+<script src="ticker.js"></script>
 <script src="chat.js"></script>
 <script src="survivors.js"></script>
 <script src="webllm-chat.js"></script>
-<script src="ticker.js"></script>
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
 <script src="currentnews-globe.js"></script>
