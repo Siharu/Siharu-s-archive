@@ -132,7 +132,7 @@ function inject() {
     <canvas id="tv-fullscreen-canvas"></canvas>
     <button id="tv-close-btn">✕ CLOSE</button>
   </div>
-
+  `;
 
   const wrap = document.createElement('div');
   wrap.id = 'chat-wrapper';
