@@ -998,6 +998,421 @@ body::before {
   margin-bottom: 12px;
 }
 
+/* ──────────────────────────────────
+   COMMAND PALETTE
+────────────────────────────────── */
+#cmd-palette {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: rgba(5,4,4,0.92);
+  display: none;
+  align-items: flex-start;
+  justify-content: center;
+  padding-top: 80px;
+}
+
+#cmd-palette.open { display: flex; }
+
+.cmd-box {
+  width: 520px;
+  background: var(--bg2);
+  border: 1px solid var(--border-hi);
+  border-top: 2px solid var(--green);
+  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
+  display: flex;
+  flex-direction: column;
+  max-height: 420px;
+}
+
+.cmd-input-wrap {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.cmd-input {
+  width: 100%;
+  background: transparent;
+  border: none;
+  color: var(--text-hi);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  outline: none;
+  placeholder-color: var(--text-dim);
+}
+
+.cmd-results {
+  flex: 1;
+  overflow-y: auto;
+  max-height: 320px;
+}
+
+.cmd-item {
+  padding: 10px 16px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  border-bottom: 1px solid var(--border);
+  transition: background var(--transition);
+}
+
+.cmd-item:hover, .cmd-item.selected {
+  background: var(--green-dim);
+  color: var(--green);
+}
+
+.cmd-icon { font-size: 14px; opacity: 0.6; }
+.cmd-label { flex: 1; font-size: 12px; }
+.cmd-key { font-size: 9px; color: var(--text-dim); background: var(--surface); padding: 2px 6px; border-radius: 3px; }
+
+.cmd-empty {
+  padding: 24px;
+  text-align: center;
+  color: var(--text-dim);
+  font-size: 11px;
+}
+
+/* ──────────────────────────────────
+   SEARCH & FILTER BAR
+────────────────────────────────── */
+.search-bar {
+  padding: 12px 24px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  gap: 12px;
+  align-items: center;
+}
+
+.search-input {
+  flex: 1;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  border-left: 2px solid var(--green);
+  color: var(--text-hi);
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 8px 12px;
+  outline: none;
+  max-width: 300px;
+}
+
+.search-input:focus {
+  border-color: var(--green);
+  box-shadow: 0 0 8px rgba(0,184,74,0.2);
+}
+
+.filter-tag {
+  background: var(--red-dim);
+  border: 1px solid rgba(204,0,0,0.3);
+  color: var(--red);
+  padding: 4px 10px;
+  font-size: 9px;
+  border-radius: 3px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.filter-tag:hover { background: var(--red); color: #000; }
+
+/* ──────────────────────────────────
+   BULK SELECTION
+────────────────────────────────── */
+.bulk-toolbar {
+  padding: 12px 24px;
+  background: var(--green-dim);
+  border-bottom: 2px solid var(--green);
+  display: none;
+  align-items: center;
+  gap: 16px;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--green);
+  letter-spacing: 2px;
+}
+
+.bulk-toolbar.show { display: flex; }
+
+.bulk-left { display: flex; gap: 12px; align-items: center; }
+.bulk-actions { display: flex; gap: 8px; }
+
+.bulk-btn {
+  background: transparent;
+  border: 1px solid var(--green);
+  color: var(--green);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  padding: 5px 12px;
+  cursor: pointer;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  transition: all var(--transition);
+}
+
+.bulk-btn:hover { background: var(--green); color: #000; }
+
+.item-checkbox {
+  width: 18px;
+  height: 18px;
+  cursor: pointer;
+  appearance: none;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.item-checkbox:checked {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+/* ──────────────────────────────────
+   NOTIFICATIONS (TOAST)
+────────────────────────────────── */
+#toast-container {
+  position: fixed;
+  bottom: 20px;
+  right: 20px;
+  z-index: 9998;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.toast {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--green);
+  padding: 12px 16px;
+  font-size: 11px;
+  color: var(--text);
+  animation: slideIn 300ms ease-out;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.toast.success { border-left-color: var(--green); }
+.toast.error { border-left-color: var(--red); color: var(--red); }
+.toast.warning { border-left-color: var(--amber); color: var(--amber); }
+.toast.info { border-left-color: var(--green); }
+
+@keyframes slideIn {
+  from { transform: translateX(400px); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+
+/* ──────────────────────────────────
+   ENHANCED TABLE FEATURES
+────────────────────────────────── */
+.table-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.sort-btn, .filter-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  cursor: pointer;
+  font-size: 11px;
+  transition: color var(--transition);
+}
+
+.sort-btn:hover, .filter-btn:hover { color: var(--amber); }
+.sort-btn.active, .filter-btn.active { color: var(--amber); }
+
+.row-actions {
+  display: flex;
+  gap: 4px;
+  opacity: 0;
+  transition: opacity var(--transition);
+}
+
+.item-table tr:hover .row-actions { opacity: 1; }
+
+.quick-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 8px;
+  padding: 3px 8px;
+  cursor: pointer;
+  transition: all var(--transition);
+}
+
+.quick-btn:hover { border-color: var(--amber); color: var(--amber); }
+
+/* ──────────────────────────────────
+   SIDEBAR TOGGLE
+────────────────────────────────── */
+.sidebar-toggle {
+  position: absolute;
+  top: 20px;
+  left: 280px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  width: 24px;
+  height: 24px;
+  cursor: pointer;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  z-index: 200;
+  transition: all var(--transition);
+}
+
+.sidebar-toggle:hover { border-color: var(--red); color: var(--red); }
+
+@media (max-width: 1200px) {
+  .sidebar-toggle { display: flex; }
+  .sidebar.collapsed { width: 0; overflow: hidden; }
+  .sidebar.collapsed ~ .content { flex: 1; }
+}
+
+/* ──────────────────────────────────
+   INLINE EDIT MODE
+────────────────────────────────── */
+.inline-edit {
+  display: inline;
+}
+
+.inline-edit-field {
+  background: var(--bg2);
+  border: 1px solid var(--green);
+  color: var(--text-hi);
+  padding: 4px 8px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  width: 120px;
+}
+
+/* ──────────────────────────────────
+   BADGES & INDICATORS
+────────────────────────────────── */
+.count-badge {
+  display: inline-block;
+  background: var(--red-dim);
+  color: var(--red);
+  border: 1px solid rgba(204,0,0,0.3);
+  padding: 2px 8px;
+  font-size: 9px;
+  border-radius: 3px;
+  margin-left: 6px;
+  font-weight: 600;
+}
+
+.status-badge {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 8px;
+  border-radius: 2px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  background: var(--green-dim);
+  color: var(--green);
+  border: 1px solid rgba(0,184,74,0.2);
+}
+
+.favorite-btn {
+  background: transparent;
+  border: none;
+  color: var(--text-dim);
+  font-size: 14px;
+  cursor: pointer;
+  transition: color var(--transition);
+}
+
+.favorite-btn:hover, .favorite-btn.favorited { color: var(--red); }
+
+/* ──────────────────────────────────
+   PAGINATION
+────────────────────────────────── */
+.pagination {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  align-items: center;
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+
+.page-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  font-size: 10px;
+  transition: all var(--transition);
+}
+
+.page-btn:hover, .page-btn.active { border-color: var(--green); color: var(--green); }
+.page-info { font-size: 9px; color: var(--text-dim); }
+
+/* ──────────────────────────────────
+   HEADER WITH STATS
+────────────────────────────────── */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 0;
+  margin-bottom: 16px;
+  border-bottom: 1px solid var(--border);
+}
+
+.section-title {
+  font-family: var(--font-head);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-hi);
+  letter-spacing: 2px;
+}
+
+.section-stats {
+  display: flex;
+  gap: 12px;
+  font-size: 9px;
+  color: var(--text-dim);
+}
+
+/* ──────────────────────────────────
+   UNDO/REDO
+────────────────────────────────── */
+.history-btns {
+  display: flex;
+  gap: 4px;
+}
+
+.history-btn {
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--text-dim);
+  font-size: 9px;
+  width: 28px;
+  height: 28px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all var(--transition);
+}
+
+.history-btn:hover { border-color: var(--amber); color: var(--amber); }
+.history-btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
 .settings-block-title {
   font-size: 9px;
   letter-spacing: 3px;
@@ -1033,6 +1448,23 @@ body::before {
 </style>
 </head>
 <body>
+
+<!-- ═══════════════════════════════════
+     COMMAND PALETTE
+═══════════════════════════════════ -->
+<div id="cmd-palette">
+  <div class="cmd-box">
+    <div class="cmd-input-wrap">
+      <input type="text" id="cmd-input" class="cmd-input" placeholder="Command palette... (Ctrl+K to toggle)" autofocus spellcheck="false" />
+    </div>
+    <div class="cmd-results" id="cmd-results"></div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════
+     TOAST NOTIFICATIONS
+═══════════════════════════════════ -->
+<div id="toast-container"></div>
 
 <!-- ═══════════════════════════════════
      LOGIN
@@ -1071,7 +1503,25 @@ body::before {
     <div class="topbar-breadcrumb" id="topbar-path">ROOT // <span>OVERVIEW</span></div>
     <div class="topbar-right">
       <div class="status-pill">Live</div>
+      <div class="history-btns">
+        <button class="history-btn" id="undo-btn" title="Undo (Ctrl+Z)">↶</button>
+        <button class="history-btn" id="redo-btn" title="Redo (Ctrl+Shift+Z)">↷</button>
+      </div>
+      <button class="topbar-btn" id="cmd-toggle" title="Command Palette (Ctrl+K)">⌘</button>
       <button class="topbar-btn" id="admin-logout-btn">Logout</button>
+    </div>
+  </div>
+
+  <!-- BULK TOOLBAR -->
+  <div class="bulk-toolbar" id="bulk-toolbar">
+    <div class="bulk-left">
+      <input type="checkbox" id="bulk-select-all" title="Select All">
+      <span id="bulk-count">0 selected</span>
+    </div>
+    <div class="bulk-actions">
+      <button class="bulk-btn" id="bulk-export">📥 Export</button>
+      <button class="bulk-btn" id="bulk-delete">🗑️ Delete</button>
+      <button class="bulk-btn" id="bulk-cancel">Cancel</button>
     </div>
   </div>
 
@@ -1778,8 +2228,10 @@ function saveChapter() {
   };
   if (chapterEditIdx !== null) { data[chapterEditIdx] = item; } else { data.push(item); }
   ADMIN.save('admin_chapters', data);
+  recordState();
   closeForm('form-chapter');
   renderChapters();
+  showToast(`📖 Chapter "${item.title}" ${chapterEditIdx !== null ? 'updated' : 'created'}`, 'success');
   addLog(`Chapter "${item.title}" ${chapterEditIdx !== null ? 'updated' : 'created'}`);
   chapterEditIdx = null;
 }
@@ -1828,8 +2280,10 @@ function saveEntry() {
   const item = { section: document.getElementById('en-section').value, content: document.getElementById('en-content').value, timestamp: Date.now() };
   if (entryEditIdx !== null) { data[entryEditIdx] = item; } else { data.push(item); }
   ADMIN.save('admin_entries', data);
+  recordState();
   closeForm('form-entry');
   renderEntries();
+  showToast(`📝 Entry "${item.section}" saved`, 'success');
   addLog(`Entry "${item.section}" saved`);
   entryEditIdx = null;
 }
@@ -1874,7 +2328,9 @@ function saveNews() {
   const item = { headline: document.getElementById('news-headline').value, priority: document.getElementById('news-priority').value, timestamp: Date.now() };
   if (newsEditIdx !== null) { data[newsEditIdx] = item; } else { data.push(item); }
   ADMIN.save('admin_news', data);
+  recordState();
   closeForm('form-news'); renderNews();
+  showToast(`📣 News "${item.headline}" ${newsEditIdx !== null ? 'updated' : 'created'}`, 'success');
   addLog(`News "${item.headline}" ${newsEditIdx !== null ? 'updated' : 'created'}`);
   newsEditIdx = null;
 }
@@ -1919,7 +2375,9 @@ function saveLocation() {
   const item = { name: document.getElementById('loc-name').value, lat: parseFloat(document.getElementById('loc-lat').value)||0, lon: parseFloat(document.getElementById('loc-lon').value)||0, type: document.getElementById('loc-type').value };
   if (locEditIdx !== null) { data[locEditIdx] = item; } else { data.push(item); }
   ADMIN.save('admin_locations', data);
+  recordState();
   closeForm('form-location'); renderLocations();
+  showToast(`📍 Location "${item.name}" saved`, 'success');
   addLog(`Location "${item.name}" saved`);
   locEditIdx = null;
 }
@@ -1999,7 +2457,9 @@ function saveBot() {
   const item = { name: document.getElementById('bot-name').value, role: document.getElementById('bot-role').value, personality: document.getElementById('bot-personality').value };
   if (botEditIdx !== null) { data[botEditIdx] = item; } else { data.push(item); }
   ADMIN.save('ai_bot_profiles', data);
+  recordState();
   closeForm('form-bot'); renderBots();
+  showToast(`🤖 Bot "${item.name}" ${botEditIdx!==null?'updated':'created'}`, 'success');
   addLog(`Bot "${item.name}" ${botEditIdx!==null?'updated':'created'}`);
   botEditIdx = null;
 }
@@ -2318,6 +2778,376 @@ window.updatePassword = updatePassword;
 window.sendBroadcast = sendBroadcast;
 window.closeModal = closeModal;
 window.modalSave = modalSave;
+
+// ══════════════════════════════════════════════
+// TOAST NOTIFICATIONS SYSTEM
+// ══════════════════════════════════════════════
+function showToast(message, type = 'success', duration = 3000) {
+  const container = document.getElementById('toast-container');
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.textContent = message;
+  container.appendChild(toast);
+  setTimeout(() => toast.remove(), duration);
+}
+
+// ══════════════════════════════════════════════
+// UNDO/REDO SYSTEM
+// ══════════════════════════════════════════════
+const HISTORY = {
+  stack: [],
+  pointer: -1,
+  maxSize: 50,
+  
+  push(state) {
+    this.stack = this.stack.slice(0, this.pointer + 1);
+    this.stack.push(state);
+    if (this.stack.length > this.maxSize) this.stack.shift();
+    this.pointer = this.stack.length - 1;
+    updateHistoryButtons();
+  },
+  
+  undo() {
+    if (this.pointer > 0) {
+      this.pointer--;
+      this.applyState(this.stack[this.pointer]);
+      updateHistoryButtons();
+      showToast('↶ Undone', 'info', 2000);
+    }
+  },
+  
+  redo() {
+    if (this.pointer < this.stack.length - 1) {
+      this.pointer++;
+      this.applyState(this.stack[this.pointer]);
+      updateHistoryButtons();
+      showToast('↷ Redone', 'info', 2000);
+    }
+  },
+  
+  applyState(state) {
+    Object.keys(state).forEach(key => {
+      localStorage.setItem(key, JSON.stringify(state[key]));
+    });
+    const key = Object.keys(state)[0]?.replace('admin_', '').replace('ai_', '');
+    if (key) renderSection(key);
+  }
+};
+
+function recordState() {
+  if (!ADMIN.authed) return;
+  HISTORY.push({
+    admin_chapters: ADMIN.chapters,
+    admin_entries: ADMIN.entries,
+    admin_news: ADMIN.news
+  });
+}
+
+function updateHistoryButtons() {
+  document.getElementById('undo-btn').disabled = HISTORY.pointer <= 0;
+  document.getElementById('redo-btn').disabled = HISTORY.pointer >= HISTORY.stack.length - 1;
+}
+
+// ══════════════════════════════════════════════
+// COMMAND PALETTE
+// ══════════════════════════════════════════════
+const COMMANDS = [
+  { label: 'Overview', fn: () => gotoSection('overview'), cat: 'Navigation', key: 'Ctrl+1' },
+  { label: 'Lore Chapters', fn: () => gotoSection('lore', 'chapters'), cat: 'Navigation', key: 'Ctrl+2' },
+  { label: 'Lore Entries', fn: () => gotoSection('lore', 'entries'), cat: 'Navigation', key: 'Ctrl+3' },
+  { label: 'Globe News', fn: () => gotoSection('globe', 'news'), cat: 'Navigation', key: 'Ctrl+4' },
+  { label: 'Chat System', fn: () => gotoSection('chat', 'messages'), cat: 'Navigation', key: 'Ctrl+5' },
+  { label: 'Settings', fn: () => gotoSection('settings', 'security'), cat: 'Navigation', key: 'Ctrl+9' },
+  { label: 'New Chapter', fn: () => openForm('form-chapter'), cat: 'Create', key: 'Ctrl+Shift+C' },
+  { label: 'New Entry', fn: () => openForm('form-entry'), cat: 'Create', key: 'Ctrl+Shift+E' },
+  { label: 'New News', fn: () => openForm('form-news'), cat: 'Create', key: 'Ctrl+Shift+N' },
+  { label: 'Export Data', fn: () => exportAllData(), cat: 'Data', key: 'Ctrl+E' },
+  { label: 'Import Data', fn: () => importData(), cat: 'Data', key: 'Ctrl+I' },
+  { label: 'Toggle Sidebar', fn: () => toggleSidebar(), cat: 'UI', key: 'Ctrl+B' },
+  { label: 'Clear Logs', fn: () => { if(confirm('Clear all logs?')) clearLogs(); }, cat: 'Admin', key: 'Ctrl+Shift+L' },
+  { label: 'Logout', fn: () => doLogout(), cat: 'Auth', key: 'Ctrl+Shift+Q' },
+];
+
+function showCommandPalette() {
+  const palette = document.getElementById('cmd-palette');
+  const input = document.getElementById('cmd-input');
+  palette.classList.add('open');
+  input.value = '';
+  input.focus();
+  renderCommands('');
+}
+
+function hideCommandPalette() {
+  document.getElementById('cmd-palette').classList.remove('open');
+}
+
+function renderCommands(search) {
+  const results = document.getElementById('cmd-results');
+  const term = search.toLowerCase();
+  const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(term) || c.cat.toLowerCase().includes(term));
+  
+  if (!filtered.length) {
+    results.innerHTML = '<div class="cmd-empty">No commands found</div>';
+    return;
+  }
+  
+  results.innerHTML = filtered.map((c, i) => `
+    <div class="cmd-item ${i === 0 ? 'selected' : ''}" data-cmd="${i}">
+      <span class="cmd-icon">›</span>
+      <div>
+        <div class="cmd-label">${c.label}</div>
+        <div style="font-size:9px;color:var(--text-dim);">${c.cat}</div>
+      </div>
+      <span class="cmd-key">${c.key}</span>
+    </div>
+  `).join('');
+}
+
+// ══════════════════════════════════════════════
+// SIDEBAR COLLAPSE
+// ══════════════════════════════════════════════
+function toggleSidebar() {
+  const sidebar = document.querySelector('.sidebar');
+  sidebar.classList.toggle('collapsed');
+  localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
+  showToast('Sidebar ' + (sidebar.classList.contains('collapsed') ? 'collapsed' : 'expanded'), 'info', 1500);
+}
+
+// ══════════════════════════════════════════════
+// BULK SELECTION
+// ══════════════════════════════════════════════
+const BULK = {
+  selected: new Set(),
+  type: null,
+  
+  toggle(id) {
+    if (this.selected.has(id)) {
+      this.selected.delete(id);
+    } else {
+      this.selected.add(id);
+    }
+    this.render();
+  },
+  
+  toggleAll(type) {
+    this.type = type;
+    if (this.selected.size === 0) {
+      const data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
+      data.forEach((_, i) => this.selected.add(i));
+    } else {
+      this.selected.clear();
+    }
+    this.render();
+  },
+  
+  render() {
+    const toolbar = document.getElementById('bulk-toolbar');
+    const count = this.selected.size;
+    if (count > 0) {
+      toolbar.classList.add('show');
+      document.getElementById('bulk-count').textContent = count + ' selected';
+      document.getElementById('bulk-select-all').checked = false;
+    } else {
+      toolbar.classList.remove('show');
+      this.type = null;
+    }
+  },
+  
+  deleteSelected() {
+    if (!confirm(`Delete ${this.selected.size} items?`)) return;
+    const ids = Array.from(this.selected).sort((a, b) => b - a);
+    const type = this.type;
+    let data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
+    ids.forEach(i => data.splice(i, 1));
+    
+    const key = type === 'chapters' ? 'admin_chapters' : type === 'entries' ? 'admin_entries' : 'admin_news';
+    ADMIN.save(key, data);
+    recordState();
+    this.selected.clear();
+    this.render();
+    renderSection(`lore-${type}` || `globe-${type}`);
+    showToast(`🗑️ Deleted ${ids.length} items`, 'success', 2000);
+  },
+  
+  exportSelected() {
+    if (this.selected.size === 0) { showToast('Nothing to export', 'warning'); return; }
+    const type = this.type;
+    let data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
+    const selected = Array.from(this.selected).map(i => data[i]);
+    const json = JSON.stringify(selected, null, 2);
+    const a = document.createElement('a');
+    a.href = 'data:application/json,' + encodeURIComponent(json);
+    a.download = `${type}-export-${Date.now()}.json`;
+    a.click();
+    showToast(`📥 Exported ${selected.length} items`, 'success', 2000);
+  }
+};
+
+// ══════════════════════════════════════════════
+// DATA IMPORT/EXPORT
+// ══════════════════════════════════════════════
+function exportAllData() {
+  const data = {
+    chapters: ADMIN.chapters,
+    entries: ADMIN.entries,
+    news: ADMIN.news,
+    locations: ADMIN.locations,
+    ghuuls: ADMIN.ghuuls,
+    bots: ADMIN.bots,
+    aiSystem: ADMIN.aiSystem,
+    exportDate: new Date().toISOString()
+  };
+  const json = JSON.stringify(data, null, 2);
+  const a = document.createElement('a');
+  a.href = 'data:application/json,' + encodeURIComponent(json);
+  a.download = `siharu-backup-${Date.now()}.json`;
+  a.click();
+  showToast('✓ Full backup exported', 'success', 2500);
+}
+
+function importData() {
+  const input = document.createElement('input');
+  input.type = 'file';
+  input.accept = '.json';
+  input.onchange = (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (evt) => {
+      try {
+        const data = JSON.parse(evt.target.result);
+        Object.keys(data).forEach(key => {
+          if (key !== 'exportDate' && data[key]) {
+            const storageKey = key === 'aiSystem' ? 'ai_system_instructions' : `admin_${key}`;
+            localStorage.setItem(storageKey, JSON.stringify(data[key]));
+          }
+        });
+        showToast('✓ Data imported successfully', 'success', 2500);
+        location.reload();
+      } catch (e) {
+        showToast('✗ Invalid JSON file', 'error');
+      }
+    };
+    reader.readAsText(file);
+  };
+  input.click();
+}
+
+// ══════════════════════════════════════════════
+// ENHANCED EVENT LISTENERS
+// ══════════════════════════════════════════════
+document.addEventListener('keydown', (e) => {
+  if (!ADMIN.authed) return;
+  
+  // Command Palette
+  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
+    e.preventDefault();
+    const palette = document.getElementById('cmd-palette');
+    palette.classList.contains('open') ? hideCommandPalette() : showCommandPalette();
+  }
+  
+  // Undo/Redo
+  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
+    e.preventDefault();
+    HISTORY.undo();
+  }
+  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' && e.shiftKey || e.key === 'y')) {
+    e.preventDefault();
+    HISTORY.redo();
+  }
+  
+  // Sidebar toggle
+  if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
+    e.preventDefault();
+    toggleSidebar();
+  }
+  
+  // Number shortcuts for sections
+  if (e.ctrlKey || e.metaKey) {
+    const num = parseInt(e.key);
+    if (num >= 1 && num <= 9) {
+      e.preventDefault();
+      const cmd = COMMANDS.find(c => c.key === `Ctrl+${num}`);
+      if (cmd) cmd.fn();
+    }
+  }
+  
+  // Escape to close command palette
+  if (e.key === 'Escape' && document.getElementById('cmd-palette').classList.contains('open')) {
+    hideCommandPalette();
+  }
+});
+
+// Command palette input
+document.getElementById('cmd-input').addEventListener('input', (e) => {
+  renderCommands(e.target.value);
+});
+
+document.getElementById('cmd-input').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') {
+    const selected = document.querySelector('.cmd-item.selected');
+    if (selected) {
+      const cmd = COMMANDS[parseInt(selected.dataset.cmd)];
+      cmd.fn();
+      hideCommandPalette();
+    }
+  }
+  if (e.key === 'ArrowDown') {
+    e.preventDefault();
+    const curr = document.querySelector('.cmd-item.selected');
+    const next = curr?.nextElementSibling;
+    if (next) {
+      curr.classList.remove('selected');
+      next.classList.add('selected');
+      next.scrollIntoView({ block: 'nearest' });
+    }
+  }
+  if (e.key === 'ArrowUp') {
+    e.preventDefault();
+    const curr = document.querySelector('.cmd-item.selected');
+    const prev = curr?.previousElementSibling;
+    if (prev) {
+      curr.classList.remove('selected');
+      prev.classList.add('selected');
+      prev.scrollIntoView({ block: 'nearest' });
+    }
+  }
+});
+
+// Command palette click
+document.getElementById('cmd-results').addEventListener('click', (e) => {
+  const item = e.target.closest('.cmd-item');
+  if (item) {
+    const cmd = COMMANDS[parseInt(item.dataset.cmd)];
+    cmd.fn();
+    hideCommandPalette();
+  }
+});
+
+// Bulk actions
+document.getElementById('bulk-select-all').addEventListener('change', (e) => {
+  // Will be wired per section
+});
+
+document.getElementById('bulk-export').addEventListener('click', () => BULK.exportSelected());
+document.getElementById('bulk-delete').addEventListener('click', () => BULK.deleteSelected());
+document.getElementById('bulk-cancel').addEventListener('click', () => {
+  BULK.selected.clear();
+  BULK.render();
+  document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
+});
+
+// History buttons
+document.getElementById('undo-btn').addEventListener('click', () => HISTORY.undo());
+document.getElementById('redo-btn').addEventListener('click', () => HISTORY.redo());
+
+// Command palette toggle button
+document.getElementById('cmd-toggle').addEventListener('click', showCommandPalette);
+
+// Restore sidebar state
+if (localStorage.getItem('sidebar-collapsed') === 'true') {
+  document.querySelector('.sidebar').classList.add('collapsed');
+}
 </script>
 </body>
 </html>
