@@ -9,6 +9,8 @@
   let obsediaRainDrops = [];
   let ghuulSightings = [];
   let activeUsers = [];
+  let newsFeeds = [];
+  let survivorActivityLog = [];
 
   // Survivor locations (from chat characters + real users)
   const LOCATIONS = [
@@ -39,6 +41,37 @@
     { region: 'Europe', zombies: '61%', infected: '28%', immune: '9.4%', ghuuls: 45 },
     { region: 'Americas', zombies: '59%', infected: '29%', immune: '10.2%', ghuuls: 31 },
     { region: 'Africa', zombies: '71%', infected: '22%', immune: '6.5%', ghuuls: 15 },
+  ];
+
+  // Random news headlines
+  const NEWS_TEMPLATES = [
+    'Signal lost in {LOCATION}',
+    'Ghuul swarm detected near {LOCATION}',
+    '{USER} reporting from {LOCATION}: All systems nominal',
+    'Emergency broadcast from {LOCATION}: Obsedia spike detected',
+    '{USER} established new relay station in {LOCATION}',
+    'Survivors sheltering in place at {LOCATION}',
+    'Supply run in progress at {LOCATION}',
+    'Radio silence from {LOCATION} — checking backup channels',
+    'Immune colony expanding in {LOCATION}',
+    'New settlement founded in {LOCATION}',
+    'Fever outbreak contained in {LOCATION}',
+    'Signal degraded at {LOCATION} — weather related',
+    'Successful evacuation from {LOCATION}',
+    'WNCORE base {LOCATION} transferring medical supplies',
+    'Survivor caravan spotted heading toward {LOCATION}',
+  ];
+
+  // Survivor activities (for random status messages)
+  const SURVIVOR_ACTIVITIES = [
+    'last_broadcast',
+    'scavenging',
+    'sheltering',
+    'radio_check',
+    'emergency',
+    'moving_convoy',
+    'supply_raid',
+    'signal_boost'
   ];
 
   // Signal strength zones (88.7 FM coverage)
@@ -73,6 +106,45 @@
       { lat: 35.6762, lon: 139.6503, username: 'Yuki.12', status: 'online', lastSeen: Date.now() },
       { lat: 40.7128, lon: -74.0060, username: 'Add1s0n17', status: 'typing', lastSeen: Date.now() },
     ];
+  }
+
+  // Generate random news headlines
+  function generateNewsHeadline() {
+    const template = NEWS_TEMPLATES[Math.floor(Math.random() * NEWS_TEMPLATES.length)];
+    const randomLoc = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+    const randomUser = activeUsers[Math.floor(Math.random() * activeUsers.length)] || { username: 'Unknown' };
+    
+    let headline = template
+      .replace('{LOCATION}', randomLoc.name)
+      .replace('{USER}', randomUser.username);
+    
+    return {
+      text: headline,
+      timestamp: Date.now(),
+      location: randomLoc.name,
+      priority: Math.random() > 0.7 ? 'urgent' : 'normal'
+    };
+  }
+
+  // Add new random news periodically
+  function addRandomNews() {
+    const headline = generateNewsHeadline();
+    newsFeeds.unshift(headline);
+    if (newsFeeds.length > 8) newsFeeds.pop();
+    populateSidebar();
+  }
+
+  // Generate survivor activity update
+  function generateSurvivorActivity() {
+    const randomLoc = LOCATIONS[Math.floor(Math.random() * LOCATIONS.length)];
+    const activity = SURVIVOR_ACTIVITIES[Math.floor(Math.random() * SURVIVOR_ACTIVITIES.length)];
+    
+    return {
+      location: randomLoc.name,
+      character: randomLoc.char,
+      activity: activity,
+      timestamp: Date.now()
+    };
   }
 
   // Initialize Obsedia rain particles
@@ -133,6 +205,10 @@
             <div id="globe-tooltip" class="globe-tooltip"></div>
           </div>
           <div class="globe-sidebar">
+            <div class="globe-section">
+              <div class="globe-section-title">⚡ BREAKING NEWS</div>
+              <div id="globe-news-list"></div>
+            </div>
             <div class="globe-section">
               <div class="globe-section-title">INFECTION RATES</div>
               <div id="globe-infection-list"></div>
@@ -511,6 +587,53 @@
         padding-bottom: 5px;
       }
 
+      .news-item {
+        padding: 6px 0;
+        border-bottom: 1px solid rgba(50,0,0,0.3);
+        position: relative;
+        padding-left: 16px;
+      }
+      .news-item:last-child { border-bottom: none; }
+      .news-item::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 8px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: #ff6600;
+        box-shadow: 0 0 6px rgba(255,100,0,0.9);
+        animation: newsFlash 0.8s ease-in-out infinite;
+      }
+      .news-item.urgent::before {
+        background: #ff0000;
+        box-shadow: 0 0 8px rgba(255,0,0,1);
+        animation: urgentFlash 0.5s ease-in-out infinite;
+      }
+      @keyframes newsFlash {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.4; }
+      }
+      @keyframes urgentFlash {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.6; transform: scale(1.2); }
+      }
+      .news-headline {
+        font-size: 0.34rem;
+        color: #ff6600;
+        margin-bottom: 2px;
+        line-height: 1.4;
+      }
+      .news-item.urgent .news-headline {
+        color: #ff0000;
+        font-weight: bold;
+      }
+      .news-time {
+        font-size: 0.28rem;
+        color: #553333;
+      }
+
       .infection-item {
         padding: 6px 0;
         border-bottom: 1px solid rgba(50,0,0,0.3);
@@ -880,6 +1003,20 @@
   }
 
   function populateSidebar() {
+    // News feed
+    const newsList = document.getElementById('globe-news-list');
+    if (newsList) {
+      newsList.innerHTML = newsFeeds.map(news => {
+        const minutesAgo = Math.floor((Date.now() - news.timestamp) / 60000);
+        return `
+          <div class="news-item ${news.priority}">
+            <div class="news-headline">${news.text}</div>
+            <div class="news-time">${minutesAgo === 0 ? 'Just now' : minutesAgo + 'm ago'}</div>
+          </div>
+        `;
+      }).join('') || '<div style="color:#553333;font-size:0.32rem;padding:8px 0;">Waiting for broadcasts...</div>';
+    }
+
     // Infection rates
     const infList = document.getElementById('globe-infection-list');
     if (infList) {
@@ -961,6 +1098,11 @@
       simulateActiveUsers();
       initObsediaRain();
       
+      // Generate initial news
+      for (let i = 0; i < 4; i++) {
+        newsFeeds.push(generateNewsHeadline());
+      }
+      
       populateSidebar();
       setupEventListeners();
       
@@ -994,6 +1136,28 @@
       }
     }
   }, 30000); // Every 30 seconds
+
+  // Simulate random news broadcasts
+  setInterval(() => {
+    if (isOpen && Math.random() > 0.5) {
+      addRandomNews();
+    }
+  }, 15000); // Every 15 seconds
+
+  // Simulate random survivor activity changes
+  setInterval(() => {
+    if (isOpen && Math.random() > 0.6) {
+      const newUser = Math.random() > 0.5 ? 
+        { lat: Math.random() * 180 - 90, lon: Math.random() * 360 - 180, username: 'User' + Math.floor(Math.random() * 9999), status: 'online', lastSeen: Date.now() } :
+        activeUsers[Math.floor(Math.random() * activeUsers.length)];
+      
+      if (newUser && !activeUsers.find(u => u.username === newUser.username)) {
+        activeUsers.unshift(newUser);
+        if (activeUsers.length > 5) activeUsers.pop();
+      }
+      populateSidebar();
+    }
+  }, 20000); // Every 20 seconds
 
   // Init
   document.addEventListener('DOMContentLoaded', () => {
