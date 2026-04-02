@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIHARU ADMIN CONTROL PANEL</title>
+<link rel="stylesheet" href="admin.css">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Press+Start+2P&display=swap" rel="stylesheet">
+</head>
+<body>
+
+<!-- LOGIN SCREEN -->
+<div id="admin-login-screen" class="admin-screen">
+  <div class="login-panel">
+    <div class="login-header">
+      <span class="glitch" data-text="ADMIN ACCESS">ADMIN ACCESS</span>
+    </div>
+    <div class="login-content">
+      <div class="login-field">
+        <label>PASSWORD:</label>
+        <input type="password" id="admin-password" placeholder="Enter admin key..." autocomplete="off" spellcheck="false" />
+      </div>
+      <button id="admin-login-btn" class="login-btn">▶ AUTHENTICATE</button>
+      <div id="admin-login-error" class="login-error"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="admin-panel" class="admin-panel" style="display:none;">
+  <div class="admin-container">
+    <!-- FILE TREE SIDEBAR -->
+    <div class="admin-sidebar">
+      <div class="file-tree-header">FILE  SYSTEM</div>
+      <div class="file-tree">
+        <div class="folder-item" data-section="overview">
+          <span class="folder-icon">📁</span> OVERVIEW
+        </div>
+        <div class="folder-item" data-section="lore">
+          <span class="folder-icon">📁</span> LORE_CONTROL
+          <div class="subfolder">
+            <div class="subfile-item" data-subsection="chapters">📄 chapters.ctrl</div>
+            <div class="subfile-item" data-subsection="entries">📄 entries.ctrl</div>
+            <div class="subfile-item" data-subsection="media">📄 media.ctrl</div>
+          </div>
+        </div>
+        <div class="folder-item" data-section="chat">
+          <span class="folder-icon">📁</span> CHAT_SYSTEM
+          <div class="subfolder">
+            <div class="subfile-item" data-subsection="messages">📄 messages.ctrl</div>
+            <div class="subfile-item" data-subsection="users">📄 users.ctrl</div>
+            <div class="subfile-item" data-subsection="logs">📄 logs.ctrl</div>
+          </div>
+        </div>
+        <div class="folder-item" data-section="globe">
+          <span class="folder-icon">📁</span> GLOBE_SYSTEM
+          <div class="subfolder">
+            <div class="subfile-item" data-subsection="news">📄 news.ctrl</div>
+            <div class="subfile-item" data-subsection="locations">📄 locations.ctrl</div>
+            <div class="subfile-item" data-subsection="ghuuls">📄 ghuuls.ctrl</div>
+            <div class="subfile-item" data-subsection="anomalies">📄 anomalies.ctrl</div>
+            <div class="subfile-item" data-subsection="timeline">📄 timeline.ctrl</div>
+          </div>
+        </div>
+        <div class="folder-item" data-section="ai">
+          <span class="folder-icon">📁</span> AI_INSTRUCTIONS
+          <div class="subfolder">
+            <div class="subfile-item" data-subsection="system">📄 system.inst</div>
+            <div class="subfile-item" data-subsection="bots">📄 bot_profiles.inst</div>
+          </div>
+        </div>
+        <div class="folder-item" data-section="settings">
+          <span class="folder-icon">📁</span> SETTINGS
+          <div class="subfolder">
+            <div class="subfile-item" data-subsection="security">📄 security.cfg</div>
+            <div class="subfile-item" data-subsection="broadcast">📄 broadcasts.cfg</div>
+          </div>
+        </div>
+      </div>
+      <div class="admin-footer">
+        <button id="admin-logout-btn" class="logout-btn">⏹ LOGOUT</button>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT AREA -->
+    <div class="admin-content">
+      <div class="content-header">
+        <div id="content-path" class="file-path">ROOT://OVERVIEW</div>
+        <button id="admin-close-btn" class="close-btn">✕</button>
+      </div>
+
+      <!-- OVERVIEW SECTION -->
+      <div id="section-overview" class="content-section active">
+        <div class="section-title">⚙ ADMIN CONTROL CENTER</div>
+        <div class="overview-grid">
+          <div class="overview-card">
+            <div class="card-icon">📖</div>
+            <div class="card-title">Lore Control</div>
+            <div class="card-desc">Edit chapters, entries, and media</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-icon">💬</div>
+            <div class="card-title">Chat Management</div>
+            <div class="card-desc">Control messages, users, logs</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-icon">🌍</div>
+            <div class="card-title">Globe System</div>
+            <div class="card-desc">Manage news, locations, events</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-icon">🤖</div>
+            <div class="card-title">AI Instructions</div>
+            <div class="card-desc">Bot personalities and behaviors</div>
+          </div>
+          <div class="overview-card">
+            <div class="card-icon">⚙️</div>
+            <div class="card-title">Settings</div>
+            <div class="card-desc">Security and broadcast config</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LORE SECTION -->
+      <div id="section-lore" class="content-section">
+        <div class="section-title">📖 LORE CONTROL SYSTEM</div>
+        
+        <!-- CHAPTERS TAB -->
+        <div id="section-lore-chapters" class="subsection active">
+          <div class="subsection-title">CHAPTERS EDITOR</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-chapter">+ NEW CHAPTER</button>
+            <button class="toolbar-btn" id="btn-import-chapters">⬆ IMPORT</button>
+            <button class="toolbar-btn" id="btn-export-chapters">⬇ EXPORT</button>
+          </div>
+          <div id="chapters-list" class="item-list"></div>
+        </div>
+
+        <!-- ENTRIES TAB -->
+        <div id="section-lore-entries" class="subsection">
+          <div class="subsection-title">ENTRIES & SECTIONS</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-entry">+ NEW ENTRY</button>
+          </div>
+          <div id="entries-list" class="item-list"></div>
+        </div>
+
+        <!-- MEDIA TAB -->
+        <div id="section-lore-media" class="subsection">
+          <div class="subsection-title">MEDIA LIBRARY</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-upload-media">📁 UPLOAD</button>
+          </div>
+          <div id="media-list" class="item-list"></div>
+        </div>
+      </div>
+
+      <!-- CHAT SECTION -->
+      <div id="section-chat" class="content-section">
+        <div class="section-title">💬 CHAT CONTROL SYSTEM</div>
+        
+        <!-- MESSAGES TAB -->
+        <div id="section-chat-messages" class="subsection active">
+          <div class="subsection-title">MESSAGE EDITOR</div>
+          <div class="search-box">
+            <input type="text" id="msg-search" placeholder="Search messages..." />
+          </div>
+          <div id="messages-list" class="item-list"></div>
+        </div>
+
+        <!-- USERS TAB -->
+        <div id="section-chat-users" class="subsection">
+          <div class="subsection-title">USER MANAGER</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-user">+ ADD USER</button>
+          </div>
+          <div id="users-list" class="item-list"></div>
+        </div>
+
+        <!-- LOGS TAB -->
+        <div id="section-chat-logs" class="subsection">
+          <div class="subsection-title">ACTIVITY LOGS</div>
+          <div id="logs-list" class="item-list logs-display"></div>
+          <button class="toolbar-btn" id="btn-clear-logs">🗑 CLEAR LOGS</button>
+        </div>
+      </div>
+
+      <!-- GLOBE SECTION -->
+      <div id="section-globe" class="content-section">
+        <div class="section-title">🌍 GLOBE CONTROL SYSTEM</div>
+        
+        <!-- NEWS TAB -->
+        <div id="section-globe-news" class="subsection active">
+          <div class="subsection-title">NEWS BROADCASTS</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-news">+ BROADCAST</button>
+          </div>
+          <div id="news-list" class="item-list"></div>
+        </div>
+
+        <!-- LOCATIONS TAB -->
+        <div id="section-globe-locations" class="subsection">
+          <div class="subsection-title">SURVIVOR LOCATIONS</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-location">+ LOCATION</button>
+          </div>
+          <div id="locations-list" class="item-list"></div>
+        </div>
+
+        <!-- GHUULS TAB -->
+        <div id="section-globe-ghuuls" class="subsection">
+          <div class="subsection-title">GHUUL SIGHTINGS</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-spawn-ghuul">▶ SPAWN</button>
+          </div>
+          <div id="ghuuls-list" class="item-list"></div>
+        </div>
+
+        <!-- ANOMALIES TAB -->
+        <div id="section-globe-anomalies" class="subsection">
+          <div class="subsection-title">ANOMALIES & EVENTS</div>
+          <div class="control-grid">
+            <div class="control-item">
+              <label>Obsedia Rain</label>
+              <input type="checkbox" id="toggle-obsedia" class="control-toggle" />
+            </div>
+            <div class="control-item">
+              <label>Medusa Fog (Germany)</label>
+              <input type="checkbox" id="toggle-fog" class="control-toggle" />
+            </div>
+            <div class="control-item">
+              <label>Global Chilling</label>
+              <input type="checkbox" id="toggle-chilling" class="control-toggle" />
+            </div>
+            <div class="control-item">
+              <label>Infection Rate</label>
+              <input type="number" id="infection-rate" min="0" max="100" value="64" />
+            </div>
+          </div>
+        </div>
+
+        <!-- TIMELINE TAB -->
+        <div id="section-globe-timeline" class="subsection">
+          <div class="subsection-title">TIMELINE CONTROL</div>
+          <div class="timeline-editor">
+            <label>Current Day</label>
+            <input type="range" id="timeline-day-slider" min="0" max="180" value="180" />
+            <div id="timeline-day-display" class="timeline-display">DAY: 180</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AI INSTRUCTIONS SECTION -->
+      <div id="section-ai" class="content-section">
+        <div class="section-title">🤖 AI SYSTEM INSTRUCTIONS</div>
+        
+        <!-- SYSTEM TAB -->
+        <div id="section-ai-system" class="subsection active">
+          <div class="subsection-title">SYSTEM INSTRUCTIONS</div>
+          <textarea id="ai-system-instructions" class="code-editor" placeholder="Enter system instructions for AI here..."></textarea>
+          <button class="toolbar-btn" id="btn-save-ai-system">💾 SAVE</button>
+        </div>
+
+        <!-- BOT PROFILES TAB -->
+        <div id="section-ai-bots" class="subsection">
+          <div class="subsection-title">BOT PERSONALITIES</div>
+          <div class="editor-toolbar">
+            <button class="toolbar-btn" id="btn-add-bot">+ NEW BOT</button>
+          </div>
+          <div id="bots-list" class="item-list"></div>
+        </div>
+      </div>
+
+      <!-- SETTINGS SECTION -->
+      <div id="section-settings" class="content-section">
+        <div class="section-title">⚙️ SETTINGS & CONFIG</div>
+        
+        <!-- SECURITY TAB -->
+        <div id="section-settings-security" class="subsection active">
+          <div class="subsection-title">SECURITY SETTINGS</div>
+          <div class="settings-form">
+            <div class="setting-item">
+              <label>Admin Password</label>
+              <input type="password" id="setting-admin-pass" placeholder="Current password" />
+              <button class="toolbar-btn" id="btn-update-pass">UPDATE</button>
+            </div>
+            <div class="setting-item">
+              <label>Enable Admin Mode on Pages</label>
+              <input type="checkbox" id="setting-admin-visible" class="control-toggle" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BROADCASTS TAB -->
+        <div id="section-settings-broadcast" class="subsection">
+          <div class="subsection-title">WNCORE BROADCASTS</div>
+          <div class="broadcast-editor">
+            <textarea id="broadcast-message" class="code-editor" placeholder="Enter broadcast message..."></textarea>
+            <div class="broadcast-controls">
+              <input type="text" id="broadcast-channel" placeholder="Channel (e.g., 88.7 FM)" />
+              <button class="toolbar-btn" id="btn-send-broadcast">📡 BROADCAST</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALS -->
+  <div id="modal-edit-item" class="modal" style="display:none;">
+    <div class="modal-content">
+      <div class="modal-header">
+        <span id="modal-title">EDIT ITEM</span>
+        <button class="modal-close">&times;</button>
+      </div>
+      <div class="modal-body" id="modal-body-content"></div>
+      <div class="modal-footer">
+        <button class="btn-modal-save">💾 SAVE</button>
+        <button class="btn-modal-cancel">CANCEL</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="admin.js"></script>
+</body>
+</html>
