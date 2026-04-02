@@ -6,6 +6,7 @@
 <title>SIHARU | Archive</title>
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="gallery.css">
+<link rel="stylesheet" href="responsive-mobile.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
 </head>
 <body class="fade-in">
@@ -60,34 +61,67 @@
 <div id="fullscreen-viewer"><img src="" alt=""><span class="close-viewer">✕</span></div>
 
 <script src="main.js"></script>
-<script src="gallery.js"></script>
 <script>
-// --- Shuffle-on-click: swap images randomly ---
-const cards = document.querySelectorAll('.art-card');
-cards.forEach(card => {
-  card.addEventListener('click', () => {
-    // Apply glitch effect
-    card.classList.add('glitch');
-    setTimeout(() => card.classList.remove('glitch'), 250);
+// ════════════════════════════════════════════════
+// MERGED FROM gallery.js
+// Boot overlay fade-out, fullscreen viewer, glitch animations
+// ════════════════════════════════════════════════
 
-    // Shuffle: pick a random other card and swap images
-    const otherIndex = Math.floor(Math.random() * cards.length);
-    if (cards[otherIndex] !== card){
-      const tempSrc = card.querySelector('img').src;
-      const tempAlt = card.querySelector('img').alt;
-      const tempSpan = card.querySelector('span').textContent;
+// --- BOOT OVERLAY ---
+window.addEventListener("load", ()=> {
+  const boot = document.getElementById("boot");
+  if(boot){
+    setTimeout(() => {
+      boot.style.opacity = "0";
+      setTimeout(()=> boot.style.display="none", 500);
+    }, 1500);
+  }
+});
 
-      card.querySelector('img').src = cards[otherIndex].querySelector('img').src;
-      card.querySelector('img').alt = cards[otherIndex].querySelector('img').alt;
-      card.querySelector('span').textContent = cards[otherIndex].querySelector('span').textContent;
+// --- FULLSCREEN VIEWER ---
+const viewer = document.getElementById("fullscreen-viewer");
+if(viewer){
+  const viewerImg = viewer.querySelector("img");
+  const closeBtn = viewer.querySelector(".close-viewer");
 
-      cards[otherIndex].querySelector('img').src = tempSrc;
-      cards[otherIndex].querySelector('img').alt = tempAlt;
-      cards[otherIndex].querySelector('span').textContent = tempSpan;
-    }
+  document.querySelectorAll(".art-card").forEach(card=>{
+    card.addEventListener("click", ()=>{
+      const src = card.querySelector("img").src;
+      viewerImg.src = src;
+      viewer.classList.add("visible");
+      viewerImg.style.transform="scale(0.9)";
+      setTimeout(()=> viewerImg.style.transform="scale(1)",50);
+    });
+  });
+
+  closeBtn.addEventListener("click", ()=>{ 
+    viewer.classList.remove("visible"); 
+    viewer.querySelector("img").style.transform="scale(0.9)"; 
+  });
+
+  viewer.addEventListener("click", e=>{ 
+    if(e.target===viewer) closeBtn.click(); 
+  });
+}
+
+// --- RANDOM IMAGE GLITCH ---
+document.querySelectorAll('.art-card img').forEach(img => {
+  setInterval(() => {
+    const glitchType = Math.random() > 0.5 ? 'glitchShift' : 'glitchSlide';
+    img.style.animation = `${glitchType} 0.3s ease-in-out 1`;
+    setTimeout(()=> img.style.animation='',300);
+  }, 3000 + Math.random()*4000);
+});
+
+// --- CLICK GLITCH ---
+document.querySelectorAll(".art-card").forEach(el=>{
+  el.addEventListener("click", ()=>{
+    el.classList.add("glitch");
+    setTimeout(()=> el.classList.remove("glitch"), 250);
   });
 });
 </script>
+<script src="gallery-protection.js"></script>
 
 </body>
 </html>
