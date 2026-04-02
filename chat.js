@@ -133,13 +133,6 @@ function inject() {
     <button id="tv-close-btn">✕ CLOSE</button>
   </div>
 
-  <div id="news-ticker-wrap">
-    <div class="ticker-label">📡 WNCORE</div>
-    <div class="ticker-track">
-      <div class="ticker-inner" id="ticker-inner"></div>
-    </div>
-  </div>
-  `;
 
   const wrap = document.createElement('div');
   wrap.id = 'chat-wrapper';
