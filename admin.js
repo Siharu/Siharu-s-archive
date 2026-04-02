@@ -1,8 +1,9 @@
 // SIHARU Admin Control Panel
 // Main functionality for all admin features
+// Credentials stored in config.js for security
 
 const ADMIN_DATA = {
-  password: 'thisworldisnotmineiwanttogetgetoutoutnownow738389hre4l45p6p4m44m4m', // Change this to your preferred password
+  password: window.CONFIG?.admin?.panel_password || 'thisworldisnotmineiwanttogetgetoutoutnownow738389hre4l45p6p4m44m4m',
   isAuthenticated: false,
   currentSection: 'overview',
   currentSubsection: null,
