@@ -183,8 +183,7 @@ export default async function handler(req, res) {
 
   const isAdmin = senderUsername === 'Siharu847';
 
-  // 15% seen chance (slightly reduced for better responsiveness)
-  if (Math.random() < 0.15) return res.status(200).json({seen:true});
+  // Always respond (removed random seen chance)
 
   // Pick character — weight toward characters relevant to room/topic
   let charName;
