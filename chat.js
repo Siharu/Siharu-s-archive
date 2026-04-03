@@ -409,14 +409,26 @@ async function send() {
 
   if (sb) {
     const gone = document.getElementById('gone-toggle')?.checked;
-    if (!gone || roomType !== 'private') await sb.from('messages').insert(msg);
+    if (!gone || roomType !== 'private') {
+      // Auto-cleanup: delete oldest message if approaching 200-msg limit
+      const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('room_id', room);
+      if (count >= 195) {
+        const { data: oldest } = await sb.from('messages')
+          .select('id')
+          .eq('room_id', room)
+          .order('created_at', { ascending: true })
+          .limit(1);
+        if (oldest?.length) await sb.from('messages').delete().eq('id', oldest[0].id);
+      }
+      const { error } = await sb.from('messages').insert(msg);
+      if (error) console.warn('Message insert failed:', error);
+    }
   }
 
   if (roomType !== 'wncore') triggerAI(content);
 }
 
 async function triggerAI(msg) {
-  if (Math.random() < 0.1) return;
   try {
     const res = await fetch('/api/chat', {
       method:'POST', headers:{'Content-Type':'application/json'},
