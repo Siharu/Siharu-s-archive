@@ -175,8 +175,11 @@ Respond as ${charName}. Use ||| between segments. Max 3 segments. Be SPECIFIC to
 export default async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
 
-  const { message, roomType, recentMessages, senderUsername } = req.body;
+  const { message, roomType, recentMessages, senderUsername, _adminLorebook, _worldState, _botProfiles } = req.body;
   if (!message) return res.status(400).json({error:'No message'});
+  
+  // Use admin lorebook if provided, otherwise fall back to hardcoded
+  const LORE_TO_USE = _adminLorebook || FULL_LORE;
 
   const isAdmin = senderUsername === 'Siharu847';
 
