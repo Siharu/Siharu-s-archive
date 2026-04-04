@@ -864,26 +864,56 @@ function doLogin() {
   }
 }
 
-function doLogout() {
-  ADMIN.authed = false;
-  localStorage.removeItem('admin_authenticated');
-  document.getElementById('app').style.display = 'none';
-  document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('admin-password').value = '';
+async function doLogin() {
+  const input = document.getElementById('admin-password').value.trim();
+  const err   = document.getElementById('admin-login-error');
+  
+  if (!input) return;
+  
+  try {
+    const res = await fetch('/api/auth/verify', {
+      method: 'POST',
+      headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({password: input})
+    });
+    const data = await res.json();
+    
+    if (data.success && data.token) {
+      ADMIN.authed = true;
+      ADMIN.currentUser = 'admin';
+      localStorage.setItem('admin_authenticated', 'true');
+      localStorage.setItem('admin_session_token', data.token);
+      localStorage.setItem('admin_session_expires', Date.now() + (data.expiresIn * 1000));
+      localStorage.setItem('admin_login_time', Date.now());
+      localStorage.setItem('admin_current_user', 'admin');
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app').style.display = 'flex';
+      document.getElementById('user-pill').textContent = 'admin';
+      gotoSection('overview');
+      addLog('Authenticated via server');
+      initDefaultLorebook();
+    } else {
+      err.classList.add('show');
+      setTimeout(() => err.classList.remove('show'), 3000);
+    }
+  } catch(e) {
+    err.textContent = 'CONNECTION ERROR';
+    err.classList.add('show');
+    setTimeout(() => { err.classList.remove('show'); err.textContent = 'ACCESS DENIED — INVALID KEY'; }, 3000);
+  }
 }
 
 (function checkSession(){
-  if (localStorage.getItem('admin_authenticated')==='true') {
-    const t = parseInt(localStorage.getItem('admin_login_time')||0);
-    if (Date.now()-t < 86400000) {
-      ADMIN.authed = true;
-      ADMIN.currentUser = localStorage.getItem('admin_current_user')||'admin';
-      document.getElementById('login-screen').style.display='none';
-      document.getElementById('app').style.display='flex';
-      document.getElementById('user-pill').textContent = ADMIN.currentUser;
-      gotoSection('overview');
-      initDefaultLorebook();
-    }
+  const token = localStorage.getItem('admin_session_token');
+  const expires = parseInt(localStorage.getItem('admin_session_expires') || 0);
+  if (token && Date.now() < expires) {
+    ADMIN.authed = true;
+    ADMIN.currentUser = localStorage.getItem('admin_current_user') || 'admin';
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'flex';
+    document.getElementById('user-pill').textContent = ADMIN.currentUser;
+    gotoSection('overview');
+    initDefaultLorebook();
   }
 })();
 
