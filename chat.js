@@ -3,8 +3,8 @@
 
 const SUPABASE_URL  = window.SUPABASE_URL  || '';
 const SUPABASE_ANON = window.SUPABASE_ANON || '';
-const WNCORE_USER   = 'Siharu847';
-const WNCORE_PASS   = 'iwishiwasthere5555';
+// ⚠️ No hardcoded credentials below — all auth via /api/auth
+let WNCORE_SESSION_TOKEN = null;
 
 const ADJ  = ['hollow','static','broken','signal','rainy','neon','shadow','ghost','rusty','cursed','misty','fallen','echo','void','drift','pale','silent','ashen','lost','dead'];
 const NOUN = ['drifter','walker','sender','watcher','runner','seeker','bearer','caller','keeper','wanderer','lurker','signal','carrier','remnant','survivor','echo','trace','shard','ember','voice'];
@@ -378,19 +378,46 @@ function handleWNCOREAuth() {
   const u = document.getElementById('wncore-user-input').value.trim();
   const p = document.getElementById('wncore-pass-input').value.trim();
   const err = document.getElementById('wncore-auth-error');
-  if (u === WNCORE_USER && p === WNCORE_PASS) {
-    wncoreUnlocked = true; isAdmin = true;
-    me = WNCORE_USER; localStorage.setItem('chat_user', WNCORE_USER);
-    document.getElementById('chat-username').textContent = WNCORE_USER + ' ⚡';
-    document.getElementById('wncore-login').classList.remove('visible');
-    document.getElementById('wncore-viewonly').classList.remove('visible');
-    document.getElementById('chat-input-area').style.display = 'flex';
-    document.getElementById('chat-input').placeholder = 'BROADCAST TO WNCORE...';
-    systemMsg('⚡ OPERATOR ACCESS GRANTED — Welcome, ' + WNCORE_USER);
-  } else {
-    err.textContent = '// ACCESS DENIED';
-    setTimeout(() => { err.textContent = ''; }, 2500);
+  
+  if (!p) {
+    err.textContent = '// PASSWORD REQUIRED';
+    setTimeout(() => err.textContent = '', 2500);
+    return;
   }
+
+  // Verify password via server (never compare client-side)
+  fetch('/api/auth/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: p })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success && data.token) {
+      WNCORE_SESSION_TOKEN = data.token;
+      localStorage.setItem('wncore_session', data.token);
+      localStorage.setItem('wncore_session_expires', Date.now() + (data.expiresIn || 1800) * 1000);
+      
+      wncoreUnlocked = true; 
+      isAdmin = true;
+      me = u || 'Operator';
+      localStorage.setItem('chat_user', me);
+      document.getElementById('chat-username').textContent = me + ' ⚡';
+      document.getElementById('wncore-login').classList.remove('visible');
+      document.getElementById('wncore-viewonly').classList.remove('visible');
+      document.getElementById('chat-input-area').style.display = 'flex';
+      document.getElementById('chat-input').placeholder = 'BROADCAST TO WNCORE...';
+      systemMsg('⚡ AUTHENTICATED — Session active for 30 minutes');
+    } else {
+      err.textContent = '// ACCESS DENIED';
+      setTimeout(() => err.textContent = '', 2500);
+    }
+  })
+  .catch(e => {
+    console.error('Auth error:', e);
+    err.textContent = '// AUTH NETWORK ERROR';
+    setTimeout(() => err.textContent = '', 2500);
+  });
 }
 
 async function send() {
