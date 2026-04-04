@@ -1,9 +1,6 @@
 // chat.js — WNCORE Signal Chat v4
 // Panel fixed left-middle | No drag | Mobile safe | Logo stays left
 
-const SUPABASE_URL  = window.SUPABASE_URL  || '';
-const SUPABASE_ANON = window.SUPABASE_ANON || '';
-// ⚠️ No hardcoded credentials below — all auth via /api/auth
 let WNCORE_SESSION_TOKEN = null;
 
 const ADJ  = ['hollow','static','broken','signal','rainy','neon','shadow','ghost','rusty','cursed','misty','fallen','echo','void','drift','pale','silent','ashen','lost','dead'];
@@ -28,15 +25,19 @@ let unread         = 0;
 let tvAnimFrame    = null;
 
 function initSB() {
-  if (typeof window.supabase !== 'undefined' && SUPABASE_URL && SUPABASE_ANON) {
-    sb = window.sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON);
+  // Always read from window globals set by config.js at call-time
+  const url  = window.SUPABASE_URL  || window.SB_URL  || '';
+  const anon = window.SUPABASE_ANON || window.SB_KEY  || '';
+  if (typeof window.supabase !== 'undefined' && url && anon) {
+    sb = window.sb = window.supabase.createClient(url, anon);
+    return true;
   }
+  return false;
 }
 
 function getUser() {
   let u = localStorage.getItem('chat_user');
   if (!u) { u = genUser(); localStorage.setItem('chat_user', u); }
-  if (u === WNCORE_USER) { isAdmin = true; wncoreUnlocked = true; }
   return u;
 }
 
@@ -226,7 +227,6 @@ function bindEvents() {
   const toggleBtn = document.getElementById('chat-toggle-btn');
   const panel     = document.getElementById('chat-panel');
 
-  // Simple tap/click toggle — no drag
   toggleBtn.addEventListener('click', () => togglePanel());
   toggleBtn.addEventListener('touchend', e => { e.preventDefault(); togglePanel(); }, { passive:false });
 
@@ -353,7 +353,7 @@ async function joinRoom(rid, rtype) {
   }
 
   if (rtChannel && sb) sb.removeChannel(rtChannel);
-  if (!sb) { systemMsg('⚠ Signal lost.'); return; }
+  if (!sb) { systemMsg('⚠ Signal lost — retrying...'); return; }
 
   const { data } = await sb.from('messages').select('*').eq('room_id', rid)
     .order('created_at', { ascending: true }).limit(500);
@@ -385,7 +385,6 @@ function handleWNCOREAuth() {
     return;
   }
 
-  // Verify password via server (never compare client-side)
   fetch('/api/auth/verify', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -397,8 +396,7 @@ function handleWNCOREAuth() {
       WNCORE_SESSION_TOKEN = data.token;
       localStorage.setItem('wncore_session', data.token);
       localStorage.setItem('wncore_session_expires', Date.now() + (data.expiresIn || 1800) * 1000);
-      
-      wncoreUnlocked = true; 
+      wncoreUnlocked = true;
       isAdmin = true;
       me = u || 'Operator';
       localStorage.setItem('chat_user', me);
@@ -437,14 +435,11 @@ async function send() {
   if (sb) {
     const gone = document.getElementById('gone-toggle')?.checked;
     if (!gone || roomType !== 'private') {
-      // Auto-cleanup: delete oldest message if approaching 200-msg limit
       const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('room_id', room);
       if (count >= 195) {
         const { data: oldest } = await sb.from('messages')
-          .select('id')
-          .eq('room_id', room)
-          .order('created_at', { ascending: true })
-          .limit(1);
+          .select('id').eq('room_id', room)
+          .order('created_at', { ascending: true }).limit(1);
         if (oldest?.length) await sb.from('messages').delete().eq('id', oldest[0].id);
       }
       const { error } = await sb.from('messages').insert(msg);
@@ -458,7 +453,6 @@ async function send() {
 async function triggerAI(msg) {
   const isSupportQuestion = /^(help|support|how|what|where|when|who|why|issue|problem|question|\?|explain|tell me|info|information|guide|tutorial)/i.test(msg);
   const endpoint = isSupportQuestion ? '/api/chat-groq' : '/api/chat';
-  
   try {
     const res = await fetch(endpoint, {
       method:'POST', headers:{'Content-Type':'application/json'},
@@ -481,11 +475,11 @@ async function triggerAI(msg) {
 }
 
 function renderMsg(msg) {
-  const el     = document.getElementById('chat-messages');
-  const isOwn  = msg.username === me;
-  const isAI   = msg.is_ai;
-  const flag   = msg.flag || '';
-  const isSys  = msg.username === 'WNCORE_SYSTEM';
+  const el    = document.getElementById('chat-messages');
+  const isOwn = msg.username === me;
+  const isAI  = msg.is_ai;
+  const flag  = msg.flag || '';
+  const isSys = msg.username === 'WNCORE_SYSTEM';
 
   if (isSys) {
     const div = document.createElement('div');
@@ -519,8 +513,30 @@ function hideTyping()      { document.getElementById('chat-typing').classList.re
 function scrollBottom()    { const el = document.getElementById('chat-messages'); if (el) el.scrollTop = el.scrollHeight; }
 
 // ── Boot ──────────────────────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  initSB();
+// config.js fires 'supabase-config-ready' once /api/public-config resolves.
+// We wait for that before initialising Supabase so credentials are available.
+function bootChat() {
   me = getUser();
+  initSB();
   inject();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  // Fast path: config already resolved (e.g. cached response)
+  if (window.SUPABASE_URL && window.SUPABASE_ANON) {
+    bootChat();
+    return;
+  }
+
+  // Otherwise wait for the event fired by config.js
+  let booted = false;
+  function doBoot() {
+    if (booted) return;
+    booted = true;
+    bootChat();
+  }
+
+  window.addEventListener('supabase-config-ready',  doBoot, { once: true });
+  window.addEventListener('supabase-config-failed', doBoot, { once: true }); // still render UI
+  setTimeout(doBoot, 6000); // hard fallback if event never fires
 });
