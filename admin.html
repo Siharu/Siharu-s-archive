@@ -3,1478 +3,289 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>WNCORE // SIHARU ARCHIVE CONTROL</title>
+<title>WNCORE // SIHARU ARCHIVE CONTROL v3</title>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@300;400;500;700&family=Syne:wght@400;700;800&display=swap" rel="stylesheet">
 <script src="config.js"></script>
 <script>
-// Config fallback if config.js not loaded
 if (!window.CONFIG) {
-  window.CONFIG = { supabase: { url:'', key:'' }, admin: { panel_password:'', chapters_user:'', chapters_password:'', exception_codes:[] }, api:{} };
+  window.CONFIG = { supabase:{url:'',key:''}, admin:{panel_password:'',chapters_user:'',chapters_password:'',exception_codes:[]}, api:{} };
 }
 window.SB_URL  = window.CONFIG.supabase.url;
 window.SB_KEY  = window.CONFIG.supabase.key;
 </script>
 <style>
-*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
-
-:root {
-  --red: #cc0000;
-  --red-dim: rgba(204,0,0,0.12);
-  --red-glow: rgba(204,0,0,0.35);
-  --amber: #e07000;
-  --amber-dim: rgba(224,112,0,0.12);
-  --green: #00b84a;
-  --green-dim: rgba(0,184,74,0.10);
-  --bg: #050404;
-  --bg2: #0d0808;
-  --bg3: #130b0b;
-  --surface: #1a0e0e;
-  --border: rgba(204,0,0,0.18);
-  --border-hi: rgba(204,0,0,0.45);
-  --text: #c8bfbf;
-  --text-dim: #6b5555;
-  --text-hi: #ecdada;
-  --font-head: 'Syne', sans-serif;
-  --font-mono: 'IBM Plex Mono', monospace;
-  --panel-w: 260px;
-  --topbar-h: 52px;
-  --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-body {
-  background: var(--bg);
-  color: var(--text);
-  font-family: var(--font-mono);
-  overflow: hidden;
-  height: 100vh;
-  width: 100vw;
-}
-
-/* ──────────────────────────────────
-   SCANLINE OVERLAY
-────────────────────────────────── */
-body::before {
-  content: '';
-  position: fixed;
-  inset: 0;
-  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.12) 2px, rgba(0,0,0,0.12) 4px);
-  pointer-events: none;
-  z-index: 9998;
-}
-
-/* ──────────────────────────────────
-   LOGIN SCREEN
-────────────────────────────────── */
-#login-screen {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: var(--bg);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-direction: column;
-  gap: 0;
-}
-
-.login-bg-grid {
-  position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 48px 48px;
-  mask-image: radial-gradient(ellipse 70% 70% at 50% 50%, black, transparent);
-}
-
-.login-box {
-  position: relative;
-  z-index: 2;
-  width: 420px;
-  border: 1px solid var(--border-hi);
-  background: var(--bg2);
-}
-
-.login-top-bar {
-  background: var(--red);
-  height: 4px;
-  width: 100%;
-}
-
-.login-header {
-  padding: 28px 32px 0;
-}
-
-.login-logo {
-  font-family: var(--font-head);
-  font-size: 11px;
-  font-weight: 800;
-  letter-spacing: 6px;
-  color: var(--red);
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.login-subtitle {
-  font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: 2px;
-  margin-bottom: 28px;
-}
-
-.login-body {
-  padding: 0 32px 32px;
-}
-
-.field-label {
-  font-size: 9px;
-  letter-spacing: 3px;
-  color: var(--red);
-  text-transform: uppercase;
-  margin-bottom: 8px;
-  display: block;
-}
-
-.login-input {
-  width: 100%;
-  background: var(--bg);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--red);
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 13px;
-  padding: 12px 14px;
-  outline: none;
-  transition: border-color var(--transition);
-  letter-spacing: 1px;
-}
-
-.login-input:focus {
-  border-color: var(--red);
-  border-left-color: var(--green);
-}
-
-.login-btn {
-  margin-top: 16px;
-  width: 100%;
-  padding: 13px;
-  background: var(--red);
-  border: none;
-  color: #000;
-  font-family: var(--font-head);
-  font-size: 12px;
-  font-weight: 800;
-  letter-spacing: 4px;
-  text-transform: uppercase;
-  cursor: pointer;
-  transition: background var(--transition);
-  position: relative;
-  overflow: hidden;
-}
-
-.login-btn:hover { background: #ff1a1a; }
-.login-btn::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.06) 50%, transparent 100%);
-  transform: translateX(-100%);
-  transition: transform 600ms;
-}
-.login-btn:hover::after { transform: translateX(100%); }
-
-.login-error {
-  margin-top: 12px;
-  font-size: 10px;
-  color: var(--red);
-  letter-spacing: 2px;
-  min-height: 16px;
-  opacity: 0;
-  transition: opacity 200ms;
-}
-.login-error.show { opacity: 1; }
-
-.login-statusbar {
-  position: absolute;
-  bottom: 32px;
-  left: 0; right: 0;
-  display: flex;
-  justify-content: center;
-  gap: 24px;
-}
-
-.status-dot {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--text-dim);
-}
-
-.status-dot::before {
-  content: '';
-  width: 6px; height: 6px;
-  border-radius: 50%;
-  background: var(--green);
-  animation: pulse 2s infinite;
-}
-
-.status-dot.red::before { background: var(--red); animation: none; }
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.3; }
-}
-
-/* ──────────────────────────────────
-   MAIN APP LAYOUT
-────────────────────────────────── */
-#app {
-  display: none;
-  height: 100vh;
-  width: 100vw;
-  flex-direction: column;
-}
-
-/* TOP BAR */
-.topbar {
-  height: var(--topbar-h);
-  background: var(--bg2);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  padding: 0 20px;
-  gap: 16px;
-  flex-shrink: 0;
-  position: relative;
-  z-index: 100;
-}
-
-.topbar-logo {
-  font-family: var(--font-head);
-  font-size: 14px;
-  font-weight: 800;
-  letter-spacing: 4px;
-  color: var(--red);
-  text-transform: uppercase;
-}
-
-.topbar-sep { width: 1px; height: 20px; background: var(--border); margin: 0 4px; }
-
-.topbar-breadcrumb {
-  font-size: 10px;
-  color: var(--text-dim);
-  letter-spacing: 2px;
-  flex: 1;
-}
-
-.topbar-breadcrumb span { color: var(--text); }
-
-.topbar-right {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.status-pill {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  background: var(--green-dim);
-  border: 1px solid rgba(0,184,74,0.25);
-  padding: 4px 10px;
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--green);
-  text-transform: uppercase;
-}
-
-.status-pill::before {
-  content: '';
-  width: 5px; height: 5px;
-  border-radius: 50%;
-  background: var(--green);
-  animation: pulse 2s infinite;
-}
-
-.topbar-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 10px;
-  padding: 6px 14px;
-  cursor: pointer;
-  letter-spacing: 2px;
-  transition: all var(--transition);
-  text-transform: uppercase;
-}
-
-.topbar-btn:hover {
-  border-color: var(--red);
-  color: var(--red);
-}
-
-/* BODY LAYOUT */
-.app-body {
-  display: flex;
-  flex: 1;
-  overflow: hidden;
-}
-
-/* SIDEBAR */
-.sidebar {
-  width: var(--panel-w);
-  background: var(--bg2);
-  border-right: 1px solid var(--border);
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  flex-shrink: 0;
-}
-
-.sidebar-section-header {
-  padding: 16px 18px 10px;
-  font-size: 8px;
-  letter-spacing: 3px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  border-bottom: 1px solid var(--border);
-}
-
-.nav-list {
-  list-style: none;
-  flex: 1;
-  overflow-y: auto;
-  padding: 8px 0;
-}
-
-.nav-group { margin-bottom: 4px; }
-
-.nav-group-label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 9px 18px;
-  cursor: pointer;
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: var(--amber);
-  text-transform: uppercase;
-  font-weight: 500;
-  transition: all var(--transition);
-  user-select: none;
-  border-left: 2px solid transparent;
-}
-
-.nav-group-label:hover {
-  background: var(--amber-dim);
-  border-left-color: var(--amber);
-}
-
-.nav-group-label.active {
-  background: var(--amber-dim);
-  border-left-color: var(--amber);
-}
-
-.nav-group-icon {
-  font-size: 12px;
-  width: 16px;
-  text-align: center;
-}
-
-.nav-group-arrow {
-  margin-left: auto;
-  font-size: 8px;
-  transition: transform var(--transition);
-  color: var(--text-dim);
-  pointer-events: none;
-}
-
-.nav-group-icon {
-  pointer-events: none;
-}
-
-.nav-subitem-dot {
-  pointer-events: none;
-}
-
-.nav-group.open .nav-group-arrow { transform: rotate(90deg); }
-
-.nav-subitems {
-  display: none;
-  background: var(--bg);
-}
-
-.nav-group.open .nav-subitems { display: block; }
-
-.nav-subitem {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 7px 18px 7px 36px;
-  cursor: pointer;
-  font-size: 9px;
-  letter-spacing: 2px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  transition: all var(--transition);
-  border-left: 2px solid transparent;
-}
-
-.nav-subitem:hover {
-  color: var(--green);
-  background: var(--green-dim);
-  border-left-color: var(--green);
-}
-
-.nav-subitem.active {
-  color: var(--green);
-  background: var(--green-dim);
-  border-left-color: var(--green);
-}
-
-.nav-subitem-dot {
-  width: 4px; height: 4px;
-  border-radius: 50%;
-  background: currentColor;
-  flex-shrink: 0;
-  pointer-events: none;
-}
-
-.sidebar-footer {
-  border-top: 1px solid var(--border);
-  padding: 14px 18px;
-}
-
-.sidebar-clock {
-  font-size: 18px;
-  font-weight: 700;
-  color: var(--red);
-  letter-spacing: 2px;
-  font-variant-numeric: tabular-nums;
-  margin-bottom: 4px;
-}
-
-.sidebar-date {
-  font-size: 9px;
-  color: var(--text-dim);
-  letter-spacing: 2px;
-}
-
-/* CONTENT AREA */
-.content {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  background: var(--bg);
-}
-
-.content-titlebar {
-  height: 44px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  padding: 0 24px;
-  gap: 16px;
-  flex-shrink: 0;
-  background: var(--bg2);
-}
-
-.content-title {
-  font-family: var(--font-head);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 4px;
-  color: var(--text-hi);
-  text-transform: uppercase;
-  flex: 1;
-}
-
-.content-actions {
-  display: flex;
-  gap: 8px;
-}
-
-.act-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 2px;
-  padding: 5px 12px;
-  cursor: pointer;
-  text-transform: uppercase;
-  transition: all var(--transition);
-}
-
-.act-btn:hover { border-color: var(--green); color: var(--green); }
-.act-btn.primary { border-color: var(--red); color: var(--red); }
-.act-btn.primary:hover { background: var(--red); color: #000; }
-
-.content-body {
-  flex: 1;
-  overflow-y: auto;
-  padding: 24px;
-}
-
-/* ──────────────────────────────────
-   SECTIONS (show/hide)
-────────────────────────────────── */
-.section { display: none; }
-.section.active { display: block; }
-
-/* ──────────────────────────────────
-   OVERVIEW GRID
-────────────────────────────────── */
-.overview-cards {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-  gap: 12px;
-  margin-bottom: 24px;
-}
-
-.overview-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--red);
-  padding: 18px;
-  cursor: pointer;
-  transition: all var(--transition);
-  position: relative;
-  overflow: hidden;
-}
-
-.overview-card:hover {
-  border-color: var(--border-hi);
-  background: var(--bg3);
-  transform: translateY(-2px);
-}
-
-.overview-card::after {
-  content: attr(data-num);
-  position: absolute;
-  bottom: -10px;
-  right: -5px;
-  font-family: var(--font-head);
-  font-size: 56px;
-  font-weight: 800;
-  color: var(--red);
-  opacity: 0.06;
-  line-height: 1;
-  pointer-events: none;
-}
-
-.oc-icon { font-size: 16px; margin-bottom: 10px; }
-
-.oc-label {
-  font-size: 8px;
-  letter-spacing: 3px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  margin-bottom: 6px;
-}
-
-.oc-value {
-  font-family: var(--font-head);
-  font-size: 28px;
-  font-weight: 800;
-  color: var(--text-hi);
-}
-
-.overview-log {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--red);
-  padding: 16px;
-}
-
-.log-header {
-  font-size: 9px;
-  letter-spacing: 3px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
-
-.log-entry {
-  display: flex;
-  gap: 12px;
-  padding: 6px 0;
-  border-bottom: 1px solid var(--border);
-  font-size: 11px;
-}
-
-.log-time { color: var(--red); min-width: 80px; }
-.log-msg { color: var(--text); }
-
-/* ──────────────────────────────────
-   ITEM LIST
-────────────────────────────────── */
-.item-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.item-table th {
-  font-size: 8px;
-  letter-spacing: 3px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  text-align: left;
-  padding: 8px 12px;
-  border-bottom: 1px solid var(--border);
-  background: var(--bg2);
-}
-
-.item-table td {
-  padding: 11px 12px;
-  font-size: 11px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.item-table tr:hover td { background: var(--red-dim); }
-
-.item-table .name-cell { color: var(--text-hi); }
-.item-table .meta-cell { color: var(--text-dim); font-size: 10px; }
-
-.priority-badge {
-  display: inline-block;
-  font-size: 8px;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-  padding: 2px 8px;
-}
-
-.priority-badge.urgent { background: var(--red-dim); color: var(--red); border: 1px solid rgba(204,0,0,0.3); }
-.priority-badge.normal { background: var(--green-dim); color: var(--green); border: 1px solid rgba(0,184,74,0.2); }
-
-.action-btns { display: flex; gap: 6px; }
-
-.tbl-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 8px;
-  letter-spacing: 1px;
-  padding: 4px 10px;
-  cursor: pointer;
-  transition: all var(--transition);
-  text-transform: uppercase;
-}
-
-.tbl-btn:hover { border-color: var(--amber); color: var(--amber); }
-.tbl-btn.del:hover { border-color: var(--red); color: var(--red); }
-
-.empty-state {
-  text-align: center;
-  padding: 48px 24px;
-  color: var(--text-dim);
-  font-size: 11px;
-  letter-spacing: 2px;
-}
-
-/* ──────────────────────────────────
-   FORM FIELDS
-────────────────────────────────── */
-.form-grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 16px;
-}
-
-.form-grid.single { grid-template-columns: 1fr; }
-
-.form-field { display: flex; flex-direction: column; gap: 6px; }
-
-.form-field label {
-  font-size: 8px;
-  letter-spacing: 3px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-}
-
-.form-field input,
-.form-field select,
-.form-field textarea {
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--red);
-  color: var(--text-hi);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 10px 12px;
-  outline: none;
-  transition: border-color var(--transition);
-  resize: vertical;
-}
-
-.form-field input:focus,
-.form-field select:focus,
-.form-field textarea:focus {
-  border-color: var(--border-hi);
-}
-
-.form-field select option { background: var(--bg2); }
-
-.form-actions {
-  display: flex;
-  gap: 10px;
-  margin-top: 20px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-/* Inline form panel */
-.form-panel {
-  display: none;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--red);
-  padding: 20px;
-  margin-bottom: 20px;
-}
-.form-panel.open { display: block; }
-
-/* ──────────────────────────────────
-   AI EDITOR
-────────────────────────────────── */
-.ai-editor {
-  width: 100%;
-  min-height: 300px;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--red);
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 16px;
-  outline: none;
-  resize: vertical;
-  line-height: 1.7;
-  letter-spacing: 0.5px;
-}
-
-/* ──────────────────────────────────
-   TIMELINE CONTROL
-────────────────────────────────── */
-.timeline-panel {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 24px;
-}
-
-.day-display {
-  font-family: var(--font-head);
-  font-size: 64px;
-  font-weight: 800;
-  color: var(--red);
-  line-height: 1;
-  margin-bottom: 8px;
-}
-
-.day-sublabel {
-  font-size: 9px;
-  letter-spacing: 4px;
-  color: var(--text-dim);
-  text-transform: uppercase;
-  margin-bottom: 24px;
-}
-
-.timeline-slider {
-  -webkit-appearance: none;
-  width: 100%;
-  height: 3px;
-  background: var(--border);
-  outline: none;
-  cursor: pointer;
-}
-
-.timeline-slider::-webkit-slider-thumb {
-  -webkit-appearance: none;
-  width: 16px;
-  height: 16px;
-  border-radius: 0;
-  background: var(--red);
-  cursor: pointer;
-  border: 2px solid var(--bg);
-  box-shadow: 0 0 0 1px var(--red);
-}
-
-.timeline-markers {
-  display: flex;
-  justify-content: space-between;
-  margin-top: 8px;
-  font-size: 9px;
-  color: var(--text-dim);
-  letter-spacing: 1px;
-}
-
-/* ──────────────────────────────────
-   ANOMALY TOGGLES
-────────────────────────────────── */
-.anomaly-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 12px;
-}
-
-.anomaly-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.anomaly-label {
-  font-size: 10px;
-  letter-spacing: 2px;
-  color: var(--text);
-  text-transform: uppercase;
-}
-
-.toggle {
-  position: relative;
-  width: 36px;
-  height: 18px;
-}
-
-.toggle input { opacity: 0; width: 0; height: 0; }
-
-.toggle-slider {
-  position: absolute;
-  inset: 0;
-  background: var(--border);
-  cursor: pointer;
-  transition: background var(--transition);
-  border: 1px solid var(--border);
-}
-
-.toggle-slider::before {
-  content: '';
-  position: absolute;
-  left: 2px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 12px;
-  height: 12px;
-  background: var(--text-dim);
-  transition: all var(--transition);
-}
-
-.toggle input:checked + .toggle-slider { background: var(--red-dim); border-color: var(--red); }
-.toggle input:checked + .toggle-slider::before { left: 20px; background: var(--red); }
-
-/* ──────────────────────────────────
-   BROADCAST
-────────────────────────────────── */
-.broadcast-area {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-top: 2px solid var(--amber);
-  padding: 20px;
-}
-
-.broadcast-label {
-  font-size: 9px;
-  letter-spacing: 3px;
-  color: var(--amber);
-  text-transform: uppercase;
-  margin-bottom: 12px;
-}
-
-/* ──────────────────────────────────
-   MODAL
-────────────────────────────────── */
-#modal-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 9990;
-  background: rgba(5,4,4,0.85);
-  display: none;
-  align-items: center;
-  justify-content: center;
-}
-
-#modal-overlay.open { display: flex; }
-
-.modal-box {
-  width: 540px;
-  max-height: 85vh;
-  background: var(--bg2);
-  border: 1px solid var(--border-hi);
-  border-top: 2px solid var(--red);
-  display: flex;
-  flex-direction: column;
-}
-
-.modal-head {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.modal-head-title {
-  font-family: var(--font-head);
-  font-size: 11px;
-  font-weight: 700;
-  letter-spacing: 4px;
-  color: var(--text-hi);
-  text-transform: uppercase;
-}
-
-.modal-close-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  width: 26px;
-  height: 26px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition);
-}
-
-.modal-close-btn:hover { border-color: var(--red); color: var(--red); }
-
-.modal-body { padding: 20px; overflow-y: auto; flex: 1; }
-
-.modal-foot {
-  padding: 14px 20px;
-  border-top: 1px solid var(--border);
-  display: flex;
-  gap: 10px;
-  justify-content: flex-end;
-}
-
-/* ──────────────────────────────────
-   SCROLLBAR
-────────────────────────────────── */
-::-webkit-scrollbar { width: 6px; }
-::-webkit-scrollbar-track { background: var(--bg2); }
-::-webkit-scrollbar-thumb { background: var(--border); }
-::-webkit-scrollbar-thumb:hover { background: var(--border-hi); }
-
-/* ──────────────────────────────────
-   SECTION-SPECIFIC TWEAKS
-────────────────────────────────── */
-.section-intro {
-  font-size: 10px;
-  letter-spacing: 1px;
-  color: var(--text-dim);
-  margin-bottom: 20px;
-  line-height: 1.8;
-  border-left: 2px solid var(--border);
-  padding-left: 12px;
-}
-
-.divider {
-  height: 1px;
-  background: var(--border);
-  margin: 20px 0;
-}
-
-/* Ghuul list special */
-.ghuul-row td:nth-child(2) { color: var(--red); }
-.ghuul-row td:nth-child(3) { color: var(--amber); }
-
-/* Settings panels */
-.settings-block {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  padding: 18px;
-  margin-bottom: 12px;
-}
-
-/* ──────────────────────────────────
-   COMMAND PALETTE
-────────────────────────────────── */
-#cmd-palette {
-  position: fixed;
-  inset: 0;
-  z-index: 9999;
-  background: rgba(5,4,4,0.92);
-  display: none;
-  align-items: flex-start;
-  justify-content: center;
-  padding-top: 80px;
-}
-
-#cmd-palette.open { display: flex; }
-
-.cmd-box {
-  width: 520px;
-  background: var(--bg2);
-  border: 1px solid var(--border-hi);
-  border-top: 2px solid var(--green);
-  box-shadow: 0 8px 32px rgba(0,0,0,0.5);
-  display: flex;
-  flex-direction: column;
-  max-height: 420px;
-}
-
-.cmd-input-wrap {
-  padding: 14px 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.cmd-input {
-  width: 100%;
-  background: transparent;
-  border: none;
-  color: var(--text-hi);
-  font-family: var(--font-mono);
-  font-size: 14px;
-  outline: none;
-  placeholder-color: var(--text-dim);
-}
-
-.cmd-results {
-  flex: 1;
-  overflow-y: auto;
-  max-height: 320px;
-}
-
-.cmd-item {
-  padding: 10px 16px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  border-bottom: 1px solid var(--border);
-  transition: background var(--transition);
-}
-
-.cmd-item:hover, .cmd-item.selected {
-  background: var(--green-dim);
-  color: var(--green);
-}
-
-.cmd-icon { font-size: 14px; opacity: 0.6; }
-.cmd-label { flex: 1; font-size: 12px; }
-.cmd-key { font-size: 9px; color: var(--text-dim); background: var(--surface); padding: 2px 6px; border-radius: 3px; }
-
-.cmd-empty {
-  padding: 24px;
-  text-align: center;
-  color: var(--text-dim);
-  font-size: 11px;
-}
-
-/* ──────────────────────────────────
-   SEARCH & FILTER BAR
-────────────────────────────────── */
-.search-bar {
-  padding: 12px 24px;
-  background: var(--surface);
-  border-bottom: 1px solid var(--border);
-  display: flex;
-  gap: 12px;
-  align-items: center;
-}
-
-.search-input {
-  flex: 1;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  border-left: 2px solid var(--green);
-  color: var(--text-hi);
-  font-family: var(--font-mono);
-  font-size: 12px;
-  padding: 8px 12px;
-  outline: none;
-  max-width: 300px;
-}
-
-.search-input:focus {
-  border-color: var(--green);
-  box-shadow: 0 0 8px rgba(0,184,74,0.2);
-}
-
-.filter-tag {
-  background: var(--red-dim);
-  border: 1px solid rgba(204,0,0,0.3);
-  color: var(--red);
-  padding: 4px 10px;
-  font-size: 9px;
-  border-radius: 3px;
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-}
-
-.filter-tag:hover { background: var(--red); color: #000; }
-
-/* ──────────────────────────────────
-   BULK SELECTION
-────────────────────────────────── */
-.bulk-toolbar {
-  padding: 12px 24px;
-  background: var(--green-dim);
-  border-bottom: 2px solid var(--green);
-  display: none;
-  align-items: center;
-  gap: 16px;
-  justify-content: space-between;
-  font-size: 11px;
-  color: var(--green);
-  letter-spacing: 2px;
-}
-
-.bulk-toolbar.show { display: flex; }
-
-.bulk-left { display: flex; gap: 12px; align-items: center; }
-.bulk-actions { display: flex; gap: 8px; }
-
-.bulk-btn {
-  background: transparent;
-  border: 1px solid var(--green);
-  color: var(--green);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  padding: 5px 12px;
-  cursor: pointer;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  transition: all var(--transition);
-}
-
-.bulk-btn:hover { background: var(--green); color: #000; }
-
-.item-checkbox {
-  width: 18px;
-  height: 18px;
-  cursor: pointer;
-  appearance: none;
-  background: var(--bg2);
-  border: 1px solid var(--border);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.item-checkbox:checked {
-  background: var(--green);
-  border-color: var(--green);
-}
-
-/* ──────────────────────────────────
-   NOTIFICATIONS (TOAST)
-────────────────────────────────── */
-#toast-container {
-  position: fixed;
-  bottom: 20px;
-  right: 20px;
-  z-index: 9998;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.toast {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--green);
-  padding: 12px 16px;
-  font-size: 11px;
-  color: var(--text);
-  animation: slideIn 300ms ease-out;
-  display: flex;
-  gap: 10px;
-  align-items: center;
-}
-
-.toast.success { border-left-color: var(--green); }
-.toast.error { border-left-color: var(--red); color: var(--red); }
-.toast.warning { border-left-color: var(--amber); color: var(--amber); }
-.toast.info { border-left-color: var(--green); }
-
-@keyframes slideIn {
-  from { transform: translateX(400px); opacity: 0; }
-  to { transform: translateX(0); opacity: 1; }
-}
-
-/* ──────────────────────────────────
-   ENHANCED TABLE FEATURES
-────────────────────────────────── */
-.table-controls {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 4px 0;
-}
-
-.sort-btn, .filter-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-dim);
-  cursor: pointer;
-  font-size: 11px;
-  transition: color var(--transition);
-}
-
-.sort-btn:hover, .filter-btn:hover { color: var(--amber); }
-.sort-btn.active, .filter-btn.active { color: var(--amber); }
-
-.row-actions {
-  display: flex;
-  gap: 4px;
-  opacity: 0;
-  transition: opacity var(--transition);
-}
-
-.item-table tr:hover .row-actions { opacity: 1; }
-
-.quick-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-size: 8px;
-  padding: 3px 8px;
-  cursor: pointer;
-  transition: all var(--transition);
-}
-
-.quick-btn:hover { border-color: var(--amber); color: var(--amber); }
-
-/* ──────────────────────────────────
-   SIDEBAR TOGGLE
-────────────────────────────────── */
-.sidebar-toggle {
-  position: absolute;
-  top: 20px;
-  left: 280px;
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  width: 24px;
-  height: 24px;
-  cursor: pointer;
-  display: none;
-  align-items: center;
-  justify-content: center;
-  font-size: 12px;
-  z-index: 200;
-  transition: all var(--transition);
-}
-
-.sidebar-toggle:hover { border-color: var(--red); color: var(--red); }
-
-@media (max-width: 1200px) {
-  .sidebar-toggle { display: flex; }
-  .sidebar.collapsed { width: 0; overflow: hidden; }
-  .sidebar.collapsed ~ .content { flex: 1; }
-}
-
-/* ──────────────────────────────────
-   INLINE EDIT MODE
-────────────────────────────────── */
-.inline-edit {
-  display: inline;
-}
-
-.inline-edit-field {
-  background: var(--bg2);
-  border: 1px solid var(--green);
-  color: var(--text-hi);
-  padding: 4px 8px;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  width: 120px;
-}
-
-/* ──────────────────────────────────
-   BADGES & INDICATORS
-────────────────────────────────── */
-.count-badge {
-  display: inline-block;
-  background: var(--red-dim);
-  color: var(--red);
-  border: 1px solid rgba(204,0,0,0.3);
-  padding: 2px 8px;
-  font-size: 9px;
-  border-radius: 3px;
-  margin-left: 6px;
-  font-weight: 600;
-}
-
-.status-badge {
-  display: inline-block;
-  padding: 2px 8px;
-  font-size: 8px;
-  border-radius: 2px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  background: var(--green-dim);
-  color: var(--green);
-  border: 1px solid rgba(0,184,74,0.2);
-}
-
-.favorite-btn {
-  background: transparent;
-  border: none;
-  color: var(--text-dim);
-  font-size: 14px;
-  cursor: pointer;
-  transition: color var(--transition);
-}
-
-.favorite-btn:hover, .favorite-btn.favorited { color: var(--red); }
-
-/* ──────────────────────────────────
-   PAGINATION
-────────────────────────────────── */
-.pagination {
-  display: flex;
-  gap: 6px;
-  justify-content: center;
-  align-items: center;
-  margin-top: 16px;
-  padding-top: 16px;
-  border-top: 1px solid var(--border);
-}
-
-.page-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  font-size: 10px;
-  transition: all var(--transition);
-}
-
-.page-btn:hover, .page-btn.active { border-color: var(--green); color: var(--green); }
-.page-info { font-size: 9px; color: var(--text-dim); }
-
-/* ──────────────────────────────────
-   HEADER WITH STATS
-────────────────────────────────── */
-.section-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 12px 0;
-  margin-bottom: 16px;
-  border-bottom: 1px solid var(--border);
-}
-
-.section-title {
-  font-family: var(--font-head);
-  font-size: 14px;
-  font-weight: 700;
-  color: var(--text-hi);
-  letter-spacing: 2px;
-}
-
-.section-stats {
-  display: flex;
-  gap: 12px;
-  font-size: 9px;
-  color: var(--text-dim);
-}
-
-/* ──────────────────────────────────
-   UNDO/REDO
-────────────────────────────────── */
-.history-btns {
-  display: flex;
-  gap: 4px;
-}
-
-.history-btn {
-  background: transparent;
-  border: 1px solid var(--border);
-  color: var(--text-dim);
-  font-size: 9px;
-  width: 28px;
-  height: 28px;
-  cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  transition: all var(--transition);
-}
-
-.history-btn:hover { border-color: var(--amber); color: var(--amber); }
-.history-btn:disabled { opacity: 0.3; cursor: not-allowed; }
-
-.settings-block-title {
-  font-size: 9px;
-  letter-spacing: 3px;
-  color: var(--amber);
-  text-transform: uppercase;
-  margin-bottom: 14px;
-}
-
-/* ──────────────────────────────────
-   GLITCH ANIMATION (used sparingly)
-────────────────────────────────── */
-@keyframes glitch {
-  0% { clip-path: polygon(0 10%, 100% 10%, 100% 28%, 0 28%); transform: translate(-2px); }
-  20% { clip-path: polygon(0 40%, 100% 40%, 100% 55%, 0 55%); transform: translate(2px); }
-  40% { clip-path: polygon(0 65%, 100% 65%, 100% 78%, 0 78%); transform: translate(-1px); }
-  60% { clip-path: polygon(0 5%, 100% 5%, 100% 15%, 0 15%); transform: translate(1px); }
-  80% { clip-path: polygon(0 80%, 100% 80%, 100% 95%, 0 95%); transform: translate(-2px); }
-  100% { clip-path: polygon(0 10%, 100% 10%, 100% 28%, 0 28%); transform: translate(0); }
-}
-
-.glitch-text { position: relative; }
-.glitch-text::after {
-  content: attr(data-text);
-  position: absolute;
-  left: 0; top: 0;
-  color: var(--red);
-  opacity: 0;
-}
-.glitch-text:hover::after {
-  opacity: 0.5;
-  animation: glitch 0.3s steps(1) infinite;
-}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+:root{
+  --red:#cc0000;--red-dim:rgba(204,0,0,0.12);--red-glow:rgba(204,0,0,0.35);
+  --amber:#e07000;--amber-dim:rgba(224,112,0,0.12);
+  --green:#00b84a;--green-dim:rgba(0,184,74,0.10);
+  --blue:#0099cc;--blue-dim:rgba(0,153,204,0.10);
+  --bg:#050404;--bg2:#0d0808;--bg3:#130b0b;--surface:#1a0e0e;
+  --border:rgba(204,0,0,0.18);--border-hi:rgba(204,0,0,0.45);
+  --text:#c8bfbf;--text-dim:#6b5555;--text-hi:#ecdada;
+  --font-head:'Syne',sans-serif;--font-mono:'IBM Plex Mono',monospace;
+  --panel-w:260px;--topbar-h:52px;--transition:200ms cubic-bezier(0.4,0,0.2,1);
+}
+body{background:var(--bg);color:var(--text);font-family:var(--font-mono);overflow:hidden;height:100vh;width:100vw;}
+body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.10) 2px,rgba(0,0,0,0.10) 4px);pointer-events:none;z-index:9998;}
+
+/* ── LOGIN ── */
+#login-screen{position:fixed;inset:0;z-index:9999;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;}
+.login-bg-grid{position:absolute;inset:0;background-image:linear-gradient(var(--border) 1px,transparent 1px),linear-gradient(90deg,var(--border) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse 70% 70% at 50% 50%,black,transparent);}
+.login-box{position:relative;z-index:2;width:420px;border:1px solid var(--border-hi);background:var(--bg2);}
+.login-top-bar{background:var(--red);height:4px;width:100%;}
+.login-header{padding:28px 32px 0;}
+.login-logo{font-family:var(--font-head);font-size:11px;font-weight:800;letter-spacing:6px;color:var(--red);text-transform:uppercase;margin-bottom:6px;}
+.login-subtitle{font-size:10px;color:var(--text-dim);letter-spacing:2px;margin-bottom:28px;}
+.login-body{padding:0 32px 32px;}
+.field-label{font-size:9px;letter-spacing:3px;color:var(--red);text-transform:uppercase;margin-bottom:8px;display:block;}
+.login-input{width:100%;background:var(--bg);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--green);font-family:var(--font-mono);font-size:13px;padding:12px 14px;outline:none;transition:border-color var(--transition);letter-spacing:1px;}
+.login-input:focus{border-color:var(--red);border-left-color:var(--green);}
+.login-btn{margin-top:16px;width:100%;padding:13px;background:var(--red);border:none;color:#000;font-family:var(--font-head);font-size:12px;font-weight:800;letter-spacing:4px;text-transform:uppercase;cursor:pointer;transition:background var(--transition);}
+.login-btn:hover{background:#ff1a1a;}
+.login-error{margin-top:12px;font-size:10px;color:var(--red);letter-spacing:2px;min-height:16px;opacity:0;transition:opacity 200ms;}
+.login-error.show{opacity:1;}
+.login-statusbar{position:absolute;bottom:32px;left:0;right:0;display:flex;justify-content:center;gap:24px;}
+.status-dot{display:flex;align-items:center;gap:6px;font-size:9px;letter-spacing:2px;color:var(--text-dim);}
+.status-dot::before{content:'';width:6px;height:6px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+.status-dot.red::before{background:var(--red);animation:none;}
+@keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.3;}}
+
+/* ── APP LAYOUT ── */
+#app{display:none;height:100vh;width:100vw;flex-direction:column;}
+.topbar{height:var(--topbar-h);background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 20px;gap:16px;flex-shrink:0;position:relative;z-index:100;}
+.topbar-logo{font-family:var(--font-head);font-size:14px;font-weight:800;letter-spacing:4px;color:var(--red);text-transform:uppercase;}
+.topbar-sep{width:1px;height:20px;background:var(--border);margin:0 4px;}
+.topbar-breadcrumb{font-size:10px;color:var(--text-dim);letter-spacing:2px;flex:1;}
+.topbar-breadcrumb span{color:var(--text);}
+.topbar-right{display:flex;align-items:center;gap:12px;}
+.status-pill{display:flex;align-items:center;gap:6px;background:var(--green-dim);border:1px solid rgba(0,184,74,0.25);padding:4px 10px;font-size:9px;letter-spacing:2px;color:var(--green);text-transform:uppercase;}
+.status-pill::before{content:'';width:5px;height:5px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;}
+.topbar-btn{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:var(--font-mono);font-size:10px;padding:6px 14px;cursor:pointer;letter-spacing:2px;transition:all var(--transition);text-transform:uppercase;}
+.topbar-btn:hover{border-color:var(--red);color:var(--red);}
+.app-body{display:flex;flex:1;overflow:hidden;}
+
+/* ── SIDEBAR ── */
+.sidebar{width:var(--panel-w);background:var(--bg2);border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;flex-shrink:0;}
+.sidebar-section-header{padding:16px 18px 10px;font-size:8px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;border-bottom:1px solid var(--border);}
+.nav-list{list-style:none;flex:1;overflow-y:auto;padding:8px 0;}
+.nav-group{margin-bottom:4px;}
+.nav-group-label{display:flex;align-items:center;gap:10px;padding:9px 18px;cursor:pointer;font-size:10px;letter-spacing:2px;color:var(--amber);text-transform:uppercase;font-weight:500;transition:all var(--transition);user-select:none;border-left:2px solid transparent;}
+.nav-group-label:hover{background:var(--amber-dim);border-left-color:var(--amber);}
+.nav-group-label.active{background:var(--amber-dim);border-left-color:var(--amber);}
+.nav-group-icon{font-size:12px;width:16px;text-align:center;pointer-events:none;}
+.nav-group-arrow{margin-left:auto;font-size:8px;transition:transform var(--transition);color:var(--text-dim);pointer-events:none;}
+.nav-group.open .nav-group-arrow{transform:rotate(90deg);}
+.nav-subitems{display:none;background:var(--bg);}
+.nav-group.open .nav-subitems{display:block;}
+.nav-subitem{display:flex;align-items:center;gap:10px;padding:7px 18px 7px 36px;cursor:pointer;font-size:9px;letter-spacing:2px;color:var(--text-dim);text-transform:uppercase;transition:all var(--transition);border-left:2px solid transparent;}
+.nav-subitem:hover{color:var(--green);background:var(--green-dim);border-left-color:var(--green);}
+.nav-subitem.active{color:var(--green);background:var(--green-dim);border-left-color:var(--green);}
+.nav-subitem-dot{width:4px;height:4px;border-radius:50%;background:currentColor;flex-shrink:0;pointer-events:none;}
+.sidebar-footer{border-top:1px solid var(--border);padding:14px 18px;}
+.sidebar-clock{font-size:18px;font-weight:700;color:var(--red);letter-spacing:2px;font-variant-numeric:tabular-nums;margin-bottom:4px;}
+.sidebar-date{font-size:9px;color:var(--text-dim);letter-spacing:2px;}
+
+/* ── CONTENT ── */
+.content{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--bg);}
+.content-titlebar{height:44px;border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 24px;gap:16px;flex-shrink:0;background:var(--bg2);}
+.content-title{font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:4px;color:var(--text-hi);text-transform:uppercase;flex:1;}
+.content-actions{display:flex;gap:8px;}
+.act-btn{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:var(--font-mono);font-size:9px;letter-spacing:2px;padding:5px 12px;cursor:pointer;text-transform:uppercase;transition:all var(--transition);}
+.act-btn:hover{border-color:var(--green);color:var(--green);}
+.act-btn.primary{border-color:var(--red);color:var(--red);}
+.act-btn.primary:hover{background:var(--red);color:#000;}
+.act-btn.warning{border-color:var(--amber);color:var(--amber);}
+.act-btn.warning:hover{background:var(--amber);color:#000;}
+.content-body{flex:1;overflow-y:auto;padding:24px;}
+.section{display:none;}
+.section.active{display:block;}
+
+/* ── OVERVIEW ── */
+.overview-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:24px;}
+.overview-card{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--red);padding:18px;cursor:pointer;transition:all var(--transition);position:relative;overflow:hidden;}
+.overview-card:hover{border-color:var(--border-hi);background:var(--bg3);transform:translateY(-2px);}
+.overview-card::after{content:attr(data-num);position:absolute;bottom:-10px;right:-5px;font-family:var(--font-head);font-size:56px;font-weight:800;color:var(--red);opacity:0.06;line-height:1;pointer-events:none;}
+.oc-icon{font-size:16px;margin-bottom:10px;}
+.oc-label{font-size:8px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin-bottom:6px;}
+.oc-value{font-family:var(--font-head);font-size:28px;font-weight:800;color:var(--text-hi);}
+.overview-log{background:var(--surface);border:1px solid var(--border);border-left:2px solid var(--red);padding:16px;}
+.log-header{font-size:9px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;margin-bottom:12px;}
+.log-entry{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid var(--border);font-size:11px;}
+.log-time{color:var(--red);min-width:80px;}
+.log-msg{color:var(--text);}
+
+/* ── TABLES ── */
+.item-table{width:100%;border-collapse:collapse;}
+.item-table th{font-size:8px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;text-align:left;padding:8px 12px;border-bottom:1px solid var(--border);background:var(--bg2);}
+.item-table td{padding:11px 12px;font-size:11px;border-bottom:1px solid var(--border);vertical-align:middle;}
+.item-table tr:hover td{background:var(--red-dim);}
+.item-table .name-cell{color:var(--text-hi);}
+.item-table .meta-cell{color:var(--text-dim);font-size:10px;}
+.priority-badge{display:inline-block;font-size:8px;letter-spacing:2px;text-transform:uppercase;padding:2px 8px;}
+.priority-badge.urgent{background:var(--red-dim);color:var(--red);border:1px solid rgba(204,0,0,0.3);}
+.priority-badge.normal{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,184,74,0.2);}
+.action-btns{display:flex;gap:6px;}
+.tbl-btn{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:var(--font-mono);font-size:8px;letter-spacing:1px;padding:4px 10px;cursor:pointer;transition:all var(--transition);text-transform:uppercase;}
+.tbl-btn:hover{border-color:var(--amber);color:var(--amber);}
+.tbl-btn.del:hover{border-color:var(--red);color:var(--red);}
+.empty-state{text-align:center;padding:48px 24px;color:var(--text-dim);font-size:11px;letter-spacing:2px;}
+
+/* ── FORMS ── */
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+.form-grid.single{grid-template-columns:1fr;}
+.form-field{display:flex;flex-direction:column;gap:6px;}
+.form-field label{font-size:8px;letter-spacing:3px;color:var(--text-dim);text-transform:uppercase;}
+.form-field input,.form-field select,.form-field textarea{background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:12px;padding:10px 12px;outline:none;transition:border-color var(--transition);resize:vertical;}
+.form-field input:focus,.form-field select:focus,.form-field textarea:focus{border-color:var(--border-hi);}
+.form-field select option{background:var(--bg2);}
+.form-actions{display:flex;gap:10px;margin-top:20px;padding-top:16px;border-top:1px solid var(--border);}
+.form-panel{display:none;background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--red);padding:20px;margin-bottom:20px;}
+.form-panel.open{display:block;}
+
+/* ── LORE EDITOR ── */
+.lore-editor{width:100%;min-height:400px;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--green);font-family:var(--font-mono);font-size:12px;padding:16px;outline:none;resize:vertical;line-height:1.7;letter-spacing:0.5px;}
+.lore-status-bar{display:flex;gap:16px;padding:8px 12px;background:var(--bg3);border:1px solid var(--border);border-top:none;font-size:9px;color:var(--text-dim);letter-spacing:2px;}
+.lore-status-bar span{color:var(--green);}
+.lore-sections{display:grid;grid-template-columns:220px 1fr;gap:16px;height:600px;}
+.lore-section-list{background:var(--bg2);border:1px solid var(--border);overflow-y:auto;}
+.lore-section-item{padding:10px 14px;border-bottom:1px solid var(--border);cursor:pointer;font-size:9px;letter-spacing:2px;color:var(--text-dim);transition:all var(--transition);border-left:2px solid transparent;}
+.lore-section-item:hover{color:var(--green);background:var(--green-dim);border-left-color:var(--green);}
+.lore-section-item.active{color:var(--green);background:var(--green-dim);border-left-color:var(--green);}
+.lore-section-name{font-weight:600;margin-bottom:2px;}
+.lore-section-chars{font-size:8px;color:var(--text-dim);}
+
+/* ── TIMELINE ── */
+.timeline-panel{background:var(--surface);border:1px solid var(--border);padding:24px;}
+.day-display{font-family:var(--font-head);font-size:64px;font-weight:800;color:var(--red);line-height:1;margin-bottom:8px;}
+.day-sublabel{font-size:9px;letter-spacing:4px;color:var(--text-dim);text-transform:uppercase;margin-bottom:24px;}
+.timeline-slider{-webkit-appearance:none;width:100%;height:3px;background:var(--border);outline:none;cursor:pointer;}
+.timeline-slider::-webkit-slider-thumb{-webkit-appearance:none;width:16px;height:16px;border-radius:0;background:var(--red);cursor:pointer;border:2px solid var(--bg);box-shadow:0 0 0 1px var(--red);}
+.timeline-markers{display:flex;justify-content:space-between;margin-top:8px;font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+
+/* ── ANOMALY TOGGLES ── */
+.anomaly-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;}
+.anomaly-card{background:var(--surface);border:1px solid var(--border);padding:16px;display:flex;align-items:center;justify-content:space-between;}
+.anomaly-label{font-size:10px;letter-spacing:2px;color:var(--text);text-transform:uppercase;}
+.toggle{position:relative;width:36px;height:18px;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{position:absolute;inset:0;background:var(--border);cursor:pointer;transition:background var(--transition);border:1px solid var(--border);}
+.toggle-slider::before{content:'';position:absolute;left:2px;top:50%;transform:translateY(-50%);width:12px;height:12px;background:var(--text-dim);transition:all var(--transition);}
+.toggle input:checked+.toggle-slider{background:var(--red-dim);border-color:var(--red);}
+.toggle input:checked+.toggle-slider::before{left:20px;background:var(--red);}
+
+/* ── BROADCAST ── */
+.broadcast-area{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--amber);padding:20px;}
+.broadcast-label{font-size:9px;letter-spacing:3px;color:var(--amber);text-transform:uppercase;margin-bottom:12px;}
+
+/* ── CHAT DELETE PANEL ── */
+.chat-filter-bar{display:flex;gap:10px;margin-bottom:16px;flex-wrap:wrap;align-items:center;}
+.chat-filter-bar input{background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:11px;padding:8px 12px;outline:none;}
+.bulk-actions-bar{display:flex;gap:8px;padding:10px 12px;background:var(--red-dim);border:1px solid rgba(204,0,0,0.3);margin-bottom:16px;align-items:center;flex-wrap:wrap;}
+.bulk-count{font-size:10px;color:var(--red);letter-spacing:2px;flex:1;}
+.danger-btn{background:transparent;border:1px solid var(--red);color:var(--red);font-family:var(--font-mono);font-size:9px;padding:5px 12px;cursor:pointer;letter-spacing:2px;transition:all var(--transition);text-transform:uppercase;}
+.danger-btn:hover{background:var(--red);color:#000;}
+
+/* ── TV MANAGER ── */
+.tv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+.tv-card{background:var(--surface);border:1px solid var(--border);padding:14px;position:relative;}
+.tv-card-thumb{width:100%;aspect-ratio:16/9;background:var(--bg);border:1px solid var(--border);display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:28px;color:var(--text-dim);overflow:hidden;}
+.tv-card-thumb img{width:100%;height:100%;object-fit:cover;}
+.tv-card-title{font-size:10px;color:var(--text-hi);letter-spacing:1px;margin-bottom:4px;}
+.tv-card-meta{font-size:9px;color:var(--text-dim);letter-spacing:1px;}
+.tv-card-actions{display:flex;gap:6px;margin-top:10px;}
+
+/* ── DISCLAIMER EDITOR ── */
+.disclaimer-preview{background:var(--bg2);border:2px solid var(--amber);padding:20px;margin-top:16px;position:relative;}
+.disclaimer-preview::before{content:'PREVIEW';position:absolute;top:-1px;left:12px;background:var(--amber);color:#000;font-size:8px;padding:2px 8px;letter-spacing:2px;}
+.disclaimer-toggle-row{display:flex;align-items:center;gap:16px;padding:12px;background:var(--surface);border:1px solid var(--border);margin-bottom:16px;}
+.disclaimer-toggle-label{font-size:10px;letter-spacing:2px;color:var(--text);flex:1;}
+
+/* ── SITE LOGS IN ADMIN ── */
+.sitelog-form{background:var(--surface);border:1px solid var(--border);border-top:2px solid var(--amber);padding:20px;margin-bottom:20px;}
+
+/* ── MODAL ── */
+#modal-overlay{position:fixed;inset:0;z-index:9990;background:rgba(5,4,4,0.85);display:none;align-items:center;justify-content:center;}
+#modal-overlay.open{display:flex;}
+.modal-box{width:540px;max-height:85vh;background:var(--bg2);border:1px solid var(--border-hi);border-top:2px solid var(--red);display:flex;flex-direction:column;}
+.modal-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.modal-head-title{font-family:var(--font-head);font-size:11px;font-weight:700;letter-spacing:4px;color:var(--text-hi);text-transform:uppercase;}
+.modal-close-btn{background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:var(--font-mono);font-size:12px;width:26px;height:26px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all var(--transition);}
+.modal-close-btn:hover{border-color:var(--red);color:var(--red);}
+.modal-body{padding:20px;overflow-y:auto;flex:1;}
+.modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
+
+/* ── CONFIRM DIALOG ── */
+#confirm-overlay{position:fixed;inset:0;z-index:9995;background:rgba(5,4,4,0.9);display:none;align-items:center;justify-content:center;}
+#confirm-overlay.open{display:flex;}
+.confirm-box{width:400px;background:var(--bg2);border:1px solid var(--red);border-top:3px solid var(--red);padding:28px;}
+.confirm-title{font-family:var(--font-head);font-size:13px;font-weight:800;letter-spacing:3px;color:var(--red);margin-bottom:12px;}
+.confirm-msg{font-size:11px;color:var(--text);line-height:1.7;margin-bottom:20px;}
+.confirm-actions{display:flex;gap:10px;}
+
+/* ── SCROLLBAR ── */
+::-webkit-scrollbar{width:6px;}
+::-webkit-scrollbar-track{background:var(--bg2);}
+::-webkit-scrollbar-thumb{background:var(--border);}
+::-webkit-scrollbar-thumb:hover{background:var(--border-hi);}
+
+/* ── MISC ── */
+.section-intro{font-size:10px;letter-spacing:1px;color:var(--text-dim);margin-bottom:20px;line-height:1.8;border-left:2px solid var(--border);padding-left:12px;}
+.divider{height:1px;background:var(--border);margin:20px 0;}
+.settings-block{background:var(--surface);border:1px solid var(--border);padding:18px;margin-bottom:12px;}
+.settings-block-title{font-size:9px;letter-spacing:3px;color:var(--amber);text-transform:uppercase;margin-bottom:14px;}
+.ai-editor{width:100%;min-height:300px;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--green);font-family:var(--font-mono);font-size:12px;padding:16px;outline:none;resize:vertical;line-height:1.7;letter-spacing:0.5px;}
+#toast-container{position:fixed;bottom:20px;right:20px;z-index:9998;display:flex;flex-direction:column;gap:10px;}
+.toast{background:var(--surface);border:1px solid var(--border);border-left:3px solid var(--green);padding:12px 16px;font-size:11px;color:var(--text);animation:slideIn 300ms ease-out;display:flex;gap:10px;align-items:center;}
+.toast.error{border-left-color:var(--red);color:var(--red);}
+.toast.warning{border-left-color:var(--amber);color:var(--amber);}
+@keyframes slideIn{from{transform:translateX(400px);opacity:0;}to{transform:translateX(0);opacity:1;}}
+.count-badge{display:inline-block;background:var(--red-dim);color:var(--red);border:1px solid rgba(204,0,0,0.3);padding:2px 8px;font-size:9px;border-radius:3px;margin-left:6px;font-weight:600;}
+.ghuul-row td:nth-child(2){color:var(--red);}
+.ghuul-row td:nth-child(3){color:var(--amber);}
+.inline-warning{background:rgba(224,112,0,0.1);border:1px solid rgba(224,112,0,0.3);padding:10px 14px;font-size:10px;color:var(--amber);letter-spacing:1px;margin-bottom:16px;}
+.inline-info{background:rgba(0,153,204,0.1);border:1px solid rgba(0,153,204,0.3);padding:10px 14px;font-size:10px;color:var(--blue);letter-spacing:1px;margin-bottom:16px;}
+.tag{display:inline-block;padding:2px 8px;font-size:8px;letter-spacing:2px;border-radius:2px;margin-right:4px;}
+.tag.red{background:var(--red-dim);color:var(--red);border:1px solid rgba(204,0,0,0.3);}
+.tag.green{background:var(--green-dim);color:var(--green);border:1px solid rgba(0,184,74,0.2);}
+.tag.amber{background:var(--amber-dim);color:var(--amber);border:1px solid rgba(224,112,0,0.3);}
 </style>
 </head>
 <body>
 
-<!-- ═══════════════════════════════════
-     COMMAND PALETTE
-═══════════════════════════════════ -->
-<div id="cmd-palette">
-  <div class="cmd-box">
-    <div class="cmd-input-wrap">
-      <input type="text" id="cmd-input" class="cmd-input" placeholder="Command palette... (Ctrl+K to toggle)" autofocus spellcheck="false" />
-    </div>
-    <div class="cmd-results" id="cmd-results"></div>
-  </div>
-</div>
+<script>
+// Force authentication on page load
+(function checkAuthOnLoad() {
+  const token = localStorage.getItem('admin_session_token');
+  const expires = parseInt(localStorage.getItem('admin_session_expires') || 0);
+  
+  // Clear expired sessions
+  if (expires && Date.now() >= expires) {
+    localStorage.removeItem('admin_session_token');
+    localStorage.removeItem('admin_session_expires');
+    return; // Force login
+  }
+  
+  // If no valid session, show login screen now
+  if (!token || !expires) {
+    // Login screen will be shown by default HTML
+    return;
+  }
+  
+  // Session is valid - verify with server on next admin action
+  window.AUTH_SESSION_VALID = true;
+})();
+</script>
 
-<!-- ═══════════════════════════════════
-     TOAST NOTIFICATIONS
-═══════════════════════════════════ -->
 <div id="toast-container"></div>
 
-<!-- ═══════════════════════════════════
-     LOGIN
-═══════════════════════════════════ -->
+<!-- ═══ LOGIN ═══ -->
 <div id="login-screen">
   <div class="login-bg-grid"></div>
   <div class="login-box">
     <div class="login-top-bar"></div>
     <div class="login-header">
-      <div class="login-logo">WNCORE CONTROL</div>
+      <div class="login-logo">WNCORE CONTROL v3</div>
       <div class="login-subtitle">SIHARU ARCHIVE // RESTRICTED ACCESS</div>
     </div>
     <div class="login-body">
@@ -1487,74 +298,40 @@ body::before {
   <div class="login-statusbar">
     <div class="status-dot">Server Online</div>
     <div class="status-dot red">Outbreak Day 180</div>
-    <div class="status-dot">273 Ghuuls Tracked</div>
+    <div class="status-dot">173 Ghuuls Tracked</div>
   </div>
 </div>
 
-<!-- ═══════════════════════════════════
-     APP
-═══════════════════════════════════ -->
+<!-- ═══ APP ═══ -->
 <div id="app">
-
-  <!-- TOP BAR -->
   <div class="topbar">
-    <div class="topbar-logo glitch-text" data-text="WNCORE">WNCORE</div>
+    <div class="topbar-logo">WNCORE</div>
     <div class="topbar-sep"></div>
     <div class="topbar-breadcrumb" id="topbar-path">ROOT // <span>OVERVIEW</span></div>
     <div class="topbar-right">
-      <div class="status-pill">Live</div>
-      <div class="history-btns">
-        <button class="history-btn" id="undo-btn" title="Undo (Ctrl+Z)">↶</button>
-        <button class="history-btn" id="redo-btn" title="Redo (Ctrl+Shift+Z)">↷</button>
-      </div>
-      <button class="topbar-btn" id="cmd-toggle" title="Command Palette (Ctrl+K)">⌘</button>
+      <div class="status-pill" id="user-pill">Live</div>
       <button class="topbar-btn" id="admin-logout-btn">Logout</button>
     </div>
   </div>
 
-  <!-- BULK TOOLBAR -->
-  <div class="bulk-toolbar" id="bulk-toolbar">
-    <div class="bulk-left">
-      <input type="checkbox" id="bulk-select-all" title="Select All">
-      <span id="bulk-count">0 selected</span>
-    </div>
-    <div class="bulk-actions">
-      <button class="bulk-btn" id="bulk-export">📥 Export</button>
-      <button class="bulk-btn" id="bulk-delete">🗑️ Delete</button>
-      <button class="bulk-btn" id="bulk-cancel">Cancel</button>
-    </div>
-  </div>
-
   <div class="app-body">
-
     <!-- SIDEBAR -->
     <aside class="sidebar">
-      <div class="sidebar-section-header">File System</div>
-      <ul class="nav-list">
-
+      <div class="sidebar-section-header">Control System</div>
+      <ul class="nav-list" id="nav-list">
         <li class="nav-group open">
-          <div class="nav-group-label active" data-section="overview">
-            <span class="nav-group-icon">◈</span> Overview
-            <span class="nav-group-arrow">▶</span>
-          </div>
+          <div class="nav-group-label active" data-section="overview"><span class="nav-group-icon">◈</span> Overview<span class="nav-group-arrow">▶</span></div>
         </li>
-
         <li class="nav-group">
-          <div class="nav-group-label" data-section="lore">
-            <span class="nav-group-icon">◉</span> Lore Control
-            <span class="nav-group-arrow">▶</span>
-          </div>
+          <div class="nav-group-label" data-section="lore"><span class="nav-group-icon">◉</span> Lore Control<span class="nav-group-arrow">▶</span></div>
           <div class="nav-subitems">
+            <div class="nav-subitem" data-section="lore" data-sub="lorebook"><span class="nav-subitem-dot"></span> lorebook.edit</div>
             <div class="nav-subitem" data-section="lore" data-sub="chapters"><span class="nav-subitem-dot"></span> chapters.ctrl</div>
             <div class="nav-subitem" data-section="lore" data-sub="entries"><span class="nav-subitem-dot"></span> entries.ctrl</div>
           </div>
         </li>
-
         <li class="nav-group">
-          <div class="nav-group-label" data-section="globe">
-            <span class="nav-group-icon">◉</span> Globe System
-            <span class="nav-group-arrow">▶</span>
-          </div>
+          <div class="nav-group-label" data-section="globe"><span class="nav-group-icon">◉</span> Globe System<span class="nav-group-arrow">▶</span></div>
           <div class="nav-subitems">
             <div class="nav-subitem" data-section="globe" data-sub="news"><span class="nav-subitem-dot"></span> news.ctrl</div>
             <div class="nav-subitem" data-section="globe" data-sub="locations"><span class="nav-subitem-dot"></span> locations.ctrl</div>
@@ -1563,40 +340,40 @@ body::before {
             <div class="nav-subitem" data-section="globe" data-sub="timeline"><span class="nav-subitem-dot"></span> timeline.ctrl</div>
           </div>
         </li>
-
         <li class="nav-group">
-          <div class="nav-group-label" data-section="chat">
-            <span class="nav-group-icon">◉</span> Chat System
-            <span class="nav-group-arrow">▶</span>
-          </div>
+          <div class="nav-group-label" data-section="chat"><span class="nav-group-icon">◉</span> Chat System<span class="nav-group-arrow">▶</span></div>
           <div class="nav-subitems">
             <div class="nav-subitem" data-section="chat" data-sub="messages"><span class="nav-subitem-dot"></span> messages.ctrl</div>
             <div class="nav-subitem" data-section="chat" data-sub="logs"><span class="nav-subitem-dot"></span> logs.ctrl</div>
           </div>
         </li>
-
         <li class="nav-group">
-          <div class="nav-group-label" data-section="ai">
-            <span class="nav-group-icon">◉</span> AI Instructions
-            <span class="nav-group-arrow">▶</span>
+          <div class="nav-group-label" data-section="media"><span class="nav-group-icon">◉</span> Media<span class="nav-group-arrow">▶</span></div>
+          <div class="nav-subitems">
+            <div class="nav-subitem" data-section="media" data-sub="tv"><span class="nav-subitem-dot"></span> retro_tv.ctrl</div>
           </div>
+        </li>
+        <li class="nav-group">
+          <div class="nav-group-label" data-section="site"><span class="nav-group-icon">◉</span> Site Control<span class="nav-group-arrow">▶</span></div>
+          <div class="nav-subitems">
+            <div class="nav-subitem" data-section="site" data-sub="disclaimer"><span class="nav-subitem-dot"></span> disclaimer.cfg</div>
+            <div class="nav-subitem" data-section="site" data-sub="sitelogs"><span class="nav-subitem-dot"></span> site_logs.ctrl</div>
+          </div>
+        </li>
+        <li class="nav-group">
+          <div class="nav-group-label" data-section="ai"><span class="nav-group-icon">◉</span> AI Instructions<span class="nav-group-arrow">▶</span></div>
           <div class="nav-subitems">
             <div class="nav-subitem" data-section="ai" data-sub="system"><span class="nav-subitem-dot"></span> system.inst</div>
             <div class="nav-subitem" data-section="ai" data-sub="bots"><span class="nav-subitem-dot"></span> bot_profiles.inst</div>
           </div>
         </li>
-
         <li class="nav-group">
-          <div class="nav-group-label" data-section="settings">
-            <span class="nav-group-icon">◉</span> Settings
-            <span class="nav-group-arrow">▶</span>
-          </div>
+          <div class="nav-group-label" data-section="settings"><span class="nav-group-icon">◉</span> Settings<span class="nav-group-arrow">▶</span></div>
           <div class="nav-subitems">
             <div class="nav-subitem" data-section="settings" data-sub="security"><span class="nav-subitem-dot"></span> security.cfg</div>
             <div class="nav-subitem" data-section="settings" data-sub="broadcast"><span class="nav-subitem-dot"></span> broadcasts.cfg</div>
           </div>
         </li>
-
       </ul>
       <div class="sidebar-footer">
         <div class="sidebar-clock" id="sidebar-clock">00:00:00</div>
@@ -1604,7 +381,7 @@ body::before {
       </div>
     </aside>
 
-    <!-- MAIN CONTENT -->
+    <!-- CONTENT -->
     <div class="content">
       <div class="content-titlebar">
         <div class="content-title" id="content-title">Overview</div>
@@ -1612,34 +389,15 @@ body::before {
       </div>
       <div class="content-body">
 
-        <!-- ── OVERVIEW ── -->
+        <!-- ══ OVERVIEW ══ -->
         <div class="section active" id="sec-overview">
           <div class="overview-cards">
-            <div class="overview-card" data-num="01" onclick="gotoSection('lore','chapters')">
-              <div class="oc-icon">◈</div>
-              <div class="oc-label">Chapters</div>
-              <div class="oc-value" id="stat-chapters">0</div>
-            </div>
-            <div class="overview-card" data-num="02" onclick="gotoSection('globe','news')">
-              <div class="oc-icon">◈</div>
-              <div class="oc-label">Broadcasts</div>
-              <div class="oc-value" id="stat-news">0</div>
-            </div>
-            <div class="overview-card" data-num="03" onclick="gotoSection('globe','locations')">
-              <div class="oc-icon">◈</div>
-              <div class="oc-label">Locations</div>
-              <div class="oc-value" id="stat-locations">0</div>
-            </div>
-            <div class="overview-card" data-num="04" onclick="gotoSection('globe','ghuuls')">
-              <div class="oc-icon">◈</div>
-              <div class="oc-label">Ghuul Sightings</div>
-              <div class="oc-value" id="stat-ghuuls">0</div>
-            </div>
-            <div class="overview-card" data-num="05" onclick="gotoSection('ai','bots')">
-              <div class="oc-icon">◈</div>
-              <div class="oc-label">Active Bots</div>
-              <div class="oc-value" id="stat-bots">0</div>
-            </div>
+            <div class="overview-card" data-num="01" onclick="gotoSection('lore','chapters')"><div class="oc-icon">◈</div><div class="oc-label">Chapters</div><div class="oc-value" id="stat-chapters">0</div></div>
+            <div class="overview-card" data-num="02" onclick="gotoSection('globe','news')"><div class="oc-icon">◈</div><div class="oc-label">Broadcasts</div><div class="oc-value" id="stat-news">0</div></div>
+            <div class="overview-card" data-num="03" onclick="gotoSection('globe','locations')"><div class="oc-icon">◈</div><div class="oc-label">Locations</div><div class="oc-value" id="stat-locations">0</div></div>
+            <div class="overview-card" data-num="04" onclick="gotoSection('globe','ghuuls')"><div class="oc-icon">◈</div><div class="oc-label">Ghuul Sightings</div><div class="oc-value" id="stat-ghuuls">0</div></div>
+            <div class="overview-card" data-num="05" onclick="gotoSection('media','tv')"><div class="oc-icon">◈</div><div class="oc-label">TV Videos</div><div class="oc-value" id="stat-tv">0</div></div>
+            <div class="overview-card" data-num="06" onclick="gotoSection('lore','lorebook')"><div class="oc-icon">◈</div><div class="oc-label">Lore Sections</div><div class="oc-value" id="stat-lore">0</div></div>
           </div>
           <div class="overview-log">
             <div class="log-header">Recent Activity</div>
@@ -1647,22 +405,52 @@ body::before {
           </div>
         </div>
 
-        <!-- ── LORE: CHAPTERS ── -->
+        <!-- ══ LORE: LOREBOOK ══ -->
+        <div class="section" id="sec-lore-lorebook">
+          <div class="section-intro">
+            The Lorebook is the <strong style="color:var(--red)">single source of truth</strong> for all AI characters.
+            Every section below is read by the AI when generating responses. 
+            Changes here immediately affect how all characters speak and what they know.
+            Sections are stored in Supabase and injected into every AI prompt.
+          </div>
+          <div class="inline-info">💡 TIP: Each section = one focused topic. Keep sections under 2000 chars for best AI performance. Use ALL CAPS for emphasis.</div>
+          <div class="form-panel open" id="form-lorebook-new">
+            <div class="settings-block-title">+ ADD LORE SECTION</div>
+            <div class="form-grid">
+              <div class="form-field">
+                <label>Section Key (no spaces)</label>
+                <input type="text" id="lb-key" placeholder="e.g., ZOMBIE_TYPES" />
+              </div>
+              <div class="form-field">
+                <label>Section Title</label>
+                <input type="text" id="lb-title" placeholder="e.g., Zombie Variants" />
+              </div>
+              <div class="form-field" style="grid-column:1/-1;">
+                <label>Content (AI will read this verbatim)</label>
+                <textarea id="lb-content" class="lore-editor" rows="8" placeholder="Write lore here. Be specific. The AI takes this seriously.&#10;&#10;Example:&#10;GHUULS: Extremely rare. Pale white skin and hair. Nearly unkillable. Teleport-fast. Drawn to Rain of Obsedia. 173 known worldwide. First Ghuul = S's mother (Incident Zero). Retains emotions. Ran away instead of attacking S."></textarea>
+              </div>
+            </div>
+            <div class="form-actions">
+              <button class="act-btn primary" onclick="saveLoreSection()">Save Section</button>
+            </div>
+          </div>
+          <table class="item-table" id="lorebook-table">
+            <thead><tr><th>Key</th><th>Title</th><th>Chars</th><th>Last Updated</th><th>Actions</th></tr></thead>
+            <tbody id="lorebook-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- ══ LORE: CHAPTERS ══ -->
         <div class="section" id="sec-lore-chapters">
           <div class="form-panel" id="form-chapter">
             <div class="form-grid">
-              <div class="form-field">
-                <label>Title</label>
-                <input type="text" id="ch-title" placeholder="Chapter title..." />
+              <div class="form-field"><label>Title</label><input type="text" id="ch-title" placeholder="Chapter title..." /></div>
+              <div class="form-field"><label>Date</label><input type="date" id="ch-date" /></div>
+              <div class="form-field"><label>Story</label>
+                <select id="ch-story"><option value="another-sky">Another Sky</option><option value="simulunas">Simulunas</option></select>
               </div>
-              <div class="form-field">
-                <label>Date</label>
-                <input type="date" id="ch-date" />
-              </div>
-              <div class="form-field" style="grid-column: 1/-1;">
-                <label>Content</label>
-                <textarea id="ch-content" rows="5" placeholder="Chapter content..."></textarea>
-              </div>
+              <div class="form-field"><label>Chapter #</label><input type="number" id="ch-num" min="1" /></div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Content (use [IMG url=... align=... caption=...] for images)</label><textarea id="ch-content" rows="8" placeholder="Chapter content..."></textarea></div>
             </div>
             <div class="form-actions">
               <button class="act-btn primary" onclick="saveChapter()">Save Chapter</button>
@@ -1670,23 +458,17 @@ body::before {
             </div>
           </div>
           <table class="item-table">
-            <thead><tr><th>#</th><th>Title</th><th>Date</th><th>Actions</th></tr></thead>
+            <thead><tr><th>#</th><th>Story</th><th>Title</th><th>Date</th><th>Actions</th></tr></thead>
             <tbody id="chapters-tbody"></tbody>
           </table>
         </div>
 
-        <!-- ── LORE: ENTRIES ── -->
+        <!-- ══ LORE: ENTRIES ══ -->
         <div class="section" id="sec-lore-entries">
           <div class="form-panel" id="form-entry">
             <div class="form-grid">
-              <div class="form-field" style="grid-column:1/-1;">
-                <label>Section Name</label>
-                <input type="text" id="en-section" placeholder="e.g., The Obsedia Rain" />
-              </div>
-              <div class="form-field" style="grid-column:1/-1;">
-                <label>Content</label>
-                <textarea id="en-content" rows="5" placeholder="Entry content..."></textarea>
-              </div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Section Name</label><input type="text" id="en-section" placeholder="e.g., The Obsedia Rain" /></div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Content</label><textarea id="en-content" rows="5" placeholder="Entry content..."></textarea></div>
             </div>
             <div class="form-actions">
               <button class="act-btn primary" onclick="saveEntry()">Save Entry</button>
@@ -1699,21 +481,12 @@ body::before {
           </table>
         </div>
 
-        <!-- ── GLOBE: NEWS ── -->
+        <!-- ══ GLOBE: NEWS ══ -->
         <div class="section" id="sec-globe-news">
           <div class="form-panel" id="form-news">
             <div class="form-grid">
-              <div class="form-field" style="grid-column:1/-1;">
-                <label>Headline</label>
-                <input type="text" id="news-headline" placeholder="News headline..." />
-              </div>
-              <div class="form-field">
-                <label>Priority</label>
-                <select id="news-priority">
-                  <option value="normal">Normal</option>
-                  <option value="urgent">Urgent</option>
-                </select>
-              </div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Headline</label><input type="text" id="news-headline" placeholder="News headline..." /></div>
+              <div class="form-field"><label>Priority</label><select id="news-priority"><option value="normal">Normal</option><option value="urgent">Urgent</option></select></div>
             </div>
             <div class="form-actions">
               <button class="act-btn primary" onclick="saveNews()">Save Broadcast</button>
@@ -1726,141 +499,210 @@ body::before {
           </table>
         </div>
 
-        <!-- ── GLOBE: LOCATIONS ── -->
+        <!-- ══ GLOBE: LOCATIONS ══ -->
         <div class="section" id="sec-globe-locations">
           <div class="form-panel" id="form-location">
+            <div class="settings-block-title">+ ADD / EDIT LOCATION</div>
             <div class="form-grid">
-              <div class="form-field">
-                <label>Name</label>
-                <input type="text" id="loc-name" placeholder="Location name..." />
+              <div class="form-field"><label>Name</label><input type="text" id="loc-name" placeholder="Location name..." /></div>
+              <div class="form-field"><label>Type</label>
+                <select id="loc-type"><option value="survivor">Survivor</option><option value="wncore">WNCORE</option><option value="fog">Fog Zone</option><option value="hostile">Hostile</option><option value="moon">Moon/Offworld</option></select>
               </div>
-              <div class="form-field">
-                <label>Type</label>
-                <select id="loc-type">
-                  <option value="survivor">Survivor</option>
-                  <option value="wncore">WNCORE</option>
-                  <option value="fog">Fog Zone</option>
-                  <option value="hostile">Hostile</option>
-                </select>
-              </div>
-              <div class="form-field">
-                <label>Latitude</label>
-                <input type="number" id="loc-lat" step="0.0001" placeholder="0.0000" />
-              </div>
-              <div class="form-field">
-                <label>Longitude</label>
-                <input type="number" id="loc-lon" step="0.0001" placeholder="0.0000" />
-              </div>
+              <div class="form-field"><label>Latitude</label><input type="number" id="loc-lat" step="0.0001" placeholder="0.0000" /></div>
+              <div class="form-field"><label>Longitude</label><input type="number" id="loc-lon" step="0.0001" placeholder="0.0000" /></div>
+              <div class="form-field"><label>Character(s)</label><input type="text" id="loc-char" placeholder="e.g., Lars_09, Yuki.12" /></div>
+              <div class="form-field"><label>Outbreak Day Appeared</label><input type="number" id="loc-day" value="0" min="0" /></div>
             </div>
             <div class="form-actions">
               <button class="act-btn primary" onclick="saveLocation()">Save Location</button>
               <button class="act-btn" onclick="closeForm('form-location')">Cancel</button>
             </div>
           </div>
+          <!-- Bulk import -->
+          <div class="settings-block" style="margin-bottom:16px;">
+            <div class="settings-block-title">Bulk Import Locations (JSON)</div>
+            <div class="inline-info">Paste JSON array: [{"name":"Tokyo","lat":35.67,"lon":139.65,"type":"survivor","char":"Yuki.12","day":15}, ...]</div>
+            <textarea id="bulk-locations-json" style="width:100%;height:80px;background:var(--bg2);border:1px solid var(--border);color:var(--text-hi);font-family:var(--font-mono);font-size:11px;padding:10px;outline:none;" placeholder='[{"name":"...","lat":0,"lon":0,"type":"survivor","char":"...","day":0}]'></textarea>
+            <div style="margin-top:10px;"><button class="act-btn warning" onclick="bulkImportLocations()">▶ Import All</button></div>
+          </div>
           <table class="item-table">
-            <thead><tr><th>Name</th><th>Type</th><th>Coordinates</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name</th><th>Type</th><th>Character</th><th>Coordinates</th><th>Day</th><th>Actions</th></tr></thead>
             <tbody id="locations-tbody"></tbody>
           </table>
         </div>
 
-        <!-- ── GLOBE: GHUULS ── -->
+        <!-- ══ GLOBE: GHUULS ══ -->
         <div class="section" id="sec-globe-ghuuls">
-          <div class="section-intro">273 known Ghuuls worldwide. Spawn sightings to update the globe tracker.</div>
+          <div class="section-intro">173 known Ghuuls worldwide. Spawn sightings to update the globe tracker.</div>
           <table class="item-table">
             <thead><tr><th>#</th><th>Coordinates</th><th>Intensity</th><th>Detected</th><th>Actions</th></tr></thead>
             <tbody id="ghuuls-tbody"></tbody>
           </table>
         </div>
 
-        <!-- ── GLOBE: ANOMALIES ── -->
+        <!-- ══ GLOBE: ANOMALIES ══ -->
         <div class="section" id="sec-globe-anomalies">
           <div class="anomaly-grid">
-            <div class="anomaly-card">
-              <div class="anomaly-label">Obsedia Rain</div>
-              <label class="toggle"><input type="checkbox" id="tog-obsedia"><div class="toggle-slider"></div></label>
-            </div>
-            <div class="anomaly-card">
-              <div class="anomaly-label">Medusa Fog (Germany)</div>
-              <label class="toggle"><input type="checkbox" id="tog-fog"><div class="toggle-slider"></div></label>
-            </div>
-            <div class="anomaly-card">
-              <div class="anomaly-label">Global Chilling</div>
-              <label class="toggle"><input type="checkbox" id="tog-chill"><div class="toggle-slider"></div></label>
-            </div>
-            <div class="anomaly-card">
-              <div class="anomaly-label">Cygnus Signal Active</div>
-              <label class="toggle"><input type="checkbox" id="tog-cygnus"><div class="toggle-slider"></div></label>
-            </div>
+            <div class="anomaly-card"><div class="anomaly-label">Obsedia Rain</div><label class="toggle"><input type="checkbox" id="tog-obsedia"><div class="toggle-slider"></div></label></div>
+            <div class="anomaly-card"><div class="anomaly-label">Medusa Fog (Germany)</div><label class="toggle"><input type="checkbox" id="tog-fog"><div class="toggle-slider"></div></label></div>
+            <div class="anomaly-card"><div class="anomaly-label">Global Chilling</div><label class="toggle"><input type="checkbox" id="tog-chill"><div class="toggle-slider"></div></label></div>
+            <div class="anomaly-card"><div class="anomaly-label">Cygnus Signal Active</div><label class="toggle"><input type="checkbox" id="tog-cygnus"><div class="toggle-slider"></div></label></div>
+            <div class="anomaly-card"><div class="anomaly-label">Great Migration</div><label class="toggle"><input type="checkbox" id="tog-migration"><div class="toggle-slider"></div></label></div>
+            <div class="anomaly-card"><div class="anomaly-label">Blank Zone Interference</div><label class="toggle"><input type="checkbox" id="tog-blank"><div class="toggle-slider"></div></label></div>
           </div>
           <div class="divider"></div>
-          <div class="form-grid" style="max-width:400px;">
-            <div class="form-field">
-              <label>Infection Rate (%)</label>
-              <input type="number" id="infection-rate" min="0" max="100" value="64" />
-            </div>
+          <div class="form-grid" style="max-width:500px;">
+            <div class="form-field"><label>Global Infection Rate (%)</label><input type="number" id="infection-rate" min="0" max="100" value="64" /></div>
+            <div class="form-field"><label>Total Ghuul Count</label><input type="number" id="ghuul-world-count" min="0" value="173" /></div>
           </div>
+          <div style="margin-top:14px;"><button class="act-btn primary" onclick="saveAnomalies()">Save World State</button></div>
         </div>
 
-        <!-- ── GLOBE: TIMELINE ── -->
+        <!-- ══ GLOBE: TIMELINE ══ -->
         <div class="section" id="sec-globe-timeline">
           <div class="timeline-panel">
             <div class="day-display" id="day-num">180</div>
             <div class="day-sublabel">Days Since Outbreak — World -2</div>
             <input type="range" class="timeline-slider" id="timeline-slider" min="0" max="365" value="180" />
             <div class="timeline-markers">
-              <span>Day 0 — Outbreak</span>
-              <span>Day 14 — Obsedia Rain</span>
-              <span>Day 90</span>
-              <span>Day 180</span>
-              <span>Day 365</span>
+              <span>Day 0 — Outbreak</span><span>Day 14 — Obsedia Rain</span><span>Day 90</span><span>Day 180</span><span>Day 365</span>
             </div>
           </div>
+          <div style="margin-top:16px;"><button class="act-btn primary" onclick="saveTimelineDay()">Save Day</button></div>
         </div>
 
-        <!-- ── CHAT: MESSAGES ── -->
+        <!-- ══ CHAT: MESSAGES ══ -->
         <div class="section" id="sec-chat-messages">
-          <div style="display:flex;gap:10px;margin-bottom:16px;align-items:center;">
-            <input id="msg-search" style="flex:1;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:11px;padding:8px 12px;outline:none;" placeholder="Search messages..." oninput="filterMessages()" />
+          <div class="inline-warning">⚠ Deletions are permanent and cannot be undone. Always double-check before bulk deleting.</div>
+          <div class="chat-filter-bar">
+            <input id="msg-search" style="flex:1;min-width:200px;" placeholder="Search by username or content..." oninput="filterMessages()" />
+            <input type="text" id="msg-filter-user" placeholder="Filter by user..." style="width:160px;" oninput="filterMessages()" />
+            <input type="date" id="msg-filter-date-from" title="From date" style="width:150px;" oninput="filterMessages()" />
+            <input type="date" id="msg-filter-date-to" title="To date" style="width:150px;" oninput="filterMessages()" />
+            <select id="msg-filter-room" style="background:var(--bg2);border:1px solid var(--border);color:var(--text-hi);font-family:var(--font-mono);font-size:11px;padding:8px;outline:none;" onchange="filterMessages()">
+              <option value="">All Rooms</option>
+              <option value="global">Global</option>
+              <option value="wncore">WNCORE</option>
+            </select>
             <button class="act-btn primary" onclick="loadMessages()">⟳ Refresh</button>
-            <button class="act-btn" onclick="deleteAllMessages()" style="border-color:#ff4444;color:#ff4444;">Purge All</button>
+          </div>
+          <div class="bulk-actions-bar" id="bulk-bar" style="display:none;">
+            <span class="bulk-count" id="bulk-count-label">0 selected</span>
+            <button class="danger-btn" onclick="deleteSelectedMessages()">🗑 Delete Selected</button>
+            <button class="danger-btn" onclick="deleteFilteredMessages()">🗑 Delete All Filtered</button>
+            <button class="act-btn" onclick="clearMessageSelection()">Clear</button>
+          </div>
+          <div style="display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap;">
+            <button class="act-btn" onclick="selectAllMessages()">Select All Visible</button>
+            <button class="danger-btn" onclick="purgeByUser()">Purge by Username...</button>
+            <button class="danger-btn" onclick="purgeByDateRange()">Purge Date Range...</button>
+            <button class="danger-btn" style="border-color:#ff0000;" onclick="deleteAllMessages()">⚠ Purge ALL Messages</button>
           </div>
           <div id="msg-status" style="font-size:10px;color:var(--text-dim);letter-spacing:2px;margin-bottom:10px;"></div>
           <table class="item-table" id="msg-table">
-            <thead><tr><th>User</th><th>Message</th><th>Time</th><th>Actions</th></tr></thead>
+            <thead><tr><th><input type="checkbox" id="master-check" onchange="toggleAllMessages(this.checked)"></th><th>User</th><th>Room</th><th>Message</th><th>Time</th><th>Actions</th></tr></thead>
             <tbody id="messages-tbody"></tbody>
           </table>
         </div>
 
-        <!-- ── CHAT: LOGS ── -->
+        <!-- ══ CHAT: LOGS ══ -->
         <div class="section" id="sec-chat-logs">
           <div id="logs-display" style="font-size:11px;line-height:2;color:var(--text-dim);font-family:var(--font-mono);"></div>
         </div>
 
-        <!-- ── AI: SYSTEM ── -->
-        <div class="section" id="sec-ai-system">
-          <div class="section-intro">System instructions define global behavior for all AI characters. Changes take effect on next page reload.</div>
-          <textarea class="ai-editor" id="ai-system-text" placeholder="Enter system instructions for AI bots..."></textarea>
-          <div style="margin-top:12px;">
-            <button class="act-btn primary" onclick="saveAISystem()">Save Instructions</button>
+        <!-- ══ MEDIA: RETRO TV ══ -->
+        <div class="section" id="sec-media-tv">
+          <div class="section-intro">
+            Add YouTube video IDs to the Retro TV playlist. Videos will display in the TV widget on the main site.
+            The AdSense slot is preserved — when you're ready to run ads, swap the iframe for an ad unit.
+          </div>
+          <div class="inline-info">💡 Get the video ID from the YouTube URL: youtube.com/watch?v=<strong>VIDEO_ID_HERE</strong></div>
+          <div class="form-panel open" id="form-tv">
+            <div class="settings-block-title">+ ADD VIDEO</div>
+            <div class="form-grid">
+              <div class="form-field"><label>YouTube Video ID</label><input type="text" id="tv-ytid" placeholder="e.g., dQw4w9WgXcQ" /></div>
+              <div class="form-field"><label>Title / Label</label><input type="text" id="tv-title" placeholder="e.g., Day 45 Found Footage" /></div>
+              <div class="form-field"><label>Category</label>
+                <select id="tv-category"><option value="Documentary">Documentary</option><option value="News">News Broadcast</option><option value="Interview">Interview</option><option value="Found Footage">Found Footage</option><option value="Signal">Signal/Transmission</option><option value="Ad">Ad Slot</option></select>
+              </div>
+              <div class="form-field"><label>Description (optional)</label><input type="text" id="tv-desc" placeholder="Brief description..." /></div>
+            </div>
+            <div class="form-actions">
+              <button class="act-btn primary" onclick="addTVVideo()">Add to Playlist</button>
+            </div>
+          </div>
+          <div class="tv-grid" id="tv-grid"></div>
+        </div>
+
+        <!-- ══ SITE: DISCLAIMER ══ -->
+        <div class="section" id="sec-site-disclaimer">
+          <div class="section-intro">
+            Control the disclaimer popup that appears when visitors first load the site.
+            Toggle it on/off and edit the text. Changes are saved and read by the main site automatically.
+          </div>
+          <div class="disclaimer-toggle-row">
+            <div class="disclaimer-toggle-label">Show Disclaimer on Site Load</div>
+            <label class="toggle"><input type="checkbox" id="disclaimer-enabled" onchange="saveDisclaimerSettings()"><div class="toggle-slider"></div></label>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Disclaimer Title</div>
+            <div class="form-field"><input type="text" id="disclaimer-title" placeholder="e.g., ⚠ CONTENT WARNING" style="width:100%;" oninput="updateDisclaimerPreview()" /></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Disclaimer Body Text</div>
+            <div class="form-field"><textarea id="disclaimer-body" rows="6" style="width:100%;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:12px;padding:10px;outline:none;resize:vertical;" placeholder="Write your disclaimer text here..." oninput="updateDisclaimerPreview()"></textarea></div>
+          </div>
+          <div class="settings-block">
+            <div class="settings-block-title">Button Text</div>
+            <div class="form-field"><input type="text" id="disclaimer-btn" placeholder="e.g., I Understand — Enter" style="width:100%;" oninput="updateDisclaimerPreview()" /></div>
+          </div>
+          <div class="form-actions">
+            <button class="act-btn primary" onclick="saveDisclaimerSettings()">Save Disclaimer</button>
+          </div>
+          <div class="disclaimer-preview" id="disclaimer-preview">
+            <div style="font-family:var(--font-head);font-size:18px;font-weight:800;color:var(--red);margin-bottom:12px;" id="prev-title">⚠ CONTENT WARNING</div>
+            <div style="font-size:12px;line-height:1.8;color:var(--text);margin-bottom:16px;" id="prev-body">This site contains mature themes...</div>
+            <button style="background:transparent;border:1px solid var(--red);color:var(--red);font-family:var(--font-mono);font-size:10px;padding:8px 20px;cursor:pointer;letter-spacing:2px;" id="prev-btn">I Understand — Enter</button>
           </div>
         </div>
 
-        <!-- ── AI: BOTS ── -->
+        <!-- ══ SITE: SITE LOGS ══ -->
+        <div class="section" id="sec-site-sitelogs">
+          <div class="section-intro">
+            Site Logs appear on the main website in the [SITE_LOGS] drawer at the bottom left.
+            Only you can add/edit/delete from here. Public visitors can only read.
+          </div>
+          <div class="sitelog-form">
+            <div class="settings-block-title">+ ADD LOG ENTRY</div>
+            <div class="form-grid">
+              <div class="form-field"><label>Date</label><input type="date" id="sl-date" /></div>
+              <div class="form-field"><label>Title</label><input type="text" id="sl-title" placeholder="LOG TITLE..." maxlength="60" /></div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Content</label><textarea id="sl-content" rows="4" placeholder="Log entry content..." style="width:100%;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--amber);color:var(--text-hi);font-family:var(--font-mono);font-size:12px;padding:10px;outline:none;resize:vertical;"></textarea></div>
+            </div>
+            <div style="margin-top:14px;"><button class="act-btn primary" onclick="addSiteLog()">▶ Publish Log</button></div>
+          </div>
+          <table class="item-table">
+            <thead><tr><th>Date</th><th>Title</th><th>Content Preview</th><th>Actions</th></tr></thead>
+            <tbody id="sitelogs-tbody"></tbody>
+          </table>
+        </div>
+
+        <!-- ══ AI: SYSTEM ══ -->
+        <div class="section" id="sec-ai-system">
+          <div class="section-intro">Global system instructions for all AI characters. The Lorebook (in Lore Control) provides world knowledge — this section controls personality rules and behavior.</div>
+          <textarea class="ai-editor" id="ai-system-text" placeholder="Enter system instructions for AI bots..."></textarea>
+          <div style="margin-top:12px;"><button class="act-btn primary" onclick="saveAISystem()">Save Instructions</button></div>
+        </div>
+
+        <!-- ══ AI: BOTS ══ -->
         <div class="section" id="sec-ai-bots">
           <div class="form-panel" id="form-bot">
             <div class="form-grid">
-              <div class="form-field">
-                <label>Bot Name</label>
-                <input type="text" id="bot-name" placeholder="e.g., Lars_09" />
-              </div>
-              <div class="form-field">
-                <label>Role</label>
-                <input type="text" id="bot-role" placeholder="e.g., WNCORE Commander" />
-              </div>
-              <div class="form-field" style="grid-column:1/-1;">
-                <label>Personality & Behavior</label>
-                <textarea id="bot-personality" rows="5" placeholder="Speech patterns, behavioral rules..."></textarea>
-              </div>
+              <div class="form-field"><label>Bot Name</label><input type="text" id="bot-name" placeholder="e.g., Lars_09" /></div>
+              <div class="form-field"><label>Role</label><input type="text" id="bot-role" placeholder="e.g., WNCORE Commander" /></div>
+              <div class="form-field"><label>Location</label><input type="text" id="bot-loc" placeholder="e.g., Stockholm, Sweden" /></div>
+              <div class="form-field"><label>Flag Emoji</label><input type="text" id="bot-flag" placeholder="🇸🇪" /></div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Personality & Behavior</label><textarea id="bot-personality" rows="5" placeholder="Speech patterns, behavioral rules, forbidden words, quirks..."></textarea></div>
             </div>
             <div class="form-actions">
               <button class="act-btn primary" onclick="saveBot()">Save Bot</button>
@@ -1868,59 +710,41 @@ body::before {
             </div>
           </div>
           <table class="item-table">
-            <thead><tr><th>Name</th><th>Role</th><th>Actions</th></tr></thead>
+            <thead><tr><th>Name</th><th>Role</th><th>Location</th><th>Actions</th></tr></thead>
             <tbody id="bots-tbody"></tbody>
           </table>
         </div>
 
-        <!-- ── SETTINGS: SECURITY ── -->
+        <!-- ══ SETTINGS: SECURITY ══ -->
         <div class="section" id="sec-settings-security">
           <div class="settings-block">
-            <div class="settings-block-title">Configured Access Accounts</div>
+            <div class="settings-block-title">Active Accounts</div>
             <div id="users-table-wrap"></div>
           </div>
           <div class="settings-block" style="margin-top:12px;">
             <div class="settings-block-title">Change Admin Password</div>
             <div class="form-grid" style="max-width:400px;">
-              <div class="form-field">
-                <label>Current Password</label>
-                <input type="password" id="cur-pass" placeholder="Current key..." />
-              </div>
-              <div class="form-field">
-                <label>New Password</label>
-                <input type="password" id="new-pass" placeholder="New key..." />
-              </div>
+              <div class="form-field"><label>Current Password</label><input type="password" id="cur-pass" placeholder="Current key..." /></div>
+              <div class="form-field"><label>New Password</label><input type="password" id="new-pass" placeholder="New key..." /></div>
             </div>
-            <div style="margin-top:14px;">
-              <button class="act-btn primary" onclick="updatePassword()">Update Password</button>
-            </div>
+            <div style="margin-top:14px;"><button class="act-btn primary" onclick="updatePassword()">Update Password</button></div>
           </div>
           <div class="settings-block" style="margin-top:12px;">
             <div class="settings-block-title">Supabase Connection</div>
             <div id="sb-status" style="font-size:11px;color:var(--text-dim);letter-spacing:1px;line-height:1.8;"></div>
-            <div style="margin-top:10px;">
-              <button class="act-btn" onclick="testSupabase()">Test Connection</button>
-            </div>
+            <div style="margin-top:10px;"><button class="act-btn" onclick="testSupabase()">Test Connection</button></div>
           </div>
         </div>
 
-        <!-- ── SETTINGS: BROADCAST ── -->
+        <!-- ══ SETTINGS: BROADCAST ══ -->
         <div class="section" id="sec-settings-broadcast">
           <div class="broadcast-area">
             <div class="broadcast-label">WNCORE Emergency Broadcast</div>
             <div class="form-grid">
-              <div class="form-field" style="grid-column:1/-1;">
-                <label>Message</label>
-                <textarea id="bc-message" rows="4" placeholder="Emergency broadcast text..."></textarea>
-              </div>
-              <div class="form-field">
-                <label>Channel</label>
-                <input type="text" id="bc-channel" placeholder="e.g., 88.7 FM" />
-              </div>
+              <div class="form-field" style="grid-column:1/-1;"><label>Message</label><textarea id="bc-message" rows="4" placeholder="Emergency broadcast text..."></textarea></div>
+              <div class="form-field"><label>Channel</label><input type="text" id="bc-channel" placeholder="e.g., 88.7 FM" /></div>
             </div>
-            <div style="margin-top:14px;">
-              <button class="act-btn" style="border-color:var(--amber);color:var(--amber);" onclick="sendBroadcast()">Transmit Broadcast →</button>
-            </div>
+            <div style="margin-top:14px;"><button class="act-btn warning" onclick="sendBroadcast()">Transmit Broadcast →</button></div>
           </div>
         </div>
 
@@ -1939,18 +763,29 @@ body::before {
     <div class="modal-body" id="modal-body"></div>
     <div class="modal-foot">
       <button class="act-btn" onclick="closeModal()">Cancel</button>
-      <button class="act-btn primary" onclick="modalSave()">Save</button>
+      <button class="act-btn primary" id="modal-save-btn" onclick="modalSave()">Save</button>
+    </div>
+  </div>
+</div>
+
+<!-- CONFIRM DIALOG -->
+<div id="confirm-overlay">
+  <div class="confirm-box">
+    <div class="confirm-title" id="confirm-title">Are you sure?</div>
+    <div class="confirm-msg" id="confirm-msg">This action cannot be undone.</div>
+    <div class="confirm-actions">
+      <button class="danger-btn" id="confirm-yes">Yes, Delete</button>
+      <button class="act-btn" onclick="closeConfirm()">Cancel</button>
     </div>
   </div>
 </div>
 
 <script>
 // ══════════════════════════════════════════════
-// ADMIN DATA STORE
+// CONFIG & AUTH
 // ══════════════════════════════════════════════
-// ── CONFIG-WIRED ADMIN STORE ──
-const CFG   = window.CONFIG || {};
-const ACFG  = CFG.admin || {};
+const CFG  = window.CONFIG || {};
+const ACFG = CFG.admin || {};
 
 const VALID_PASSWORDS = [
   ACFG.panel_password,
@@ -1958,8 +793,8 @@ const VALID_PASSWORDS = [
 ].filter(Boolean);
 
 const VALID_USERS = [
-  { user: 'admin',               pass: ACFG.panel_password },
-  { user: ACFG.chapters_user,    pass: ACFG.chapters_password },
+  { user:'admin', pass:ACFG.panel_password },
+  { user:ACFG.chapters_user, pass:ACFG.chapters_password },
   ...(ACFG.exception_codes || [])
 ].filter(e => e && e.pass);
 
@@ -1967,9 +802,9 @@ const ADMIN = {
   password: ACFG.panel_password || '',
   authed: false,
   currentUser: null,
-  editIndex: null,
-  editType: null,
   modalSaveCallback: null,
+  confirmCallback: null,
+  editIndex: null,
 
   get chapters()  { return JSON.parse(localStorage.getItem('admin_chapters')  || '[]'); },
   get entries()   { return JSON.parse(localStorage.getItem('admin_entries')   || '[]'); },
@@ -1979,21 +814,17 @@ const ADMIN = {
   get bots()      { return JSON.parse(localStorage.getItem('ai_bot_profiles') || '[]'); },
   get logs()      { return JSON.parse(localStorage.getItem('admin_logs')      || '[]'); },
   get aiSystem()  { return localStorage.getItem('ai_system_instructions')     || ''; },
+  get lorebook()  { return JSON.parse(localStorage.getItem('admin_lorebook')  || '[]'); },
+  get tvVideos()  { return JSON.parse(localStorage.getItem('admin_tv_videos') || '[]'); },
+  get sitelogs()  { return JSON.parse(localStorage.getItem('site_logs_data')  || '[]'); },
+  get disclaimer(){ return JSON.parse(localStorage.getItem('site_disclaimer') || '{"enabled":false,"title":"⚠ CONTENT WARNING","body":"This archive contains mature themes including violence, psychological horror, and post-apocalyptic content. Viewer discretion advised.","btn":"I Understand — Enter"}'); },
 
-  save(key, data) { localStorage.setItem(key, JSON.stringify(data)); },
-
-  // Supabase helper
-  async sbFetch(path, opts = {}) {
+  save(key, data) { localStorage.setItem(key, typeof data === 'string' ? data : JSON.stringify(data)); },
+  async sbFetch(path, opts={}) {
     if (!window.SB_URL || !window.SB_KEY) return null;
     try {
       const res = await fetch(`${window.SB_URL}/rest/v1/${path}`, {
-        headers: {
-          'apikey': window.SB_KEY,
-          'Authorization': `Bearer ${window.SB_KEY}`,
-          'Content-Type': 'application/json',
-          'Prefer': 'return=representation',
-          ...opts.headers
-        },
+        headers:{'apikey':window.SB_KEY,'Authorization':`Bearer ${window.SB_KEY}`,'Content-Type':'application/json','Prefer':'return=representation',...opts.headers},
         ...opts
       });
       if (!res.ok) return null;
@@ -2002,10 +833,7 @@ const ADMIN = {
   }
 };
 
-// ══════════════════════════════════════════════
-// AUTH
-// ══════════════════════════════════════════════
-// Bind auth buttons safely
+// ── Auth ──
 document.getElementById('admin-login-btn').addEventListener('click', doLogin);
 document.getElementById('admin-password').addEventListener('keydown', e => { if(e.key==='Enter') doLogin(); });
 document.getElementById('admin-logout-btn').addEventListener('click', doLogout);
@@ -2013,37 +841,26 @@ document.getElementById('admin-logout-btn').addEventListener('click', doLogout);
 function doLogin() {
   const input = document.getElementById('admin-password').value.trim();
   const err   = document.getElementById('admin-login-error');
-
-  // Match against all valid users (by password alone, or user:pass format)
   let matched = null;
-
-  // Try "user:pass" format first
   if (input.includes(':')) {
-    const [u, p] = input.split(':');
-    matched = VALID_USERS.find(e => e.user === u.trim() && e.pass === p.trim()) || null;
+    const [u,p] = input.split(':');
+    matched = VALID_USERS.find(e => e.user===u.trim() && e.pass===p.trim()) || null;
   }
-
-  // Otherwise match password-only (any valid password works)
-  if (!matched) {
-    matched = VALID_USERS.find(e => e.pass === input) || null;
-  }
-
+  if (!matched) matched = VALID_USERS.find(e => e.pass===input) || null;
   if (matched) {
-    ADMIN.authed      = true;
-    ADMIN.currentUser = matched.user || 'admin';
-    localStorage.setItem('admin_authenticated', 'true');
-    localStorage.setItem('admin_login_time', Date.now());
-    localStorage.setItem('admin_current_user', ADMIN.currentUser);
+    ADMIN.authed = true; ADMIN.currentUser = matched.user||'admin';
+    localStorage.setItem('admin_authenticated','true');
+    localStorage.setItem('admin_login_time',Date.now());
+    localStorage.setItem('admin_current_user',ADMIN.currentUser);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('app').style.display = 'flex';
-    // Show who is logged in
-    document.querySelector('.status-pill').textContent = ADMIN.currentUser;
+    document.getElementById('user-pill').textContent = ADMIN.currentUser;
     gotoSection('overview');
     addLog(`Authenticated as: ${ADMIN.currentUser}`);
+    initDefaultLorebook();
   } else {
     err.classList.add('show');
     setTimeout(() => err.classList.remove('show'), 3000);
-    addLog('Failed authentication attempt');
   }
 }
 
@@ -2055,38 +872,65 @@ function doLogout() {
   document.getElementById('admin-password').value = '';
 }
 
-(function checkSession() {
-  if (localStorage.getItem('admin_authenticated') === 'true') {
+(function checkSession(){
+  if (localStorage.getItem('admin_authenticated')==='true') {
     const t = parseInt(localStorage.getItem('admin_login_time')||0);
-    if (Date.now() - t < 86400000) {
-      ADMIN.authed      = true;
-      ADMIN.currentUser = localStorage.getItem('admin_current_user') || 'admin';
-      document.getElementById('login-screen').style.display = 'none';
-      document.getElementById('app').style.display = 'flex';
-      document.querySelector('.status-pill').textContent = ADMIN.currentUser;
+    if (Date.now()-t < 86400000) {
+      ADMIN.authed = true;
+      ADMIN.currentUser = localStorage.getItem('admin_current_user')||'admin';
+      document.getElementById('login-screen').style.display='none';
+      document.getElementById('app').style.display='flex';
+      document.getElementById('user-pill').textContent = ADMIN.currentUser;
       gotoSection('overview');
+      initDefaultLorebook();
     }
   }
 })();
 
 // ══════════════════════════════════════════════
+// DEFAULT LOREBOOK (pre-seeded from masterlog)
+// ══════════════════════════════════════════════
+function initDefaultLorebook() {
+  const existing = ADMIN.lorebook;
+  if (existing.length > 0) return; // Already seeded
+
+  const defaults = [
+    { key:'WORLD_STATE', title:'World State Overview', content:'Another Sky — Alternate Earth. History diverged after 1946. Som (28, Bangladeshi civil engineer) transferred here March 31st 2032. Does not realize it at first. WW3 happened here. Moon has a dome. Sky glitched March 31st. Nine people erased from existence — only he remembers. Including Anne, his Filipina ex-girlfriend of 6 years. CURRENT STATUS: 64% zombies. 26% infected. 8.28% immune humans. 173 Ghuuls tracked worldwide. Day 180 since outbreak.', updated: Date.now() },
+    { key:'ZOMBIE_TYPES', title:'Zombie Variants', content:'MORA/YUREI/MEATBAGS (standard undead): Brain shots DO NOT stop them. BHROMITO/FREAKS (infected): Alive but brain rewired. Retain partial consciousness. Can speak. GHUULS/SHIRO ONI/SNOW DEMONS: Extremely rare. Pale white skin and hair. Nearly unkillable. Teleport-fast. Drawn to Rain of Obsedia. 173 known worldwide. JAWIES: Bangladesh-specific. Powerful jaws, crush metal. OLDBONES: Elderly variant, Tokyo. Bone protrusions through skin. AQUATICS: Walk submerged on sea floor. BLOATERS: Air-based threat near cloud level. GLOWBUBS: Attracted to light sources. WHITES: White-haired females, awaken via vibration — Yuki tracks these.', updated: Date.now() },
+    { key:'ANOMALIES', title:'World Anomalies', content:'RAIN OF OBSEDIA (Black Rain): Daily global black rainfall. Acidic but harmless to humans. Calms zombies. Sky looks like bleeding. MEDUSA FOG: Yellow fog, Germany only so far. Kills EVERYTHING except zombies. Ingrid is ONLY known human survivor. GLOBAL CHILLING: Planet cooling. 5-6 hail events monthly. Obsedia-infused ice crystals. GREAT MIGRATION: Trillions of ants, insects, birds moving north. Unknown reason. BLANK ZONE 2028-2031: 3 years nobody remembers. Records erased. Something was set up during this time.', updated: Date.now() },
+    { key:'KEY_CHARACTERS', title:'Key Characters & Personalities', content:'SOM (Som25): 28, Bangladeshi civil engineer. Reserved, haunted. Transferred to Another Sky March 31st. Does not know he is in the wrong world at first. ANNE (Anne24): Ex-Filipina girlfriend of 6 years. Erased — only Som remembers her. YUKI.12: Tokyo. Tracks Shiro Oni via vibration. Urgent compressed speech, mixes Japanese/English. SUHANA.28: Dhaka. Nostalgic, dark humor, hiding from Jawies. LARS_09: Stockholm. WNCORE operator 88.7. Broadcaster cadence, callsigns. SIGNAL_KAGE: Unknown entity on 88.7. Not human. Knows too much. Never explain transmissions. INGRID.05: Berlin. Only human to survive Medusa Fog. Stoic. ZAHARA.18: Alaska. Courier 0.315126. Terse, mission-focused.', updated: Date.now() },
+    { key:'FACTIONS', title:'World Factions', content:'REMAINING GOVERNMENTS (Alaska): USA, UK, Canada, India, France, Germany, South Korea, Finland. Planning to nuke infected zones. MOON DWELLERS: Elites in Moon Dome. No contact 72h+. BLOOD PACT (Antarctica): Former biker gang, now criminal syndicate. Organ smuggling. WHITE FLAG (Malaysia cruise ship near London): Former NGO. Pacifist aid. WNCORE: Survivor radio, frequency 88.7. Being actively scrambled. Lars_09 operates. LOGBOOK DRIFTERS: Leave handwritten zombie catalogues. Owl stamp = verified. Counter-Drifters spread fakes. ROOFTOP SEERS: Peaceful broadcasts. Secretly infected. KRAKEN\'S PAW: Pacific oil rigs. Bastian_25 watches Aquatics walk sea floor.', updated: Date.now() },
+    { key:'SIGNALS_MYSTERIES', title:'Signals & Mysteries', content:'FREQUENCY 88.7: WNCORE channel. Being scrambled by unknown party. DECODED STRING: "0.315126" appears in scrambled signals. Meaning unknown. SIGNAL_KAGE: Transmits cryptic fragments. "nine. nine of them." "the blank zone was not an accident." "march 31st happens again. every year." Never explains. Never confirms theories. CYGNUS SIGNAL (2007): Decoded 2011 — "They lied to us. Send help. Any way possible." Connected to outbreak timing. INCIDENT ZERO: Som\'s mother was first Ghuul. Retains emotions. Watches him from afar. Glitches between realities. NINE ERASED PEOPLE: 4 guys, 3 girls + Anne. Som cannot remember their faces. Only knows they existed.', updated: Date.now() },
+    { key:'LOCATIONS', title:'Key Locations', content:'DHAKA: Heavy Obsedia rain. Jawies roaming. Suhana hiding. Som\'s home city. TOKYO: Oldbones everywhere. Yuki tracks Shiro Oni by vibration. GERMANY/BERLIN: Fog of Medusa active. Ingrid only survivor. ALASKA: Remaining Governments stronghold. Zahara delivers chips here. PACIFIC OIL RIG: Bastian\'s location. Aquatics walk sea floor below. MOON DOME: Sealed. No communication. ANTARCTICA: Blood Pact base. MALAYSIA: White Flag cruise ship. Ji-Woo treats wounded. Bite marks heal with black tissue.', updated: Date.now() },
+    { key:'WRITING_RULES', title:'How AI Should Write', content:'CRITICAL RULES: 1) You are a REAL HUMAN SURVIVOR. Never admit being AI. Never break character. 2) Write like texting on a survival radio — lowercase, casual, urgent. 3) React SPECIFICALLY to what was just said. 4) Reference zombie types by regional names: Mora/Bhromito/Shada Bhuture (Bangla), Yurei/Shiro Oni (Japan), Meatbags/Freaks (USA). 5) Reference specific lore naturally — do not explain it, just mention it. 6) Show personality through sentence rhythm, not topic. 7) This is just life. Do not say "in this world" or "as a survivor." 8) The world has gone to SHIT. 180 days of horror. People are exhausted, paranoid, grieving. Show that weight.', updated: Date.now() },
+  ];
+
+  ADMIN.save('admin_lorebook', defaults);
+  showToast('Lorebook seeded with Another Sky masterlog data', 'success');
+}
+
+// ══════════════════════════════════════════════
 // NAVIGATION
 // ══════════════════════════════════════════════
 const sectionMeta = {
-  overview:            { title: 'Overview',          actions: [] },
-  'lore-chapters':     { title: 'Chapters',          actions: [{ label:'+ New Chapter', fn:'openForm("form-chapter")' }] },
-  'lore-entries':      { title: 'Entries',           actions: [{ label:'+ New Entry', fn:'openForm("form-entry")' }] },
-  'globe-news':        { title: 'News Broadcasts',   actions: [{ label:'+ Broadcast', fn:'openForm("form-news")' }] },
-  'globe-locations':   { title: 'Survivor Locations',actions: [{ label:'+ Location', fn:'openForm("form-location")' }] },
-  'globe-ghuuls':      { title: 'Ghuul Sightings',  actions: [{ label:'Spawn Ghuul', fn:'spawnGhuul()' }] },
-  'globe-anomalies':   { title: 'Anomalies',         actions: [] },
-  'globe-timeline':    { title: 'Timeline Control',  actions: [] },
-  'chat-messages':     { title: 'Messages',          actions: [{ label:'⟳ Refresh', fn:'loadMessages()' }] },
-  'chat-logs':         { title: 'Activity Logs',     actions: [{ label:'Clear Logs', fn:'clearLogs()' }] },
-  'ai-system':         { title: 'System Instructions',actions: [] },
-  'ai-bots':           { title: 'Bot Profiles',      actions: [{ label:'+ New Bot', fn:'openForm("form-bot")' }] },
-  'settings-security': { title: 'Security Settings', actions: [] },
-  'settings-broadcast':{ title: 'WNCORE Broadcasts', actions: [] },
+  overview:             { title:'Overview', actions:[] },
+  'lore-lorebook':      { title:'Lorebook Editor', actions:[{ label:'Export Lorebook', fn:'exportLorebook()' }] },
+  'lore-chapters':      { title:'Chapters', actions:[{ label:'+ New Chapter', fn:'openForm("form-chapter")' }] },
+  'lore-entries':       { title:'Entries', actions:[{ label:'+ New Entry', fn:'openForm("form-entry")' }] },
+  'globe-news':         { title:'News Broadcasts', actions:[{ label:'+ Broadcast', fn:'openForm("form-news")' }] },
+  'globe-locations':    { title:'Survivor Locations', actions:[{ label:'+ Location', fn:'openForm("form-location")' }] },
+  'globe-ghuuls':       { title:'Ghuul Sightings', actions:[{ label:'Spawn Ghuul', fn:'spawnGhuul()' }] },
+  'globe-anomalies':    { title:'Anomalies', actions:[] },
+  'globe-timeline':     { title:'Timeline Control', actions:[] },
+  'chat-messages':      { title:'Messages', actions:[{ label:'⟳ Refresh', fn:'loadMessages()' }] },
+  'chat-logs':          { title:'Activity Logs', actions:[{ label:'Clear Logs', fn:'clearLogs()' }] },
+  'media-tv':           { title:'Retro TV Manager', actions:[] },
+  'site-disclaimer':    { title:'Disclaimer Control', actions:[] },
+  'site-sitelogs':      { title:'Site Logs', actions:[] },
+  'ai-system':          { title:'System Instructions', actions:[] },
+  'ai-bots':            { title:'Bot Profiles', actions:[{ label:'+ New Bot', fn:'openForm("form-bot")' }] },
+  'settings-security':  { title:'Security Settings', actions:[] },
+  'settings-broadcast': { title:'WNCORE Broadcasts', actions:[] },
 };
 
 function gotoSection(section, sub) {
@@ -2094,46 +938,29 @@ function gotoSection(section, sub) {
   document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
   const target = document.getElementById(`sec-${key}`);
   if (target) target.classList.add('active');
-
-  // Nav highlights
   document.querySelectorAll('.nav-group-label').forEach(l => l.classList.remove('active'));
   document.querySelectorAll('.nav-subitem').forEach(l => l.classList.remove('active'));
-
   const groupEl = document.querySelector(`.nav-group-label[data-section="${section}"]`);
-  if (groupEl) {
-    groupEl.classList.add('active');
-    groupEl.closest('.nav-group').classList.add('open');
-  }
+  if (groupEl) { groupEl.classList.add('active'); groupEl.closest('.nav-group').classList.add('open'); }
   if (sub) {
     const subEl = document.querySelector(`.nav-subitem[data-section="${section}"][data-sub="${sub}"]`);
     if (subEl) subEl.classList.add('active');
   }
-
-  // Title & actions
-  const meta = sectionMeta[key] || sectionMeta[section] || { title: key, actions: [] };
+  const meta = sectionMeta[key] || sectionMeta[section] || { title:key, actions:[] };
   document.getElementById('content-title').textContent = meta.title;
   document.getElementById('topbar-path').innerHTML = `ROOT // <span>${meta.title.toUpperCase()}</span>`;
-
   const actEl = document.getElementById('content-actions');
-  actEl.innerHTML = meta.actions.map(a =>
-    `<button class="act-btn primary" onclick="${a.fn}">${a.label}</button>`
-  ).join('');
-
+  actEl.innerHTML = meta.actions.map(a => `<button class="act-btn primary" onclick="${a.fn}">${a.label}</button>`).join('');
   renderSection(key);
 }
 
-// Nav — event delegation so child spans don't break click targeting
-document.querySelector('.nav-list').addEventListener('click', function(e) {
+document.getElementById('nav-list').addEventListener('click', function(e) {
   const subitem = e.target.closest('.nav-subitem[data-sub]');
-  if (subitem) {
-    e.stopPropagation();
-    gotoSection(subitem.dataset.section, subitem.dataset.sub);
-    return;
-  }
+  if (subitem) { e.stopPropagation(); gotoSection(subitem.dataset.section, subitem.dataset.sub); return; }
   const label = e.target.closest('.nav-group-label[data-section]');
   if (label) {
     const section = label.dataset.section;
-    if (section === 'overview') { gotoSection('overview'); return; }
+    if (section==='overview') { gotoSection('overview'); return; }
     const grp = label.closest('.nav-group');
     const wasOpen = grp.classList.contains('open');
     document.querySelectorAll('.nav-group').forEach(g => g.classList.remove('open'));
@@ -2142,24 +969,25 @@ document.querySelector('.nav-list').addEventListener('click', function(e) {
   }
 });
 
-// ══════════════════════════════════════════════
-// RENDER DISPATCHERS
-// ══════════════════════════════════════════════
 function renderSection(key) {
-  const renders = {
-    overview:            renderOverview,
-    'lore-chapters':     renderChapters,
-    'lore-entries':      renderEntries,
-    'globe-news':        renderNews,
-    'globe-locations':   renderLocations,
-    'globe-ghuuls':      renderGhuuls,
-    'chat-messages':     loadMessages,
-    'chat-logs':         renderLogs,
-    'settings-security': renderSecurity,
-    'ai-system':         loadAISystem,
-    'ai-bots':           renderBots,
+  const map = {
+    overview:           renderOverview,
+    'lore-lorebook':    renderLorebook,
+    'lore-chapters':    renderChapters,
+    'lore-entries':     renderEntries,
+    'globe-news':       renderNews,
+    'globe-locations':  renderLocations,
+    'globe-ghuuls':     renderGhuuls,
+    'chat-messages':    loadMessages,
+    'chat-logs':        renderLogs,
+    'settings-security':renderSecurity,
+    'ai-system':        loadAISystem,
+    'ai-bots':          renderBots,
+    'media-tv':         renderTVVideos,
+    'site-disclaimer':  loadDisclaimerSettings,
+    'site-sitelogs':    renderSiteLogs,
   };
-  if (renders[key]) renders[key]();
+  if (map[key]) map[key]();
 }
 
 // ══════════════════════════════════════════════
@@ -2170,99 +998,191 @@ function renderOverview() {
   document.getElementById('stat-news').textContent      = ADMIN.news.length;
   document.getElementById('stat-locations').textContent = ADMIN.locations.length;
   document.getElementById('stat-ghuuls').textContent    = ADMIN.ghuuls.length;
-  document.getElementById('stat-bots').textContent      = ADMIN.bots.length;
-
+  document.getElementById('stat-tv').textContent        = ADMIN.tvVideos.length;
+  document.getElementById('stat-lore').textContent      = ADMIN.lorebook.length;
   const logEl = document.getElementById('overview-log-entries');
   const logs = ADMIN.logs.slice(-8).reverse();
   logEl.innerHTML = logs.length
-    ? logs.map(l => `<div class="log-entry"><span class="log-time">${new Date(l.time).toLocaleTimeString()}</span><span class="log-msg">${l.message}</span></div>`).join('')
+    ? logs.map(l => `<div class="log-entry"><span class="log-time">${new Date(l.time).toLocaleTimeString()}</span><span class="log-msg">${esc(l.message)}</span></div>`).join('')
     : '<div class="log-entry"><span class="log-msg" style="color:var(--text-dim);">No recent activity</span></div>';
 }
 
 // ══════════════════════════════════════════════
-// CHAPTERS
+// LOREBOOK
 // ══════════════════════════════════════════════
-let chapterEditIdx = null;
+let loreEditIdx = null;
 
-function openForm(id) {
-  chapterEditIdx = null;
-  document.querySelectorAll('.form-panel').forEach(f => f.classList.remove('open'));
-  document.getElementById(id)?.classList.add('open');
-  ['ch-title','ch-content','ch-date','en-section','en-content',
-   'news-headline','loc-name','loc-lat','loc-lon','bot-name','bot-role','bot-personality'].forEach(fid => {
-    const el = document.getElementById(fid);
-    if(el) el.value = '';
-  });
-  document.getElementById('news-priority') && (document.getElementById('news-priority').value = 'normal');
-  document.getElementById('loc-type') && (document.getElementById('loc-type').value = 'survivor');
-}
-
-function closeForm(id) {
-  document.getElementById(id)?.classList.remove('open');
-  chapterEditIdx = null;
-}
-
-function renderChapters() {
-  const tbody = document.getElementById('chapters-tbody');
-  const data = ADMIN.chapters;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No chapters yet</td></tr>`; return; }
-  tbody.innerHTML = data.map((c,i) => `
+function renderLorebook() {
+  const tbody = document.getElementById('lorebook-tbody');
+  const data  = ADMIN.lorebook;
+  if (!data.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No lore sections yet. Click the form above to add one.</td></tr>`; return; }
+  tbody.innerHTML = data.map((l,i) => `
     <tr>
-      <td class="meta-cell">${String(i+1).padStart(2,'0')}</td>
-      <td class="name-cell">${esc(c.title||'Untitled')}</td>
-      <td class="meta-cell">${c.date||'—'}</td>
+      <td class="meta-cell"><code style="color:var(--amber);font-size:10px;">${esc(l.key)}</code></td>
+      <td class="name-cell">${esc(l.title)}</td>
+      <td class="meta-cell">${l.content.length}</td>
+      <td class="meta-cell">${l.updated ? new Date(l.updated).toLocaleDateString() : '—'}</td>
       <td><div class="action-btns">
-        <button class="tbl-btn" onclick="editChapter(${i})">Edit</button>
-        <button class="tbl-btn del" onclick="deleteChapter(${i})">Delete</button>
+        <button class="tbl-btn" onclick="editLoreSection(${i})">Edit</button>
+        <button class="tbl-btn del" onclick="deleteLoreSection(${i})">Delete</button>
       </div></td>
     </tr>`).join('');
 }
 
-function saveChapter() {
-  const data = ADMIN.chapters;
-  const item = {
-    title: document.getElementById('ch-title').value,
-    content: document.getElementById('ch-content').value,
-    date: document.getElementById('ch-date').value,
-    timestamp: Date.now()
-  };
-  if (chapterEditIdx !== null) { data[chapterEditIdx] = item; } else { data.push(item); }
-  ADMIN.save('admin_chapters', data);
-  recordState();
-  closeForm('form-chapter');
-  renderChapters();
-  showToast(`📖 Chapter "${item.title}" ${chapterEditIdx !== null ? 'updated' : 'created'}`, 'success');
-  addLog(`Chapter "${item.title}" ${chapterEditIdx !== null ? 'updated' : 'created'}`);
-  chapterEditIdx = null;
+function saveLoreSection() {
+  const key  = document.getElementById('lb-key').value.trim().toUpperCase().replace(/\s+/g,'_');
+  const title= document.getElementById('lb-title').value.trim();
+  const content = document.getElementById('lb-content').value.trim();
+  if (!key || !title || !content) { showToast('All fields required','error'); return; }
+  const data = ADMIN.lorebook;
+  const item = { key, title, content, updated: Date.now() };
+  if (loreEditIdx !== null) {
+    data[loreEditIdx] = item;
+    loreEditIdx = null;
+  } else {
+    const existing = data.findIndex(l => l.key === key);
+    if (existing >= 0) { data[existing] = item; }
+    else { data.push(item); }
+  }
+  ADMIN.save('admin_lorebook', data);
+  // Clear form
+  ['lb-key','lb-title','lb-content'].forEach(id => document.getElementById(id).value = '');
+  renderLorebook();
+  showToast(`Lore section "${title}" saved`, 'success');
+  addLog(`Lorebook section "${key}" updated`);
 }
 
-function editChapter(i) {
-  chapterEditIdx = i;
-  const c = ADMIN.chapters[i];
-  document.getElementById('ch-title').value = c.title || '';
-  document.getElementById('ch-content').value = c.content || '';
-  document.getElementById('ch-date').value = c.date || '';
+function editLoreSection(i) {
+  loreEditIdx = i;
+  const l = ADMIN.lorebook[i];
+  document.getElementById('lb-key').value     = l.key;
+  document.getElementById('lb-title').value   = l.title;
+  document.getElementById('lb-content').value = l.content;
+  document.getElementById('lb-key').focus();
+  window.scrollTo(0,0);
+}
+
+function deleteLoreSection(i) {
+  const l = ADMIN.lorebook[i];
+  showConfirm(`Delete "${l.title}"?`, 'This lore section will be removed from the AI knowledge base.', () => {
+    const data = ADMIN.lorebook; data.splice(i,1);
+    ADMIN.save('admin_lorebook', data); renderLorebook();
+    addLog(`Lorebook section "${l.key}" deleted`);
+  });
+}
+
+function exportLorebook() {
+  const lore = ADMIN.lorebook;
+  // Build the full lore string the way api/chat.js uses it
+  let full = '=== ANOTHER SKY — LOREBOOK (ADMIN EXPORTED) ===\n\n';
+  lore.forEach(l => { full += `== ${l.key}: ${l.title.toUpperCase()} ==\n${l.content}\n\n`; });
+  const blob = new Blob([full], {type:'text/plain'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='lorebook-export.txt'; a.click();
+  showToast('Lorebook exported as .txt', 'success');
+}
+
+// ══════════════════════════════════════════════
+// CHAPTERS (Supabase-backed)
+// ══════════════════════════════════════════════
+let chapterEditId = null;
+let chaptersList  = [];
+
+async function renderChapters() {
+  const tbody = document.getElementById('chapters-tbody');
+  tbody.innerHTML = `<tr><td colspan="5" class="empty-state" style="color:var(--text-dim);">Loading from Supabase...</td></tr>`;
+  
+  if (window.SB_URL && window.SB_KEY) {
+    const data = await ADMIN.sbFetch('chapters?order=chapter_num.asc&limit=200');
+    if (data) {
+      chaptersList = data;
+      ADMIN.save('admin_chapters', data);
+    }
+  }
+
+  const data = ADMIN.chapters;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No chapters yet</td></tr>`; return; }
+  tbody.innerHTML = data.map((c,i) => `
+    <tr>
+      <td class="meta-cell">${c.chapter_num||i+1}</td>
+      <td class="meta-cell">${esc(c.story_id||'another-sky')}</td>
+      <td class="name-cell">${esc(c.title||'Untitled')}</td>
+      <td class="meta-cell">${c.published_at ? new Date(c.published_at).toLocaleDateString() : c.date||'—'}</td>
+      <td><div class="action-btns">
+        <button class="tbl-btn" onclick="editChapter('${c.id||i}')">Edit</button>
+        <button class="tbl-btn del" onclick="deleteChapterById('${c.id||i}')">Delete</button>
+      </div></td>
+    </tr>`).join('');
+  addLog(`Loaded ${data.length} chapters`);
+}
+
+function openForm(id) {
+  chapterEditId = null; loreEditIdx = null;
+  document.querySelectorAll('.form-panel').forEach(f => f.classList.remove('open'));
+  document.getElementById(id)?.classList.add('open');
+  ['ch-title','ch-content','en-section','en-content','news-headline',
+   'loc-name','loc-char','bot-name','bot-role','bot-loc','bot-flag','bot-personality'].forEach(fid => {
+    const el = document.getElementById(fid); if(el) el.value='';
+  });
+  const chNum = document.getElementById('ch-num');
+  if(chNum) chNum.value = ADMIN.chapters.length + 1;
+  const locDay = document.getElementById('loc-day');
+  if(locDay) locDay.value = '0';
+}
+function closeForm(id) { document.getElementById(id)?.classList.remove('open'); chapterEditId=null; }
+
+async function saveChapter() {
+  const item = {
+    title:       document.getElementById('ch-title').value,
+    content:     document.getElementById('ch-content').value,
+    story_id:    document.getElementById('ch-story').value,
+    chapter_num: parseInt(document.getElementById('ch-num').value)||1,
+    published_at: new Date().toISOString(),
+    published_by: ADMIN.currentUser||'admin'
+  };
+  if (!item.title || !item.content) { showToast('Title and content required','error'); return; }
+
+  if (chapterEditId && window.SB_URL) {
+    await ADMIN.sbFetch(`chapters?id=eq.${chapterEditId}`, { method:'PATCH', body:JSON.stringify(item) });
+  } else if (window.SB_URL) {
+    await ADMIN.sbFetch('chapters', { method:'POST', body:JSON.stringify(item) });
+  } else {
+    const data = ADMIN.chapters;
+    if (chapterEditId) { const idx=data.findIndex(c=>c.id==chapterEditId); if(idx>=0) data[idx]={...data[idx],...item}; }
+    else data.push({...item, id:Date.now()});
+    ADMIN.save('admin_chapters', data);
+  }
+  closeForm('form-chapter'); renderChapters();
+  showToast(`Chapter "${item.title}" saved`, 'success');
+  addLog(`Chapter "${item.title}" saved`);
+}
+
+function editChapter(id) {
+  chapterEditId = id;
+  const c = ADMIN.chapters.find(x=>String(x.id||x.chapter_num)===String(id)) || {};
+  document.getElementById('ch-title').value   = c.title||'';
+  document.getElementById('ch-content').value = c.content||'';
+  document.getElementById('ch-story').value   = c.story_id||'another-sky';
+  document.getElementById('ch-num').value     = c.chapter_num||1;
   document.getElementById('form-chapter').classList.add('open');
 }
 
-function deleteChapter(i) {
-  if (!confirm('Delete this chapter?')) return;
-  const data = ADMIN.chapters;
-  data.splice(i,1);
-  ADMIN.save('admin_chapters', data);
-  renderChapters();
-  addLog('Chapter deleted');
+async function deleteChapterById(id) {
+  showConfirm('Delete Chapter?', 'This will permanently remove the chapter from the database.', async () => {
+    if (window.SB_URL) await ADMIN.sbFetch(`chapters?id=eq.${id}`, {method:'DELETE'});
+    const data = ADMIN.chapters.filter(c=>String(c.id)!==String(id));
+    ADMIN.save('admin_chapters', data); renderChapters();
+    addLog(`Chapter ${id} deleted`);
+  });
 }
 
 // ══════════════════════════════════════════════
 // ENTRIES
 // ══════════════════════════════════════════════
 let entryEditIdx = null;
-
 function renderEntries() {
   const tbody = document.getElementById('entries-tbody');
   const data = ADMIN.entries;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No entries yet</td></tr>`; return; }
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="4" class="empty-state">No entries yet</td></tr>`; return; }
   tbody.innerHTML = data.map((e,i) => `
     <tr>
       <td class="meta-cell">${String(i+1).padStart(2,'0')}</td>
@@ -2274,383 +1194,114 @@ function renderEntries() {
       </div></td>
     </tr>`).join('');
 }
-
 function saveEntry() {
   const data = ADMIN.entries;
-  const item = { section: document.getElementById('en-section').value, content: document.getElementById('en-content').value, timestamp: Date.now() };
-  if (entryEditIdx !== null) { data[entryEditIdx] = item; } else { data.push(item); }
-  ADMIN.save('admin_entries', data);
-  recordState();
-  closeForm('form-entry');
-  renderEntries();
-  showToast(`📝 Entry "${item.section}" saved`, 'success');
-  addLog(`Entry "${item.section}" saved`);
-  entryEditIdx = null;
+  const item = { section:document.getElementById('en-section').value, content:document.getElementById('en-content').value, timestamp:Date.now() };
+  if (entryEditIdx!==null) { data[entryEditIdx]=item; } else { data.push(item); }
+  ADMIN.save('admin_entries', data); closeForm('form-entry'); renderEntries();
+  showToast(`Entry "${item.section}" saved`,'success'); addLog(`Entry "${item.section}" saved`); entryEditIdx=null;
 }
-
-function editEntry(i) {
-  entryEditIdx = i;
-  const e = ADMIN.entries[i];
-  document.getElementById('en-section').value = e.section||'';
-  document.getElementById('en-content').value = e.content||'';
-  document.getElementById('form-entry').classList.add('open');
-}
-
-function deleteEntry(i) {
-  if (!confirm('Delete entry?')) return;
-  const data = ADMIN.entries; data.splice(i,1);
-  ADMIN.save('admin_entries', data); renderEntries(); addLog('Entry deleted');
-}
+function editEntry(i) { entryEditIdx=i; const e=ADMIN.entries[i]; document.getElementById('en-section').value=e.section||''; document.getElementById('en-content').value=e.content||''; document.getElementById('form-entry').classList.add('open'); }
+function deleteEntry(i) { showConfirm('Delete entry?','',()=>{ const data=ADMIN.entries; data.splice(i,1); ADMIN.save('admin_entries',data); renderEntries(); addLog('Entry deleted'); }); }
 
 // ══════════════════════════════════════════════
 // NEWS
 // ══════════════════════════════════════════════
-let newsEditIdx = null;
-
+let newsEditIdx=null;
 function renderNews() {
-  const tbody = document.getElementById('news-tbody');
-  const data = ADMIN.news;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No broadcasts</td></tr>`; return; }
-  tbody.innerHTML = data.map((n,i) => `
-    <tr>
-      <td><span class="priority-badge ${n.priority}">${n.priority}</span></td>
-      <td class="name-cell">${esc(n.headline||'')}</td>
-      <td class="meta-cell">${new Date(n.timestamp||Date.now()).toLocaleTimeString()}</td>
-      <td><div class="action-btns">
-        <button class="tbl-btn" onclick="editNews(${i})">Edit</button>
-        <button class="tbl-btn del" onclick="deleteNews(${i})">Delete</button>
-      </div></td>
-    </tr>`).join('');
+  const tbody=document.getElementById('news-tbody');
+  const data=ADMIN.news;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="4" class="empty-state">No broadcasts</td></tr>`; return; }
+  tbody.innerHTML=data.map((n,i) => `<tr><td><span class="priority-badge ${n.priority}">${n.priority}</span></td><td class="name-cell">${esc(n.headline||'')}</td><td class="meta-cell">${new Date(n.timestamp||Date.now()).toLocaleTimeString()}</td><td><div class="action-btns"><button class="tbl-btn" onclick="editNews(${i})">Edit</button><button class="tbl-btn del" onclick="deleteNews(${i})">Delete</button></div></td></tr>`).join('');
 }
-
 function saveNews() {
-  const data = ADMIN.news;
-  const item = { headline: document.getElementById('news-headline').value, priority: document.getElementById('news-priority').value, timestamp: Date.now() };
-  if (newsEditIdx !== null) { data[newsEditIdx] = item; } else { data.push(item); }
-  ADMIN.save('admin_news', data);
-  recordState();
-  closeForm('form-news'); renderNews();
-  showToast(`📣 News "${item.headline}" ${newsEditIdx !== null ? 'updated' : 'created'}`, 'success');
-  addLog(`News "${item.headline}" ${newsEditIdx !== null ? 'updated' : 'created'}`);
-  newsEditIdx = null;
+  const data=ADMIN.news;
+  const item={headline:document.getElementById('news-headline').value,priority:document.getElementById('news-priority').value,timestamp:Date.now()};
+  if (newsEditIdx!==null) { data[newsEditIdx]=item; } else { data.push(item); }
+  ADMIN.save('admin_news',data); closeForm('form-news'); renderNews();
+  showToast(`News "${item.headline}" saved`,'success'); addLog(`News created`); newsEditIdx=null;
 }
-
-function editNews(i) {
-  newsEditIdx = i;
-  const n = ADMIN.news[i];
-  document.getElementById('news-headline').value = n.headline||'';
-  document.getElementById('news-priority').value = n.priority||'normal';
-  document.getElementById('form-news').classList.add('open');
-}
-
-function deleteNews(i) {
-  if (!confirm('Delete broadcast?')) return;
-  const data = ADMIN.news; data.splice(i,1);
-  ADMIN.save('admin_news', data); renderNews(); addLog('News deleted');
-}
+function editNews(i) { newsEditIdx=i; const n=ADMIN.news[i]; document.getElementById('news-headline').value=n.headline||''; document.getElementById('news-priority').value=n.priority||'normal'; document.getElementById('form-news').classList.add('open'); }
+function deleteNews(i) { const data=ADMIN.news; data.splice(i,1); ADMIN.save('admin_news',data); renderNews(); addLog('News deleted'); }
 
 // ══════════════════════════════════════════════
 // LOCATIONS
 // ══════════════════════════════════════════════
-let locEditIdx = null;
-
+let locEditIdx=null;
 function renderLocations() {
-  const tbody = document.getElementById('locations-tbody');
-  const data = ADMIN.locations;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="4" class="empty-state">No locations</td></tr>`; return; }
-  tbody.innerHTML = data.map((l,i) => `
-    <tr>
-      <td class="name-cell">${esc(l.name||'Unknown')}</td>
-      <td><span class="priority-badge ${l.type==='hostile'?'urgent':'normal'}">${l.type||'survivor'}</span></td>
-      <td class="meta-cell">${(l.lat||0).toFixed(4)}, ${(l.lon||0).toFixed(4)}</td>
-      <td><div class="action-btns">
-        <button class="tbl-btn" onclick="editLocation(${i})">Edit</button>
-        <button class="tbl-btn del" onclick="deleteLocation(${i})">Delete</button>
-      </div></td>
-    </tr>`).join('');
+  const tbody=document.getElementById('locations-tbody');
+  const data=ADMIN.locations;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="6" class="empty-state">No locations</td></tr>`; return; }
+  tbody.innerHTML=data.map((l,i) => `<tr><td class="name-cell">${esc(l.name||'Unknown')}</td><td><span class="priority-badge ${l.type==='hostile'?'urgent':'normal'}">${l.type||'survivor'}</span></td><td class="meta-cell">${esc(l.char||'—')}</td><td class="meta-cell">${(l.lat||0).toFixed(4)}, ${(l.lon||0).toFixed(4)}</td><td class="meta-cell">Day ${l.day||0}</td><td><div class="action-btns"><button class="tbl-btn" onclick="editLocation(${i})">Edit</button><button class="tbl-btn del" onclick="deleteLocation(${i})">Delete</button></div></td></tr>`).join('');
 }
-
 function saveLocation() {
-  const data = ADMIN.locations;
-  const item = { name: document.getElementById('loc-name').value, lat: parseFloat(document.getElementById('loc-lat').value)||0, lon: parseFloat(document.getElementById('loc-lon').value)||0, type: document.getElementById('loc-type').value };
-  if (locEditIdx !== null) { data[locEditIdx] = item; } else { data.push(item); }
-  ADMIN.save('admin_locations', data);
-  recordState();
-  closeForm('form-location'); renderLocations();
-  showToast(`📍 Location "${item.name}" saved`, 'success');
-  addLog(`Location "${item.name}" saved`);
-  locEditIdx = null;
+  const data=ADMIN.locations;
+  const item={name:document.getElementById('loc-name').value,lat:parseFloat(document.getElementById('loc-lat').value)||0,lon:parseFloat(document.getElementById('loc-lon').value)||0,type:document.getElementById('loc-type').value,char:document.getElementById('loc-char').value,day:parseInt(document.getElementById('loc-day').value)||0};
+  if (locEditIdx!==null) { data[locEditIdx]=item; } else { data.push(item); }
+  ADMIN.save('admin_locations',data); closeForm('form-location'); renderLocations();
+  showToast(`Location "${item.name}" saved`,'success'); addLog(`Location "${item.name}" saved`); locEditIdx=null;
 }
+function editLocation(i) { locEditIdx=i; const l=ADMIN.locations[i]; document.getElementById('loc-name').value=l.name||''; document.getElementById('loc-lat').value=l.lat||0; document.getElementById('loc-lon').value=l.lon||0; document.getElementById('loc-type').value=l.type||'survivor'; document.getElementById('loc-char').value=l.char||''; document.getElementById('loc-day').value=l.day||0; document.getElementById('form-location').classList.add('open'); }
+function deleteLocation(i) { showConfirm('Delete location?','',()=>{ const data=ADMIN.locations; data.splice(i,1); ADMIN.save('admin_locations',data); renderLocations(); addLog('Location deleted'); }); }
 
-function editLocation(i) {
-  locEditIdx = i;
-  const l = ADMIN.locations[i];
-  document.getElementById('loc-name').value = l.name||'';
-  document.getElementById('loc-lat').value = l.lat||0;
-  document.getElementById('loc-lon').value = l.lon||0;
-  document.getElementById('loc-type').value = l.type||'survivor';
-  document.getElementById('form-location').classList.add('open');
-}
-
-function deleteLocation(i) {
-  if (!confirm('Delete location?')) return;
-  const data = ADMIN.locations; data.splice(i,1);
-  ADMIN.save('admin_locations', data); renderLocations(); addLog('Location deleted');
+function bulkImportLocations() {
+  const raw = document.getElementById('bulk-locations-json').value.trim();
+  if (!raw) { showToast('Paste JSON first','error'); return; }
+  try {
+    const arr = JSON.parse(raw);
+    if (!Array.isArray(arr)) throw new Error('Must be an array');
+    const data = ADMIN.locations;
+    let added = 0;
+    arr.forEach(item => {
+      if (item.name && item.lat !== undefined && item.lon !== undefined) {
+        data.push({ name:item.name, lat:parseFloat(item.lat), lon:parseFloat(item.lon), type:item.type||'survivor', char:item.char||'', day:parseInt(item.day)||0 });
+        added++;
+      }
+    });
+    ADMIN.save('admin_locations', data);
+    renderLocations();
+    document.getElementById('bulk-locations-json').value = '';
+    showToast(`Imported ${added} locations`, 'success');
+    addLog(`Bulk imported ${added} locations`);
+  } catch(e) { showToast('Invalid JSON: '+e.message,'error'); }
 }
 
 // ══════════════════════════════════════════════
 // GHUULS
 // ══════════════════════════════════════════════
 function renderGhuuls() {
-  const tbody = document.getElementById('ghuuls-tbody');
-  const data = ADMIN.ghuuls;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="5" class="empty-state">No sightings logged</td></tr>`; return; }
-  tbody.innerHTML = data.map((g,i) => `
-    <tr class="ghuul-row">
-      <td class="meta-cell">${String(i+1).padStart(3,'0')}</td>
-      <td>${(g.lat||0).toFixed(4)}, ${(g.lon||0).toFixed(4)}</td>
-      <td>${(g.intensity*100).toFixed(0)}%</td>
-      <td class="meta-cell">${new Date(g.time||Date.now()).toLocaleString()}</td>
-      <td><button class="tbl-btn del" onclick="deleteGhuul(${i})">Remove</button></td>
-    </tr>`).join('');
+  const tbody=document.getElementById('ghuuls-tbody');
+  const data=ADMIN.ghuuls;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="5" class="empty-state">No sightings logged</td></tr>`; return; }
+  tbody.innerHTML=data.map((g,i) => `<tr class="ghuul-row"><td class="meta-cell">${String(i+1).padStart(3,'0')}</td><td>${(g.lat||0).toFixed(4)}, ${(g.lon||0).toFixed(4)}</td><td>${(g.intensity*100).toFixed(0)}%</td><td class="meta-cell">${new Date(g.time||Date.now()).toLocaleString()}</td><td><button class="tbl-btn del" onclick="deleteGhuul(${i})">Remove</button></td></tr>`).join('');
 }
-
 function spawnGhuul() {
-  const locs = ADMIN.locations.length ? ADMIN.locations : [{ lat:23.7, lon:90.4 }];
-  const base = locs[Math.floor(Math.random()*locs.length)];
-  const g = { lat: base.lat + (Math.random()-0.5)*8, lon: base.lon + (Math.random()-0.5)*8, time: Date.now(), intensity: 0.5+Math.random()*0.5 };
-  const data = ADMIN.ghuuls;
-  data.push(g);
-  ADMIN.save('admin_ghuuls', data);
-  renderGhuuls();
-  addLog(`Ghuul spawned at ${g.lat.toFixed(2)}, ${g.lon.toFixed(2)}`);
-  renderOverview();
+  const locs=ADMIN.locations.length?ADMIN.locations:[{lat:23.7,lon:90.4}];
+  const base=locs[Math.floor(Math.random()*locs.length)];
+  const g={lat:base.lat+(Math.random()-0.5)*8,lon:base.lon+(Math.random()-0.5)*8,time:Date.now(),intensity:0.5+Math.random()*0.5};
+  const data=ADMIN.ghuuls; data.push(g); ADMIN.save('admin_ghuuls',data); renderGhuuls();
+  addLog(`Ghuul spawned at ${g.lat.toFixed(2)}, ${g.lon.toFixed(2)}`); renderOverview();
 }
-
-function deleteGhuul(i) {
-  const data = ADMIN.ghuuls; data.splice(i,1);
-  ADMIN.save('admin_ghuuls', data); renderGhuuls(); addLog('Ghuul removed');
-}
+function deleteGhuul(i) { const data=ADMIN.ghuuls; data.splice(i,1); ADMIN.save('admin_ghuuls',data); renderGhuuls(); addLog('Ghuul removed'); }
 
 // ══════════════════════════════════════════════
-// BOTS
+// ANOMALIES
 // ══════════════════════════════════════════════
-let botEditIdx = null;
-
-function renderBots() {
-  const tbody = document.getElementById('bots-tbody');
-  const data = ADMIN.bots;
-  if (!data.length) { tbody.innerHTML = `<tr><td colspan="3" class="empty-state">No bot profiles</td></tr>`; return; }
-  tbody.innerHTML = data.map((b,i) => `
-    <tr>
-      <td class="name-cell">${esc(b.name||'Unnamed')}</td>
-      <td class="meta-cell">${esc(b.role||'—')}</td>
-      <td><div class="action-btns">
-        <button class="tbl-btn" onclick="editBot(${i})">Edit</button>
-        <button class="tbl-btn del" onclick="deleteBot(${i})">Delete</button>
-      </div></td>
-    </tr>`).join('');
-}
-
-function saveBot() {
-  const data = ADMIN.bots;
-  const item = { name: document.getElementById('bot-name').value, role: document.getElementById('bot-role').value, personality: document.getElementById('bot-personality').value };
-  if (botEditIdx !== null) { data[botEditIdx] = item; } else { data.push(item); }
-  ADMIN.save('ai_bot_profiles', data);
-  recordState();
-  closeForm('form-bot'); renderBots();
-  showToast(`🤖 Bot "${item.name}" ${botEditIdx!==null?'updated':'created'}`, 'success');
-  addLog(`Bot "${item.name}" ${botEditIdx!==null?'updated':'created'}`);
-  botEditIdx = null;
-}
-
-function editBot(i) {
-  botEditIdx = i;
-  const b = ADMIN.bots[i];
-  document.getElementById('bot-name').value = b.name||'';
-  document.getElementById('bot-role').value = b.role||'';
-  document.getElementById('bot-personality').value = b.personality||'';
-  document.getElementById('form-bot').classList.add('open');
-}
-
-function deleteBot(i) {
-  if (!confirm('Delete bot profile?')) return;
-  const data = ADMIN.bots; data.splice(i,1);
-  ADMIN.save('ai_bot_profiles', data); renderBots(); addLog('Bot deleted');
-}
-
-// ══════════════════════════════════════════════
-// AI SYSTEM
-// ══════════════════════════════════════════════
-function loadAISystem() {
-  document.getElementById('ai-system-text').value = ADMIN.aiSystem;
-}
-
-function saveAISystem() {
-  const txt = document.getElementById('ai-system-text').value;
-  localStorage.setItem('ai_system_instructions', txt);
-  addLog('AI system instructions updated');
-  alert('✓ Instructions saved');
-}
-
-// ══════════════════════════════════════════════
-// SUPABASE CHAT MESSAGES
-// ══════════════════════════════════════════════
-let allMessages = [];
-
-async function loadMessages() {
-  const tbody = document.getElementById('messages-tbody');
-  const status = document.getElementById('msg-status');
-  if (!tbody) return;
-
-  if (!window.SB_URL || !window.SB_KEY) {
-    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">Supabase not configured — check config.js</td></tr>';
-    return;
-  }
-
-  status.textContent = 'LOADING...';
-  tbody.innerHTML = '<tr><td colspan="4" class="empty-state" style="color:var(--text-dim);">Fetching from Supabase...</td></tr>';
-
-  // Try common table names for chat messages
-  const tables = ['messages', 'chat_messages', 'chat', 'posts', 'comments'];
-  let data = null;
-  let usedTable = null;
-
-  for (const tbl of tables) {
-    const result = await ADMIN.sbFetch(`${tbl}?order=created_at.desc&limit=200`);
-    if (result && result.length !== undefined) {
-      data = result; usedTable = tbl; break;
-    }
-  }
-
-  if (!data) {
-    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No messages table found in Supabase. Check your DB schema.</td></tr>';
-    status.textContent = 'NO TABLE FOUND';
-    return;
-  }
-
-  allMessages = data;
-  status.textContent = `${data.length} MESSAGES — TABLE: ${usedTable.toUpperCase()}`;
-  window._msgTable = usedTable;
-  renderMessageRows(data);
-  addLog(`Loaded ${data.length} messages from Supabase`);
-}
-
-function renderMessageRows(data) {
-  const tbody = document.getElementById('messages-tbody');
-  if (!data.length) {
-    tbody.innerHTML = '<tr><td colspan="4" class="empty-state">No messages found</td></tr>';
-    return;
-  }
-  tbody.innerHTML = data.map((m, i) => {
-    const user    = esc(m.username || m.user_name || m.user || m.name || m.author || 'Anonymous');
-    const msgText = esc((m.message || m.content || m.text || m.body || '').toString().substring(0, 120));
-    const time    = m.created_at || m.timestamp || m.time || '';
-    const timeStr = time ? new Date(time).toLocaleString() : '—';
-    const id      = m.id || i;
-    return `<tr>
-      <td class="name-cell" style="min-width:100px;">${user}</td>
-      <td style="font-size:11px;color:var(--text);max-width:360px;word-break:break-word;">${msgText}</td>
-      <td class="meta-cell" style="white-space:nowrap;">${timeStr}</td>
-      <td><button class="tbl-btn del" onclick="deleteMessage('${id}')">Delete</button></td>
-    </tr>`;
-  }).join('');
-}
-
-function filterMessages() {
-  const q = document.getElementById('msg-search').value.toLowerCase();
-  const filtered = q
-    ? allMessages.filter(m => {
-        const text = (m.message || m.content || m.text || m.body || '').toString().toLowerCase();
-        const user = (m.username || m.user || m.name || '').toLowerCase();
-        return text.includes(q) || user.includes(q);
-      })
-    : allMessages;
-  renderMessageRows(filtered);
-}
-
-async function deleteMessage(id) {
-  if (!confirm('Delete this message?')) return;
-  const tbl = window._msgTable;
-  if (!tbl) { alert('No table loaded'); return; }
-  const res = await ADMIN.sbFetch(`${tbl}?id=eq.${id}`, { method: 'DELETE' });
-  if (res !== null) {
-    allMessages = allMessages.filter(m => String(m.id) !== String(id));
-    renderMessageRows(allMessages);
-    addLog(`Message ${id} deleted`);
-  } else {
-    alert('Delete failed — check Supabase RLS permissions');
-  }
-}
-
-async function deleteAllMessages() {
-  if (!confirm('PURGE ALL MESSAGES? This cannot be undone.')) return;
-  const tbl = window._msgTable;
-  if (!tbl) { alert('Load messages first'); return; }
-  const res = await ADMIN.sbFetch(`${tbl}?id=neq.0`, { method: 'DELETE' });
-  allMessages = [];
-  renderMessageRows([]);
-  addLog('All messages purged');
-}
-
-window.loadMessages    = loadMessages;
-window.filterMessages  = filterMessages;
-window.deleteMessage   = deleteMessage;
-window.deleteAllMessages = deleteAllMessages;
-
-// ══════════════════════════════════════════════
-// LOGS
-// ══════════════════════════════════════════════
-function renderLogs() {
-  const el = document.getElementById('logs-display');
-  const logs = ADMIN.logs.slice(-80).reverse();
-  el.innerHTML = logs.map(l =>
-    `<div style="display:flex;gap:16px;padding:4px 0;border-bottom:1px solid var(--border);">
-      <span style="color:var(--red);min-width:90px;">${new Date(l.time).toLocaleTimeString()}</span>
-      <span>${esc(l.message)}</span>
-    </div>`).join('') || '<div style="color:var(--text-dim);padding:16px;">No logs yet</div>';
-}
-
-function clearLogs() {
-  if (!confirm('Clear all logs?')) return;
-  localStorage.setItem('admin_logs', '[]');
-  renderLogs(); addLog('Logs cleared');
-}
-
-function addLog(msg) {
-  const data = ADMIN.logs;
-  data.push({ message: msg, time: Date.now() });
-  if (data.length > 200) data.splice(0, data.length - 200);
-  ADMIN.save('admin_logs', data);
-}
-
-// ══════════════════════════════════════════════
-// SETTINGS
-// ══════════════════════════════════════════════
-function updatePassword() {
-  const cur = document.getElementById('cur-pass').value;
-  const nw = document.getElementById('new-pass').value;
-  if (cur !== ADMIN.password) { alert('Current password incorrect'); return; }
-  if (nw.length < 6) { alert('New password must be 6+ characters'); return; }
-  ADMIN.password = nw;
-  localStorage.setItem('admin_password', nw);
-  document.getElementById('cur-pass').value = '';
-  document.getElementById('new-pass').value = '';
-  addLog('Admin password changed');
-  alert('✓ Password updated');
-}
-
-function sendBroadcast() {
-  const msg = document.getElementById('bc-message').value.trim();
-  const ch = document.getElementById('bc-channel').value.trim();
-  if (!msg) { alert('Enter a message'); return; }
-  const data = ADMIN.news;
-  data.unshift({ headline: `[${ch||'WNCORE'}] ${msg.substring(0,60)}...`, priority: 'urgent', timestamp: Date.now() });
-  ADMIN.save('admin_news', data);
-  document.getElementById('bc-message').value = '';
-  document.getElementById('bc-channel').value = '';
-  addLog(`Broadcast sent: ${ch}`);
-  alert('✓ Broadcast transmitted');
+function saveAnomalies() {
+  const state = {
+    obsediaRain:   document.getElementById('tog-obsedia').checked,
+    medusaFog:     document.getElementById('tog-fog').checked,
+    globalChilling:document.getElementById('tog-chill').checked,
+    cygnusSignal:  document.getElementById('tog-cygnus').checked,
+    greatMigration:document.getElementById('tog-migration').checked,
+    blankZoneInterference: document.getElementById('tog-blank').checked,
+    infectionRate: parseInt(document.getElementById('infection-rate').value)||64,
+    ghuulCount:    parseInt(document.getElementById('ghuul-world-count').value)||173,
+    savedAt: Date.now()
+  };
+  ADMIN.save('admin_world_state', state);
+  showToast('World state saved','success');
+  addLog('World state updated');
 }
 
 // ══════════════════════════════════════════════
@@ -2660,494 +1311,468 @@ document.getElementById('timeline-slider').addEventListener('input', e => {
   document.getElementById('day-num').textContent = e.target.value;
   window.timelineDay = parseInt(e.target.value);
 });
+function saveTimelineDay() {
+  const day = parseInt(document.getElementById('timeline-slider').value);
+  ADMIN.save('admin_timeline_day', day.toString());
+  showToast(`Day set to ${day}`,'success');
+  addLog(`Timeline set to Day ${day}`);
+}
 
 // ══════════════════════════════════════════════
-// MODAL (generic)
+// CHAT MESSAGES (Full Delete Control)
+// ══════════════════════════════════════════════
+let allMessages = [], filteredMessages = [], selectedIds = new Set();
+
+async function loadMessages() {
+  const tbody = document.getElementById('messages-tbody');
+  const status = document.getElementById('msg-status');
+  if (!tbody) return;
+  if (!window.SB_URL || !window.SB_KEY) { tbody.innerHTML='<tr><td colspan="6" class="empty-state">Supabase not configured</td></tr>'; return; }
+  status.textContent = 'LOADING...';
+  tbody.innerHTML = '<tr><td colspan="6" class="empty-state" style="color:var(--text-dim);">Fetching...</td></tr>';
+  const tables = ['messages','chat_messages','chat','posts'];
+  let data=null, usedTable=null;
+  for (const tbl of tables) {
+    const result = await ADMIN.sbFetch(`${tbl}?order=created_at.desc&limit=500`);
+    if (result && Array.isArray(result)) { data=result; usedTable=tbl; break; }
+  }
+  if (!data) { tbody.innerHTML='<tr><td colspan="6" class="empty-state">No messages table found</td></tr>'; status.textContent='NO TABLE'; return; }
+  allMessages = data; filteredMessages = data; selectedIds.clear();
+  status.textContent = `${data.length} MESSAGES — TABLE: ${usedTable?.toUpperCase()}`;
+  window._msgTable = usedTable;
+  renderMessageRows(data);
+  addLog(`Loaded ${data.length} messages`);
+}
+
+function renderMessageRows(data) {
+  const tbody = document.getElementById('messages-tbody');
+  if (!data.length) { tbody.innerHTML='<tr><td colspan="6" class="empty-state">No messages found</td></tr>'; return; }
+  tbody.innerHTML = data.map(m => {
+    const user = esc(m.username||m.user||m.name||'Anon');
+    const msg  = esc((m.message||m.content||m.text||'').toString().substring(0,100));
+    const time = m.created_at||m.timestamp||'';
+    const timeStr = time ? new Date(time).toLocaleString() : '—';
+    const room = esc(m.room_id||m.room||'—');
+    const id   = m.id;
+    const checked = selectedIds.has(String(id)) ? 'checked' : '';
+    return `<tr>
+      <td><input type="checkbox" class="msg-cb" data-id="${id}" ${checked} onchange="onMessageCheck('${id}',this.checked)" /></td>
+      <td class="name-cell" style="min-width:90px;">${user}</td>
+      <td class="meta-cell">${room}</td>
+      <td style="font-size:11px;max-width:300px;word-break:break-word;">${msg}</td>
+      <td class="meta-cell" style="white-space:nowrap;">${timeStr}</td>
+      <td><button class="tbl-btn del" onclick="deleteMessage('${id}')">Delete</button></td>
+    </tr>`;
+  }).join('');
+}
+
+function filterMessages() {
+  const q    = document.getElementById('msg-search').value.toLowerCase();
+  const user = document.getElementById('msg-filter-user').value.toLowerCase();
+  const room = document.getElementById('msg-filter-room').value;
+  const from = document.getElementById('msg-filter-date-from').value;
+  const to   = document.getElementById('msg-filter-date-to').value;
+  filteredMessages = allMessages.filter(m => {
+    const content = (m.message||m.content||m.text||'').toString().toLowerCase();
+    const uname   = (m.username||m.user||m.name||'').toLowerCase();
+    const mroom   = m.room_id||m.room||'';
+    const mtime   = m.created_at||m.timestamp||'';
+    if (q    && !content.includes(q) && !uname.includes(q)) return false;
+    if (user && !uname.includes(user)) return false;
+    if (room && mroom !== room) return false;
+    if (from && mtime && mtime < from) return false;
+    if (to   && mtime && mtime > to+'T23:59:59') return false;
+    return true;
+  });
+  renderMessageRows(filteredMessages);
+}
+
+function onMessageCheck(id, checked) {
+  if (checked) selectedIds.add(String(id)); else selectedIds.delete(String(id));
+  updateBulkBar();
+}
+
+function updateBulkBar() {
+  const bar = document.getElementById('bulk-bar');
+  const lbl = document.getElementById('bulk-count-label');
+  if (selectedIds.size > 0) { bar.style.display='flex'; lbl.textContent=`${selectedIds.size} selected`; }
+  else bar.style.display='none';
+}
+
+function selectAllMessages() {
+  filteredMessages.forEach(m => selectedIds.add(String(m.id)));
+  renderMessageRows(filteredMessages);
+  updateBulkBar();
+}
+
+function clearMessageSelection() { selectedIds.clear(); renderMessageRows(filteredMessages); updateBulkBar(); }
+
+function toggleAllMessages(checked) {
+  filteredMessages.forEach(m => { if(checked) selectedIds.add(String(m.id)); else selectedIds.delete(String(m.id)); });
+  renderMessageRows(filteredMessages); updateBulkBar();
+}
+
+async function deleteMessage(id) {
+  const tbl = window._msgTable; if (!tbl) { showToast('Load messages first','error'); return; }
+  await ADMIN.sbFetch(`${tbl}?id=eq.${id}`, {method:'DELETE'});
+  allMessages = allMessages.filter(m => String(m.id)!==String(id));
+  filteredMessages = filteredMessages.filter(m => String(m.id)!==String(id));
+  selectedIds.delete(String(id));
+  renderMessageRows(filteredMessages); addLog(`Message ${id} deleted`);
+}
+
+async function deleteSelectedMessages() {
+  if (!selectedIds.size) { showToast('Select messages first','error'); return; }
+  const tbl = window._msgTable; if (!tbl) { showToast('Load messages first','error'); return; }
+  showConfirm(`Delete ${selectedIds.size} messages?`, 'This cannot be undone.', async () => {
+    const ids = Array.from(selectedIds);
+    for (const id of ids) await ADMIN.sbFetch(`${tbl}?id=eq.${id}`, {method:'DELETE'});
+    allMessages = allMessages.filter(m => !selectedIds.has(String(m.id)));
+    filteredMessages = filteredMessages.filter(m => !selectedIds.has(String(m.id)));
+    addLog(`Bulk deleted ${ids.length} messages`);
+    selectedIds.clear(); renderMessageRows(filteredMessages); updateBulkBar();
+    showToast(`Deleted ${ids.length} messages`,'success');
+  });
+}
+
+async function deleteFilteredMessages() {
+  if (!filteredMessages.length) { showToast('No filtered messages','error'); return; }
+  showConfirm(`Delete ALL ${filteredMessages.length} filtered messages?`, 'This deletes everything matching your current filters. Cannot be undone.', async () => {
+    const tbl = window._msgTable; if (!tbl) return;
+    let count = 0;
+    for (const m of filteredMessages) { await ADMIN.sbFetch(`${tbl}?id=eq.${m.id}`, {method:'DELETE'}); count++; }
+    addLog(`Deleted ${count} filtered messages`);
+    allMessages = allMessages.filter(m => !filteredMessages.some(f=>f.id===m.id));
+    filteredMessages = []; selectedIds.clear();
+    renderMessageRows([]); updateBulkBar();
+    showToast(`Deleted ${count} messages`,'success');
+  });
+}
+
+function purgeByUser() {
+  const u = prompt('Enter exact username to purge:'); if (!u) return;
+  const matches = allMessages.filter(m => (m.username||m.user||'')===u);
+  if (!matches.length) { showToast(`No messages from "${u}"`, 'warning'); return; }
+  showConfirm(`Delete all ${matches.length} messages from "${u}"?`, 'Cannot be undone.', async () => {
+    const tbl = window._msgTable; if (!tbl) return;
+    for (const m of matches) await ADMIN.sbFetch(`${tbl}?id=eq.${m.id}`, {method:'DELETE'});
+    allMessages = allMessages.filter(m => (m.username||m.user||'')!==u);
+    filteredMessages = filteredMessages.filter(m => (m.username||m.user||'')!==u);
+    renderMessageRows(filteredMessages); addLog(`Purged all messages from ${u}`);
+    showToast(`Purged ${matches.length} messages from "${u}"`, 'success');
+  });
+}
+
+function purgeByDateRange() {
+  const from = prompt('From date (YYYY-MM-DD):'); if (!from) return;
+  const to   = prompt('To date (YYYY-MM-DD):'); if (!to) return;
+  const matches = allMessages.filter(m => {
+    const t = m.created_at||m.timestamp||'';
+    return t >= from && t <= to+'T23:59:59';
+  });
+  if (!matches.length) { showToast('No messages in that range','warning'); return; }
+  showConfirm(`Delete ${matches.length} messages from ${from} to ${to}?`, 'Cannot be undone.', async () => {
+    const tbl = window._msgTable; if (!tbl) return;
+    for (const m of matches) await ADMIN.sbFetch(`${tbl}?id=eq.${m.id}`, {method:'DELETE'});
+    allMessages = allMessages.filter(m => !matches.some(x=>x.id===m.id));
+    filteredMessages = filteredMessages.filter(m => !matches.some(x=>x.id===m.id));
+    renderMessageRows(filteredMessages); addLog(`Purged ${matches.length} messages by date range`);
+    showToast(`Deleted ${matches.length} messages`,'success');
+  });
+}
+
+async function deleteAllMessages() {
+  showConfirm('⚠ PURGE ALL MESSAGES?', 'Every single message in the database will be deleted permanently.', async () => {
+    const tbl = window._msgTable; if (!tbl) { showToast('Load messages first','error'); return; }
+    await ADMIN.sbFetch(`${tbl}?id=neq.0`, {method:'DELETE'});
+    allMessages=[]; filteredMessages=[]; selectedIds.clear();
+    renderMessageRows([]); addLog('ALL messages purged');
+    showToast('All messages purged','error');
+  });
+}
+
+// ══════════════════════════════════════════════
+// RETRO TV MANAGER
+// ══════════════════════════════════════════════
+function renderTVVideos() {
+  const grid = document.getElementById('tv-grid');
+  const data  = ADMIN.tvVideos;
+  document.getElementById('stat-tv').textContent = data.length;
+  if (!data.length) { grid.innerHTML=`<div class="empty-state" style="grid-column:1/-1;">No videos added yet. Use the form above.</div>`; return; }
+  grid.innerHTML = data.map((v,i) => `
+    <div class="tv-card">
+      <div class="tv-card-thumb">
+        <img src="https://img.youtube.com/vi/${esc(v.ytid)}/mqdefault.jpg" alt="${esc(v.title)}" onerror="this.parentElement.innerHTML='📺'" />
+      </div>
+      <div class="tv-card-title">${esc(v.title)}</div>
+      <div class="tv-card-meta"><span class="tag amber">${esc(v.category)}</span></div>
+      <div class="tv-card-meta" style="margin-top:4px;font-size:9px;color:var(--text-dim);">${esc(v.ytid)}</div>
+      ${v.desc ? `<div class="tv-card-meta" style="margin-top:4px;">${esc(v.desc)}</div>` : ''}
+      <div class="tv-card-actions">
+        <a href="https://youtube.com/watch?v=${esc(v.ytid)}" target="_blank" class="tbl-btn">▶ Preview</a>
+        <button class="tbl-btn del" onclick="deleteTVVideo(${i})">Remove</button>
+      </div>
+    </div>`).join('');
+}
+
+function addTVVideo() {
+  const ytid     = document.getElementById('tv-ytid').value.trim();
+  const title    = document.getElementById('tv-title').value.trim();
+  const category = document.getElementById('tv-category').value;
+  const desc     = document.getElementById('tv-desc').value.trim();
+  if (!ytid || !title) { showToast('Video ID and title required','error'); return; }
+  const data = ADMIN.tvVideos;
+  data.push({ ytid, title, category, desc, addedAt:Date.now() });
+  ADMIN.save('admin_tv_videos', data);
+  ['tv-ytid','tv-title','tv-desc'].forEach(id => document.getElementById(id).value='');
+  renderTVVideos();
+  showToast(`Video "${title}" added to playlist`,'success');
+  addLog(`TV video added: ${title}`);
+}
+
+function deleteTVVideo(i) {
+  const v = ADMIN.tvVideos[i];
+  showConfirm(`Remove "${v.title}"?`, 'Will remove from the TV playlist.', () => {
+    const data = ADMIN.tvVideos; data.splice(i,1);
+    ADMIN.save('admin_tv_videos', data); renderTVVideos(); addLog(`TV video removed: ${v.title}`);
+  });
+}
+
+// ══════════════════════════════════════════════
+// DISCLAIMER CONTROL
+// ══════════════════════════════════════════════
+function loadDisclaimerSettings() {
+  const d = ADMIN.disclaimer;
+  document.getElementById('disclaimer-enabled').checked = d.enabled||false;
+  document.getElementById('disclaimer-title').value     = d.title||'⚠ CONTENT WARNING';
+  document.getElementById('disclaimer-body').value      = d.body||'';
+  document.getElementById('disclaimer-btn').value       = d.btn||'I Understand — Enter';
+  updateDisclaimerPreview();
+}
+function updateDisclaimerPreview() {
+  document.getElementById('prev-title').textContent = document.getElementById('disclaimer-title').value || '⚠ CONTENT WARNING';
+  document.getElementById('prev-body').textContent  = document.getElementById('disclaimer-body').value || 'Your disclaimer text...';
+  document.getElementById('prev-btn').textContent   = document.getElementById('disclaimer-btn').value  || 'I Understand — Enter';
+}
+function saveDisclaimerSettings() {
+  const d = {
+    enabled: document.getElementById('disclaimer-enabled').checked,
+    title:   document.getElementById('disclaimer-title').value,
+    body:    document.getElementById('disclaimer-body').value,
+    btn:     document.getElementById('disclaimer-btn').value,
+    savedAt: Date.now()
+  };
+  ADMIN.save('site_disclaimer', d);
+  showToast('Disclaimer saved — will show on site next load','success');
+  addLog('Disclaimer settings updated');
+}
+
+// ══════════════════════════════════════════════
+// SITE LOGS (moved here from drawer)
+// ══════════════════════════════════════════════
+function renderSiteLogs() {
+  const tbody = document.getElementById('sitelogs-tbody');
+  const data  = ADMIN.sitelogs.sort((a,b)=>new Date(b.date)-new Date(a.date));
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('sl-date').value = today;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="4" class="empty-state">No site logs yet</td></tr>`; return; }
+  tbody.innerHTML = data.map(l => `
+    <tr>
+      <td class="meta-cell">${esc(l.date)}</td>
+      <td class="name-cell">${esc(l.title)}</td>
+      <td class="meta-cell">${esc((l.content||'').substring(0,60))}${(l.content||'').length>60?'...':''}</td>
+      <td><div class="action-btns">
+        <button class="tbl-btn" onclick="editSiteLog(${l.id})">Edit</button>
+        <button class="tbl-btn del" onclick="deleteSiteLog(${l.id})">Delete</button>
+      </div></td>
+    </tr>`).join('');
+}
+
+function addSiteLog() {
+  const date    = document.getElementById('sl-date').value;
+  const title   = document.getElementById('sl-title').value.trim();
+  const content = document.getElementById('sl-content').value.trim();
+  if (!date||!title||!content) { showToast('All fields required','error'); return; }
+  const data = ADMIN.sitelogs;
+  data.unshift({ id:Date.now(), date, title, content });
+  ADMIN.save('site_logs_data', data); renderSiteLogs();
+  document.getElementById('sl-title').value=''; document.getElementById('sl-content').value='';
+  showToast(`Site log "${title}" published`,'success'); addLog(`Site log added: ${title}`);
+}
+
+function editSiteLog(id) {
+  const data = ADMIN.sitelogs;
+  const log  = data.find(l=>l.id==id); if (!log) return;
+  openModalForm('Edit Site Log', [
+    { label:'Date', id:'slg-edit-date', type:'date', value:log.date },
+    { label:'Title', id:'slg-edit-title', type:'text', value:log.title },
+    { label:'Content', id:'slg-edit-content', type:'textarea', value:log.content },
+  ], () => {
+    log.date    = document.getElementById('slg-edit-date').value;
+    log.title   = document.getElementById('slg-edit-title').value;
+    log.content = document.getElementById('slg-edit-content').value;
+    ADMIN.save('site_logs_data', data); renderSiteLogs();
+    showToast('Site log updated','success');
+  });
+}
+
+function deleteSiteLog(id) {
+  showConfirm('Delete site log?','',()=>{
+    const data = ADMIN.sitelogs.filter(l=>l.id!=id);
+    ADMIN.save('site_logs_data', data); renderSiteLogs(); addLog('Site log deleted');
+  });
+}
+
+// ══════════════════════════════════════════════
+// AI SYSTEM
+// ══════════════════════════════════════════════
+function loadAISystem() { document.getElementById('ai-system-text').value = ADMIN.aiSystem; }
+function saveAISystem() { localStorage.setItem('ai_system_instructions', document.getElementById('ai-system-text').value); addLog('AI system instructions updated'); showToast('Instructions saved','success'); }
+
+// ══════════════════════════════════════════════
+// BOTS
+// ══════════════════════════════════════════════
+let botEditIdx=null;
+function renderBots() {
+  const tbody=document.getElementById('bots-tbody');
+  const data=ADMIN.bots;
+  if (!data.length) { tbody.innerHTML=`<tr><td colspan="4" class="empty-state">No bot profiles</td></tr>`; return; }
+  tbody.innerHTML=data.map((b,i) => `<tr><td class="name-cell">${esc(b.name||'Unnamed')}</td><td class="meta-cell">${esc(b.role||'—')}</td><td class="meta-cell">${esc(b.loc||'—')}</td><td><div class="action-btns"><button class="tbl-btn" onclick="editBot(${i})">Edit</button><button class="tbl-btn del" onclick="deleteBot(${i})">Delete</button></div></td></tr>`).join('');
+}
+function saveBot() {
+  const data=ADMIN.bots;
+  const item={name:document.getElementById('bot-name').value,role:document.getElementById('bot-role').value,loc:document.getElementById('bot-loc').value,flag:document.getElementById('bot-flag').value,personality:document.getElementById('bot-personality').value};
+  if (botEditIdx!==null) { data[botEditIdx]=item; } else { data.push(item); }
+  ADMIN.save('ai_bot_profiles',data); closeForm('form-bot'); renderBots();
+  showToast(`Bot "${item.name}" saved`,'success'); addLog(`Bot "${item.name}" saved`); botEditIdx=null;
+}
+function editBot(i) { botEditIdx=i; const b=ADMIN.bots[i]; document.getElementById('bot-name').value=b.name||''; document.getElementById('bot-role').value=b.role||''; document.getElementById('bot-loc').value=b.loc||''; document.getElementById('bot-flag').value=b.flag||''; document.getElementById('bot-personality').value=b.personality||''; document.getElementById('form-bot').classList.add('open'); }
+function deleteBot(i) { showConfirm('Delete bot?','',()=>{ const data=ADMIN.bots; data.splice(i,1); ADMIN.save('ai_bot_profiles',data); renderBots(); addLog('Bot deleted'); }); }
+
+// ══════════════════════════════════════════════
+// LOGS
+// ══════════════════════════════════════════════
+function renderLogs() {
+  const el=document.getElementById('logs-display');
+  const logs=ADMIN.logs.slice(-80).reverse();
+  el.innerHTML=logs.map(l=>`<div style="display:flex;gap:16px;padding:4px 0;border-bottom:1px solid var(--border);"><span style="color:var(--red);min-width:90px;">${new Date(l.time).toLocaleTimeString()}</span><span>${esc(l.message)}</span></div>`).join('')||'<div style="color:var(--text-dim);padding:16px;">No logs yet</div>';
+}
+function clearLogs() { showConfirm('Clear all logs?','',()=>{ localStorage.setItem('admin_logs','[]'); renderLogs(); addLog('Logs cleared'); }); }
+function addLog(msg) {
+  const data=ADMIN.logs;
+  data.push({message:msg,time:Date.now()});
+  if(data.length>200) data.splice(0,data.length-200);
+  ADMIN.save('admin_logs',data);
+}
+
+// ══════════════════════════════════════════════
+// SETTINGS
+// ══════════════════════════════════════════════
+function renderSecurity() {
+  const wrap=document.getElementById('users-table-wrap');
+  const users=VALID_USERS.filter(u=>u.user&&u.pass);
+  wrap.innerHTML=users.length?`<table class="item-table"><thead><tr><th>Username</th><th>Access Level</th><th>Status</th></tr></thead><tbody>${users.map(u=>`<tr><td class="name-cell">${esc(u.user)}</td><td class="meta-cell">${u.user==='admin'||u.pass===ADMIN.password?'Full Admin':'Contributor'}</td><td><span class="priority-badge normal">Active</span></td></tr>`).join('')}</tbody></table>`:'<div style="font-size:11px;color:var(--text-dim);">No users configured</div>';
+  const sbEl=document.getElementById('sb-status');
+  if (sbEl) sbEl.innerHTML=`<div>URL: <span style="color:var(--green);">${esc(window.SB_URL||'(not set)')}</span></div><div>Key: <span style="color:var(--green);">${window.SB_KEY?'●●●●●●● (loaded)':'(not set)'}</span></div>`;
+}
+async function testSupabase() {
+  const el=document.getElementById('sb-status');
+  if (!window.SB_URL||!window.SB_KEY) { el.innerHTML+='<div style="color:var(--red);margin-top:8px;">✗ Supabase not configured</div>'; return; }
+  el.innerHTML+='<div style="color:var(--text-dim);margin-top:8px;">Testing...</div>';
+  try {
+    const res=await fetch(`${window.SB_URL}/rest/v1/`,{headers:{'apikey':window.SB_KEY,'Authorization':`Bearer ${window.SB_KEY}`}});
+    el.innerHTML+=(res.ok||res.status===200)?'<div style="color:var(--green);margin-top:4px;">✓ Connected</div>':`<div style="color:var(--red);margin-top:4px;">✗ HTTP ${res.status}</div>`;
+  } catch(err) { el.innerHTML+=`<div style="color:var(--red);margin-top:4px;">✗ ${err.message}</div>`; }
+}
+window.testSupabase = testSupabase;
+
+function updatePassword() {
+  const cur=document.getElementById('cur-pass').value;
+  const nw=document.getElementById('new-pass').value;
+  if (cur!==ADMIN.password) { showToast('Current password incorrect','error'); return; }
+  if (nw.length<6) { showToast('New password must be 6+ characters','error'); return; }
+  ADMIN.password=nw; localStorage.setItem('admin_password',nw);
+  document.getElementById('cur-pass').value=''; document.getElementById('new-pass').value='';
+  addLog('Admin password changed'); showToast('Password updated','success');
+}
+
+function sendBroadcast() {
+  const msg=document.getElementById('bc-message').value.trim();
+  const ch=document.getElementById('bc-channel').value.trim();
+  if (!msg) { showToast('Enter a message','error'); return; }
+  const data=ADMIN.news;
+  data.unshift({headline:`[${ch||'WNCORE'}] ${msg.substring(0,60)}...`,priority:'urgent',timestamp:Date.now()});
+  ADMIN.save('admin_news',data);
+  document.getElementById('bc-message').value=''; document.getElementById('bc-channel').value='';
+  addLog(`Broadcast sent: ${ch}`); showToast('Broadcast transmitted','success');
+}
+
+// ══════════════════════════════════════════════
+// MODAL & CONFIRM
 // ══════════════════════════════════════════════
 function closeModal() {
   document.getElementById('modal-overlay').classList.remove('open');
-  ADMIN.modalSaveCallback = null;
+  ADMIN.modalSaveCallback=null;
+}
+function modalSave() { if (ADMIN.modalSaveCallback) ADMIN.modalSaveCallback(); closeModal(); }
+
+function openModalForm(title, fields, onSave) {
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = fields.map(f => `
+    <div class="form-field" style="margin-bottom:14px;">
+      <label>${f.label}</label>
+      ${f.type==='textarea'
+        ? `<textarea id="${f.id}" rows="4" style="width:100%;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:12px;padding:10px;outline:none;resize:vertical;">${esc(f.value||'')}</textarea>`
+        : `<input type="${f.type}" id="${f.id}" value="${esc(f.value||'')}" style="width:100%;background:var(--bg2);border:1px solid var(--border);border-left:2px solid var(--red);color:var(--text-hi);font-family:var(--font-mono);font-size:12px;padding:10px;outline:none;" />`}
+    </div>`).join('');
+  ADMIN.modalSaveCallback = onSave;
+  document.getElementById('modal-overlay').classList.add('open');
 }
 
-function modalSave() {
-  if (ADMIN.modalSaveCallback) ADMIN.modalSaveCallback();
-  closeModal();
+function showConfirm(title, msg, onYes) {
+  document.getElementById('confirm-title').textContent = title;
+  document.getElementById('confirm-msg').textContent   = msg||'This action cannot be undone.';
+  ADMIN.confirmCallback = onYes;
+  document.getElementById('confirm-overlay').classList.add('open');
+}
+function closeConfirm() { document.getElementById('confirm-overlay').classList.remove('open'); ADMIN.confirmCallback=null; }
+document.getElementById('confirm-yes').addEventListener('click', () => {
+  if (ADMIN.confirmCallback) ADMIN.confirmCallback();
+  closeConfirm();
+});
+document.getElementById('modal-overlay').addEventListener('click', e => { if(e.target===document.getElementById('modal-overlay')) closeModal(); });
+document.getElementById('confirm-overlay').addEventListener('click', e => { if(e.target===document.getElementById('confirm-overlay')) closeConfirm(); });
+
+// ══════════════════════════════════════════════
+// TOAST
+// ══════════════════════════════════════════════
+function showToast(message, type='success', duration=3000) {
+  const container=document.getElementById('toast-container');
+  const toast=document.createElement('div');
+  toast.className=`toast ${type}`;
+  toast.textContent=message;
+  container.appendChild(toast);
+  setTimeout(()=>toast.remove(), duration);
 }
 
 // ══════════════════════════════════════════════
 // CLOCK
 // ══════════════════════════════════════════════
 function updateClock() {
-  const now = new Date();
-  document.getElementById('sidebar-clock').textContent =
-    now.toTimeString().slice(0,8);
-  document.getElementById('sidebar-date').textContent =
-    now.toDateString().toUpperCase();
+  const now=new Date();
+  document.getElementById('sidebar-clock').textContent=now.toTimeString().slice(0,8);
+  document.getElementById('sidebar-date').textContent=now.toDateString().toUpperCase();
 }
-updateClock();
-setInterval(updateClock, 1000);
-
-// ══════════════════════════════════════════════
-// SECURITY SECTION RENDERER
-// ══════════════════════════════════════════════
-function renderSecurity() {
-  // User table
-  const wrap = document.getElementById('users-table-wrap');
-  if (wrap) {
-    const users = VALID_USERS.filter(u => u.user && u.pass);
-    if (!users.length) {
-      wrap.innerHTML = '<div style="font-size:11px;color:var(--text-dim);">No users configured in config.js</div>';
-    } else {
-      wrap.innerHTML = `<table class="item-table">
-        <thead><tr><th>Username</th><th>Access Level</th><th>Status</th></tr></thead>
-        <tbody>${users.map(u => `<tr>
-          <td class="name-cell">${esc(u.user)}</td>
-          <td class="meta-cell">${u.user === 'admin' || u.pass === ADMIN.password ? 'Full Admin' : 'Contributor'}</td>
-          <td><span class="priority-badge normal">Active</span></td>
-        </tr>`).join('')}</tbody>
-      </table>`;
-    }
-  }
-
-  // Supabase status
-  const sbEl = document.getElementById('sb-status');
-  if (sbEl) {
-    const url = window.SB_URL || '(not set)';
-    sbEl.innerHTML = `
-      <div>URL: <span style="color:var(--green);">${esc(url)}</span></div>
-      <div>Key: <span style="color:var(--green);">${window.SB_KEY ? '●●●●●●● (loaded)' : '(not set)'}</span></div>
-    `;
-  }
-}
-
-async function testSupabase() {
-  const el = document.getElementById('sb-status');
-  if (!window.SB_URL || !window.SB_KEY) {
-    el.innerHTML += '<div style="color:var(--red);margin-top:8px;">✗ Supabase not configured</div>';
-    return;
-  }
-  el.innerHTML += '<div style="color:var(--text-dim);margin-top:8px;">Testing connection...</div>';
-  try {
-    const res = await fetch(`${window.SB_URL}/rest/v1/`, {
-      headers: { 'apikey': window.SB_KEY, 'Authorization': `Bearer ${window.SB_KEY}` }
-    });
-    if (res.ok || res.status === 200) {
-      el.innerHTML += '<div style="color:var(--green);margin-top:4px;">✓ Connected to Supabase</div>';
-      addLog('Supabase connection test: OK');
-    } else {
-      el.innerHTML += `<div style="color:var(--red);margin-top:4px;">✗ HTTP ${res.status}</div>`;
-    }
-  } catch(err) {
-    el.innerHTML += `<div style="color:var(--red);margin-top:4px;">✗ ${err.message}</div>`;
-  }
-}
-
-window.testSupabase = testSupabase;
+updateClock(); setInterval(updateClock, 1000);
 
 // ══════════════════════════════════════════════
 // UTILS
 // ══════════════════════════════════════════════
-function esc(str) {
-  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
+function esc(str) { return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
 
-// Expose globals for onclick
-window.gotoSection = gotoSection;
-window.openForm = openForm;
-window.closeForm = closeForm;
-window.saveChapter = saveChapter;
-window.editChapter = editChapter;
-window.deleteChapter = deleteChapter;
-window.saveEntry = saveEntry;
-window.editEntry = editEntry;
-window.deleteEntry = deleteEntry;
-window.saveNews = saveNews;
-window.editNews = editNews;
-window.deleteNews = deleteNews;
-window.saveLocation = saveLocation;
-window.editLocation = editLocation;
-window.deleteLocation = deleteLocation;
-window.spawnGhuul = spawnGhuul;
-window.deleteGhuul = deleteGhuul;
-window.saveBot = saveBot;
-window.editBot = editBot;
-window.deleteBot = deleteBot;
-window.saveAISystem = saveAISystem;
-window.clearLogs = clearLogs;
-window.updatePassword = updatePassword;
-window.sendBroadcast = sendBroadcast;
-window.closeModal = closeModal;
-window.modalSave = modalSave;
-
-// ══════════════════════════════════════════════
-// TOAST NOTIFICATIONS SYSTEM
-// ══════════════════════════════════════════════
-function showToast(message, type = 'success', duration = 3000) {
-  const container = document.getElementById('toast-container');
-  const toast = document.createElement('div');
-  toast.className = `toast ${type}`;
-  toast.textContent = message;
-  container.appendChild(toast);
-  setTimeout(() => toast.remove(), duration);
-}
-
-// ══════════════════════════════════════════════
-// UNDO/REDO SYSTEM
-// ══════════════════════════════════════════════
-const HISTORY = {
-  stack: [],
-  pointer: -1,
-  maxSize: 50,
-  
-  push(state) {
-    this.stack = this.stack.slice(0, this.pointer + 1);
-    this.stack.push(state);
-    if (this.stack.length > this.maxSize) this.stack.shift();
-    this.pointer = this.stack.length - 1;
-    updateHistoryButtons();
-  },
-  
-  undo() {
-    if (this.pointer > 0) {
-      this.pointer--;
-      this.applyState(this.stack[this.pointer]);
-      updateHistoryButtons();
-      showToast('↶ Undone', 'info', 2000);
-    }
-  },
-  
-  redo() {
-    if (this.pointer < this.stack.length - 1) {
-      this.pointer++;
-      this.applyState(this.stack[this.pointer]);
-      updateHistoryButtons();
-      showToast('↷ Redone', 'info', 2000);
-    }
-  },
-  
-  applyState(state) {
-    Object.keys(state).forEach(key => {
-      localStorage.setItem(key, JSON.stringify(state[key]));
-    });
-    const key = Object.keys(state)[0]?.replace('admin_', '').replace('ai_', '');
-    if (key) renderSection(key);
-  }
-};
-
-function recordState() {
-  if (!ADMIN.authed) return;
-  HISTORY.push({
-    admin_chapters: ADMIN.chapters,
-    admin_entries: ADMIN.entries,
-    admin_news: ADMIN.news
-  });
-}
-
-function updateHistoryButtons() {
-  document.getElementById('undo-btn').disabled = HISTORY.pointer <= 0;
-  document.getElementById('redo-btn').disabled = HISTORY.pointer >= HISTORY.stack.length - 1;
-}
-
-// ══════════════════════════════════════════════
-// COMMAND PALETTE
-// ══════════════════════════════════════════════
-const COMMANDS = [
-  { label: 'Overview', fn: () => gotoSection('overview'), cat: 'Navigation', key: 'Ctrl+1' },
-  { label: 'Lore Chapters', fn: () => gotoSection('lore', 'chapters'), cat: 'Navigation', key: 'Ctrl+2' },
-  { label: 'Lore Entries', fn: () => gotoSection('lore', 'entries'), cat: 'Navigation', key: 'Ctrl+3' },
-  { label: 'Globe News', fn: () => gotoSection('globe', 'news'), cat: 'Navigation', key: 'Ctrl+4' },
-  { label: 'Chat System', fn: () => gotoSection('chat', 'messages'), cat: 'Navigation', key: 'Ctrl+5' },
-  { label: 'Settings', fn: () => gotoSection('settings', 'security'), cat: 'Navigation', key: 'Ctrl+9' },
-  { label: 'New Chapter', fn: () => openForm('form-chapter'), cat: 'Create', key: 'Ctrl+Shift+C' },
-  { label: 'New Entry', fn: () => openForm('form-entry'), cat: 'Create', key: 'Ctrl+Shift+E' },
-  { label: 'New News', fn: () => openForm('form-news'), cat: 'Create', key: 'Ctrl+Shift+N' },
-  { label: 'Export Data', fn: () => exportAllData(), cat: 'Data', key: 'Ctrl+E' },
-  { label: 'Import Data', fn: () => importData(), cat: 'Data', key: 'Ctrl+I' },
-  { label: 'Toggle Sidebar', fn: () => toggleSidebar(), cat: 'UI', key: 'Ctrl+B' },
-  { label: 'Clear Logs', fn: () => { if(confirm('Clear all logs?')) clearLogs(); }, cat: 'Admin', key: 'Ctrl+Shift+L' },
-  { label: 'Logout', fn: () => doLogout(), cat: 'Auth', key: 'Ctrl+Shift+Q' },
-];
-
-function showCommandPalette() {
-  const palette = document.getElementById('cmd-palette');
-  const input = document.getElementById('cmd-input');
-  palette.classList.add('open');
-  input.value = '';
-  input.focus();
-  renderCommands('');
-}
-
-function hideCommandPalette() {
-  document.getElementById('cmd-palette').classList.remove('open');
-}
-
-function renderCommands(search) {
-  const results = document.getElementById('cmd-results');
-  const term = search.toLowerCase();
-  const filtered = COMMANDS.filter(c => c.label.toLowerCase().includes(term) || c.cat.toLowerCase().includes(term));
-  
-  if (!filtered.length) {
-    results.innerHTML = '<div class="cmd-empty">No commands found</div>';
-    return;
-  }
-  
-  results.innerHTML = filtered.map((c, i) => `
-    <div class="cmd-item ${i === 0 ? 'selected' : ''}" data-cmd="${i}">
-      <span class="cmd-icon">›</span>
-      <div>
-        <div class="cmd-label">${c.label}</div>
-        <div style="font-size:9px;color:var(--text-dim);">${c.cat}</div>
-      </div>
-      <span class="cmd-key">${c.key}</span>
-    </div>
-  `).join('');
-}
-
-// ══════════════════════════════════════════════
-// SIDEBAR COLLAPSE
-// ══════════════════════════════════════════════
-function toggleSidebar() {
-  const sidebar = document.querySelector('.sidebar');
-  sidebar.classList.toggle('collapsed');
-  localStorage.setItem('sidebar-collapsed', sidebar.classList.contains('collapsed'));
-  showToast('Sidebar ' + (sidebar.classList.contains('collapsed') ? 'collapsed' : 'expanded'), 'info', 1500);
-}
-
-// ══════════════════════════════════════════════
-// BULK SELECTION
-// ══════════════════════════════════════════════
-const BULK = {
-  selected: new Set(),
-  type: null,
-  
-  toggle(id) {
-    if (this.selected.has(id)) {
-      this.selected.delete(id);
-    } else {
-      this.selected.add(id);
-    }
-    this.render();
-  },
-  
-  toggleAll(type) {
-    this.type = type;
-    if (this.selected.size === 0) {
-      const data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
-      data.forEach((_, i) => this.selected.add(i));
-    } else {
-      this.selected.clear();
-    }
-    this.render();
-  },
-  
-  render() {
-    const toolbar = document.getElementById('bulk-toolbar');
-    const count = this.selected.size;
-    if (count > 0) {
-      toolbar.classList.add('show');
-      document.getElementById('bulk-count').textContent = count + ' selected';
-      document.getElementById('bulk-select-all').checked = false;
-    } else {
-      toolbar.classList.remove('show');
-      this.type = null;
-    }
-  },
-  
-  deleteSelected() {
-    if (!confirm(`Delete ${this.selected.size} items?`)) return;
-    const ids = Array.from(this.selected).sort((a, b) => b - a);
-    const type = this.type;
-    let data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
-    ids.forEach(i => data.splice(i, 1));
-    
-    const key = type === 'chapters' ? 'admin_chapters' : type === 'entries' ? 'admin_entries' : 'admin_news';
-    ADMIN.save(key, data);
-    recordState();
-    this.selected.clear();
-    this.render();
-    renderSection(`lore-${type}` || `globe-${type}`);
-    showToast(`🗑️ Deleted ${ids.length} items`, 'success', 2000);
-  },
-  
-  exportSelected() {
-    if (this.selected.size === 0) { showToast('Nothing to export', 'warning'); return; }
-    const type = this.type;
-    let data = type === 'chapters' ? ADMIN.chapters : type === 'entries' ? ADMIN.entries : ADMIN.news;
-    const selected = Array.from(this.selected).map(i => data[i]);
-    const json = JSON.stringify(selected, null, 2);
-    const a = document.createElement('a');
-    a.href = 'data:application/json,' + encodeURIComponent(json);
-    a.download = `${type}-export-${Date.now()}.json`;
-    a.click();
-    showToast(`📥 Exported ${selected.length} items`, 'success', 2000);
-  }
-};
-
-// ══════════════════════════════════════════════
-// DATA IMPORT/EXPORT
-// ══════════════════════════════════════════════
-function exportAllData() {
-  const data = {
-    chapters: ADMIN.chapters,
-    entries: ADMIN.entries,
-    news: ADMIN.news,
-    locations: ADMIN.locations,
-    ghuuls: ADMIN.ghuuls,
-    bots: ADMIN.bots,
-    aiSystem: ADMIN.aiSystem,
-    exportDate: new Date().toISOString()
-  };
-  const json = JSON.stringify(data, null, 2);
-  const a = document.createElement('a');
-  a.href = 'data:application/json,' + encodeURIComponent(json);
-  a.download = `siharu-backup-${Date.now()}.json`;
-  a.click();
-  showToast('✓ Full backup exported', 'success', 2500);
-}
-
-function importData() {
-  const input = document.createElement('input');
-  input.type = 'file';
-  input.accept = '.json';
-  input.onchange = (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (evt) => {
-      try {
-        const data = JSON.parse(evt.target.result);
-        Object.keys(data).forEach(key => {
-          if (key !== 'exportDate' && data[key]) {
-            const storageKey = key === 'aiSystem' ? 'ai_system_instructions' : `admin_${key}`;
-            localStorage.setItem(storageKey, JSON.stringify(data[key]));
-          }
-        });
-        showToast('✓ Data imported successfully', 'success', 2500);
-        location.reload();
-      } catch (e) {
-        showToast('✗ Invalid JSON file', 'error');
-      }
-    };
-    reader.readAsText(file);
-  };
-  input.click();
-}
-
-// ══════════════════════════════════════════════
-// ENHANCED EVENT LISTENERS
-// ══════════════════════════════════════════════
-document.addEventListener('keydown', (e) => {
-  if (!ADMIN.authed) return;
-  
-  // Command Palette
-  if ((e.ctrlKey || e.metaKey) && e.key === 'k') {
-    e.preventDefault();
-    const palette = document.getElementById('cmd-palette');
-    palette.classList.contains('open') ? hideCommandPalette() : showCommandPalette();
-  }
-  
-  // Undo/Redo
-  if ((e.ctrlKey || e.metaKey) && e.key === 'z' && !e.shiftKey) {
-    e.preventDefault();
-    HISTORY.undo();
-  }
-  if ((e.ctrlKey || e.metaKey) && (e.key === 'z' && e.shiftKey || e.key === 'y')) {
-    e.preventDefault();
-    HISTORY.redo();
-  }
-  
-  // Sidebar toggle
-  if ((e.ctrlKey || e.metaKey) && e.key === 'b') {
-    e.preventDefault();
-    toggleSidebar();
-  }
-  
-  // Number shortcuts for sections
-  if (e.ctrlKey || e.metaKey) {
-    const num = parseInt(e.key);
-    if (num >= 1 && num <= 9) {
-      e.preventDefault();
-      const cmd = COMMANDS.find(c => c.key === `Ctrl+${num}`);
-      if (cmd) cmd.fn();
-    }
-  }
-  
-  // Escape to close command palette
-  if (e.key === 'Escape' && document.getElementById('cmd-palette').classList.contains('open')) {
-    hideCommandPalette();
-  }
-});
-
-// Command palette input
-document.getElementById('cmd-input').addEventListener('input', (e) => {
-  renderCommands(e.target.value);
-});
-
-document.getElementById('cmd-input').addEventListener('keydown', (e) => {
-  if (e.key === 'Enter') {
-    const selected = document.querySelector('.cmd-item.selected');
-    if (selected) {
-      const cmd = COMMANDS[parseInt(selected.dataset.cmd)];
-      cmd.fn();
-      hideCommandPalette();
-    }
-  }
-  if (e.key === 'ArrowDown') {
-    e.preventDefault();
-    const curr = document.querySelector('.cmd-item.selected');
-    const next = curr?.nextElementSibling;
-    if (next) {
-      curr.classList.remove('selected');
-      next.classList.add('selected');
-      next.scrollIntoView({ block: 'nearest' });
-    }
-  }
-  if (e.key === 'ArrowUp') {
-    e.preventDefault();
-    const curr = document.querySelector('.cmd-item.selected');
-    const prev = curr?.previousElementSibling;
-    if (prev) {
-      curr.classList.remove('selected');
-      prev.classList.add('selected');
-      prev.scrollIntoView({ block: 'nearest' });
-    }
-  }
-});
-
-// Command palette click
-document.getElementById('cmd-results').addEventListener('click', (e) => {
-  const item = e.target.closest('.cmd-item');
-  if (item) {
-    const cmd = COMMANDS[parseInt(item.dataset.cmd)];
-    cmd.fn();
-    hideCommandPalette();
-  }
-});
-
-// Bulk actions
-document.getElementById('bulk-select-all').addEventListener('change', (e) => {
-  // Will be wired per section
-});
-
-document.getElementById('bulk-export').addEventListener('click', () => BULK.exportSelected());
-document.getElementById('bulk-delete').addEventListener('click', () => BULK.deleteSelected());
-document.getElementById('bulk-cancel').addEventListener('click', () => {
-  BULK.selected.clear();
-  BULK.render();
-  document.querySelectorAll('.item-checkbox').forEach(cb => cb.checked = false);
-});
-
-// History buttons
-document.getElementById('undo-btn').addEventListener('click', () => HISTORY.undo());
-document.getElementById('redo-btn').addEventListener('click', () => HISTORY.redo());
-
-// Command palette toggle button
-document.getElementById('cmd-toggle').addEventListener('click', showCommandPalette);
-
-// Restore sidebar state
-if (localStorage.getItem('sidebar-collapsed') === 'true') {
-  document.querySelector('.sidebar').classList.add('collapsed');
-}
+// Global window bindings for onclick
+const _globals = ['gotoSection','openForm','closeForm','saveChapter','editChapter','deleteChapterById','saveEntry','editEntry','deleteEntry','saveNews','editNews','deleteNews','saveLocation','editLocation','deleteLocation','spawnGhuul','deleteGhuul','saveBot','editBot','deleteBot','saveAISystem','clearLogs','updatePassword','sendBroadcast','closeModal','modalSave','closeConfirm','loadMessages','filterMessages','deleteMessage','deleteSelectedMessages','deleteFilteredMessages','purgeByUser','purgeByDateRange','deleteAllMessages','selectAllMessages','clearMessageSelection','toggleAllMessages','onMessageCheck','addTVVideo','deleteTVVideo','saveDisclaimerSettings','updateDisclaimerPreview','addSiteLog','editSiteLog','deleteSiteLog','saveLoreSection','editLoreSection','deleteLoreSection','exportLorebook','bulkImportLocations','saveAnomalies','saveTimelineDay','testSupabase','renderLorebook','renderChapters'];
+_globals.forEach(fn => { if (typeof window[fn] === 'undefined') window[fn] = eval(fn); });
 </script>
 </body>
 </html>
