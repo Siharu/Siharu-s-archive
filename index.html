@@ -11,10 +11,79 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<style>
+/* ── Override: show globe/chat EVERYWHERE (including welcome) ── */
+#chat-toggle-btn,
+#chat-panel,
+#retro-tv,
+#online-counter {
+  /* Always visible — no hiding based on page state */
+}
+
+/* ── Archive select section: clean layout ── */
+#archive-select {
+  position: relative;
+  overflow: hidden;
+  padding: 80px 20px;
+  min-height: 70vh;
+  display: none; /* shown by JS */
+}
+
+#archive-content {
+  position: relative;
+  z-index: 1;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.archive-section-block {
+  margin: 20px 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+}
+
+.archive-section-label {
+  font-family: 'Space Mono', monospace;
+  font-size: 0.55rem;
+  color: #440000;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  padding: 3px 12px;
+  border: 1px solid #1a0000;
+}
+
+.archive-section-title {
+  font-family: 'Anton', sans-serif;
+  font-size: clamp(1.6rem, 5vw, 2.8rem);
+  color: #fff;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  text-shadow: 0 0 20px rgba(255,0,0,0.2);
+}
+
+body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
+
+.archive-divider {
+  width: 200px;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, #330000, transparent);
+  margin: 10px 0;
+}
+
+/* ── site-logs-tab mobile fix ── */
+@media(max-width:600px){
+  #site-logs-tab { left:10px; }
+}
+</style>
 </head>
 <body>
 
-<!-- ═══ CRAWLER SECTION — invisible to users, visible to Google ═══ -->
+<!-- ═══ CRAWLER SECTION ═══ -->
 <div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
   <h1>Siharu's Archive — Another Sky</h1>
   <p>Welcome to Siharu's Archive, a creative portfolio featuring original digital artwork created in Krita, post-apocalyptic fiction set in the Another Sky universe, and an interactive survivor chat network called WNCORE.</p>
@@ -22,16 +91,11 @@
   <p>Browse original hand-drawn digital artworks including: Dawning Sunset, Death in the Morning, Dream, Ever Lasting Paradise, Hard Life, Her View, Mindspace, Murmuration, Nibius, Primo, Scorching, Seraphic Bloom, Strangers, and The Strange Dreams.</p>
   <a href="gallery.html">View Full Art Gallery</a>
   <h2>Another Sky — Original Fiction</h2>
-  <p>Another Sky is an original post-apocalyptic sci-fi story set in 2032. Follow Som, a Bangladeshi civil engineer who discovers he has been transferred to an alternate Earth where a zombie outbreak has devastated 64% of humanity, the sky rains black Obsedia, and nine people closest to him have been erased from existence.</p>
+  <p>Another Sky is an original post-apocalyptic sci-fi story set in 2032.</p>
   <a href="stories.html">Read Another Sky and Simulunas</a>
   <h2>WNCORE Survivor Network</h2>
-  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence. Features AI characters including Lars, Zahara, Mateo, Ji-Woo, Finn, Dmitri, Suhana, Ingrid, Yuki, Amara, and more.</p>
-  <h2>Original Music</h2>
-  <p>Original music tracks: Another Sky WWIII Lament, Obsedia no Kage, and Echoes of a Family.</p>
-  <h2>Global Survivor Network Globe</h2>
-  <p>An interactive 3D rotating Earth showing survivor locations, WNCORE bases, Ghuul sightings, signal coverage, and real-time user tracking across 45+ locations worldwide.</p>
+  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence.</p>
 </div>
-<!-- ═══ END CRAWLER SECTION ═══ -->
 
 <!-- Connecting Overlay -->
 <div id="boot">
@@ -40,14 +104,14 @@
     <div class="loader">
       <div class="loader-text">Loading...</div>
       <div class="loader-bar-row">
-        <span class="loader-bracket">[</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-bracket">]</span>
+        <span class="loader-bracket">[</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-bracket">]</span>
       </div>
       <span class="loader-percent">000.0%</span>
     </div>
   </div>
 </div>
 
-<!-- Header (sticky, includes ticker) -->
+<!-- Header -->
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link">
@@ -60,7 +124,7 @@
   </div>
 </header>
 
-<!-- Hero -->
+<!-- Hero — shown on initial load, chat/globe still visible -->
 <section id="hero">
   <div class="terminal-text" id="welcome-text">Welcome</div>
   <div class="sub-text">Explore the archives</div>
@@ -91,14 +155,23 @@
   </div>
 </section>
 
-<!-- Archive Selection -->
-<section id="archive-select" style="display:none;">
+<!-- Archive Selection — RENAMED SECTIONS -->
+<section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
   <div id="archive-content">
-    <div class="terminal-text archive-title">Archives of My Vision</div>
-    <a href="gallery.html" class="btn-access" style="margin:20px;">Go to Drawings</a>
-    <div class="terminal-text archive-title" style="margin-top:60px;">Archives of My Mind</div>
-    <a href="stories.html" class="btn-access" style="margin:20px;">Go to Stories</a>
+    <div class="archive-section-block">
+      <div class="archive-section-label">// BROADCAST NETWORK</div>
+      <div class="archive-section-title">WNCORE Media &amp; News</div>
+      <a href="stories.html" class="btn-access">Enter WNCORE &rarr;</a>
+    </div>
+
+    <div class="archive-divider"></div>
+
+    <div class="archive-section-block">
+      <div class="archive-section-label">// VISUAL ARCHIVE</div>
+      <div class="archive-section-title">Archived Gallery</div>
+      <a href="gallery.html" class="btn-access">Enter Gallery &rarr;</a>
+    </div>
   </div>
 </section>
 
@@ -148,9 +221,11 @@
 <script src="ticker.js"></script>
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
+
+<!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
 <script src="currentnews-globe.js"></script>
-  
-<!-- Disclaimer popup (editable from admin panel) -->
+
+<!-- Disclaimer popup -->
 <script src="disclaimer.js"></script>
 
 <!-- Retro TV YouTube playlist (managed from admin panel) -->
