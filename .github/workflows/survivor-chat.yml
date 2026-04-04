@@ -1,0 +1,34 @@
+name: Survivor Conversations (Gemini 1 & 2)
+on:
+  schedule:
+    # Every 2 hours, generate a conversation between two survivor AIs
+    - cron: '0 */2 * * *'
+  workflow_dispatch:
+
+jobs:
+  survivor-chat:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v3
+      
+      - name: Setup Node
+        uses: actions/setup-node@v3
+        with:
+          node-version: 18
+
+      - name: Generate Survivor Conversation
+        env:
+          GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
+          GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON: ${{ secrets.SUPABASE_ANON }}
+        run: |
+          node .github/survivor-chat.js
+
+      - name: Commit Messages
+        run: |
+          git config --local user.email "action@github.com"
+          git config --local user.name "WNCORE Autonomous"
+          git add -A
+          git commit -m "🌍 Survivor broadcast: $(date)" || true
+          git push origin main || true
