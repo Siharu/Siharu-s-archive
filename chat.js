@@ -429,8 +429,11 @@ async function send() {
 }
 
 async function triggerAI(msg) {
+  const isSupportQuestion = /^(help|support|how|what|where|when|who|why|issue|problem|question|\?|explain|tell me|info|information|guide|tutorial)/i.test(msg);
+  const endpoint = isSupportQuestion ? '/api/chat-groq' : '/api/chat';
+  
   try {
-    const res = await fetch('/api/chat', {
+    const res = await fetch(endpoint, {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({ message:msg, roomType, recentMessages:history.slice(-15), senderUsername:me })
     });
