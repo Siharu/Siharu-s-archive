@@ -1,4 +1,4 @@
-// Admin Control Panel
+// SIHARU Admin Control Panel
 // Main functionality for all admin features
 // Credentials stored in config.js for security
 
@@ -27,9 +27,9 @@ const ADMIN_DATA = {
 
 // Initialize on load
 document.addEventListener('DOMContentLoaded', () => {
+  checkAuthStatus(); // Must be first — checks session validity
   setupEventListeners();
   loadStoredData();
-  checkAuthStatus();
 });
 
 // ======================== AUTHENTICATION ========================
@@ -187,8 +187,24 @@ function checkAuthStatus() {
   }
 }
 
+// Validate session before operations
+function validateSession() {
+  const token = localStorage.getItem('admin_session_token');
+  const expires = parseInt(localStorage.getItem('admin_session_expires') || 0);
+  
+  if (!token || Date.now() >= expires) {
+    showNotification('⚠️ Session expired — Re-authenticate required');
+    handleLogout();
+    return false;
+  }
+  return true;
+}
+
 // ======================== NAVIGATION ========================
 function navigateSection(section) {
+  // Guard: prevent navigation without valid session
+  if (!validateSession()) return;
+  
   ADMIN_DATA.currentSection = section;
   
   // Update file tree
