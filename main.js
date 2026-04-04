@@ -167,6 +167,7 @@ if (loginSubmit) {
 
 // ============================================================
 // ADMIN ACCESS SHORTCUT (Ctrl+Shift+A on desktop)
+// Opens admin.html - REQUIRES AUTHENTICATION (enforced on page load)
 // ============================================================
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && e.shiftKey && e.key === 'A') {
@@ -183,68 +184,30 @@ let logoTapTimer = null;
 const logoEl = document.getElementById('logo-siharu');
 
 if (logoEl) {
+  // Get the parent <a> tag to prevent navigation during triple-tap
+  const logoLink = logoEl.closest('a');
+  
   logoEl.addEventListener('touchend', (e) => {
     logoTapCount++;
     
     if (logoTapCount === 1) {
-      logoTapTimer = setTimeout(() => { logoTapCount = 0; }, 500);
+      // Prevent default link navigation until we know it's not a triple-tap
+      if (logoLink) e.preventDefault();
+      logoTapTimer = setTimeout(() => { 
+        logoTapCount = 0; 
+        // Allow normal navigation after timeout
+        if (logoLink) logoLink.click();
+      }, 600);
     }
     
     if (logoTapCount === 3) {
+      // Triple-tap detected - open admin
+      e.preventDefault();
       clearTimeout(logoTapTimer);
       logoTapCount = 0;
-      showMobileAdminButton();
+      window.open('admin.html', '_blank');
     }
   });
-}
-
-function showMobileAdminButton() {
-  let adminBtn = document.getElementById('mobile-admin-btn');
-  
-  if (!adminBtn) {
-    adminBtn = document.createElement('button');
-    adminBtn.id = 'mobile-admin-btn';
-    adminBtn.textContent = '🔐 ADMIN';
-    adminBtn.style.cssText = `
-      position: fixed;
-      bottom: 20px;
-      right: 20px;
-      padding: 12px 16px;
-      background: #cc0000;
-      color: #fff;
-      border: 2px solid #ff6600;
-      font-family: 'Space Mono', monospace;
-      font-size: 12px;
-      font-weight: bold;
-      cursor: pointer;
-      z-index: 10000;
-      border-radius: 0;
-      box-shadow: 0 0 10px rgba(204,0,0,0.5);
-      transition: all 0.3s;
-    `;
-    
-    adminBtn.addEventListener('click', () => {
-      window.open('admin.html', '_blank');
-    });
-    
-    adminBtn.addEventListener('mouseenter', () => {
-      adminBtn.style.boxShadow = '0 0 20px rgba(204,0,0,0.8)';
-      adminBtn.style.transform = 'scale(1.1)';
-    });
-    
-    adminBtn.addEventListener('mouseleave', () => {
-      adminBtn.style.boxShadow = '0 0 10px rgba(204,0,0,0.5)';
-      adminBtn.style.transform = 'scale(1)';
-    });
-    
-    document.body.appendChild(adminBtn);
-  } else {
-    adminBtn.style.display = 'block';
-  }
-  
-  setTimeout(() => {
-    if (adminBtn) adminBtn.style.opacity = '0.3';
-  }, 5000);
 }
 
 function handleLogin() {
