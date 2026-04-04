@@ -22,10 +22,18 @@ export default async function handler(req, res) {
     // Dynamically import bcryptjs
     const bcrypt = await import('bcryptjs');
     
+    console.log('🔐 AUTH ATTEMPT');
+    console.log('Password received:', password);
+    console.log('Password length:', password.length);
+    console.log('Hash stored:', adminPasswordHash.substring(0, 20) + '...');
+    
     // Verify password against hash
     const isValid = await bcrypt.default.compare(password, adminPasswordHash);
+    
+    console.log('Comparison result:', isValid);
 
     if (!isValid) {
+      console.log('❌ Password mismatch');
       return res.status(401).json({ error: 'Invalid password' });
     }
 
