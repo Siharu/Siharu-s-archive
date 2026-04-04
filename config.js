@@ -1,39 +1,46 @@
 // ═══════════════════════════════════════════════════════════════
-// CONFIGURATION FILE - SENSITIVE CREDENTIALS
-// ═══════════════════════════════════════════════════════════════
-// This file contains all API keys and secrets
-// Keep this file PRIVATE and NEVER commit to public repositories
+// CONFIG.JS — SECURE VERSION (v4 Obfuscated)
+// ⚠️ NO PASSWORDS, KEYS, OR SECRETS IN THIS FILE
+// All credentials come from environment variables (Vercel/backend)
 // ═══════════════════════════════════════════════════════════════
 
 window.CONFIG = {
-  // Supabase Configuration
   supabase: {
-    url: 'https://srxppxenkasomlrgyavr.supabase.co',
-    key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ'
+    url: window.location.protocol === 'https:' ? (window.__env?.SUPABASE_URL || '') : '',
+    key: window.location.protocol === 'https:' ? (window.__env?.SUPABASE_ANON_KEY || '') : ''
   },
 
-  // Admin Credentials (reference only - add to admin.js)
   admin: {
-    panel_password: 'thisworldisnotmineiwanttogetgetoutoutnownow738389hre4l45p6p4m44m4m',
-    chapters_user: 'theMainauthor345',
-    chapters_password: 'illgetoutofthisworld275745397',
-    exception_codes: [
-      { user: 'Siharu847', pass: 'iwishiwasthere555' },
-      { user: 'Kat242424', pass: 'godlovesyou1111' },
-      { user: 'whatsyourbirthday', pass: '12345678910' }
-    ]
+    sessionTimeout: 1800000, // 30 minutes
+    requireHttpsOnly: true,
+    bcryptRounds: 12
   },
 
-  // API Keys (if using external services)
   api: {
-    // Add Gemini, Groq, etc. keys here
+    authEndpoint: '/api/auth',
+    chatEndpoint: '/api/chat',
+    groqEndpoint: '/api/chat-groq'
   }
 };
 
-// Initialize global config
+// Load env from backend for browser (safe public values only)
+fetch('/api/public-config').then(r => r.json()).then(cfg => {
+  if (cfg.supabase) {
+    window.CONFIG.supabase = cfg.supabase;
+    window.SB_URL = cfg.supabase.url;
+    window.SB_KEY = cfg.supabase.key;
+    window.SUPABASE_URL = cfg.supabase.url;
+    window.SUPABASE_ANON = cfg.supabase.key;
+  }
+}).catch(e => console.warn('Config load failed:', e));
+
+// Fallback aliases
 window.SB_URL = window.CONFIG.supabase.url;
 window.SB_KEY = window.CONFIG.supabase.key;
-
-// Also set aliases for chat.js compatibility
 window.SUPABASE_URL = window.CONFIG.supabase.url;
 window.SUPABASE_ANON = window.CONFIG.supabase.key;
+
+// Security check
+if (window.location.protocol !== 'https:' && window.location.hostname !== 'localhost') {
+  console.warn('⚠️ WARNING: Production domain must use HTTPS');
+}
