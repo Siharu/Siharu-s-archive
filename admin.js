@@ -1,10 +1,12 @@
-// SIHARU Admin Control Panel
+// Admin Control Panel
 // Main functionality for all admin features
 // Credentials stored in config.js for security
 
 const ADMIN_DATA = {
-  password: window.CONFIG?.admin?.panel_password || 'thisworldisnotmineiwanttogetgetoutoutnownow738389hre4l45p6p4m44m4m',
+  // ⚠️ NO PASSWORD STORED HERE — Server-side authentication only
   isAuthenticated: false,
+  sessionToken: localStorage.getItem('admin_session_token'),
+  sessionExpires: parseInt(localStorage.getItem('admin_session_expires') || 0),
   currentSection: 'overview',
   currentSubsection: null,
   
@@ -89,28 +91,67 @@ function setupEventListeners() {
 function handleLogin() {
   const password = document.getElementById('admin-password').value;
   const errorEl = document.getElementById('admin-login-error');
+  const loginBtn = document.querySelector('#admin-login-btn');
 
-  if (password === ADMIN_DATA.password) {
-    ADMIN_DATA.isAuthenticated = true;
-    localStorage.setItem('admin_authenticated', 'true');
-    localStorage.setItem('admin_login_time', Date.now());
-    
-    document.getElementById('admin-login-screen').style.display = 'none';
-    document.getElementById('admin-panel').style.display = 'flex';
-    
-    loadStoredData();
-    log('Admin authenticated');
-  } else {
-    errorEl.textContent = '❌ INCORRECT PASSWORD';
+  if (!password) {
+    errorEl.textContent = '❌ PASSWORD REQUIRED';
     errorEl.classList.add('show');
     setTimeout(() => errorEl.classList.remove('show'), 3000);
-    log('Failed authentication attempt');
+    return;
   }
+
+  // Disable button during authentication
+  loginBtn.disabled = true;
+  loginBtn.textContent = 'VERIFYING...';
+
+  // Authenticate via server (never send unhashed password comparison)
+  fetch('/api/auth/verify', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ password: password })
+  })
+  .then(r => r.json())
+  .then(data => {
+    if (data.success && data.token) {
+      // Store session token
+      ADMIN_DATA.sessionToken = data.token;
+      ADMIN_DATA.sessionExpires = Date.now() + (data.expiresIn || 1800) * 1000;
+      localStorage.setItem('admin_session_token', data.token);
+      localStorage.setItem('admin_session_expires', ADMIN_DATA.sessionExpires);
+      
+      ADMIN_DATA.isAuthenticated = true;
+      
+      document.getElementById('admin-login-screen').style.display = 'none';
+      document.getElementById('admin-panel').style.display = 'flex';
+      
+      loadStoredData();
+      log('✅ Admin authenticated via server');
+      showNotification('✅ AUTHENTICATED — Session: 30 minutes');
+    } else {
+      errorEl.textContent = '❌ INVALID PASSWORD';
+      errorEl.classList.add('show');
+      setTimeout(() => errorEl.classList.remove('show'), 3000);
+      log('❌ Failed authentication attempt');
+    }
+  })
+  .catch(err => {
+    console.error('Auth error:', err);
+    errorEl.textContent = '❌ AUTHENTICATION ERROR — Check console';
+    errorEl.classList.add('show');
+    log('Auth network error: ' + err.message);
+  })
+  .finally(() => {
+    loginBtn.disabled = false;
+    loginBtn.textContent = 'AUTHENTICATE';
+    document.getElementById('admin-password').value = '';
+  });
 }
 
 function handleLogout() {
   ADMIN_DATA.isAuthenticated = false;
-  localStorage.removeItem('admin_authenticated');
+  ADMIN_DATA.sessionToken = null;
+  localStorage.removeItem('admin_session_token');
+  localStorage.removeItem('admin_session_expires');
   document.getElementById('admin-panel').style.display = 'none';
   document.getElementById('admin-login-screen').style.display = 'flex';
   document.getElementById('admin-password').value = '';
@@ -122,15 +163,27 @@ function closeAdmin() {
 }
 
 function checkAuthStatus() {
-  const isAuth = localStorage.getItem('admin_authenticated') === 'true';
-  const loginTime = parseInt(localStorage.getItem('admin_login_time') || 0);
-  const sessionTimeout = 24 * 60 * 60 * 1000; // 24 hours
+  const token = localStorage.getItem('admin_session_token');
+  const expires = parseInt(localStorage.getItem('admin_session_expires') || 0);
 
-  if (isAuth && (Date.now() - loginTime < sessionTimeout)) {
+  if (token && Date.now() < expires) {
+    // Session still valid
     ADMIN_DATA.isAuthenticated = true;
+    ADMIN_DATA.sessionToken = token;
+    ADMIN_DATA.sessionExpires = expires;
     document.getElementById('admin-login-screen').style.display = 'none';
     document.getElementById('admin-panel').style.display = 'flex';
     loadStoredData();
+    
+    // Set expiration warning (5 minutes before timeout)
+    const timeUntilExpire = expires - Date.now();
+    const warningTime = 5 * 60 * 1000; // 5 minutes
+    if (timeUntilExpire <= warningTime) {
+      showNotification('⚠️ Session expiring soon — Please save your work');
+    }
+  } else {
+    // Session expired or missing
+    handleLogout();
   }
 }
 
