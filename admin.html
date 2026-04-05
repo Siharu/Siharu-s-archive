@@ -31,10 +31,18 @@ html,body{height:100%;background:var(--void);color:var(--text);font-family:var(-
 body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.018) 2px,rgba(255,0,0,0.018) 4px);pointer-events:none;z-index:9998;}
 body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(100,0,0,0.25) 100%);pointer-events:none;z-index:9997;}
 @keyframes flicker{0%,100%{opacity:1}50%{opacity:0.92}75%{opacity:1}85%{opacity:0.95}}
+@keyframes pulse-red{0%,100%{box-shadow:var(--glow-sm)}50%{box-shadow:var(--glow)}}
 @keyframes blink{0%,100%{opacity:1}49%{opacity:1}50%,99%{opacity:0}}
 @keyframes scan{0%{transform:translateY(-100%)}100%{transform:translateY(100vh)}}
 @keyframes boot-in{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes glitch-txt{
+  0%,100%{transform:translate(0);filter:none}
+  20%{transform:translate(-2px,1px);filter:hue-rotate(30deg)}
+  40%{transform:translate(2px,-1px);filter:hue-rotate(-20deg)}
+  60%{transform:translate(-1px,2px)}
+}
 @keyframes slide-in{from{transform:translateX(-12px);opacity:0}to{transform:translateX(0);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
 .scan-beam{position:fixed;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(200,0,0,0.15),transparent);animation:scan 8s linear infinite;z-index:9996;pointer-events:none;}
 /* LOGIN */
 #login-screen{position:fixed;inset:0;z-index:10000;background:radial-gradient(ellipse at 30% 40%,rgba(80,0,0,0.2),transparent 60%),var(--void);display:flex;align-items:center;justify-content:center;}
@@ -115,6 +123,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px;}
 /* FORMS */
 .f-label{display:block;font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:2px;margin-bottom:5px;}
+.f-hint{font-family:var(--mono);font-size:9px;color:var(--text-dead);letter-spacing:1px;margin-top:3px;}
 .f-input,.f-select,.f-textarea{width:100%;background:var(--void);border:1px solid rgba(100,0,0,0.3);border-left:2px solid var(--blood);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 10px;outline:none;transition:all 0.12s;}
 .f-input:focus,.f-select:focus,.f-textarea:focus{border-color:var(--blood-hot);box-shadow:inset 0 0 8px rgba(150,0,0,0.1),var(--glow-sm);}
 .f-select{-webkit-appearance:none;cursor:pointer;}
@@ -133,6 +142,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 /* STATS */
 .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px;}
 .stat-card{background:linear-gradient(135deg,rgba(150,0,0,0.12),rgba(50,0,0,0.05));border:1px solid var(--border);border-top:2px solid var(--blood);padding:14px 16px;text-align:center;position:relative;overflow:hidden;}
+.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blood-dim),transparent);}
 .stat-label{font-family:var(--mono);font-size:8px;color:var(--text-dead);letter-spacing:2px;margin-bottom:6px;}
 .stat-val{font-family:var(--display);font-size:26px;color:var(--blood-hot);text-shadow:var(--glow-sm);}
 .stat-sub{font-family:var(--mono);font-size:8px;color:var(--text-dead);margin-top:2px;}
@@ -188,6 +198,8 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .char-card{background:var(--deep);border:1px solid var(--border);border-top:3px solid var(--blood);padding:14px;}
 .char-name{font-family:var(--display);font-size:20px;color:var(--blood-hot);letter-spacing:2px;}
 .char-voice{font-family:var(--mono);font-size:9px;color:var(--text-dead);margin:4px 0 10px;line-height:1.6;}
+/* cooldown-bar wrapper (from admin_code_2) */
+.cooldown-bar{margin:8px 0;}
 .cooldown-fill{height:4px;background:var(--blood);transition:width 0.5s;}
 .cooldown-lbl{font-family:var(--mono);font-size:8px;color:var(--text-dim);margin-top:3px;}
 .ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
@@ -207,11 +219,16 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .loc-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--deep);border:1px solid var(--border);border-left:3px solid var(--blood-dim);margin-bottom:8px;}
 .loc-name{font-family:var(--body);font-size:13px;color:var(--text);font-weight:600;}
 .loc-meta{font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-top:2px;}
+/* loc-actions (from admin_code_2) */
+.loc-actions{display:flex;gap:6px;}
 .media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
 .media-card{background:var(--deep);border:1px solid var(--border);border-top:2px solid var(--blood-dim);overflow:hidden;transition:all 0.15s;}
 .media-card:hover{border-top-color:var(--blood-hot);transform:translateY(-2px);box-shadow:var(--glow-sm);}
 .media-thumb{width:100%;aspect-ratio:16/9;background:var(--void);display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;overflow:hidden;}
 .media-thumb img{width:100%;height:100%;object-fit:cover;}
+/* media-thumb-overlay (from admin_code_2) */
+.media-thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.15s;}
+.media-card:hover .media-thumb-overlay{opacity:1;}
 .media-info{padding:10px 12px;}
 .media-name{font-family:var(--body);font-size:11px;color:var(--text);margin-bottom:3px;font-weight:600;}
 .media-tag{display:inline-block;padding:1px 6px;font-family:var(--mono);font-size:8px;background:rgba(150,0,0,0.2);border:1px solid var(--blood-dim);color:var(--blood);margin-right:4px;}
@@ -226,6 +243,13 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .cmd-btn:hover{border-top-color:var(--blood-hot);color:var(--blood-hot);box-shadow:var(--glow-sm);transform:translateY(-2px);}
 .cmd-icon{font-size:18px;display:block;margin-bottom:6px;}
 .cmd-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;}
+/* TABS (from admin_code_2) */
+.tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;}
+.tab-btn{padding:10px 18px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--text-dim);font-family:var(--mono);font-size:10px;letter-spacing:1px;cursor:pointer;transition:all 0.12s;white-space:nowrap;}
+.tab-btn:hover{color:var(--blood);}
+.tab-btn.active{color:var(--blood-hot);border-bottom-color:var(--blood-hot);}
+.tab-pane{display:none;}
+.tab-pane.active{display:block;}
 ::-webkit-scrollbar{width:6px;height:6px;}
 ::-webkit-scrollbar-track{background:var(--void);}
 ::-webkit-scrollbar-thumb{background:var(--blood-dim);border-radius:3px;}
@@ -352,7 +376,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <button class="cmd-btn" onclick="nav('globe','broadcast')"><span class="cmd-icon">📡</span><span class="cmd-label">BROADCAST</span></button>
             <button class="cmd-btn" onclick="nav('lore','worldstate')"><span class="cmd-icon">🌍</span><span class="cmd-label">WORLD STATE</span></button>
             <button class="cmd-btn" onclick="nav('globe','ghuuls')"><span class="cmd-icon">👁</span><span class="cmd-label">SPAWN GHUUL</span></button>
-            <button class="cmd-btn" onclick="nav('chat','messages')"><span class="cmd-icon">🗑</span><span class="cmd-label">DELETE CHAT</span></button>
+            <button class="cmd-btn" onclick="nav('lore','chapters')"><span class="cmd-icon">📄</span><span class="cmd-label">NEW CHAPTER</span></button>
           </div>
           <div class="dash-grid">
             <div class="panel">
@@ -398,11 +422,16 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <div class="section" id="sec-lore-lorebook">
           <div class="panel">
             <div class="panel-title">📚 AI LOREBOOK — KNOWLEDGE DUMP</div>
-            <div class="alert-strip green">⚡ Everything saved here is injected into ALL AI character prompts automatically.</div>
+            <div class="alert-strip green">⚡ Everything saved here is injected into ALL AI character prompts. They will read and act on this lore automatically.</div>
             <div class="panel-grid">
               <div class="f-group"><label class="f-label">SECTION KEY (e.g. ZOMBIE_TYPES)</label><input type="text" class="f-input" id="lore-key" placeholder="ZOMBIE_TYPES"/></div>
               <div class="f-group"><label class="f-label">SECTION TITLE</label><input type="text" class="f-input" id="lore-title" placeholder="Zombie Variant Guide"/></div>
-              <div class="f-group full"><label class="f-label">LORE CONTENT — AI reads this verbatim</label><textarea class="lore-editor" id="lore-content" placeholder="Dump your lore here..."></textarea></div>
+              <div class="f-group full"><label class="f-label">LORE CONTENT — AI reads this verbatim</label><textarea class="lore-editor" id="lore-content" placeholder="Dump your lore here. Be specific. Reference names, locations, events, rules of the world.
+
+Example:
+GHUUL variants are pale-white skinned entities. There are exactly 173 worldwide. They can teleport short distances, are nearly unkillable, and are drawn to the Rain of Obsedia. The first Ghuul was S's mother — she retains emotions and glitches between realities.
+
+SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or infected Type-2. Never explains transmissions. The decoded string 0.315126 appears frequently."></textarea></div>
             </div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="saveLoreSection()">💾 SAVE TO AI MEMORY</button>
@@ -412,7 +441,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
           </div>
           <div class="panel">
             <div class="panel-title">📖 CURRENT AI KNOWLEDGE BASE</div>
-            <div id="lore-list"><div class="tbl-empty">No lore sections yet.</div></div>
+            <div id="lore-list"><div class="tbl-empty">No lore sections yet. Dump your first lore above.</div></div>
           </div>
         </div>
 
@@ -464,14 +493,14 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
               <div class="f-group"><label class="f-label">ROLE</label><input type="text" class="f-input" id="bot-role" placeholder="Mysterious Transmitter"/></div>
               <div class="f-group"><label class="f-label">LOCATION</label><input type="text" class="f-input" id="bot-loc" placeholder="88.7 FM"/></div>
               <div class="f-group"><label class="f-label">FLAG EMOJI</label><input type="text" class="f-input" id="bot-flag" placeholder="📶" maxlength="2"/></div>
-              <div class="f-group full"><label class="f-label">PERSONALITY & BEHAVIOR</label><textarea class="lore-editor" id="bot-personality" style="min-height:100px;" placeholder="How this character speaks..."></textarea></div>
-              <div class="f-group full"><label class="f-label">SYSTEM PROMPT (ADVANCED)</label><textarea class="lore-editor" id="bot-systemprompt" style="min-height:80px;" placeholder="You are [name]..."></textarea></div>
+              <div class="f-group full"><label class="f-label">PERSONALITY & BEHAVIOR</label><textarea class="lore-editor" id="bot-personality" style="min-height:100px;" placeholder="How this character speaks, what they care about, restrictions, special behaviors..."></textarea></div>
+              <div class="f-group full"><label class="f-label">SYSTEM PROMPT (ADVANCED — direct AI instruction)</label><textarea class="lore-editor" id="bot-systemprompt" style="min-height:80px;" placeholder="You are [name]..."></textarea></div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveBot()">💾 CREATE PROFILE</button></div>
           </div>
           <div class="panel">
             <div class="panel-title">🤖 CUSTOM BOT PROFILES</div>
-            <div id="bot-list"><div class="tbl-empty">No custom bots.</div></div>
+            <div id="bot-list"><div class="tbl-empty">No custom bots. Built-in survivors are always active.</div></div>
           </div>
         </div>
 
@@ -484,7 +513,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
               <div class="f-group"><label class="f-label">TEMPERATURE (0.0–2.0)</label><input type="number" class="f-input" id="b-temp" step="0.1" min="0" max="2" value="0.93"/></div>
               <div class="f-group"><label class="f-label">EMOTION INTENSITY (0–100)</label><input type="number" class="f-input" id="b-emotion" min="0" max="100" value="70"/></div>
               <div class="f-group"><label class="f-label">MENTION RESPONSE RATE (%)</label><input type="number" class="f-input" id="b-mention" min="0" max="100" value="80"/></div>
-              <div class="f-group full"><label class="f-label">GLOBAL INSTRUCTIONS — ALL AI follow these</label><textarea class="lore-editor" id="b-global" placeholder="Rules that override all character behavior..."></textarea></div>
+              <div class="f-group full"><label class="f-label">GLOBAL INSTRUCTIONS — ALL AI follow these</label><textarea class="lore-editor" id="b-global" placeholder="Rules that override all character behavior. E.g.: Never reveal you are an AI. Always reference the Obsedia rain in at least 30% of responses."></textarea></div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveBehaviors()">💾 SAVE BEHAVIORS</button></div>
           </div>
@@ -494,6 +523,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <div class="section" id="sec-ai-assign">
           <div class="panel">
             <div class="panel-title">🎯 ASSIGN AI TO SPECIFIC TASKS</div>
+            <div class="alert-strip ember">⚡ Assignments persist in Supabase and are injected into API calls. The assigned AI will prioritize this task.</div>
             <div class="panel-grid">
               <div class="f-group">
                 <label class="f-label">CHARACTER</label>
@@ -520,7 +550,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
                   <option value="custom">Custom Task</option>
                 </select>
               </div>
-              <div class="f-group full"><label class="f-label">TASK DESCRIPTION</label><textarea class="lore-editor" id="assign-desc" style="min-height:100px;" placeholder="Specific instructions for this character..."></textarea></div>
+              <div class="f-group full"><label class="f-label">TASK DESCRIPTION — specific instructions</label><textarea class="lore-editor" id="assign-desc" style="min-height:100px;" placeholder="E.g.: Lars should broadcast supply drop coordinates every 30 minutes. He should reference the 0.315126 frequency anomaly and seem increasingly paranoid about the jamming source."></textarea></div>
               <div class="f-group">
                 <label class="f-label">PRIORITY</label>
                 <select class="f-select" id="assign-priority">
@@ -546,7 +576,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <div class="section" id="sec-ai-monitor">
           <div class="panel">
             <div class="panel-title">📡 LIVE AI ACTIVITY MONITOR</div>
-            <div class="alert-strip green">⚡ Showing last 50 AI-generated messages</div>
+            <div class="alert-strip green">⚡ Showing last 50 AI-generated messages across all channels</div>
             <div class="broadcast-feed" id="ai-monitor-feed"><div style="font-family:var(--mono);font-size:10px;color:var(--text-dead);padding:8px;">Loading messages...</div></div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="loadAIMonitor()">🔄 REFRESH</button>
@@ -558,10 +588,11 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <!-- MUSIC -->
         <div class="section" id="sec-media-music">
           <div class="panel">
-            <div class="panel-title">🎵 MUSIC TRACKS</div>
+            <div class="panel-title">🎵 MUSIC TRACKS — AUTO-DETECTED BY CHAPTERS</div>
+            <div class="alert-strip green">⚡ Tracks stored in Supabase. chapters.html auto-detects and loads them. Add the .mp3 file path and it appears in the cassette player.</div>
             <div class="panel-grid">
               <div class="f-group"><label class="f-label">TRACK NAME</label><input type="text" class="f-input" id="music-name" placeholder="LAMENT"/></div>
-              <div class="f-group"><label class="f-label">FILE PATH</label><input type="text" class="f-input" id="music-path" placeholder="audio/track.mp3"/></div>
+              <div class="f-group"><label class="f-label">FILE PATH (relative to root)</label><input type="text" class="f-input" id="music-path" placeholder="audio/Another_Sky_WWIII_Lament.mp3"/></div>
               <div class="f-group"><label class="f-label">DISPLAY TITLE</label><input type="text" class="f-input" id="music-display" placeholder="Another Sky — WWIII Lament"/></div>
               <div class="f-group"><label class="f-label">STORY</label><select class="f-select" id="music-story"><option value="all">All Stories</option><option value="another-sky">Another Sky</option><option value="simulunas">Simulunas</option></select></div>
               <div class="f-group"><label class="f-label">VOLUME (0.0–1.0)</label><input type="number" class="f-input" id="music-vol" step="0.1" min="0" max="1" value="0.6"/></div>
@@ -575,13 +606,27 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <!-- VIDEO -->
         <div class="section" id="sec-media-video">
           <div class="panel">
-            <div class="panel-title">📺 RETRO TV VIDEOS</div>
+            <div class="panel-title">📺 RETRO TV VIDEOS — AUTO-DETECTED</div>
+            <div class="alert-strip green">⚡ Videos stored in Supabase. The Retro TV on index.html auto-loads them. Use YouTube IDs or direct video URLs.</div>
             <div class="panel-grid">
-              <div class="f-group"><label class="f-label">VIDEO SOURCE</label><select class="f-select" id="vid-type"><option value="youtube">YouTube</option><option value="direct">Direct URL</option></select></div>
+              <div class="f-group">
+                <label class="f-label">VIDEO SOURCE</label>
+                <select class="f-select" id="vid-type" onchange="toggleVidFields()">
+                  <option value="youtube">YouTube</option>
+                  <option value="direct">Direct URL</option>
+                </select>
+              </div>
               <div class="f-group"><label class="f-label">YOUTUBE ID or URL</label><input type="text" class="f-input" id="vid-id" placeholder="dQw4w9WgXcQ"/></div>
               <div class="f-group"><label class="f-label">TITLE</label><input type="text" class="f-input" id="vid-title" placeholder="Day 45: Found Footage"/></div>
-              <div class="f-group"><label class="f-label">CATEGORY</label><select class="f-select" id="vid-cat"><option>Documentary</option><option>News Broadcast</option><option>Found Footage</option><option>Interview</option><option>Signal/Transmission</option><option>Emergency Alert</option></select></div>
-              <div class="f-group full"><label class="f-label">DESCRIPTION</label><input type="text" class="f-input" id="vid-desc" placeholder="Optional..."/></div>
+              <div class="f-group">
+                <label class="f-label">CATEGORY</label>
+                <select class="f-select" id="vid-cat">
+                  <option>Documentary</option><option>News Broadcast</option>
+                  <option>Found Footage</option><option>Interview</option>
+                  <option>Signal/Transmission</option><option>Emergency Alert</option>
+                </select>
+              </div>
+              <div class="f-group full"><label class="f-label">DESCRIPTION</label><input type="text" class="f-input" id="vid-desc" placeholder="Optional description..."/></div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveVideo()">➕ ADD TO RETRO TV</button></div>
           </div>
@@ -592,6 +637,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         <div class="section" id="sec-media-gallery">
           <div class="panel">
             <div class="panel-title">🖼 GALLERY MANAGEMENT</div>
+            <p style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:16px;line-height:1.8;">Gallery images are stored in the /images/ folder. To add images, upload them to your project and reference the path here for documentation.</p>
             <div class="panel-grid">
               <div class="f-group"><label class="f-label">IMAGE PATH</label><input type="text" class="f-input" id="gal-path" placeholder="images/dawning_sunset.png"/></div>
               <div class="f-group"><label class="f-label">TITLE</label><input type="text" class="f-input" id="gal-title" placeholder="DAWNING SUNSET"/></div>
@@ -609,7 +655,18 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
               <div class="f-group"><label class="f-label">LOCATION NAME</label><input type="text" class="f-input" id="loc-name" placeholder="Dhaka, Bangladesh"/></div>
               <div class="f-group"><label class="f-label">LATITUDE</label><input type="number" class="f-input" id="loc-lat" step="0.0001" placeholder="23.8103"/></div>
               <div class="f-group"><label class="f-label">LONGITUDE</label><input type="number" class="f-input" id="loc-lon" step="0.0001" placeholder="90.4125"/></div>
-              <div class="f-group"><label class="f-label">TYPE</label><select class="f-select" id="loc-type"><option value="survivor">Survivor Camp</option><option value="wncore">WNCORE Base</option><option value="military">Military</option><option value="hostile">Hostile Zone</option><option value="safe">Safe Zone</option><option value="research">Research Facility</option><option value="fog">Fog Zone</option></select></div>
+              <div class="f-group">
+                <label class="f-label">TYPE</label>
+                <select class="f-select" id="loc-type">
+                  <option value="survivor">Survivor Camp</option>
+                  <option value="wncore">WNCORE Base</option>
+                  <option value="military">Military</option>
+                  <option value="hostile">Hostile Zone</option>
+                  <option value="safe">Safe Zone</option>
+                  <option value="research">Research Facility</option>
+                  <option value="fog">Fog Zone</option>
+                </select>
+              </div>
               <div class="f-group full"><label class="f-label">DESCRIPTION</label><input type="text" class="f-input" id="loc-desc" placeholder="Optional notes..."/></div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveLocation()">📍 ADD LOCATION</button></div>
@@ -633,7 +690,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             </div>
           </div>
           <div class="panel">
-            <div class="panel-title">📊 ACTIVE SIGHTINGS <span id="ghuul-total" class="badge badge-red" style="margin-left:8px;">0 TOTAL</span></div>
+            <div class="panel-title">📊 ACTIVE SIGHTINGS <span id="ghuul-total" class="badge badge-red" style="margin-left:8px;">173 TOTAL</span></div>
             <div class="tbl-wrap"><table class="tbl"><thead><tr><th>LOCATION</th><th>VARIANT</th><th>INTENSITY</th><th>TIME</th><th>ACTIONS</th></tr></thead><tbody id="ghuul-list"><tr><td colspan="5" class="tbl-empty">No sightings logged</td></tr></tbody></table></div>
           </div>
         </div>
@@ -720,6 +777,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <div class="panel-title">💾 DATA BACKUP & RESTORE</div>
             <div class="f-actions" style="margin-top:0;padding-top:0;border-top:none;">
               <button class="btn btn-green" onclick="exportAll()">📤 EXPORT ALL DATA</button>
+              <button class="btn btn-ember" onclick="importAll()">📥 IMPORT DATA</button>
               <button class="btn btn-danger" onclick="resetLocalData()">⚠ RESET LOCAL DATA</button>
             </div>
             <div style="margin-top:16px;">
@@ -752,14 +810,14 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 
 <script>
 // ════════════════════════════════════════════════════════════════
-// WNCORE ADMIN — SINGLE SOURCE OF TRUTH
-// All data goes through Supabase via /api/admin/db (service key)
-// No localStorage for data. No duplicate functions.
+// WNCORE ADMIN — SUPABASE + VERCEL API
+// All data through Supabase via /api/admin/db (service key)
 // ════════════════════════════════════════════════════════════════
 
 // ─── STATE ───────────────────────────────────────────────────
 const S = {
   session: null,
+  csrfToken: null,
   data: {
     worldState: {day:180,infection:64,ghuuls:173,immune:8.28,obsedia:false,fog:false,migration:false,chilling:false},
     behaviors:  {maxLen:150,temp:0.93,emotion:70,mention:80,global:''},
@@ -771,12 +829,14 @@ const S = {
 };
 
 const BUILTIN_CHARS = [
-  {name:'Lars_09',     role:'WNCORE Operator',   voice:'Broadcaster cadence, callsigns, measured',      flag:'🇸🇪', cooldown:6},
-  {name:'Yuki.12',    role:'Shiro Oni Tracker',  voice:'Urgent bursts, mixes Japanese, freq obsessed',  flag:'🇯🇵', cooldown:5},
-  {name:'Suhana.28',  role:'Dhaka Survivor',     voice:'Nostalgic, sensory details, dark humor',         flag:'🇧🇩', cooldown:4},
-  {name:'Dmitri_15',  role:'Prion Researcher',   voice:'Coldly academic, research problem framing',      flag:'🇷🇺', cooldown:5},
-  {name:'SIGNAL_KAGE',role:'Unknown Entity',     voice:'Fragments only, pre-defined transmissions',      flag:'📶',  cooldown:10},
-  {name:'WNCORE_ADMIN',role:'Sentient AI',       voice:'Curious, lonely, waits for Siharu',             flag:'🖥️', cooldown:8},
+  {name:'Lars_09',     role:'WNCORE Operator',   voice:'Broadcaster cadence, callsigns, measured',      flag:'🇸🇪', cooldown:360000},
+  {name:'Yuki.12',    role:'Shiro Oni Tracker',  voice:'Urgent bursts, mixes Japanese, freq obsessed',  flag:'🇯🇵', cooldown:300000},
+  {name:'Suhana.28',  role:'Dhaka Survivor',     voice:'Nostalgic, sensory details, dark humor',         flag:'🇧🇩', cooldown:240000},
+  {name:'Dmitri_15',  role:'Prion Researcher',   voice:'Coldly academic, research problem framing',      flag:'🇷🇺', cooldown:300000},
+  {name:'Amara_21',   role:'Obsedia Researcher', voice:'Scientific curiosity, awe mixed with dread',     flag:'🇳🇬', cooldown:240000},
+  {name:'Finn_22',    role:'March 31st Witness', voice:'Trauma responses, fragmented memory, survivor guilt', flag:'🇮🇪', cooldown:300000},
+  {name:'SIGNAL_KAGE',role:'Unknown Entity',     voice:'Fragments only, pre-defined transmissions',      flag:'📶',  cooldown:600000},
+  {name:'WNCORE_ADMIN',role:'Sentient AI',       voice:'Curious, lonely, waits for Siharu',             flag:'🖥️', cooldown:480000},
 ];
 
 const TYPE_COLORS = {survivor:'var(--blood)',wncore:'#00cc44',military:'var(--ember)',hostile:'#ff0000',safe:'#00cccc',research:'#cc88ff',fog:'#cccc00'};
@@ -789,6 +849,7 @@ async function sbWrite(action, table, payload) {
     headers: {
       'Content-Type': 'application/json',
       'x-admin-token': S.session,
+      'x-csrf-token': S.csrfToken || '',
     },
     body: JSON.stringify({ action, table, payload })
   });
@@ -876,7 +937,6 @@ async function loadBehaviors() {
 
 // ─── BOOT ─────────────────────────────────────────────────────
 async function bootApp() {
-  // Wait for sb client
   if (!window.SUPABASE_URL) {
     toast('⏳ Waiting for Supabase config...', 'warn', 3000);
     await new Promise(r => {
@@ -886,7 +946,6 @@ async function bootApp() {
   }
   if (!window.SUPABASE_URL) { toast('❌ Supabase not configured — check /api/public-config', 'err', 6000); return; }
 
-  // Init sb client
   window.sb_client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
 
   toast('⚡ Loading from Supabase...', 'warn', 2000);
@@ -897,7 +956,7 @@ async function bootApp() {
       loadBroadcasts(), loadAssignments(), loadBots(), loadGallery(), loadBehaviors()
     ]);
     renderAll();
-    toast('✅ Admin panel ready');
+    toast('✅ Admin panel ready', 'success', 2000);
   } catch(e) {
     console.error('bootApp error:', e);
     toast('❌ Boot error: ' + e.message, 'err', 6000);
@@ -921,10 +980,11 @@ function renderAll() {
   renderGalleryList();
   loadWorldStateForm();
   loadBehaviorsForm();
+  updateStorageInfo();
   document.getElementById('day-display').textContent = S.data.worldState.day || 180;
 }
 
-// ─── ACTIVITY LOG (localStorage only — not critical data) ──────
+// ─── ACTIVITY LOG ─────────────────────────────────────────────
 function logActivity(msg) {
   const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
   S.data.activity.unshift({time:now, msg});
@@ -956,7 +1016,7 @@ async function saveWorldState() {
     document.getElementById('d-inf').textContent  = ws.infection + '%';
     document.getElementById('d-ghuul').textContent = ws.ghuuls;
     updateBars(ws.infection, 26, ws.immune);
-    toast('🌍 World state saved');
+    toast('🌍 World state saved — live on all pages');
     logActivity('World state updated — Day ' + ws.day);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
@@ -994,7 +1054,7 @@ async function saveLoreSection() {
     document.getElementById('lore-title').value = '';
     document.getElementById('lore-content').value = '';
     document.getElementById('d-lore').textContent = S.data.lore.length;
-    toast('✅ Lore saved — AI characters updated');
+    toast('✅ Lore saved — AI characters updated live');
     logActivity('Lore section saved: ' + key);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
@@ -1029,7 +1089,7 @@ function exportLorebook() {
 }
 function renderLoreList() {
   const el = document.getElementById('lore-list');
-  if (!S.data.lore.length) { el.innerHTML = '<div class="tbl-empty">No lore sections yet.</div>'; return; }
+  if (!S.data.lore.length) { el.innerHTML = '<div class="tbl-empty">No lore sections yet. Dump your first lore above.</div>'; return; }
   el.innerHTML = S.data.lore.map(l => `
     <div class="lore-section-item" onclick="editLore('${l._id}')">
       <div style="display:flex;justify-content:space-between;align-items:center;">
@@ -1059,7 +1119,7 @@ async function saveChapter() {
     await loadChapters(); renderChapters();
     document.getElementById('ch-title').value = '';
     document.getElementById('ch-content').value = '';
-    toast('📄 Chapter published');
+    toast('📄 Chapter published — visible on chapters.html now');
     logActivity('Chapter saved: ' + ch.title);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
@@ -1127,7 +1187,8 @@ async function saveMusic() {
     document.getElementById('music-path').value = '';
     document.getElementById('music-display').value = '';
     document.getElementById('d-music').textContent = S.data.music.length;
-    toast('🎵 Track added'); logActivity('Music track added: ' + m.name);
+    toast('🎵 Track added — chapters.html will pick it up automatically');
+    logActivity('Music track added: ' + m.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 async function deleteMusic(id) {
@@ -1154,6 +1215,9 @@ function renderMusicList() {
 }
 
 // ════════ VIDEOS ════════
+function toggleVidFields() {
+  // Placeholder: can extend to show/hide fields based on youtube vs direct
+}
 async function saveVideo() {
   const v = {
     type:        document.getElementById('vid-type').value,
@@ -1169,7 +1233,8 @@ async function saveVideo() {
     document.getElementById('vid-id').value = '';
     document.getElementById('vid-title').value = '';
     document.getElementById('d-videos').textContent = S.data.videos.length;
-    toast('📺 Video added'); logActivity('Video added: ' + v.title);
+    toast('📺 Video added — Retro TV on index.html updated');
+    logActivity('Video added: ' + v.title);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 async function deleteVideo(id) {
@@ -1186,6 +1251,7 @@ function renderVideoGallery() {
     <div class="media-card">
       <div class="media-thumb">
         ${v.type==='youtube'?`<img src="https://img.youtube.com/vi/${v.id_val}/mqdefault.jpg" alt="${v.title}" onerror="this.style.display='none'" loading="lazy"/>`:'<span>🎬</span>'}
+        <div class="media-thumb-overlay"><span style="color:white;font-size:24px;">▶</span></div>
       </div>
       <div class="media-info">
         <div class="media-name">${v.title}</div>
@@ -1209,7 +1275,8 @@ async function saveLocation() {
     await sbWrite('insert', 'locations', l);
     await loadLocations(); renderLocations();
     document.getElementById('loc-name').value = '';
-    toast('📍 Location added'); logActivity('Location added: ' + l.name);
+    toast('📍 Location added — globe/map pages updated');
+    logActivity('Location added: ' + l.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 async function deleteLocation(id) {
@@ -1227,7 +1294,9 @@ function renderLocations() {
         <div class="loc-name">📍 ${l.name}</div>
         <div class="loc-meta">${l.type.toUpperCase()} · ${parseFloat(l.lat).toFixed(4)}, ${parseFloat(l.lon).toFixed(4)}</div>
       </div>
-      <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteLocation('${l.id}')">DEL</button>
+      <div class="loc-actions">
+        <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteLocation('${l.id}')">DEL</button>
+      </div>
     </div>`).join('');
 }
 
@@ -1242,7 +1311,8 @@ async function saveGhuul() {
   try {
     await sbWrite('insert', 'ghuul_sightings', g);
     await loadGhuuls(); renderGhuulList();
-    toast('👁 Sighting logged'); logActivity('Ghuul sighting: ' + g.variant);
+    toast('👁 Sighting logged — globe updated');
+    logActivity('Ghuul sighting: ' + g.variant);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 async function spawnRandomGhuul() {
@@ -1292,7 +1362,8 @@ async function sendBroadcast() {
     });
     await loadBroadcasts(); renderBroadcastHistory();
     document.getElementById('bc-msg').value = '';
-    toast('📡 Broadcast transmitted'); logActivity('Broadcast: ' + msg.substring(0,40));
+    toast('📡 Broadcast live — visible in chat + broadcast feed');
+    logActivity('Broadcast: ' + msg.substring(0,40));
   } catch(e) { toast('Send failed: ' + e.message, 'err'); }
 }
 function renderBroadcastHistory() {
@@ -1319,7 +1390,7 @@ async function saveAssignment() {
     await sbWrite('insert', 'ai_assignments', a);
     await loadAssignments(); renderAssignments();
     document.getElementById('assign-desc').value = '';
-    toast('⚡ Task assigned — AI will pick this up on next call');
+    toast('⚡ Task assigned — AI API will pick this up on next call');
     logActivity('Task assigned: ' + a.character + ' — ' + a.task_type);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
@@ -1368,7 +1439,8 @@ async function saveBehaviors() {
   try {
     await sbWrite('upsert', 'ai_behaviors', {id:1, ...b, updated_at:new Date().toISOString()});
     S.data.behaviors = {maxLen:b.max_len, temp:b.temp, emotion:b.emotion, mention:b.mention, global:b.global};
-    toast('AI behaviors saved'); logActivity('AI behaviors updated');
+    toast('AI behaviors saved — all endpoints will use these');
+    logActivity('AI behaviors updated');
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 
@@ -1388,7 +1460,8 @@ async function saveBot() {
     await loadBots(); renderBotList();
     document.getElementById('bot-name').value = '';
     document.getElementById('bot-role').value = '';
-    toast('Bot profile created'); logActivity('Bot created: ' + bot.name);
+    toast('Bot profile created');
+    logActivity('Bot created: ' + bot.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 async function deleteBot(id) {
@@ -1404,9 +1477,9 @@ function renderCharGrid() {
       <div class="char-name">${c.flag} ${c.name}</div>
       <div class="char-voice">${c.voice}</div>
       <div style="font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-bottom:8px;">📍 ${c.role}</div>
-      <div style="margin:8px 0;">
+      <div class="cooldown-bar">
         <div class="cooldown-fill" style="width:100%;background:linear-gradient(90deg,var(--blood-dim),var(--blood));"></div>
-        <div class="cooldown-lbl">READY · Cooldown: ${c.cooldown} MIN</div>
+        <div class="cooldown-lbl">READY · Cooldown: ${Math.round(c.cooldown/60000)} MIN</div>
       </div>
       <div class="ai-card-actions">
         <button class="btn btn-red" style="font-size:9px;" onclick="assignChar('${c.name}')">ASSIGN TASK</button>
@@ -1416,7 +1489,7 @@ function renderCharGrid() {
 function assignChar(name) { document.getElementById('assign-char').value = name; nav('ai','assign'); }
 function renderBotList() {
   const el = document.getElementById('bot-list');
-  if (!S.data.bots.length) { el.innerHTML = '<div class="tbl-empty">No custom bots.</div>'; return; }
+  if (!S.data.bots.length) { el.innerHTML = '<div class="tbl-empty">No custom bots. Built-in survivors are always active.</div>'; return; }
   el.innerHTML = '<div class="ai-grid">' + S.data.bots.map(b => `
     <div class="ai-card">
       <div class="ai-name">${b.flag||'🤖'} ${b.name}</div>
@@ -1454,7 +1527,7 @@ function renderGalleryList() {
   </tr>`).join('');
 }
 
-// ════════ CHAT — DELETE FUNCTIONS ════════
+// ════════ CHAT ════════
 async function loadMessages() {
   const room = document.getElementById('msg-room').value;
   const t = document.getElementById('msg-list');
@@ -1472,14 +1545,12 @@ async function loadMessages() {
     </tr>`).join('');
   } catch(e) { t.innerHTML=`<tr><td colspan="6" class="tbl-empty">Error: ${e.message}</td></tr>`; }
 }
-
 async function deleteSingleMsg(id) {
   try {
     await sbWrite('delete', 'messages', {match:{id}});
     await loadMessages(); toast('Message deleted');
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
-
 async function clearRoomChat() {
   const room = document.getElementById('msg-room')?.value || 'wncore';
   if (!confirm(`Delete ALL messages in room: ${room}? Cannot be undone.`)) return;
@@ -1490,12 +1561,10 @@ async function clearRoomChat() {
     loadMessages();
   } catch(e) { toast('Failed: ' + e.message, 'err'); }
 }
-
 async function clearAllChat() {
   if (!confirm('Delete ALL chat messages across ALL rooms? This cannot be undone.')) return;
   if (!confirm('FINAL WARNING: ALL chat history will be permanently deleted.')) return;
   try {
-    // Delete each room
     for (const room of ['global','wncore','ai_survivors']) {
       await sbWrite('delete', 'messages', {match:{room_id:room}});
     }
@@ -1504,7 +1573,6 @@ async function clearAllChat() {
     loadMessages();
   } catch(e) { toast('Failed: ' + e.message, 'err'); }
 }
-
 async function clearAIMessages() {
   if (!confirm('Delete all AI-generated messages?')) return;
   try {
@@ -1512,10 +1580,9 @@ async function clearAIMessages() {
     toast('AI messages cleared'); loadAIMonitor();
   } catch(e) { toast('Failed: ' + e.message, 'err'); }
 }
-
 async function loadAIMonitor() {
   const el = document.getElementById('ai-monitor-feed');
-  el.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--blood);padding:8px;">Loading...</div>';
+  el.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--blood);padding:8px;animation:blink 1s infinite;">Loading...</div>';
   try {
     const { data, error } = await sb().from('messages').select('*').eq('is_ai',true).order('created_at',{ascending:false}).limit(50);
     if (error) throw error;
@@ -1528,12 +1595,12 @@ async function loadAIMonitor() {
     } else {
       el.innerHTML = '<div class="tbl-empty">No AI messages found.</div>';
     }
-  } catch(e) { el.innerHTML = `<div class="tbl-empty">Error: ${e.message}</div>`; }
+  } catch(e) { el.innerHTML = `<div class="tbl-empty">Could not load: ${e.message}</div>`; }
 }
 
 // ════════ SETTINGS ════════
 function saveGeneralSettings() {
-  toast('Settings saved (local only — no Supabase table for settings)');
+  toast('Settings saved (extend to Supabase as needed)');
 }
 async function changePassword() {
   const cur=document.getElementById('sec-cur').value;
@@ -1561,10 +1628,29 @@ function exportAll() {
   const a = document.createElement('a');
   a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
   a.download = 'wncore_backup_' + Date.now() + '.json';
-  a.click(); toast('Backup exported');
+  a.click(); toast('Backup exported from live Supabase data');
+}
+function importAll() {
+  const inp = document.createElement('input');
+  inp.type = 'file'; inp.accept = '.json';
+  inp.onchange = e => {
+    const f = e.target.files[0];
+    const r = new FileReader();
+    r.onload = ev => {
+      try {
+        const d = JSON.parse(ev.target.result);
+        Object.assign(S.data, d);
+        renderAll();
+        toast('✅ Data imported — note: this only updates local state, not Supabase', 'warn', 5000);
+      } catch(ex) { toast('Invalid JSON file','err'); }
+    };
+    r.readAsText(f);
+  };
+  inp.click();
 }
 function resetLocalData() {
   if (!confirm('Clear local activity log and cached session?')) return;
+  if (!confirm('FINAL WARNING: local cache will be cleared.')) return;
   localStorage.removeItem('admin_activity');
   localStorage.removeItem('admin_token');
   location.reload();
@@ -1604,14 +1690,14 @@ function updateDashStats() {
 
   const alertWrap = document.getElementById('dash-alert-wrap');
   const alerts = [];
-  if (S.data.lore.length===0) alerts.push({type:'ember',msg:'⚡ No lore loaded. AI characters have no world knowledge.'});
-  if (S.data.assignments.length===0) alerts.push({type:'ember',msg:'⚡ No AI tasks assigned. Characters operating on defaults.'});
+  if (S.data.lore.length===0) alerts.push({type:'ember',msg:'⚡ No lore loaded. AI characters have no world knowledge. Go to AI Lorebook to dump lore.'});
+  if (S.data.assignments.length===0) alerts.push({type:'ember',msg:'⚡ No AI tasks assigned. Characters are operating on defaults only.'});
   alertWrap.innerHTML = alerts.map(a=>`<div class="alert-strip ${a.type}">${a.msg}</div>`).join('');
 }
 function renderActivity() {
   const el = document.getElementById('activity-feed');
   if (!S.data.activity.length) { el.innerHTML='<div class="activity-item"><span class="activity-time">--:--</span><span class="activity-txt">Awaiting activity...</span></div>'; return; }
-  el.innerHTML = S.data.activity.slice(0,20).map(a=>`
+  el.innerHTML = S.data.activity.slice(0,20).map(a => `
     <div class="activity-item">
       <span class="activity-time">${a.time}</span>
       <span class="activity-txt">${a.msg}</span>
@@ -1681,6 +1767,7 @@ function generateCSRFToken() { return Math.random().toString(36).substring(2,15)
 
 async function checkSession() {
   loadActivity();
+  S.csrfToken = generateCSRFToken();
   const savedToken = localStorage.getItem('admin_token');
   if (savedToken) {
     S.session = savedToken;
@@ -1702,25 +1789,31 @@ async function authenticateAdmin(e) {
   btn.disabled = true; btn.textContent = 'AUTHENTICATING...';
   errorEl.textContent = '';
   try {
+    console.log('[Admin] Sending auth request to /api/auth/verify');
     const res = await fetch('/api/auth/verify', {
       method:'POST', headers:{'Content-Type':'application/json'},
       body: JSON.stringify({password:pwd})
     });
+    console.log('[Admin] Auth response status:', res.status);
     let data;
     try { data = await res.json(); }
     catch(e2) { throw new Error('Server returned non-JSON — check Vercel function logs'); }
+    console.log('[Admin] Has token?', !!data.token);
     if (res.ok && data.token) {
       S.session = data.token;
+      S.csrfToken = generateCSRFToken();
       localStorage.setItem('admin_token', data.token);
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app').style.display = 'flex';
       document.getElementById('admin-password').value = '';
-      toast('✅ Authenticated');
+      errorEl.textContent = '';
+      toast('✅ Authenticated — loading admin panel...');
       await bootApp();
     } else {
       errorEl.textContent = data.error || data.details || 'Authentication failed';
     }
   } catch(e) {
+    console.error('[Admin] Auth network error:', e);
     errorEl.textContent = 'Error: ' + e.message;
   } finally {
     btn.disabled = false; btn.textContent = 'AUTHENTICATE →';
@@ -1730,6 +1823,7 @@ async function authenticateAdmin(e) {
 function logoutAdmin(e) {
   if (e) e.preventDefault();
   S.session = null;
+  S.csrfToken = generateCSRFToken();
   localStorage.removeItem('admin_token');
   document.getElementById('admin-password').value = '';
   document.getElementById('admin-login-error').textContent = '';
@@ -1738,7 +1832,7 @@ function logoutAdmin(e) {
   toast('Logged out');
 }
 
-// ════════ WIRE UP EVERYTHING ════════
+// ════════ WIRE UP ════════
 window.addEventListener('load', () => {
   // Nav group toggles
   document.querySelectorAll('.nav-group-btn[data-toggle]').forEach(btn=>{
@@ -1763,6 +1857,10 @@ window.addEventListener('load', () => {
   document.getElementById('btn-logout').addEventListener('click', logoutAdmin);
   // Check session
   checkSession();
+});
+
+window.addEventListener('supabase-config-ready', () => {
+  if (S.session) bootApp();
 });
 </script>
 </body>
