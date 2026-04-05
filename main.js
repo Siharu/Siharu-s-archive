@@ -11,7 +11,6 @@ const RNG_USER = randStr(8 + Math.floor(Math.random() * 5));
 const RNG_PASS = randStr(10 + Math.floor(Math.random() * 6));
 
 // ⚠️ CREDENTIALS REMOVED — Use /api/auth/verify for validation instead
-// Do not store passwords in client-side code
 
 // ============================================================
 // LOADER + BOOT OVERLAY
@@ -84,19 +83,51 @@ const enterBtn      = document.getElementById('enter-archive');
 const heroSection   = document.getElementById('hero');
 const loginScreen   = document.getElementById('login-screen');
 const archiveSelect = document.getElementById('archive-select');
+const accessModal   = document.getElementById('access-modal');
 
+// "Enter Archives" — show the network/visitor modal instead of going straight to login
 if (enterBtn) {
   enterBtn.addEventListener('click', e => {
     e.preventDefault();
-    heroSection.style.display  = 'none';
-    loginScreen.style.display  = 'flex';
-    startLoginStaticTimer();
+    heroSection.style.display = 'none';
+    if (accessModal) {
+      accessModal.style.display = 'flex';
+    } else {
+      // Fallback if modal element missing
+      loginScreen.style.display = 'flex';
+      startLoginStaticTimer();
+    }
   });
 }
+
+// ── ACCESS MODAL BUTTONS ──────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const btnNetwork = document.getElementById('btn-network');
+  const btnVisitor = document.getElementById('btn-visitor');
+
+  if (btnNetwork) {
+    btnNetwork.addEventListener('click', () => {
+      if (accessModal) accessModal.style.display = 'none';
+      // Network member — skip login, go straight to archive
+      loginSuccess();
+    });
+  }
+
+  if (btnVisitor) {
+    btnVisitor.addEventListener('click', () => {
+      if (accessModal) accessModal.style.display = 'none';
+      // External visitor — show the login screen
+      if (heroSection) heroSection.style.display = 'none';
+      if (loginScreen) loginScreen.style.display = 'flex';
+      startLoginStaticTimer();
+    });
+  }
+});
 
 function showHome() {
   hideAllFx();
   stopLoginStatic();
+  if (accessModal)   accessModal.style.display   = 'none';
   if (loginScreen)   loginScreen.style.display   = 'none';
   if (archiveSelect) archiveSelect.style.display  = 'none';
   if (heroSection)   heroSection.style.display    = 'flex';
@@ -164,7 +195,6 @@ if (loginSubmit) {
 
 // ============================================================
 // ADMIN ACCESS SHORTCUT (Ctrl+Shift+A on desktop)
-// Opens admin.html - REQUIRES AUTHENTICATION (enforced on page load)
 // ============================================================
 document.addEventListener('keydown', e => {
   if (e.ctrlKey && e.shiftKey && e.key === 'A') {
@@ -181,24 +211,20 @@ let logoTapTimer = null;
 const logoEl = document.getElementById('logo-siharu');
 
 if (logoEl) {
-  // Get the parent <a> tag to prevent navigation during triple-tap
   const logoLink = logoEl.closest('a');
   
   logoEl.addEventListener('touchend', (e) => {
     logoTapCount++;
     
     if (logoTapCount === 1) {
-      // Prevent default link navigation until we know it's not a triple-tap
       if (logoLink) e.preventDefault();
       logoTapTimer = setTimeout(() => { 
         logoTapCount = 0; 
-        // Allow normal navigation after timeout
         if (logoLink) logoLink.click();
       }, 600);
     }
     
     if (logoTapCount === 3) {
-      // Triple-tap detected - open admin
       e.preventDefault();
       clearTimeout(logoTapTimer);
       logoTapCount = 0;
@@ -228,8 +254,9 @@ function handleLogin() {
 // ============================================================
 function loginSuccess() {
   stopLoginStatic();
-  loginScreen.style.display   = 'none';
-  archiveSelect.style.display = 'block';
+  if (loginScreen)   loginScreen.style.display   = 'none';
+  if (accessModal)   accessModal.style.display   = 'none';
+  if (archiveSelect) archiveSelect.style.display = 'block';
   stripeReveal();
   const falconDelay = Math.random() * 4000 + 500;
   setTimeout(triggerFalcon, falconDelay);
@@ -284,7 +311,6 @@ function triggerFalcon() {
 
   const originalHTML = logoEl.innerHTML;
 
-  // Inline SVG falcon silhouette — dark, dramatic, side-profile diving pose
   const falconSVG = `
     <span class="logo-falcon">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30">
@@ -297,19 +323,13 @@ function triggerFalcon() {
             </feMerge>
           </filter>
         </defs>
-        <!-- Body -->
         <path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" 
               fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/>
-        <!-- Wing sweep -->
         <path d="M58 28 C70 18 90 8 115 5 C100 12 80 20 65 28 Z" 
               fill="#111" filter="url(#falcon-glow)" opacity="0.9"/>
-        <!-- Head -->
         <ellipse cx="54" cy="22" rx="7" ry="5" fill="#0d0d0d" filter="url(#falcon-glow)"/>
-        <!-- Beak -->
         <path d="M47 21 C44 22 43 24 45 25 C47 24 49 23 47 21 Z" fill="#1a1a1a"/>
-        <!-- Eye glint -->
         <circle cx="51" cy="21" r="1.2" fill="#ff0000" opacity="0.8"/>
-        <!-- Tail feathers -->
         <path d="M58 48 C55 52 52 56 56 58 C58 54 60 50 58 48 Z" fill="#0a0a0a" opacity="0.85"/>
         <path d="M60 47 C58 52 57 57 61 58 C61 53 62 49 60 47 Z" fill="#0a0a0a" opacity="0.75"/>
       </svg>
