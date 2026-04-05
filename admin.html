@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>⚡ WNCORE NEXUS — COMMAND BRIDGE</title>
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+  window.addEventListener('supabase-config-ready', () => {
+    window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
+  });
+  window.addEventListener('supabase-config-failed', () => {
+    console.warn('Supabase config failed in admin');
+  });
+</script>
 <style>
 /* ═══════════════════════════════════════════════════
    WNCORE COMMAND BRIDGE — APOCALYPSE RED THEME
@@ -1998,7 +2008,7 @@ function renderGhuulList(){
 // ════════════════════════════════════════════════════════
 //  BROADCASTS
 // ════════════════════════════════════════════════════════
-function sendBroadcast(){
+async function sendBroadcast(){
   const msg = document.getElementById('bc-msg').value.trim();
   const chan = document.getElementById('bc-chan').value;
   const pri = document.getElementById('bc-pri').value;
@@ -2009,7 +2019,26 @@ function sendBroadcast(){
   save('broadcasts');
   renderBroadcastHistory();
   document.getElementById('bc-msg').value='';
-  toast('📡 Broadcast transmitted');
+  // Push to Supabase so the website sees it
+  if (window.sb) {
+    const lines = [
+      `📡 WNCORE BROADCAST — ${chan}`,
+      msg,
+    ];
+    for (const line of lines) {
+      await window.sb.from('messages').insert({
+        room_id: 'wncore',
+        username: 'WNCORE_SYSTEM',
+        content: line,
+        is_ai: true,
+        flag: '📡',
+        created_at: new Date().toISOString()
+      });
+    }
+    toast('📡 Broadcast transmitted to WNCORE');
+  } else {
+    toast('Broadcast saved locally only — Supabase not ready yet', 'warn');
+  }
   logActivity('Broadcast: '+msg.substring(0,40));
 }
 
@@ -2174,7 +2203,7 @@ async function loadMessages(){
 
 async function clearChatHistory(){
   if(!confirm('Clear ALL chat history? Cannot be undone.')) return;
-  if(!window.sb){toast('Supabase not connected','err');return;}
+  if(!window.sb){toast('Supabase not connected yet — wait a moment and retry','err');return;}
   try{
     const room=document.getElementById('msg-room').value;
     await window.sb.from('messages').delete().eq('room_id',room);
