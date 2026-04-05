@@ -390,7 +390,9 @@ The image will appear exactly where you place the tag."></textarea>
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="page-readers.js"></script>
 <script src="ticker.js"></script>
+<script src="chapters-music-autoload.js"></script>
 <script>
 // ════════════════════════════════════════════════════════
 // AUTH — New admin credentials
@@ -421,6 +423,7 @@ function autoDetect() {
 const SB_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
 const SB_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
 const sb = window.supabase.createClient(SB_URL, SB_KEY);
+window.sb = sb; // Export for page-readers.js
 
 // ════════════════════════════════════════════════════════
 // STATE
