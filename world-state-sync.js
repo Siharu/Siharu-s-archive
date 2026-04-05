@@ -20,31 +20,13 @@ let WORLD_STATE = {
  */
 async function syncWorldState() {
   try {
-    // Wait for Supabase to be ready
-    if (!window.supabase) {
-      console.warn('[WorldStateSync] Supabase not loaded yet, waiting...');
-      await new Promise(resolve => {
-        const check = setInterval(() => {
-          if (window.supabase) {
-            clearInterval(check);
-            resolve();
-          }
-        }, 100);
-        setTimeout(() => { clearInterval(check); resolve(); }, 5000);
-      });
-    }
-
-    // Get Supabase config
-    const url = window.SUPABASE_URL || window.SB_URL;
-    const key = window.SUPABASE_ANON || window.SB_KEY;
-    if (!url || !key) {
-      console.warn('[WorldStateSync] Supabase config not available');
+    // Wait for Supabase config from config.js
+    if (!window.sb) {
+      console.warn('[WorldStateSync] Supabase not ready yet');
       return;
     }
 
-    // Create client and fetch
-    const sb = window.supabase.createClient(url, key);
-    const { data, error } = await sb.from('world_state').select('*').limit(1).single();
+    const { data, error } = await window.sb.from('world_state').select('*').limit(1).single();
 
     if (error) {
       console.warn('[WorldStateSync] Error fetching world_state:', error.message);
@@ -127,15 +109,10 @@ function updateUIFromWorldState() {
  */
 function subscribeToWorldStateChanges() {
   try {
-    const url = window.SUPABASE_URL || window.SB_URL;
-    const key = window.SUPABASE_ANON || window.SB_KEY;
-    if (!url || !key) return;
-
-    const sb = window.supabase.createClient(url, key);
-    sb.from('world_state')
+    if (!window.sb) return;
+    window.sb.from('world_state')
       .on('*', payload => {
         console.log('[WorldStateSync] Real-time update received:', payload);
-        // Refetch to ensure we have latest data
         syncWorldState();
       })
       .subscribe();
