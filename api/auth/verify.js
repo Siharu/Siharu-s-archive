@@ -1,5 +1,7 @@
 // api/auth/verify.js — Admin password verification endpoint
 
+import jwt from 'jsonwebtoken';
+
 export default async function handler(req, res) {
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed' });
@@ -12,6 +14,7 @@ export default async function handler(req, res) {
   }
 
   const adminPasswordHash = process.env.ADMIN_PASSWORD_HASH;
+  const jwtSecret = process.env.JWT_SECRET || adminPasswordHash;
 
   if (!adminPasswordHash) {
     console.error('ADMIN_PASSWORD_HASH not set in environment variables');
@@ -22,30 +25,24 @@ export default async function handler(req, res) {
     // Dynamically import bcryptjs
     const bcrypt = await import('bcryptjs');
     
-    console.log('🔐 AUTH ATTEMPT');
-    console.log('Password received:', password);
-    console.log('Password length:', password.length);
-    console.log('Hash stored:', adminPasswordHash.substring(0, 20) + '...');
-    
     // Verify password against hash
     const isValid = await bcrypt.default.compare(password, adminPasswordHash);
-    
-    console.log('Comparison result:', isValid);
 
     if (!isValid) {
-      console.log('❌ Password mismatch');
       return res.status(401).json({ error: 'Invalid password' });
     }
 
-    // Generate session token
-    const sessionToken = Buffer.from(
-      `session_${Date.now()}_${Math.random().toString(36).substring(2, 15)}`
-    ).toString('base64');
+    // Generate JWT token (valid for 30 minutes)
+    const token = jwt.sign(
+      { admin: true, iat: Math.floor(Date.now() / 1000) },
+      jwtSecret,
+      { expiresIn: '30m' }
+    );
 
     return res.status(200).json({
       success: true,
-      token: sessionToken,
-      expiresIn: 1800 // 30 minutes
+      token: token,
+      expiresIn: 1800 // 30 minutes in seconds
     });
   } catch (e) {
     console.error('Auth error:', e);
