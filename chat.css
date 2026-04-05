@@ -264,8 +264,12 @@
   #retro-tv .tv-body { width:72px; }
   #retro-tv { right:10px; }
 }
-/* Mobile: hide TV */
-@media (max-width:600px) { #retro-tv { display:none; } }
+/* Mobile: shrink TV but keep visible, bottom-right-middle */
+@media (max-width:600px) {
+  #retro-tv .tv-body { width:56px; }
+  #retro-tv { right:8px; bottom:50%; transform:translateY(50%); }
+  #retro-tv:hover { transform:translateY(50%) scale(1.08); }
+}
 
 /* ── Online counter ── */
 #online-counter {
