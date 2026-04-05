@@ -21,8 +21,17 @@ const sb = createClient(
 function verifyToken(req) {
   const token = req.headers['x-admin-token'];
   if (!token) throw new Error('No token');
-  // re-use the same JWT_SECRET your /api/auth/verify already uses
-  return jwt.verify(token, process.env.JWT_SECRET || process.env.ADMIN_PASSWORD_HASH);
+  
+  // Use same JWT_SECRET as /api/auth/verify
+  const jwtSecret = process.env.JWT_SECRET || process.env.ADMIN_PASSWORD_HASH;
+  
+  try {
+    const decoded = jwt.verify(token, jwtSecret);
+    if (!decoded.admin) throw new Error('Not admin token');
+    return decoded;
+  } catch (e) {
+    throw new Error(`Token verification failed: ${e.message}`);
+  }
 }
 
 function err(res, msg, status = 400) {
