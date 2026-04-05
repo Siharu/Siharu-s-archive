@@ -3116,38 +3116,50 @@ async function checkSession() {
 async function authenticateAdmin(e) {
   if (e) e.preventDefault();
   const pwd = document.getElementById('admin-password').value.trim();
+  const errorEl = document.getElementById('admin-login-error');
+  const btn = document.getElementById('admin-login-btn');
+  
   if (!pwd) {
-    document.getElementById('admin-login-error').textContent = 'Enter authorization key';
+    errorEl.textContent = 'Enter authorization key';
     return;
   }
   
   try {
-    document.getElementById('admin-login-btn').disabled = true;
-    document.getElementById('admin-login-error').textContent = 'Authenticating...';
-    const res = await fetch('/api/auth', {
+    btn.disabled = true;
+    errorEl.textContent = 'Authenticating...';
+    console.log('[Admin] Sending auth request to /api/auth/verify');
+    
+    const res = await fetch('/api/auth/verify', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ password: pwd })
     });
     
+    console.log('[Admin] Auth response status:', res.status);
     const data = await res.json();
-    if (data.token) {
+    console.log('[Admin] Auth response:', data);
+    console.log('[Admin] Has token?', !!data.token);
+    
+    if (res.ok && data.token) {
+      console.log('[Admin] Login successful');
       S.session = data.token;
       localStorage.setItem('admin_token', data.token);
       document.getElementById('login-screen').style.display = 'none';
       document.getElementById('app').style.display = 'block';
       document.getElementById('admin-password').value = '';
-      document.getElementById('admin-login-error').textContent = '';
+      errorEl.textContent = '';
       toast('✅ Authenticated — loading admin panel...');
       await bootApp();
     } else {
-      document.getElementById('admin-login-error').textContent = data.error || 'Authentication failed';
+      const err = data.error || data.details || 'Authentication failed';
+      console.log('[Admin] Login failed:', err);
+      errorEl.textContent = err;
     }
   } catch (e) {
-    console.error('Auth error:', e);
-    document.getElementById('admin-login-error').textContent = 'Network error: ' + e.message;
+    console.error('[Admin] Auth network error:', e);
+    errorEl.textContent = 'Network error: ' + e.message;
   } finally {
-    document.getElementById('admin-login-btn').disabled = false;
+    btn.disabled = false;
   }
 }
 
