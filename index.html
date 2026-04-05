@@ -7,7 +7,6 @@
 <meta name="description" content="Siharu's Archive — original digital art, post-apocalyptic stories, and the Another Sky universe. Explore the WNCORE survivor network, gallery of original drawings, and dark fiction.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
-<link rel="stylesheet" href="ticker-fix.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -91,7 +90,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 }
 </style>
 </head>
-<body>
+<body id="index-body">
 
 <!-- Skip Link for Screen Readers -->
 <a href="#hero" class="skip-link" style="position:absolute;top:-40px;left:0;background:#000;color:#fff;padding:8px;text-decoration:none;z-index:999999;" tabindex="1">Skip to main content</a>
@@ -149,6 +148,25 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   </div>
 </section>
 
+<!-- Network vs Visitor Modal -->
+<div id="access-modal" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.95); display:flex; align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+  <div style="background:#0a0000; border:2px solid #cc0000; padding:40px; text-align:center; max-width:500px; box-shadow:0 0 30px rgba(200,0,0,0.3);">
+    <div style="font-family:'Anton',sans-serif; font-size:1.8rem; color:#ff0000; letter-spacing:2px; margin-bottom:24px; text-transform:uppercase;">ACCESS QUERY</div>
+    <div style="font-family:'Space Mono',monospace; font-size:0.5rem; color:#888; letter-spacing:1px; margin-bottom:32px;">SELECT YOUR ACCESS LEVEL</div>
+    
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <button id="btn-network" style="padding:14px 24px; background:transparent; border:2px solid #cc0000; color:#cc0000; font-family:'Space Mono',monospace; font-size:0.52rem; cursor:pointer; letter-spacing:2px; text-transform:uppercase; transition:.2s;" onmouseover="this.style.background='rgba(200,0,0,0.1)'" onmouseout="this.style.background='transparent'">▶ PART OF THE NETWORK</button>
+      <button id="btn-visitor" style="padding:14px 24px; background:transparent; border:2px solid #444; color:#666; font-family:'Space Mono',monospace; font-size:0.52rem; cursor:pointer; letter-spacing:2px; text-transform:uppercase; transition:.2s;" onmouseover="this.style.background='rgba(100,0,0,0.1)'" onmouseout="this.style.background='transparent'">▶ EXTERNAL VISITOR</button>
+    </div>
+    
+    <div style="font-family:'Space Mono',monospace; font-size:0.36rem; color:#555; letter-spacing:1px; margin-top:24px; line-height:1.8;">
+      Network members have direct access.<br>
+      Visitors must authenticate with<br>
+      credentials found within the archive.
+    </div>
+  </div>
+</div>
+
 <!-- Login Screen -->
 <section id="login-screen" style="display:none;">
   <div class="login-box">
@@ -168,9 +186,10 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   </div>
 </section>
 
-<!-- Archive Selection — RENAMED SECTIONS -->
+<!-- Archive Selection — interactive 3D globe -->
 <section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
+  <div id="world" class="world"></div>
   <div id="archive-content">
     <div class="archive-section-block">
       <div class="archive-section-label">// BROADCAST NETWORK</div>
@@ -235,8 +254,8 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
 
-<!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
-<script src="currentnews-globe.js"></script>
+<!-- SINGLE globe — enhanced 3D version with data overlays -->
+<script src="globe-3d.js"></script>
 
 <!-- Disclaimer popup -->
 <script src="disclaimer.js"></script>
@@ -246,5 +265,35 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 
 <!-- AI lorebook bridge (injects admin lore into chat API) -->
 <script src="lore-bridge.js"></script>
+
+<!-- SIHARU GLOBAL SETTINGS SYSTEM -->
+<script src="settings.js"></script>
+
+<style>
+  /* Settings modal styling */
+  #settings-modal {
+    animation: modalFadeIn 0.3s ease-out;
+  }
+  @keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .settings-btn {
+    box-shadow: 0 0 12px rgba(200, 0, 0, 0.2);
+  }
+  .settings-btn:hover {
+    box-shadow: 0 0 16px rgba(200, 0, 0, 0.4) !important;
+  }
+  
+  .settings-tab-btn {
+    transition: all 0.2s ease;
+  }
+  
+  /* Galaxy background */
+  #galaxy-container {
+    background: linear-gradient(135deg, #f5eded 0%, #fdf6e3 50%, #f0e8d8 100%);
+  }
+</style>
 </body>
 </html>
