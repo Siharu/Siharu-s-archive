@@ -1237,7 +1237,8 @@ async function sbWrite(action, table, payload) {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
-      'x-admin-token': S.session
+      'x-admin-token': S.session,
+      'x-csrf-token': S.csrfToken || ''
     },
     body: JSON.stringify({ action, table, payload })
   });
@@ -1249,6 +1250,7 @@ async function sbWrite(action, table, payload) {
 // ─── STATE ────────────────────────────────────────────────────
 const S = {
   session: null,
+  csrfToken: null,
   data: {
     chapters: [], lore: [], entries: [], bots: [],
     music: [], videos: [], locations: [], ghuuls: [],
@@ -1269,41 +1271,53 @@ const BUILTIN_CHARS = [
 
 // ─── BOOT — load everything from Supabase ─────────────────────
 async function bootApp() {
+  if (!window.sb) {
+    toast('❌ Supabase not connected yet — wait a moment and retry', 'err', 5000);
+    setTimeout(() => { if (window.sb) bootApp(); }, 2000);
+    return;
+  }
+  
   toast('⚡ Loading from Supabase...', 'warn', 2000);
-  await Promise.all([
-    loadWorldState(),
-    loadLore(),
-    loadChapters(),
-    loadEntries(),
-    loadMusic(),
-    loadVideos(),
-    loadLocations(),
-    loadGhuuls(),
-    loadBroadcasts(),
-    loadAssignments(),
-    loadBots(),
-    loadGallery(),
-    loadBehaviors(),
-  ]);
+  try {
+    await Promise.all([
+      loadWorldState().catch(e => console.error('loadWorldState:', e)),
+      loadLore().catch(e => console.error('loadLore:', e)),
+      loadChapters().catch(e => console.error('loadChapters:', e)),
+      loadEntries().catch(e => console.error('loadEntries:', e)),
+      loadMusic().catch(e => console.error('loadMusic:', e)),
+      loadVideos().catch(e => console.error('loadVideos:', e)),
+      loadLocations().catch(e => console.error('loadLocations:', e)),
+      loadGhuuls().catch(e => console.error('loadGhuuls:', e)),
+      loadBroadcasts().catch(e => console.error('loadBroadcasts:', e)),
+      loadAssignments().catch(e => console.error('loadAssignments:', e)),
+      loadBots().catch(e => console.error('loadBots:', e)),
+      loadGallery().catch(e => console.error('loadGallery:', e)),
+      loadBehaviors().catch(e => console.error('loadBehaviors:', e)),
+    ]);
 
-  updateDashStats();
-  renderActivity();
-  renderCharGrid();
-  renderBotList();
-  renderLoreList();
-  renderChapters();
-  renderEntries();
-  renderMusicList();
-  renderVideoGallery();
-  renderLocations();
-  renderGhuulList();
-  renderAssignments();
-  renderBroadcastHistory();
-  loadWorldStateForm();
-  loadBehaviorsForm();
-  updateStorageInfo();
-  document.getElementById('day-display').textContent = S.data.worldState.day || 180;
-  document.getElementById('d-day').textContent = S.data.worldState.day || 180;
+    updateDashStats();
+    renderActivity();
+    renderCharGrid();
+    renderBotList();
+    renderLoreList();
+    renderChapters();
+    renderEntries();
+    renderMusicList();
+    renderVideoGallery();
+    renderLocations();
+    renderGhuulList();
+    renderAssignments();
+    renderBroadcastHistory();
+    loadWorldStateForm();
+    loadBehaviorsForm();
+    updateStorageInfo();
+    document.getElementById('day-display').textContent = S.data.worldState.day || 180;
+    document.getElementById('d-day').textContent = S.data.worldState.day || 180;
+    toast('✅ Admin panel ready', 'success', 2000);
+  } catch(e) {
+    console.error('bootApp failed:', e);
+    toast('❌ Failed to load admin data: ' + e.message, 'err', 5000);
+  }
 }
 
 // ─── LOADERS (read via anon client) ────────────────────────────
@@ -3061,7 +3075,100 @@ function toast(msg,type='success',dur=3500){
 // ════════════════════════════════════════════════════════
 //  INIT
 // ════════════════════════════════════════════════════════
+
+// Generate CSRF token - random 32-char token
+function generateCSRFToken() {
+  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+// Check session and show/hide login screen
+async function checkSession() {
+  // Generate CSRF token on page init
+  S.csrfToken = generateCSRFToken();
+  
+  // Try to restore session from localStorage
+  const savedToken = localStorage.getItem('admin_token');
+  if (savedToken) {
+    S.session = savedToken;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('main-app').style.display = 'block';
+    await bootApp();
+  } else {
+    // Show login screen
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('main-app').style.display = 'none';
+    
+    // Set up login button handler
+    const loginBtn = document.getElementById('admin-login-btn');
+    if (loginBtn && !loginBtn.hasListener) {
+      loginBtn.addEventListener('click', authenticateAdmin);
+      loginBtn.hasListener = true;
+    }
+  }
+}
+
+// Authenticate with password
+async function authenticateAdmin() {
+  const pwd = document.getElementById('admin-password').value.trim();
+  if (!pwd) {
+    document.getElementById('admin-login-error').textContent = 'Enter authorization key';
+    return;
+  }
+  
+  try {
+    document.getElementById('admin-login-btn').disabled = true;
+    const res = await fetch('/api/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
+    });
+    
+    const data = await res.json();
+    if (data.token) {
+      S.session = data.token;
+      localStorage.setItem('admin_token', data.token);
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('main-app').style.display = 'block';
+      document.getElementById('admin-password').value = '';
+      document.getElementById('admin-login-error').textContent = '';
+      toast('✅ Authenticated — loading admin panel...');
+      await bootApp();
+    } else {
+      document.getElementById('admin-login-error').textContent = data.error || 'Authentication failed';
+    }
+  } catch (e) {
+    document.getElementById('admin-login-error').textContent = 'Network error: ' + e.message;
+  } finally {
+    document.getElementById('admin-login-btn').disabled = false;
+  }
+}
+
+// Logout
+function logoutAdmin() {
+  S.session = null;
+  S.csrfToken = generateCSRFToken();
+  localStorage.removeItem('admin_token');
+  document.getElementById('admin-password').value = '';
+  document.getElementById('admin-login-error').textContent = '';
+  document.getElementById('login-screen').style.display = 'flex';
+  document.getElementById('main-app').style.display = 'none';
+  toast('Logged out');
+}
+
+// Allow Enter key to submit password
+document.addEventListener('DOMContentLoaded', () => {
+  const pwdInput = document.getElementById('admin-password');
+  if (pwdInput) {
+    pwdInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') authenticateAdmin();
+    });
+  }
+});
+
 window.addEventListener('load',checkSession);
+window.addEventListener('supabase-config-ready', () => {
+  if (S.session) bootApp();
+});
 </script>
 </body>
 </html>
