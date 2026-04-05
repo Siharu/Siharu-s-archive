@@ -80,9 +80,18 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 @media(max-width:600px){
   #site-logs-tab { left:10px; }
 }
+
+/* ── Skip Link (visible on focus) ── */
+.skip-link:focus {
+  top: 0;
+  z-index: 999999;
+}
 </style>
 </head>
 <body>
+
+<!-- Skip Link for Screen Readers -->
+<a href="#hero" class="skip-link" style="position:absolute;top:-40px;left:0;background:#000;color:#fff;padding:8px;text-decoration:none;z-index:999999;" tabindex="1">Skip to main content</a>
 
 <!-- ═══ CRAWLER SECTION ═══ -->
 <div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
@@ -118,7 +127,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
-    <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
+    <button id="site-theme-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">◐</button>
   </div>
   <div id="news-ticker-wrap">
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
@@ -129,7 +138,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <section id="hero">
   <div class="terminal-text" id="welcome-text">Welcome</div>
   <div class="sub-text">Explore the archives</div>
-  <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
+  <a href="#" class="btn-access" id="enter-archive" role="button">Enter Archives</a>
   <div class="hidden-signal" id="hidden-signal">
     <span class="signal-label">// SIGNAL DETECTED</span>
     <span class="signal-cred" id="signal-user"></span>
@@ -152,7 +161,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
       <input type="password" id="login-pass" class="login-input" autocomplete="off" />
     </div>
     <div class="login-error" id="login-error"></div>
-    <button class="btn-access login-btn" id="login-submit">&gt; AUTHENTICATE</button>
+    <button class="btn-access login-btn" id="login-submit" aria-label="Authenticate and enter admin panel">&gt; AUTHENTICATE</button>
   </div>
 </section>
 
