@@ -2733,8 +2733,6 @@ function deleteLocation(i){
   renderLocations();
 }
 
-const TYPE_COLORS = {survivor:'var(--blood)',wncore:'#00cc44',military:'var(--ember)',hostile:'#ff0000',safe:'#00cccc',research:'#cc88ff',fog:'#cccc00'};
-
 function renderLocations(){
   const el=document.getElementById('loc-list');
   if(!S.data.locations.length){el.innerHTML='<div class="tbl-empty">No locations</div>';return;}
