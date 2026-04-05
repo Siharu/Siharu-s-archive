@@ -186,10 +186,9 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   </div>
 </section>
 
-<!-- Archive Selection — interactive 3D globe -->
+<!-- Archive Selection — RENAMED SECTIONS -->
 <section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
-  <div id="world" class="world"></div>
   <div id="archive-content">
     <div class="archive-section-block">
       <div class="archive-section-label">// BROADCAST NETWORK</div>
@@ -206,6 +205,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
     </div>
   </div>
 </section>
+
 
 <!-- Failure Overlays -->
 <div id="fx-blood" class="fx-overlay" style="display:none;">
@@ -253,6 +253,9 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <script src="ticker.js"></script>
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
+  <!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
+<script src="currentnews-globe.js"></script>
+
 
 <!-- SINGLE globe — enhanced 3D version with data overlays -->
 <script src="globe-3d.js"></script>
