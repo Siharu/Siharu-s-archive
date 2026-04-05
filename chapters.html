@@ -243,9 +243,9 @@
 </div>
 
 <div id="toolbar">
-  <button class="tb-btn" id="tb-sepia" onclick="toggleSepia()" title="Sepia/Dark">◐</button>
-  <button class="tb-btn" onclick="changeFz(-1)">A−</button>
-  <button class="tb-btn" onclick="changeFz(1)">A+</button>
+  <button class="tb-btn" id="tb-sepia" onclick="toggleSepia()" title="Sepia/Dark" aria-label="Toggle sepia and dark mode">◐</button>
+  <button class="tb-btn" onclick="changeFz(-1)" aria-label="Decrease font size">A−</button>
+  <button class="tb-btn" onclick="changeFz(1)" aria-label="Increase font size">A+</button>
 </div>
 
 <button id="afab" onclick="openUpload()">⚡ + CONTENT</button>
@@ -279,8 +279,8 @@
       </div>
       <div id="ch-body"></div>
       <div class="ch-nav">
-        <button class="nav-btn" id="prev-btn" onclick="go(-1)">← PREVIOUS</button>
-        <button class="nav-btn" id="next-btn" onclick="go(1)">NEXT →</button>
+        <button class="nav-btn" id="prev-btn" onclick="go(-1)" aria-label="Go to previous chapter">← PREVIOUS</button>
+        <button class="nav-btn" id="next-btn" onclick="go(1)" aria-label="Go to next chapter">NEXT →</button>
       </div>
     </div>
   </main>
