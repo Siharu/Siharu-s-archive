@@ -3091,24 +3091,30 @@ async function checkSession() {
   if (savedToken) {
     S.session = savedToken;
     document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('main-app').style.display = 'block';
+    document.getElementById('app').style.display = 'block';
     await bootApp();
   } else {
     // Show login screen
     document.getElementById('login-screen').style.display = 'flex';
-    document.getElementById('main-app').style.display = 'none';
-    
-    // Set up login button handler
-    const loginBtn = document.getElementById('admin-login-btn');
-    if (loginBtn && !loginBtn.hasListener) {
-      loginBtn.addEventListener('click', authenticateAdmin);
-      loginBtn.hasListener = true;
-    }
+    document.getElementById('app').style.display = 'none';
+  }
+  
+  // Set up login button handler
+  const loginBtn = document.getElementById('admin-login-btn');
+  if (loginBtn) {
+    loginBtn.onclick = authenticateAdmin;
+  }
+  
+  // Set up logout button handler
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.onclick = logoutAdmin;
   }
 }
 
 // Authenticate with password
-async function authenticateAdmin() {
+async function authenticateAdmin(e) {
+  if (e) e.preventDefault();
   const pwd = document.getElementById('admin-password').value.trim();
   if (!pwd) {
     document.getElementById('admin-login-error').textContent = 'Enter authorization key';
@@ -3117,6 +3123,7 @@ async function authenticateAdmin() {
   
   try {
     document.getElementById('admin-login-btn').disabled = true;
+    document.getElementById('admin-login-error').textContent = 'Authenticating...';
     const res = await fetch('/api/auth', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -3128,7 +3135,7 @@ async function authenticateAdmin() {
       S.session = data.token;
       localStorage.setItem('admin_token', data.token);
       document.getElementById('login-screen').style.display = 'none';
-      document.getElementById('main-app').style.display = 'block';
+      document.getElementById('app').style.display = 'block';
       document.getElementById('admin-password').value = '';
       document.getElementById('admin-login-error').textContent = '';
       toast('✅ Authenticated — loading admin panel...');
@@ -3137,6 +3144,7 @@ async function authenticateAdmin() {
       document.getElementById('admin-login-error').textContent = data.error || 'Authentication failed';
     }
   } catch (e) {
+    console.error('Auth error:', e);
     document.getElementById('admin-login-error').textContent = 'Network error: ' + e.message;
   } finally {
     document.getElementById('admin-login-btn').disabled = false;
@@ -3144,28 +3152,29 @@ async function authenticateAdmin() {
 }
 
 // Logout
-function logoutAdmin() {
+function logoutAdmin(e) {
+  if (e) e.preventDefault();
   S.session = null;
   S.csrfToken = generateCSRFToken();
   localStorage.removeItem('admin_token');
   document.getElementById('admin-password').value = '';
   document.getElementById('admin-login-error').textContent = '';
   document.getElementById('login-screen').style.display = 'flex';
-  document.getElementById('main-app').style.display = 'none';
+  document.getElementById('app').style.display = 'none';
   toast('Logged out');
 }
 
-// Allow Enter key to submit password
-document.addEventListener('DOMContentLoaded', () => {
+// Allow Enter key to submit password in login form
+setTimeout(() => {
   const pwdInput = document.getElementById('admin-password');
   if (pwdInput) {
     pwdInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') authenticateAdmin();
+      if (e.key === 'Enter') authenticateAdmin(e);
     });
   }
-});
+}, 100);
 
-window.addEventListener('load',checkSession);
+window.addEventListener('load', checkSession);
 window.addEventListener('supabase-config-ready', () => {
   if (S.session) bootApp();
 });
