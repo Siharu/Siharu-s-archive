@@ -7,20 +7,12 @@
  */
 async function loadGalleryDynamic() {
   try {
-    if (!window.supabase) {
-      console.warn('[GallerySync] Supabase not loaded yet');
+    if (!window.sb) {
+      console.warn('[GallerySync] Supabase not ready yet');
       return;
     }
 
-    const url = window.SUPABASE_URL || window.SB_URL;
-    const key = window.SUPABASE_ANON || window.SB_KEY;
-    if (!url || !key) {
-      console.warn('[GallerySync] Supabase config not available');
-      return;
-    }
-
-    const sb = window.supabase.createClient(url, key);
-    const { data, error } = await sb.from('gallery').select('*').order('created_at', { ascending: true });
+    const { data, error } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
 
     if (error) {
       console.warn('[GallerySync] Error loading gallery:', error.message);
