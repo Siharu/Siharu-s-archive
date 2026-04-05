@@ -10,11 +10,8 @@ function randStr(len) {
 const RNG_USER = randStr(8 + Math.floor(Math.random() * 5));
 const RNG_PASS = randStr(10 + Math.floor(Math.random() * 6));
 
-const EXCEPTION_CODES = [
-  { user: 'Siharu847',         pass: 'iwishiwasthere555' },
-  { user: 'Kat242424',         pass: 'godlovesyou1111'   },
-  { user: 'whatsyourbirthday', pass: '12345678910'       },
-];
+// ⚠️ CREDENTIALS REMOVED — Use /api/auth/verify for validation instead
+// Do not store passwords in client-side code
 
 // ============================================================
 // LOADER + BOOT OVERLAY
