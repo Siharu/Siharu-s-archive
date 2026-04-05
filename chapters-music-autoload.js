@@ -13,31 +13,28 @@
     { name: 'ECHOES',  path: 'audio/Echoes of a family.mp3',       display: 'Echoes of a Family',         story: 'all',         volume: 0.6, active: true },
   ];
 
-  function getAdminTracks(currentStory) {
+  async function getAdminTracks(currentStory) {
     try {
-      const raw = localStorage.getItem('wncore_music_library');
-      if (raw) {
-        const tracks = JSON.parse(raw);
-        if (Array.isArray(tracks) && tracks.length > 0) {
-          // Filter by story if specified
-          const filtered = tracks.filter(t => 
-            t.active !== false && 
-            (t.story === 'all' || !currentStory || t.story === currentStory)
-          );
-          if (filtered.length > 0) return filtered;
-        }
+      const tracks = await loadMusicTracks(currentStory);
+      if (Array.isArray(tracks) && tracks.length > 0) {
+        return tracks;
       }
     } catch(e) {}
     return DEFAULT_TRACKS;
   }
 
   // Override the TRACKS array and audio elements for chapters.html
-  window.addEventListener('DOMContentLoaded', function() {
+  window.addEventListener('DOMContentLoaded', async function() {
+    // Wait for Supabase to be ready
+    if (!window.sb) {
+      await new Promise(resolve => window.addEventListener('supabase-config-ready', resolve, { once: true }));
+    }
+
     // Get current story from URL or default
     const qp = new URLSearchParams(location.search);
     const currentStory = qp.get('story') || 'another-sky';
 
-    const adminTracks = getAdminTracks(currentStory);
+    const adminTracks = await getAdminTracks(currentStory);
 
     // Build audio elements dynamically
     const audioContainer = document.createElement('div');
