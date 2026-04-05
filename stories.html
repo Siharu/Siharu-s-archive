@@ -5,8 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>Stories — Siharu Archives</title>
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="ticker-fix.css">
-  <link rel="stylesheet" href="stories-redesign.css">
+  <link rel="stylesheet" href="stories.css">
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
@@ -35,8 +34,89 @@
     .logo-siharu { font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.8rem;color:#fff;transition:color .3s; }
     body.light-mode .logo-siharu { color:#1a0000; }
     .logo-link { text-decoration:none; }
-    .theme-btn { background:radial-gradient(circle at 30% 30%,#444,#111); border:2px solid #333; color:var(--red); padding:9px 15px; font-family:'Space Mono',monospace; cursor:pointer; font-size:.68rem; transition:.3s; letter-spacing:1px; }
-    body.light-mode .theme-btn { background:radial-gradient(circle at 30% 30%,#ccc,#999); color:#8b0000; border-color:#8b0000; }
+    /* ═══ LAMP LIGHT TOGGLE ═══ */
+    #lamp-container {
+      position: fixed;
+      top: calc(var(--header-h, 76px) + 32px);
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      width: 100%;
+      height: 200px;
+      pointer-events: none;
+    }
+    .lamp-fixture {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      cursor: pointer;
+      pointer-events: all;
+      width: 80px;
+      height: 200px;
+    }
+    .lamp { width: 60px; height: 60px; margin: 0 auto; }
+    .lamp a { display: block; width: 60px; height: 60px; }
+    .lamp .lamp-shade {
+      width: 0;
+      height: 0;
+      border-left: 30px solid transparent;
+      border-right: 30px solid transparent;
+      border-top: 50px solid #660000;
+      margin: 0 auto;
+      transition: 300ms;
+      z-index: 11;
+    }
+    .lamp .string {
+      position: relative;
+      width: 2px;
+      height: 80px;
+      background: #999;
+      margin: 0 auto;
+      z-index: 10;
+      display: block;
+    }
+    .lamp .bulb {
+      width: 28px;
+      height: 28px;
+      background: #555;
+      border-radius: 50%;
+      margin: -5px auto;
+      transition: 300ms;
+      z-index: 9;
+      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.5);
+    }
+    .lamp .light {
+      position: absolute;
+      top: 135px;
+      left: 50%;
+      width: 0;
+      height: 0;
+      border-left: 400px solid transparent;
+      border-right: 400px solid transparent;
+      border-top: 600px solid #cc0000;
+      margin-left: -400px;
+      opacity: 0;
+      transition: 300ms;
+      pointer-events: none;
+      z-index: 1;
+      filter: blur(40px);
+    }
+    .lamp-container--on .bulb { background: #FFAA00; box-shadow: inset -2px -2px 4px rgba(0,0,0,0.5), 0 0 20px #FF6600; }
+    .lamp-container--on .light { opacity: 0.15; }
+    .lamp-container--on .string { animation: lamp-pull 500ms; }
+    @keyframes lamp-pull {
+      0% { height: 80px; }
+      50% { height: 95px; }
+      100% { height: 80px; }
+    }
+    @media (max-width: 600px) {
+      #lamp-container { top: calc(var(--header-h, 76px) + 20px); height: 160px; }
+      .lamp-fixture { height: 160px; }
+      .lamp .lamp-shade { border-left-width: 20px; border-right-width: 20px; border-top-width: 35px; }
+      .lamp .string { height: 60px; }
+      .lamp .light { border-left-width: 300px; border-right-width: 300px; border-top-width: 450px; margin-left: -300px; top: 105px; }
+    }
     .tv-screen { display:flex;align-items:center;gap:6px; }
     .day-option,.night-option { transition:opacity .3s; }
     .day-option { opacity:.5; }
@@ -244,18 +324,24 @@
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link"><div class="logo-siharu">SIHARU</div></a>
-    <button id="theme-toggle" class="theme-btn">
-      <span class="tv-screen">
-        <span class="day-option">LIGHT MODE</span><span class="sep"> | </span>
-        <span class="night-option">DARK MODE</span>
-      </span>
-    </button>
   </div>
   <div id="news-ticker-wrap">
     <div class="ticker-label">WNCORE</div>
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
 </header>
+
+<!-- Hanging Lamp Light Toggle -->
+<div id="lamp-container">
+  <div class="lamp-fixture" id="lamp-toggle">
+    <div class="lamp">
+      <div class="lamp-shade"></div>
+      <div class="string"></div>
+      <div class="bulb"></div>
+      <div class="light"></div>
+    </div>
+  </div>
+</div>
 
 <section id="stories">
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
@@ -455,22 +541,20 @@
 <script src="ticker.js"></script>
 <script>
 /* ═══════════════════════════════════════════════
-   THEME
+   LAMP LIGHT TOGGLE
 ═══════════════════════════════════════════════ */
-const tb = document.getElementById('theme-toggle');
-if (localStorage.getItem('stories_theme') === 'day') document.body.classList.add('light-mode');
-function syncThemeBtn() {
-  const l = document.body.classList.contains('light-mode');
-  document.querySelector('.night-option').style.opacity = l ? '.5' : '1';
-  document.querySelector('.day-option').style.opacity   = l ? '1' : '.5';
+const lampToggle = document.getElementById('lamp-toggle');
+const lampFixture = document.querySelector('.lamp-fixture');
+
+if (localStorage.getItem('stories_theme') === 'day') {
+  document.body.classList.add('light-mode');
+  lampFixture.classList.add('lamp-container--on');
 }
-syncThemeBtn();
-tb.addEventListener('click', () => {
-  tb.classList.add('tv-glitch');
-  setTimeout(()=>tb.classList.remove('tv-glitch'),400);
-  const l = document.body.classList.toggle('light-mode');
-  localStorage.setItem('stories_theme', l ? 'day' : 'night');
-  syncThemeBtn();
+
+lampToggle.addEventListener('click', () => {
+  const isLight = document.body.classList.toggle('light-mode');
+  lampFixture.classList.toggle('lamp-container--on', isLight);
+  localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
   document.querySelectorAll('.synopsis-box').forEach(box => {
     if (box.style.display === 'block') {
       const id = box.id.replace('syn-','');
@@ -517,6 +601,20 @@ function runStatic(id){
 document.addEventListener('DOMContentLoaded',()=>{
   ['tv-01','tv-02','st-01','st-02','stv-canvas'].forEach(runStatic);
   setTimeout(()=>toggleEntry('entry-01','rain'),600);
+  
+  // Add lamp toggle listener
+  const lampToggle = document.getElementById('lamp-toggle');
+  if (lampToggle) {
+    lampToggle.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-mode');
+      const lampFixture = document.querySelector('.lamp-fixture');
+      if (lampFixture) lampFixture.classList.toggle('lamp-container--on', isLight);
+      localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
+      document.querySelectorAll('.synopsis-box').forEach(box => {
+        if (box.classList.contains('active')) buildRain(box.id + '-rain', 'red');
+      });
+    });
+  }
 });
 
 /* ═══════════════════════════════════════════════
@@ -1038,5 +1136,6 @@ window.submitFlipCode=function(){
 document.getElementById('fp-code-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitFlipCode();});
 </script>
 <script src="arg-system.js"></script>
+<script src="settings.js"></script>
 </body>
 </html>
