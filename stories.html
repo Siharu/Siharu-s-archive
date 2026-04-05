@@ -539,31 +539,7 @@
 <audio id="track-echoes" src="audio/Echoes of a family.mp3"></audio>
 
 <script src="ticker.js"></script>
-<script>
-/* ═══════════════════════════════════════════════
-   LAMP LIGHT TOGGLE
-═══════════════════════════════════════════════ */
-const lampToggle = document.getElementById('lamp-toggle');
-const lampFixture = document.querySelector('.lamp-fixture');
-
-if (localStorage.getItem('stories_theme') === 'day') {
-  document.body.classList.add('light-mode');
-  lampFixture.classList.add('lamp-container--on');
-}
-
-lampToggle.addEventListener('click', () => {
-  const isLight = document.body.classList.toggle('light-mode');
-  lampFixture.classList.toggle('lamp-container--on', isLight);
-  localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
-  document.querySelectorAll('.synopsis-box').forEach(box => {
-    if (box.style.display === 'block') {
-      const id = box.id.replace('syn-','');
-      buildRain('rain-black-' + id, 'black');
-      buildRain('rain-red-' + id, 'red');
-    }
-  });
-});
-
+<script> 
 /* ═══════════════════════════════════════════════
    CASSETTE PLAYER
 ═══════════════════════════════════════════════ */
