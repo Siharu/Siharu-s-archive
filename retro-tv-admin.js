@@ -7,13 +7,10 @@
   // Default built-in videos (fallback if no admin videos set)
   const DEFAULT_VIDEOS = [];
 
-  function getAdminVideos() {
+  async function getAdminVideos() {
     try {
-      const raw = localStorage.getItem('wncore_video_library');
-      if (raw) {
-        const vids = JSON.parse(raw);
-        if (Array.isArray(vids) && vids.length > 0) return vids;
-      }
+      const vids = await loadRetroTVVideos();
+      if (Array.isArray(vids) && vids.length > 0) return vids;
     } catch(e) {}
     return DEFAULT_VIDEOS;
   }
@@ -24,6 +21,7 @@
 
   let currentIdx = 0;
   let tvOpen = false;
+  let videosList = []; // Cache for prev/next navigation
 
   function initRetroTV() {
     const tv = document.getElementById('retro-tv');
@@ -74,13 +72,19 @@
     }
   }
 
-  function openRetroTV() {
-    const videos = getAdminVideos();
+  async function openRetroTV() {
+    // Wait for Supabase to be ready if not already
+    if (!window.sb) {
+      await new Promise(resolve => window.addEventListener('supabase-config-ready', resolve, { once: true }));
+    }
+    
+    const videos = await getAdminVideos();
     if (!videos.length) {
       // Show "no videos" message
       showNoVideos();
       return;
     }
+    videosList = videos; // Cache for navigation
     tvOpen = true;
     currentIdx = 0;
     buildPlaylist(videos);
@@ -124,11 +128,11 @@
   }
 
   function prevVideo() {
-    playVideo(getAdminVideos(), currentIdx - 1);
+    playVideo(videosList, currentIdx - 1);
   }
 
   function nextVideo() {
-    playVideo(getAdminVideos(), currentIdx + 1);
+    playVideo(videosList, currentIdx + 1);
   }
 
   function buildPlaylist(videos) {
