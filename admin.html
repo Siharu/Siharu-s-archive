@@ -7,29 +7,64 @@
 <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="performance.js"></script>
+<script src="world-state-sync.js"></script>
+<script src="lore-sync.js"></script>
+<script src="accessibility.js"></script>
 <script>
   window.addEventListener('supabase-config-ready', () => {
     window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
-    console.log('[Admin] Supabase client created');
   });
   window.addEventListener('supabase-config-failed', () => {
-    console.warn('[Admin] Supabase config failed');
+    console.warn('Supabase config failed in admin');
   });
 </script>
 <style>
+/* ═══════════════════════════════════════════════════
+   WNCORE COMMAND BRIDGE — APOCALYPSE RED THEME
+   ═══════════════════════════════════════════════════ */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+
 :root{
-  --blood:#cc0000;--blood-hot:#ff1111;--blood-dim:#550000;--blood-dark:#1a0000;
-  --ember:#ff6600;--void:#030000;--deep:#060000;--surface:#0a0000;--panel:#0d0005;
-  --border:rgba(180,0,0,0.3);--border-hi:rgba(220,0,0,0.7);
-  --glow:0 0 18px rgba(200,0,0,0.45);--glow-sm:0 0 8px rgba(200,0,0,0.3);
-  --text:#e8d0d0;--text-dim:#886666;--text-dead:#332222;
-  --mono:'Share Tech Mono',monospace;--display:'Bebas Neue',sans-serif;--body:'Rajdhani',sans-serif;
-  --scan-w:220px;
+  --blood:     #cc0000;
+  --blood-hot: #ff1111;
+  --blood-dim: #550000;
+  --blood-dark:#1a0000;
+  --ember:     #ff6600;
+  --ash:       #333;
+  --void:      #030000;
+  --deep:      #060000;
+  --surface:   #0a0000;
+  --panel:     #0d0005;
+  --border:    rgba(180,0,0,0.3);
+  --border-hi: rgba(220,0,0,0.7);
+  --glow:      0 0 18px rgba(200,0,0,0.45);
+  --glow-sm:   0 0 8px rgba(200,0,0,0.3);
+  --text:      #e8d0d0;
+  --text-dim:  #886666;
+  --text-dead: #332222;
+  --mono:      'Share Tech Mono', monospace;
+  --display:   'Bebas Neue', sans-serif;
+  --body:      'Rajdhani', sans-serif;
+  --scan-w:    220px;
 }
+
 html,body{height:100%;background:var(--void);color:var(--text);font-family:var(--body);overflow:hidden;}
-body::before{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.018) 2px,rgba(255,0,0,0.018) 4px);pointer-events:none;z-index:9998;}
-body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse at center,transparent 50%,rgba(100,0,0,0.25) 100%);pointer-events:none;z-index:9997;}
+
+/* Scanlines overlay */
+body::before{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.018) 2px,rgba(255,0,0,0.018) 4px);
+  pointer-events:none;z-index:9998;
+}
+/* Red vignette */
+body::after{
+  content:'';position:fixed;inset:0;
+  background:radial-gradient(ellipse at center,transparent 50%,rgba(100,0,0,0.25) 100%);
+  pointer-events:none;z-index:9997;
+}
+
+/* ── ANIMATIONS ── */
 @keyframes flicker{0%,100%{opacity:1}50%{opacity:0.92}75%{opacity:1}85%{opacity:0.95}}
 @keyframes pulse-red{0%,100%{box-shadow:var(--glow-sm)}50%{box-shadow:var(--glow)}}
 @keyframes blink{0%,100%{opacity:1}49%{opacity:1}50%,99%{opacity:0}}
@@ -43,69 +78,171 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 }
 @keyframes slide-in{from{transform:translateX(-12px);opacity:0}to{transform:translateX(0);opacity:1}}
 @keyframes spin{to{transform:rotate(360deg)}}
-.scan-beam{position:fixed;left:0;width:100%;height:2px;background:linear-gradient(90deg,transparent,rgba(200,0,0,0.15),transparent);animation:scan 8s linear infinite;z-index:9996;pointer-events:none;}
-/* LOGIN */
-#login-screen{position:fixed;inset:0;z-index:10000;background:radial-gradient(ellipse at 30% 40%,rgba(80,0,0,0.2),transparent 60%),var(--void);display:flex;align-items:center;justify-content:center;}
-.login-grid{position:absolute;inset:0;background-image:linear-gradient(rgba(150,0,0,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(150,0,0,0.07) 1px,transparent 1px);background-size:40px 40px;}
-.login-wrap{position:relative;z-index:2;width:380px;border:1px solid var(--border-hi);background:linear-gradient(160deg,#0e0000,#050000);box-shadow:var(--glow),inset 0 0 30px rgba(100,0,0,0.1);}
+
+/* Scan line moving down */
+.scan-beam{
+  position:fixed;left:0;width:100%;height:2px;
+  background:linear-gradient(90deg,transparent,rgba(200,0,0,0.15),transparent);
+  animation:scan 8s linear infinite;z-index:9996;pointer-events:none;
+}
+
+/* ── LOGIN ── */
+#login-screen{
+  position:fixed;inset:0;z-index:10000;
+  background:radial-gradient(ellipse at 30% 40%,rgba(80,0,0,0.2),transparent 60%),var(--void);
+  display:flex;align-items:center;justify-content:center;flex-direction:column;gap:0;
+}
+.login-grid{
+  position:absolute;inset:0;
+  background-image:linear-gradient(rgba(150,0,0,0.07) 1px,transparent 1px),linear-gradient(90deg,rgba(150,0,0,0.07) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+.login-wrap{
+  position:relative;z-index:2;
+  width:380px;
+  border:1px solid var(--border-hi);
+  background:linear-gradient(160deg,#0e0000,#050000);
+  box-shadow:var(--glow),inset 0 0 30px rgba(100,0,0,0.1);
+}
 .login-top-bar{height:3px;background:linear-gradient(90deg,#330000,var(--blood),#ff3300,var(--blood),#330000);}
 .login-head{padding:24px 28px 0;border-bottom:1px solid var(--border);}
-.login-sigil{font-family:var(--display);font-size:28px;letter-spacing:6px;color:var(--blood-hot);text-shadow:var(--glow);animation:flicker 4s ease-in-out infinite;}
+.login-sigil{
+  font-family:var(--display);font-size:28px;letter-spacing:6px;
+  color:var(--blood-hot);text-shadow:var(--glow);
+  animation:flicker 4s ease-in-out infinite;
+}
 .login-sub{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:3px;padding-bottom:20px;margin-top:4px;}
 .login-body{padding:24px 28px;}
 .l-field{margin-bottom:16px;}
 .l-label{display:block;font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:2px;margin-bottom:6px;}
-.l-input{width:100%;background:var(--void);border:1px solid var(--blood-dim);border-left:3px solid var(--blood);color:var(--text);font-family:var(--mono);font-size:13px;padding:10px 12px;outline:none;letter-spacing:1px;transition:all 0.15s;}
+.l-input{
+  width:100%;background:var(--void);
+  border:1px solid var(--blood-dim);border-left:3px solid var(--blood);
+  color:var(--text);font-family:var(--mono);font-size:13px;
+  padding:10px 12px;outline:none;letter-spacing:1px;
+  transition:all 0.15s;
+}
 .l-input:focus{border-color:var(--blood-hot);box-shadow:var(--glow-sm);}
-.l-btn{width:100%;margin-top:6px;padding:13px;background:linear-gradient(135deg,var(--blood),#880000);border:1px solid var(--blood-hot);color:#000;font-family:var(--display);font-size:16px;letter-spacing:4px;cursor:pointer;transition:all 0.15s;box-shadow:var(--glow-sm);}
+.l-btn{
+  width:100%;margin-top:6px;padding:13px;
+  background:linear-gradient(135deg,var(--blood),#880000);
+  border:1px solid var(--blood-hot);color:#000;
+  font-family:var(--display);font-size:16px;letter-spacing:4px;
+  cursor:pointer;transition:all 0.15s;box-shadow:var(--glow-sm);
+}
 .l-btn:hover{background:linear-gradient(135deg,var(--blood-hot),var(--blood));transform:translateY(-1px);box-shadow:var(--glow);}
-.l-btn:disabled{opacity:0.5;cursor:not-allowed;transform:none;}
 .l-err{font-family:var(--mono);font-size:10px;color:var(--blood-hot);min-height:14px;margin-top:8px;letter-spacing:1px;}
-/* APP */
+
+/* ── APP SHELL ── */
 #app{display:none;height:100vh;flex-direction:column;}
 #app.auth{display:flex;}
-/* TOPBAR */
-.topbar{height:52px;flex-shrink:0;background:linear-gradient(180deg,#0e0000,var(--void));border-bottom:1px solid var(--border-hi);display:flex;align-items:center;padding:0 20px;gap:16px;position:relative;z-index:100;}
-.topbar::after{content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blood),var(--ember),var(--blood),transparent);}
-.topbar-logo{font-family:var(--display);font-size:22px;letter-spacing:5px;color:var(--blood-hot);text-shadow:var(--glow);white-space:nowrap;}
+
+/* ── TOP BAR ── */
+.topbar{
+  height:52px;flex-shrink:0;
+  background:linear-gradient(180deg,#0e0000,var(--void));
+  border-bottom:1px solid var(--border-hi);
+  display:flex;align-items:center;padding:0 20px;gap:16px;
+  position:relative;z-index:100;
+}
+.topbar::after{
+  content:'';position:absolute;bottom:-1px;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blood),var(--ember),var(--blood),transparent);
+}
+.topbar-logo{
+  font-family:var(--display);font-size:22px;letter-spacing:5px;
+  color:var(--blood-hot);text-shadow:var(--glow);white-space:nowrap;
+}
 .topbar-logo span{color:var(--ember);font-size:14px;margin-left:4px;}
 .topbar-sep{width:1px;height:30px;background:linear-gradient(180deg,transparent,var(--border-hi),transparent);}
 .topbar-breadcrumb{font-family:var(--mono);font-size:10px;color:var(--text-dim);flex:1;letter-spacing:1px;}
 .topbar-breadcrumb b{color:var(--blood);}
-.topbar-status{display:flex;align-items:center;gap:6px;font-family:var(--mono);font-size:9px;color:#00cc44;letter-spacing:2px;}
+.topbar-status{
+  display:flex;align-items:center;gap:6px;
+  font-family:var(--mono);font-size:9px;color:#00cc44;letter-spacing:2px;
+}
 .status-dot{width:7px;height:7px;border-radius:50%;background:#00cc44;box-shadow:0 0 6px #00cc44;animation:blink 2s step-end infinite;}
-.topbar-logout{padding:7px 14px;background:transparent;border:1px solid var(--blood-dim);color:var(--blood);font-family:var(--mono);font-size:9px;letter-spacing:2px;cursor:pointer;transition:all 0.15s;}
+.topbar-logout{
+  padding:7px 14px;background:transparent;border:1px solid var(--blood-dim);
+  color:var(--blood);font-family:var(--mono);font-size:9px;letter-spacing:2px;
+  cursor:pointer;transition:all 0.15s;
+}
 .topbar-logout:hover{background:var(--blood);color:#000;box-shadow:var(--glow-sm);}
-.day-counter{font-family:var(--mono);font-size:9px;color:var(--ember);letter-spacing:1px;padding:4px 10px;border:1px solid rgba(255,100,0,0.3);background:rgba(255,100,0,0.05);}
-/* SHELL */
+.day-counter{
+  font-family:var(--mono);font-size:9px;color:var(--ember);letter-spacing:1px;
+  padding:4px 10px;border:1px solid rgba(255,100,0,0.3);background:rgba(255,100,0,0.05);
+}
+
+/* ── MAIN LAYOUT ── */
 .shell{display:flex;flex:1;overflow:hidden;}
-/* SIDEBAR */
-.sidebar{width:var(--scan-w);flex-shrink:0;background:linear-gradient(180deg,#0a0000,var(--void));border-right:1px solid var(--border);display:flex;flex-direction:column;overflow:hidden;}
-.sidebar-head{padding:14px 16px;border-bottom:1px solid var(--border);font-family:var(--mono);font-size:9px;color:var(--blood-dim);letter-spacing:3px;}
+
+/* ── SIDEBAR ── */
+.sidebar{
+  width:var(--scan-w);flex-shrink:0;
+  background:linear-gradient(180deg,#0a0000,var(--void));
+  border-right:1px solid var(--border);
+  display:flex;flex-direction:column;overflow:hidden;
+}
+.sidebar-head{
+  padding:14px 16px;border-bottom:1px solid var(--border);
+  font-family:var(--mono);font-size:9px;color:var(--blood-dim);letter-spacing:3px;
+}
 .nav-scroll{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;}
+
 .nav-group{margin-bottom:2px;}
-.nav-group-btn{width:100%;display:flex;align-items:center;gap:10px;padding:11px 16px;background:transparent;border:none;border-left:3px solid transparent;color:var(--text-dim);font-family:var(--body);font-size:12px;font-weight:500;letter-spacing:1px;text-transform:uppercase;cursor:pointer;transition:all 0.12s;text-align:left;}
+.nav-group-btn{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:11px 16px;background:transparent;border:none;
+  border-left:3px solid transparent;
+  color:var(--text-dim);font-family:var(--body);font-size:12px;
+  font-weight:500;letter-spacing:1px;text-transform:uppercase;
+  cursor:pointer;transition:all 0.12s;text-align:left;
+}
 .nav-group-btn:hover{color:var(--blood);background:rgba(150,0,0,0.06);border-left-color:var(--blood-dim);}
-.nav-group-btn.open,.nav-group-btn.active-group{color:var(--blood-hot);background:rgba(200,0,0,0.1);border-left-color:var(--blood-hot);}
+.nav-group-btn.open,.nav-group-btn.active-group{
+  color:var(--blood-hot);background:rgba(200,0,0,0.1);border-left-color:var(--blood-hot);
+}
 .nav-icon{font-size:13px;width:18px;text-align:center;flex-shrink:0;}
 .nav-arrow{margin-left:auto;font-size:9px;transition:transform 0.2s;flex-shrink:0;}
 .nav-group-btn.open .nav-arrow{transform:rotate(90deg);}
 .nav-sub{display:none;background:rgba(0,0,0,0.3);}
 .nav-sub.vis{display:block;}
-.nav-sub-btn{width:100%;display:flex;align-items:center;gap:10px;padding:9px 16px 9px 38px;background:transparent;border:none;border-left:2px solid transparent;color:var(--text-dead);font-family:var(--mono);font-size:10px;letter-spacing:1px;cursor:pointer;transition:all 0.12s;text-align:left;position:relative;}
-.nav-sub-btn::before{content:'';position:absolute;left:22px;top:50%;transform:translateY(-50%);width:5px;height:5px;border-radius:50%;background:var(--text-dead);transition:all 0.12s;}
+.nav-sub-btn{
+  width:100%;display:flex;align-items:center;gap:10px;
+  padding:9px 16px 9px 38px;background:transparent;border:none;
+  border-left:2px solid transparent;
+  color:var(--text-dead);font-family:var(--mono);font-size:10px;letter-spacing:1px;
+  cursor:pointer;transition:all 0.12s;text-align:left;
+  position:relative;
+}
+.nav-sub-btn::before{
+  content:'';position:absolute;left:22px;top:50%;transform:translateY(-50%);
+  width:5px;height:5px;border-radius:50%;background:var(--text-dead);transition:all 0.12s;
+}
 .nav-sub-btn:hover{color:var(--blood);border-left-color:var(--blood-dim);}
 .nav-sub-btn:hover::before{background:var(--blood);}
 .nav-sub-btn.active{color:var(--blood-hot);border-left-color:var(--blood-hot);background:rgba(150,0,0,0.12);}
 .nav-sub-btn.active::before{background:var(--blood-hot);box-shadow:0 0 6px var(--blood);}
-/* MAIN */
+
+/* ── MAIN CONTENT ── */
 .main{flex:1;display:flex;flex-direction:column;overflow:hidden;background:var(--void);}
-.content-head{height:46px;flex-shrink:0;background:linear-gradient(180deg,var(--deep),var(--void));border-bottom:1px solid var(--border);display:flex;align-items:center;padding:0 22px;gap:12px;}
-.content-head-title{font-family:var(--display);font-size:18px;letter-spacing:3px;color:var(--text);text-transform:uppercase;}
+.content-head{
+  height:46px;flex-shrink:0;
+  background:linear-gradient(180deg,var(--deep),var(--void));
+  border-bottom:1px solid var(--border);
+  display:flex;align-items:center;padding:0 22px;gap:12px;
+}
+.content-head-title{
+  font-family:var(--display);font-size:18px;letter-spacing:3px;
+  color:var(--text);text-transform:uppercase;
+}
 .content-head-actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;}
-.btn{padding:7px 14px;background:transparent;border:1px solid var(--border);color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px;cursor:pointer;transition:all 0.12s;border-radius:1px;}
+.btn{
+  padding:7px 14px;background:transparent;border:1px solid var(--border);
+  color:var(--text-dim);font-family:var(--mono);font-size:9px;letter-spacing:1px;
+  cursor:pointer;transition:all 0.12s;border-radius:1px;
+}
 .btn:hover{border-color:var(--blood);color:var(--blood);box-shadow:var(--glow-sm);}
-.btn:disabled{opacity:0.4;cursor:not-allowed;}
 .btn-red{border-color:var(--blood);color:var(--blood);}
 .btn-red:hover{background:var(--blood);color:#000;}
 .btn-green{border-color:#00cc44;color:#00cc44;}
@@ -114,155 +251,340 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
 .btn-ember:hover{background:var(--ember);color:#000;}
 .btn-danger{border-color:#ff0000;color:#ff0000;}
 .btn-danger:hover{background:#ff0000;color:#000;box-shadow:0 0 10px rgba(255,0,0,0.5);}
-.content-body{flex:1;overflow-y:auto;padding:22px;display:flex;flex-direction:column;gap:18px;scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;}
+
+.content-body{
+  flex:1;overflow-y:auto;padding:22px;
+  display:flex;flex-direction:column;gap:18px;
+  scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;
+}
+
+/* ── SECTIONS ── */
 .section{display:none;}
 .section.active{display:block;animation:boot-in 0.2s ease-out;}
-/* PANELS */
-.panel{background:linear-gradient(135deg,var(--deep),var(--panel));border:1px solid var(--border);border-top:2px solid var(--blood);padding:18px;margin-bottom:18px;box-shadow:0 0 20px rgba(100,0,0,0.1);}
-.panel-title{font-family:var(--display);font-size:16px;letter-spacing:3px;color:var(--blood-hot);text-shadow:var(--glow-sm);padding-bottom:12px;border-bottom:1px solid var(--border);margin-bottom:16px;display:flex;align-items:center;gap:8px;}
+
+/* ── PANELS ── */
+.panel{
+  background:linear-gradient(135deg,var(--deep),var(--panel));
+  border:1px solid var(--border);border-top:2px solid var(--blood);
+  padding:18px;margin-bottom:18px;
+  box-shadow:0 0 20px rgba(100,0,0,0.1);
+}
+.panel-title{
+  font-family:var(--display);font-size:16px;letter-spacing:3px;
+  color:var(--blood-hot);text-shadow:var(--glow-sm);
+  padding-bottom:12px;border-bottom:1px solid var(--border);
+  margin-bottom:16px;display:flex;align-items:center;gap:8px;
+}
 .panel-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin-bottom:14px;}
-/* FORMS */
+
+/* ── FORM ELEMENTS ── */
 .f-label{display:block;font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:2px;margin-bottom:5px;}
-.f-hint{font-family:var(--mono);font-size:9px;color:var(--text-dead);letter-spacing:1px;margin-top:3px;}
-.f-input,.f-select,.f-textarea{width:100%;background:var(--void);border:1px solid rgba(100,0,0,0.3);border-left:2px solid var(--blood);color:var(--text);font-family:var(--mono);font-size:12px;padding:9px 10px;outline:none;transition:all 0.12s;}
-.f-input:focus,.f-select:focus,.f-textarea:focus{border-color:var(--blood-hot);box-shadow:inset 0 0 8px rgba(150,0,0,0.1),var(--glow-sm);}
+.f-input,.f-select,.f-textarea{
+  width:100%;background:var(--void);
+  border:1px solid rgba(100,0,0,0.3);border-left:2px solid var(--blood);
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  padding:9px 10px;outline:none;transition:all 0.12s;
+}
+.f-input:focus,.f-select:focus,.f-textarea:focus{
+  border-color:var(--blood-hot);box-shadow:inset 0 0 8px rgba(150,0,0,0.1),var(--glow-sm);
+}
 .f-select{-webkit-appearance:none;cursor:pointer;}
 .f-textarea{resize:vertical;min-height:90px;line-height:1.6;}
 .f-group{display:flex;flex-direction:column;gap:5px;}
 .f-group.full{grid-column:1/-1;}
-.f-actions{display:flex;gap:10px;margin-top:16px;padding-top:16px;border-top:1px solid var(--border);flex-wrap:wrap;}
-/* TABLES */
+.f-hint{font-family:var(--mono);font-size:9px;color:var(--text-dead);letter-spacing:1px;margin-top:3px;}
+.f-actions{
+  display:flex;gap:10px;margin-top:16px;padding-top:16px;
+  border-top:1px solid var(--border);flex-wrap:wrap;
+}
+
+/* ── TABLES ── */
 .tbl-wrap{overflow-x:auto;}
 .tbl{width:100%;border-collapse:collapse;background:var(--void);}
 .tbl thead{background:var(--deep);border-bottom:1px solid var(--border-hi);}
-.tbl th{padding:10px 12px;text-align:left;font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:2px;}
-.tbl td{padding:10px 12px;border-bottom:1px solid rgba(50,0,0,0.3);font-family:var(--mono);font-size:11px;color:var(--text-dim);}
+.tbl th{
+  padding:10px 12px;text-align:left;
+  font-family:var(--mono);font-size:9px;color:var(--blood);letter-spacing:2px;
+}
+.tbl td{
+  padding:10px 12px;border-bottom:1px solid rgba(50,0,0,0.3);
+  font-family:var(--mono);font-size:11px;color:var(--text-dim);
+}
 .tbl tr:hover td{background:rgba(100,0,0,0.06);color:var(--text);}
 .tbl-empty{text-align:center;padding:28px;color:var(--text-dead);font-family:var(--mono);font-size:10px;}
-/* STATS */
+
+/* ── STAT CARDS ── */
 .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px;margin-bottom:18px;}
-.stat-card{background:linear-gradient(135deg,rgba(150,0,0,0.12),rgba(50,0,0,0.05));border:1px solid var(--border);border-top:2px solid var(--blood);padding:14px 16px;text-align:center;position:relative;overflow:hidden;}
-.stat-card::before{content:'';position:absolute;bottom:0;left:0;right:0;height:1px;background:linear-gradient(90deg,transparent,var(--blood-dim),transparent);}
+.stat-card{
+  background:linear-gradient(135deg,rgba(150,0,0,0.12),rgba(50,0,0,0.05));
+  border:1px solid var(--border);border-top:2px solid var(--blood);
+  padding:14px 16px;text-align:center;position:relative;overflow:hidden;
+}
+.stat-card::before{
+  content:'';position:absolute;bottom:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blood-dim),transparent);
+}
 .stat-label{font-family:var(--mono);font-size:8px;color:var(--text-dead);letter-spacing:2px;margin-bottom:6px;}
 .stat-val{font-family:var(--display);font-size:26px;color:var(--blood-hot);text-shadow:var(--glow-sm);}
 .stat-sub{font-family:var(--mono);font-size:8px;color:var(--text-dead);margin-top:2px;}
-/* BADGES */
+
+/* ── BADGE ── */
 .badge{display:inline-block;padding:2px 7px;font-family:var(--mono);font-size:9px;border-radius:1px;letter-spacing:1px;}
 .badge-red{background:rgba(200,0,0,0.2);border:1px solid var(--blood);color:var(--blood-hot);}
 .badge-green{background:rgba(0,160,0,0.15);border:1px solid #00cc44;color:#00cc44;}
 .badge-ember{background:rgba(255,100,0,0.15);border:1px solid var(--ember);color:var(--ember);}
 .badge-dead{background:rgba(50,50,50,0.2);border:1px solid #333;color:#555;}
-/* TOAST */
+
+/* ── TOAST ── */
 #toasts{position:fixed;bottom:20px;right:20px;z-index:9999;display:flex;flex-direction:column;gap:10px;max-width:340px;}
-.toast{background:var(--deep);border:1px solid var(--border);border-left:4px solid #00cc44;padding:12px 14px;font-family:var(--mono);font-size:11px;color:var(--text-dim);animation:slide-in 0.2s ease-out;box-shadow:var(--glow-sm);}
+.toast{
+  background:var(--deep);border:1px solid var(--border);border-left:4px solid #00cc44;
+  padding:12px 14px;font-family:var(--mono);font-size:11px;color:var(--text-dim);
+  animation:slide-in 0.2s ease-out;box-shadow:var(--glow-sm);
+}
 .toast.err{border-left-color:var(--blood-hot);color:var(--blood);}
 .toast.warn{border-left-color:var(--ember);color:var(--ember);}
-/* MODAL */
+
+/* ── MODAL ── */
 .modal-overlay{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,0.92);align-items:center;justify-content:center;backdrop-filter:blur(3px);}
 .modal-overlay.open{display:flex;}
-.modal{background:linear-gradient(160deg,#0e0000,var(--void));border:1px solid var(--border-hi);border-top:3px solid var(--blood);width:min(90vw,560px);max-height:85vh;overflow-y:auto;box-shadow:var(--glow),inset 0 0 30px rgba(80,0,0,0.1);}
-.modal-head{padding:18px 20px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;}
+.modal{
+  background:linear-gradient(160deg,#0e0000,var(--void));
+  border:1px solid var(--border-hi);border-top:3px solid var(--blood);
+  width:min(90vw,560px);max-height:85vh;overflow-y:auto;
+  box-shadow:var(--glow),inset 0 0 30px rgba(80,0,0,0.1);
+}
+.modal-head{
+  padding:18px 20px;border-bottom:1px solid var(--border);
+  display:flex;justify-content:space-between;align-items:center;
+}
 .modal-title{font-family:var(--display);font-size:18px;letter-spacing:3px;color:var(--blood-hot);}
 .modal-close{background:transparent;border:1px solid var(--blood-dim);color:var(--blood-dim);font-size:16px;width:30px;height:30px;cursor:pointer;display:flex;align-items:center;justify-content:center;transition:all 0.12s;}
 .modal-close:hover{border-color:var(--blood-hot);color:var(--blood-hot);}
 .modal-body{padding:20px;}
 .modal-foot{padding:14px 20px;border-top:1px solid var(--border);display:flex;gap:10px;justify-content:flex-end;}
-/* MISC */
-.lore-editor{width:100%;min-height:220px;resize:vertical;background:var(--void);border:1px solid rgba(100,0,0,0.4);border-left:3px solid var(--blood);color:var(--text);font-family:var(--mono);font-size:12px;padding:12px;line-height:1.7;outline:none;}
-.lore-editor:focus{border-color:var(--blood-hot);}
-.lore-section-item{background:var(--deep);border:1px solid var(--border);border-left:3px solid var(--blood-dim);padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:all 0.12s;}
-.lore-section-item:hover{border-left-color:var(--blood-hot);}
-.lore-key{font-family:var(--display);font-size:14px;color:var(--blood-hot);letter-spacing:2px;}
-.lore-size{font-family:var(--mono);font-size:9px;color:var(--text-dead);}
-.ws-bar-wrap{margin:10px 0;}
-.ws-bar-label{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;}
-.ws-bar{height:8px;background:rgba(50,0,0,0.4);border:1px solid var(--border);border-radius:1px;overflow:hidden;}
-.ws-bar-fill{height:100%;background:linear-gradient(90deg,var(--blood-dim),var(--blood-hot));transition:width 0.5s ease;}
-.broadcast-feed{background:var(--void);border:1px solid var(--border);max-height:320px;overflow-y:auto;padding:10px;scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;}
-.broadcast-item{padding:7px 10px;margin-bottom:6px;background:var(--deep);border-left:3px solid var(--blood-dim);font-family:var(--mono);font-size:11px;color:var(--text-dim);}
-.broadcast-item.urgent{border-left-color:var(--blood-hot);color:var(--blood);}
-.broadcast-meta{font-size:9px;color:var(--text-dead);margin-bottom:3px;}
-.toggle-wrap{display:flex;align-items:center;gap:10px;cursor:pointer;}
-.toggle{position:relative;width:42px;height:22px;flex-shrink:0;}
-.toggle input{opacity:0;width:0;height:0;}
-.toggle-slider{position:absolute;inset:0;background:var(--void);border:1px solid var(--blood-dim);border-radius:11px;transition:all 0.2s;}
-.toggle-slider::before{content:'';position:absolute;left:2px;top:2px;width:16px;height:16px;border-radius:50%;background:var(--text-dead);transition:all 0.2s;}
-.toggle input:checked+.toggle-slider{background:rgba(0,150,0,0.2);border-color:#00cc44;}
-.toggle input:checked+.toggle-slider::before{background:#00cc44;transform:translateX(20px);box-shadow:0 0 6px #00cc44;}
-.toggle-label{font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:1px;}
-.alert-strip{padding:8px 14px;font-family:var(--mono);font-size:10px;border:1px solid;display:flex;gap:10px;align-items:center;margin-bottom:12px;}
-.alert-strip.red{border-color:var(--blood);color:var(--blood);background:rgba(150,0,0,0.08);}
-.alert-strip.green{border-color:#00cc44;color:#00cc44;background:rgba(0,100,0,0.08);}
-.alert-strip.ember{border-color:var(--ember);color:var(--ember);background:rgba(200,80,0,0.08);}
-.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
-.char-card{background:var(--deep);border:1px solid var(--border);border-top:3px solid var(--blood);padding:14px;}
-.char-name{font-family:var(--display);font-size:20px;color:var(--blood-hot);letter-spacing:2px;}
-.char-voice{font-family:var(--mono);font-size:9px;color:var(--text-dead);margin:4px 0 10px;line-height:1.6;}
-/* cooldown-bar wrapper (from admin_code_2) */
-.cooldown-bar{margin:8px 0;}
-.cooldown-fill{height:4px;background:var(--blood);transition:width 0.5s;}
-.cooldown-lbl{font-family:var(--mono);font-size:8px;color:var(--text-dim);margin-top:3px;}
+
+/* ── AI CARDS ── */
 .ai-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:14px;}
-.ai-card{background:linear-gradient(135deg,var(--deep),var(--panel));border:1px solid var(--border);border-left:3px solid var(--blood);padding:14px;transition:all 0.15s;}
+.ai-card{
+  background:linear-gradient(135deg,var(--deep),var(--panel));
+  border:1px solid var(--border);border-left:3px solid var(--blood);
+  padding:14px;position:relative;overflow:hidden;transition:all 0.15s;
+}
 .ai-card:hover{border-left-color:var(--blood-hot);box-shadow:var(--glow-sm);}
+.ai-card::after{
+  content:'';position:absolute;top:0;left:0;right:0;height:1px;
+  background:linear-gradient(90deg,transparent,var(--blood-dim),transparent);
+  animation:flicker 3s infinite;
+}
 .ai-name{font-family:var(--display);font-size:18px;color:var(--blood-hot);letter-spacing:2px;margin-bottom:4px;}
 .ai-role{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px;margin-bottom:10px;}
 .ai-stat{display:flex;justify-content:space-between;font-family:var(--mono);font-size:9px;color:var(--text-dead);padding:4px 0;border-bottom:1px solid rgba(50,0,0,0.2);}
 .ai-stat-v{color:var(--blood);}
 .ai-card-actions{margin-top:10px;display:flex;gap:6px;}
-.music-item{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--deep);border:1px solid var(--border);border-left:3px solid var(--blood-dim);margin-bottom:8px;}
+
+/* ── LORE DUMP ── */
+.lore-editor{
+  width:100%;min-height:220px;resize:vertical;
+  background:var(--void);border:1px solid rgba(100,0,0,0.4);border-left:3px solid var(--blood);
+  color:var(--text);font-family:var(--mono);font-size:12px;
+  padding:12px;line-height:1.7;outline:none;
+}
+.lore-editor:focus{border-color:var(--blood-hot);box-shadow:inset 0 0 10px rgba(150,0,0,0.1);}
+.lore-section-item{
+  background:var(--deep);border:1px solid var(--border);border-left:3px solid var(--blood-dim);
+  padding:12px 14px;margin-bottom:10px;cursor:pointer;transition:all 0.12s;
+}
+.lore-section-item:hover{border-left-color:var(--blood-hot);}
+.lore-key{font-family:var(--display);font-size:14px;color:var(--blood-hot);letter-spacing:2px;}
+.lore-size{font-family:var(--mono);font-size:9px;color:var(--text-dead);}
+
+/* ── WORLD STATE ── */
+.ws-bar-wrap{margin:10px 0;}
+.ws-bar-label{font-family:var(--mono);font-size:9px;color:var(--text-dim);letter-spacing:1px;margin-bottom:4px;display:flex;justify-content:space-between;}
+.ws-bar{height:8px;background:rgba(50,0,0,0.4);border:1px solid var(--border);border-radius:1px;overflow:hidden;}
+.ws-bar-fill{height:100%;background:linear-gradient(90deg,var(--blood-dim),var(--blood-hot));transition:width 0.5s ease;}
+
+/* ── MEDIA CARDS ── */
+.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
+.media-card{
+  background:var(--deep);border:1px solid var(--border);border-top:2px solid var(--blood-dim);
+  overflow:hidden;cursor:pointer;transition:all 0.15s;
+}
+.media-card:hover{border-top-color:var(--blood-hot);transform:translateY(-2px);box-shadow:var(--glow-sm);}
+.media-thumb{
+  width:100%;aspect-ratio:16/9;background:var(--void);
+  display:flex;align-items:center;justify-content:center;font-size:28px;
+  position:relative;overflow:hidden;
+}
+.media-thumb img{width:100%;height:100%;object-fit:cover;}
+.media-thumb-overlay{
+  position:absolute;inset:0;background:rgba(0,0,0,0.5);
+  display:flex;align-items:center;justify-content:center;
+  opacity:0;transition:opacity 0.15s;
+}
+.media-card:hover .media-thumb-overlay{opacity:1;}
+.media-info{padding:10px 12px;}
+.media-name{font-family:var(--body);font-size:11px;color:var(--text);margin-bottom:3px;font-weight:600;}
+.media-meta{font-family:var(--mono);font-size:9px;color:var(--text-dead);}
+.media-tag{
+  display:inline-block;padding:1px 6px;font-family:var(--mono);font-size:8px;
+  background:rgba(150,0,0,0.2);border:1px solid var(--blood-dim);color:var(--blood);
+  margin-right:4px;
+}
+
+/* ── MUSIC LIST ── */
+.music-item{
+  display:flex;align-items:center;gap:12px;
+  padding:10px 14px;background:var(--deep);border:1px solid var(--border);
+  border-left:3px solid var(--blood-dim);margin-bottom:8px;transition:all 0.12s;
+}
+.music-item:hover{border-left-color:var(--blood);}
 .music-icon{font-size:20px;flex-shrink:0;}
 .music-info{flex:1;min-width:0;}
 .music-name{font-family:var(--body);font-size:13px;color:var(--text);font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .music-file{font-family:var(--mono);font-size:9px;color:var(--text-dead);}
-.music-active{font-family:var(--mono);font-size:8px;color:#00cc44;letter-spacing:1px;border:1px solid #00cc44;padding:2px 6px;background:rgba(0,150,0,0.1);}
-.loc-item{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:var(--deep);border:1px solid var(--border);border-left:3px solid var(--blood-dim);margin-bottom:8px;}
+.music-active{
+  font-family:var(--mono);font-size:8px;color:#00cc44;letter-spacing:1px;
+  border:1px solid #00cc44;padding:2px 6px;background:rgba(0,150,0,0.1);
+}
+
+/* ── LOCATION LIST ── */
+.loc-item{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 14px;background:var(--deep);border:1px solid var(--border);
+  border-left:3px solid var(--blood-dim);margin-bottom:8px;
+}
 .loc-name{font-family:var(--body);font-size:13px;color:var(--text);font-weight:600;}
 .loc-meta{font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-top:2px;}
-/* loc-actions (from admin_code_2) */
 .loc-actions{display:flex;gap:6px;}
-.media-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:14px;}
-.media-card{background:var(--deep);border:1px solid var(--border);border-top:2px solid var(--blood-dim);overflow:hidden;transition:all 0.15s;}
-.media-card:hover{border-top-color:var(--blood-hot);transform:translateY(-2px);box-shadow:var(--glow-sm);}
-.media-thumb{width:100%;aspect-ratio:16/9;background:var(--void);display:flex;align-items:center;justify-content:center;font-size:28px;position:relative;overflow:hidden;}
-.media-thumb img{width:100%;height:100%;object-fit:cover;}
-/* media-thumb-overlay (from admin_code_2) */
-.media-thumb-overlay{position:absolute;inset:0;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.15s;}
-.media-card:hover .media-thumb-overlay{opacity:1;}
-.media-info{padding:10px 12px;}
-.media-name{font-family:var(--body);font-size:11px;color:var(--text);margin-bottom:3px;font-weight:600;}
-.media-tag{display:inline-block;padding:1px 6px;font-family:var(--mono);font-size:8px;background:rgba(150,0,0,0.2);border:1px solid var(--blood-dim);color:var(--blood);margin-right:4px;}
-.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
-.activity-feed{background:var(--void);border:1px solid var(--border);max-height:280px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;}
-.activity-item{padding:8px 12px;border-bottom:1px solid rgba(50,0,0,0.2);font-family:var(--mono);font-size:10px;color:var(--text-dim);display:flex;gap:10px;align-items:baseline;}
-.activity-time{color:var(--text-dead);flex-shrink:0;}
-.activity-txt{flex:1;}
-.code-block{background:var(--void);border:1px solid rgba(100,0,0,0.3);padding:12px;font-family:var(--mono);font-size:11px;color:#cc8888;line-height:1.7;overflow-x:auto;white-space:pre-wrap;border-left:3px solid var(--blood-dim);}
-.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
-.cmd-btn{padding:14px 12px;background:linear-gradient(135deg,var(--deep),var(--void));border:1px solid var(--border);border-top:2px solid var(--blood-dim);color:var(--text-dim);font-family:var(--body);font-size:11px;font-weight:600;letter-spacing:1px;cursor:pointer;transition:all 0.15s;text-align:center;}
-.cmd-btn:hover{border-top-color:var(--blood-hot);color:var(--blood-hot);box-shadow:var(--glow-sm);transform:translateY(-2px);}
-.cmd-icon{font-size:18px;display:block;margin-bottom:6px;}
-.cmd-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;}
-/* TABS (from admin_code_2) */
+
+/* ── CHARACTER STATUS ── */
+.char-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;}
+.char-card{
+  background:var(--deep);border:1px solid var(--border);border-top:3px solid var(--blood);
+  padding:14px;
+}
+.char-name{font-family:var(--display);font-size:20px;color:var(--blood-hot);letter-spacing:2px;}
+.char-voice{font-family:var(--mono);font-size:9px;color:var(--text-dead);margin:4px 0 10px;line-height:1.6;}
+.cooldown-bar{margin:8px 0;}
+.cooldown-fill{height:4px;background:var(--blood);transition:width 0.5s;}
+.cooldown-lbl{font-family:var(--mono);font-size:8px;color:var(--text-dim);margin-top:3px;}
+
+/* ── BROADCAST FEED ── */
+.broadcast-feed{
+  background:var(--void);border:1px solid var(--border);max-height:320px;overflow-y:auto;padding:10px;
+  scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;
+}
+.broadcast-item{
+  padding:7px 10px;margin-bottom:6px;
+  background:var(--deep);border-left:3px solid var(--blood-dim);
+  font-family:var(--mono);font-size:11px;color:var(--text-dim);
+}
+.broadcast-item.urgent{border-left-color:var(--blood-hot);color:var(--blood);}
+.broadcast-meta{font-size:9px;color:var(--text-dead);margin-bottom:3px;}
+
+/* ── TABS ── */
 .tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:16px;overflow-x:auto;}
-.tab-btn{padding:10px 18px;background:transparent;border:none;border-bottom:2px solid transparent;color:var(--text-dim);font-family:var(--mono);font-size:10px;letter-spacing:1px;cursor:pointer;transition:all 0.12s;white-space:nowrap;}
+.tab-btn{
+  padding:10px 18px;background:transparent;border:none;
+  border-bottom:2px solid transparent;color:var(--text-dim);
+  font-family:var(--mono);font-size:10px;letter-spacing:1px;
+  cursor:pointer;transition:all 0.12s;white-space:nowrap;
+}
 .tab-btn:hover{color:var(--blood);}
 .tab-btn.active{color:var(--blood-hot);border-bottom-color:var(--blood-hot);}
 .tab-pane{display:none;}
 .tab-pane.active{display:block;}
+
+/* ── TOGGLE ── */
+.toggle-wrap{display:flex;align-items:center;gap:10px;cursor:pointer;}
+.toggle{position:relative;width:42px;height:22px;flex-shrink:0;}
+.toggle input{opacity:0;width:0;height:0;}
+.toggle-slider{
+  position:absolute;inset:0;background:var(--void);
+  border:1px solid var(--blood-dim);border-radius:11px;transition:all 0.2s;
+}
+.toggle-slider::before{
+  content:'';position:absolute;left:2px;top:2px;
+  width:16px;height:16px;border-radius:50%;
+  background:var(--text-dead);transition:all 0.2s;
+}
+.toggle input:checked+.toggle-slider{background:rgba(0,150,0,0.2);border-color:#00cc44;}
+.toggle input:checked+.toggle-slider::before{background:#00cc44;transform:translateX(20px);box-shadow:0 0 6px #00cc44;}
+.toggle-label{font-family:var(--mono);font-size:10px;color:var(--text-dim);letter-spacing:1px;}
+
+/* ── SCROLLBAR ── */
 ::-webkit-scrollbar{width:6px;height:6px;}
 ::-webkit-scrollbar-track{background:var(--void);}
 ::-webkit-scrollbar-thumb{background:var(--blood-dim);border-radius:3px;}
 ::-webkit-scrollbar-thumb:hover{background:var(--blood);}
-@media(max-width:900px){:root{--scan-w:200px;}.panel-grid{grid-template-columns:1fr;}}
+
+/* ── RESPONSIVE ── */
+@media(max-width:900px){
+  :root{--scan-w:200px;}
+  .panel-grid{grid-template-columns:1fr;}
+}
+@media(max-width:660px){
+  .sidebar{display:none;}
+  :root{--scan-w:0px;}
+}
+
+/* ── DASHBOARD SPECIFIC ── */
+.dash-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
 @media(max-width:800px){.dash-grid{grid-template-columns:1fr;}}
-@media(max-width:660px){.sidebar{display:none;}}
+
+.activity-feed{
+  background:var(--void);border:1px solid var(--border);
+  max-height:280px;overflow-y:auto;
+  scrollbar-width:thin;scrollbar-color:var(--blood-dim) transparent;
+}
+.activity-item{
+  padding:8px 12px;border-bottom:1px solid rgba(50,0,0,0.2);
+  font-family:var(--mono);font-size:10px;color:var(--text-dim);
+  display:flex;gap:10px;align-items:baseline;
+}
+.activity-time{color:var(--text-dead);flex-shrink:0;}
+.activity-txt{flex:1;}
+.activity-txt b{color:var(--blood);}
+
+/* ── CODE BLOCK ── */
+.code-block{
+  background:var(--void);border:1px solid rgba(100,0,0,0.3);
+  padding:12px;font-family:var(--mono);font-size:11px;color:#cc8888;
+  line-height:1.7;overflow-x:auto;white-space:pre-wrap;
+  border-left:3px solid var(--blood-dim);
+}
+
+/* ── QUICK COMMANDS ── */
+.cmd-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;}
+.cmd-btn{
+  padding:14px 12px;background:linear-gradient(135deg,var(--deep),var(--void));
+  border:1px solid var(--border);border-top:2px solid var(--blood-dim);
+  color:var(--text-dim);font-family:var(--body);font-size:11px;
+  font-weight:600;letter-spacing:1px;cursor:pointer;transition:all 0.15s;
+  text-align:center;
+}
+.cmd-btn:hover{border-top-color:var(--blood-hot);color:var(--blood-hot);box-shadow:var(--glow-sm);transform:translateY(-2px);}
+.cmd-btn .cmd-icon{font-size:18px;display:block;margin-bottom:6px;}
+.cmd-btn .cmd-label{font-family:var(--mono);font-size:9px;letter-spacing:2px;}
+
+/* Alert strip */
+.alert-strip{
+  padding:8px 14px;font-family:var(--mono);font-size:10px;
+  border:1px solid;display:flex;gap:10px;align-items:center;margin-bottom:12px;
+}
+.alert-strip.red{border-color:var(--blood);color:var(--blood);background:rgba(150,0,0,0.08);}
+.alert-strip.green{border-color:#00cc44;color:#00cc44;background:rgba(0,100,0,0.08);}
+.alert-strip.ember{border-color:var(--ember);color:var(--ember);background:rgba(200,80,0,0.08);}
 </style>
 </head>
 <body>
 <div class="scan-beam"></div>
 
-<!-- LOGIN -->
+<!-- ════════════════════════════════════════
+     LOGIN
+════════════════════════════════════════ -->
 <div id="login-screen">
   <div class="login-grid"></div>
   <div class="login-wrap">
@@ -274,7 +596,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
     <div class="login-body">
       <div class="l-field">
         <label class="l-label" for="admin-password">AUTHORIZATION KEY</label>
-        <input type="password" id="admin-password" class="l-input" placeholder="Enter access key..." autocomplete="off" spellcheck="false"/>
+        <input type="password" id="admin-password" class="l-input" placeholder="Enter access key..." autocomplete="off" spellcheck="false" />
       </div>
       <button id="admin-login-btn" class="l-btn">AUTHENTICATE →</button>
       <div id="admin-login-error" class="l-err"></div>
@@ -282,7 +604,9 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
   </div>
 </div>
 
-<!-- APP -->
+<!-- ════════════════════════════════════════
+     APP
+════════════════════════════════════════ -->
 <div id="app">
   <div class="topbar">
     <div class="topbar-logo">⚡ WNCORE<span>NEXUS</span></div>
@@ -292,15 +616,23 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
     <div class="topbar-status"><div class="status-dot"></div>OPERATIONAL</div>
     <button class="topbar-logout" id="btn-logout">▶ LOGOUT</button>
   </div>
+
   <div class="shell">
+    <!-- SIDEBAR -->
     <nav class="sidebar">
       <div class="sidebar-head">⚡ COMMAND SECTIONS</div>
       <div class="nav-scroll">
+        <!-- Dashboard -->
         <div class="nav-group">
-          <button class="nav-group-btn active-group" data-sec="dashboard"><span class="nav-icon">◈</span>Dashboard<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn active-group" data-sec="dashboard">
+            <span class="nav-icon">◈</span>Dashboard<span class="nav-arrow">▶</span>
+          </button>
         </div>
+        <!-- World & Lore -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="lore" data-toggle><span class="nav-icon">🌍</span>World & Lore<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="lore" data-toggle>
+            <span class="nav-icon">🌍</span>World & Lore<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="lore" data-sub="worldstate">World State</button>
             <button class="nav-sub-btn" data-sec="lore" data-sub="lorebook">AI Lorebook</button>
@@ -308,8 +640,11 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <button class="nav-sub-btn" data-sec="lore" data-sub="entries">Story Entries</button>
           </div>
         </div>
+        <!-- AI Command -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="ai" data-toggle><span class="nav-icon">🤖</span>AI Command<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="ai" data-toggle>
+            <span class="nav-icon">🤖</span>AI Command<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="ai" data-sub="characters">Characters</button>
             <button class="nav-sub-btn" data-sec="ai" data-sub="behaviors">Behaviors</button>
@@ -317,31 +652,43 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <button class="nav-sub-btn" data-sec="ai" data-sub="monitor">Live Monitor</button>
           </div>
         </div>
+        <!-- Media & Content -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="media" data-toggle><span class="nav-icon">🎬</span>Media & Content<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="media" data-toggle>
+            <span class="nav-icon">🎬</span>Media & Content<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="media" data-sub="music">Music Tracks</button>
             <button class="nav-sub-btn" data-sec="media" data-sub="video">Retro TV Videos</button>
             <button class="nav-sub-btn" data-sec="media" data-sub="gallery">Gallery</button>
           </div>
         </div>
+        <!-- Globe & Map -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="globe" data-toggle><span class="nav-icon">🌐</span>Globe & Map<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="globe" data-toggle>
+            <span class="nav-icon">🌐</span>Globe & Map<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="globe" data-sub="locations">Locations</button>
             <button class="nav-sub-btn" data-sec="globe" data-sub="ghuuls">Ghuul Sightings</button>
             <button class="nav-sub-btn" data-sec="globe" data-sub="broadcast">Broadcasts</button>
           </div>
         </div>
+        <!-- Chat System -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="chat" data-toggle><span class="nav-icon">💬</span>Chat System<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="chat" data-toggle>
+            <span class="nav-icon">💬</span>Chat System<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="chat" data-sub="messages">Messages</button>
             <button class="nav-sub-btn" data-sec="chat" data-sub="moderation">Moderation</button>
           </div>
         </div>
+        <!-- Settings -->
         <div class="nav-group">
-          <button class="nav-group-btn" data-sec="settings" data-toggle><span class="nav-icon">⚙️</span>Settings<span class="nav-arrow">▶</span></button>
+          <button class="nav-group-btn" data-sec="settings" data-toggle>
+            <span class="nav-icon">⚙️</span>Settings<span class="nav-arrow">▶</span>
+          </button>
           <div class="nav-sub">
             <button class="nav-sub-btn" data-sec="settings" data-sub="general">General</button>
             <button class="nav-sub-btn" data-sec="settings" data-sub="security">Security</button>
@@ -350,6 +697,8 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
         </div>
       </div>
     </nav>
+
+    <!-- MAIN -->
     <div class="main">
       <div class="content-head">
         <div class="content-head-title" id="section-title">Dashboard</div>
@@ -357,7 +706,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
       </div>
       <div class="content-body">
 
-        <!-- DASHBOARD -->
+        <!-- ═══════ DASHBOARD ═══════ -->
         <div class="section active" id="sec-dashboard">
           <div class="stats-row">
             <div class="stat-card"><div class="stat-label">OUTBREAK DAY</div><div class="stat-val" id="d-day">180</div><div class="stat-sub">since April 5</div></div>
@@ -367,7 +716,9 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <div class="stat-card"><div class="stat-label">MUSIC TRACKS</div><div class="stat-val" id="d-music">0</div><div class="stat-sub">available</div></div>
             <div class="stat-card"><div class="stat-label">TV VIDEOS</div><div class="stat-val" id="d-videos">0</div><div class="stat-sub">in retro TV</div></div>
           </div>
+
           <div id="dash-alert-wrap"></div>
+
           <div class="cmd-grid" style="margin-bottom:18px;">
             <button class="cmd-btn" onclick="nav('lore','lorebook')"><span class="cmd-icon">📚</span><span class="cmd-label">DUMP LORE</span></button>
             <button class="cmd-btn" onclick="nav('ai','assign')"><span class="cmd-icon">🤖</span><span class="cmd-label">ASSIGN AI</span></button>
@@ -378,6 +729,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
             <button class="cmd-btn" onclick="nav('globe','ghuuls')"><span class="cmd-icon">👁</span><span class="cmd-label">SPAWN GHUUL</span></button>
             <button class="cmd-btn" onclick="nav('lore','chapters')"><span class="cmd-icon">📄</span><span class="cmd-label">NEW CHAPTER</span></button>
           </div>
+
           <div class="dash-grid">
             <div class="panel">
               <div class="panel-title">⚡ SYSTEM STATUS</div>
@@ -392,7 +744,7 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
           </div>
         </div>
 
-        <!-- WORLD STATE -->
+        <!-- ═══════ WORLD STATE ═══════ -->
         <div class="section" id="sec-lore-worldstate">
           <div class="panel">
             <div class="panel-title">🌍 WORLD STATE CONFIGURATION</div>
@@ -403,35 +755,65 @@ body::after{content:'';position:fixed;inset:0;background:radial-gradient(ellipse
               <div class="f-group"><label class="f-label">IMMUNE RATE (%)</label><input type="number" class="f-input" id="ws-immune" value="8.28"/></div>
             </div>
             <div class="panel-grid">
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-obsedia"/><span class="toggle-slider"></span></span><span class="toggle-label">OBSEDIA RAIN ACTIVE</span></label></div>
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-fog"/><span class="toggle-slider"></span></span><span class="toggle-label">FOG OF MEDUSA ACTIVE</span></label></div>
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-migration"/><span class="toggle-slider"></span></span><span class="toggle-label">GREAT MIGRATION ACTIVE</span></label></div>
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-chilling"/><span class="toggle-slider"></span></span><span class="toggle-label">GLOBAL CHILLING ACTIVE</span></label></div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-obsedia"/><span class="toggle-slider"></span></span><span class="toggle-label">OBSEDIA RAIN ACTIVE</span></label>
+              </div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-fog"/><span class="toggle-slider"></span></span><span class="toggle-label">FOG OF MEDUSA ACTIVE</span></label>
+              </div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-migration"/><span class="toggle-slider"></span></span><span class="toggle-label">GREAT MIGRATION ACTIVE</span></label>
+              </div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="ws-chilling"/><span class="toggle-slider"></span></span><span class="toggle-label">GLOBAL CHILLING ACTIVE</span></label>
+              </div>
             </div>
-            <div class="f-actions"><button class="btn btn-red" onclick="saveWorldState()">💾 SAVE WORLD STATE</button></div>
+            <div class="f-actions">
+              <button class="btn btn-red" onclick="saveWorldState()">💾 SAVE WORLD STATE</button>
+              <button class="btn btn-green" onclick="pushWorldStateToLive()">🌍 PUSH TO LIVE</button>
+            </div>
           </div>
+
           <div class="panel">
             <div class="panel-title">📊 INFECTION PROGRESSION</div>
-            <div class="ws-bar-wrap"><div class="ws-bar-label"><span>ZOMBIES (Mora/Meatbags)</span><span id="ws-bar-z-lbl">64%</span></div><div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-z" style="width:64%"></div></div></div>
-            <div class="ws-bar-wrap"><div class="ws-bar-label"><span>INFECTED (Bhromito/Freaks)</span><span id="ws-bar-i-lbl">26%</span></div><div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-i" style="width:26%;background:linear-gradient(90deg,#555500,#aaaa00)"></div></div></div>
-            <div class="ws-bar-wrap"><div class="ws-bar-label"><span>IMMUNE</span><span id="ws-bar-imm-lbl">8.28%</span></div><div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-imm" style="width:8.28%;background:linear-gradient(90deg,#005500,#00cc44)"></div></div></div>
+            <div class="ws-bar-wrap">
+              <div class="ws-bar-label"><span>ZOMBIES (Mora/Meatbags)</span><span id="ws-bar-z-lbl">64%</span></div>
+              <div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-z" style="width:64%"></div></div>
+            </div>
+            <div class="ws-bar-wrap">
+              <div class="ws-bar-label"><span>INFECTED (Bhromito/Freaks)</span><span id="ws-bar-i-lbl">26%</span></div>
+              <div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-i" style="width:26%;background:linear-gradient(90deg,#555500,#aaaa00)"></div></div>
+            </div>
+            <div class="ws-bar-wrap">
+              <div class="ws-bar-label"><span>IMMUNE</span><span id="ws-bar-imm-lbl">8.28%</span></div>
+              <div class="ws-bar"><div class="ws-bar-fill" id="ws-bar-imm" style="width:8.28%;background:linear-gradient(90deg,#005500,#00cc44)"></div></div>
+            </div>
           </div>
         </div>
 
-        <!-- LOREBOOK -->
+        <!-- ═══════ LOREBOOK ═══════ -->
         <div class="section" id="sec-lore-lorebook">
           <div class="panel">
             <div class="panel-title">📚 AI LOREBOOK — KNOWLEDGE DUMP</div>
             <div class="alert-strip green">⚡ Everything saved here is injected into ALL AI character prompts. They will read and act on this lore automatically.</div>
             <div class="panel-grid">
-              <div class="f-group"><label class="f-label">SECTION KEY (e.g. ZOMBIE_TYPES)</label><input type="text" class="f-input" id="lore-key" placeholder="ZOMBIE_TYPES"/></div>
-              <div class="f-group"><label class="f-label">SECTION TITLE</label><input type="text" class="f-input" id="lore-title" placeholder="Zombie Variant Guide"/></div>
-              <div class="f-group full"><label class="f-label">LORE CONTENT — AI reads this verbatim</label><textarea class="lore-editor" id="lore-content" placeholder="Dump your lore here. Be specific. Reference names, locations, events, rules of the world.
+              <div class="f-group">
+                <label class="f-label">SECTION KEY (e.g. ZOMBIE_TYPES)</label>
+                <input type="text" class="f-input" id="lore-key" placeholder="ZOMBIE_TYPES"/>
+              </div>
+              <div class="f-group">
+                <label class="f-label">SECTION TITLE</label>
+                <input type="text" class="f-input" id="lore-title" placeholder="Zombie Variant Guide"/>
+              </div>
+              <div class="f-group full">
+                <label class="f-label">LORE CONTENT — AI reads this verbatim</label>
+                <textarea class="lore-editor" id="lore-content" placeholder="Dump your lore here. Be specific. Reference names, locations, events, rules of the world.
 
 Example:
 GHUUL variants are pale-white skinned entities. There are exactly 173 worldwide. They can teleport short distances, are nearly unkillable, and are drawn to the Rain of Obsedia. The first Ghuul was S's mother — she retains emotions and glitches between realities.
 
-SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or infected Type-2. Never explains transmissions. The decoded string 0.315126 appears frequently."></textarea></div>
+SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or infected Type-2. Never explains transmissions. The decoded string 0.315126 appears frequently."></textarea>
+              </div>
             </div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="saveLoreSection()">💾 SAVE TO AI MEMORY</button>
@@ -439,13 +821,16 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
               <button class="btn" onclick="clearLoreForm()">🔄 CLEAR FORM</button>
             </div>
           </div>
+
           <div class="panel">
             <div class="panel-title">📖 CURRENT AI KNOWLEDGE BASE</div>
-            <div id="lore-list"><div class="tbl-empty">No lore sections yet. Dump your first lore above.</div></div>
+            <div id="lore-list">
+              <div class="tbl-empty">No lore sections yet. Dump your first lore above.</div>
+            </div>
           </div>
         </div>
 
-        <!-- CHAPTERS -->
+        <!-- ═══════ CHAPTERS ═══════ -->
         <div class="section" id="sec-lore-chapters">
           <div class="panel">
             <div class="panel-title">📄 ADD CHAPTER</div>
@@ -464,7 +849,7 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- STORY ENTRIES -->
+        <!-- ═══════ STORY ENTRIES ═══════ -->
         <div class="section" id="sec-lore-entries">
           <div class="panel">
             <div class="panel-title">📝 ADD STORY ENTRY</div>
@@ -480,14 +865,16 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- AI CHARACTERS -->
+        <!-- ═══════ AI CHARACTERS ═══════ -->
         <div class="section" id="sec-ai-characters">
           <div class="panel">
-            <div class="panel-title">👤 BUILT-IN CHARACTERS</div>
-            <div class="char-grid" id="char-grid"></div>
+            <div class="panel-title">👤 CHARACTER STATUS — WNCORE SURVIVORS</div>
+            <div class="char-grid" id="char-grid">
+              <!-- populated by JS -->
+            </div>
           </div>
           <div class="panel">
-            <div class="panel-title">➕ CREATE CUSTOM BOT PROFILE</div>
+            <div class="panel-title">➕ CREATE AI BOT PROFILE</div>
             <div class="panel-grid">
               <div class="f-group"><label class="f-label">BOT NAME</label><input type="text" class="f-input" id="bot-name" placeholder="SIGNAL_KAGE"/></div>
               <div class="f-group"><label class="f-label">ROLE</label><input type="text" class="f-input" id="bot-role" placeholder="Mysterious Transmitter"/></div>
@@ -504,7 +891,7 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- AI BEHAVIORS -->
+        <!-- ═══════ AI BEHAVIORS ═══════ -->
         <div class="section" id="sec-ai-behaviors">
           <div class="panel">
             <div class="panel-title">⚙️ GLOBAL AI BEHAVIOR SETTINGS</div>
@@ -519,11 +906,11 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- AI ASSIGN TASKS -->
+        <!-- ═══════ AI ASSIGN TASKS ═══════ -->
         <div class="section" id="sec-ai-assign">
           <div class="panel">
             <div class="panel-title">🎯 ASSIGN AI TO SPECIFIC TASKS</div>
-            <div class="alert-strip ember">⚡ Assignments persist in Supabase and are injected into API calls. The assigned AI will prioritize this task.</div>
+            <div class="alert-strip ember">⚡ Assignments persist in localStorage and are injected into API calls. The assigned AI will prioritize this task.</div>
             <div class="panel-grid">
               <div class="f-group">
                 <label class="f-label">CHARACTER</label>
@@ -550,7 +937,10 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
                   <option value="custom">Custom Task</option>
                 </select>
               </div>
-              <div class="f-group full"><label class="f-label">TASK DESCRIPTION — specific instructions</label><textarea class="lore-editor" id="assign-desc" style="min-height:100px;" placeholder="E.g.: Lars should broadcast supply drop coordinates every 30 minutes. He should reference the 0.315126 frequency anomaly and seem increasingly paranoid about the jamming source."></textarea></div>
+              <div class="f-group full">
+                <label class="f-label">TASK DESCRIPTION — specific instructions</label>
+                <textarea class="lore-editor" id="assign-desc" style="min-height:100px;" placeholder="E.g.: Lars should broadcast supply drop coordinates every 30 minutes. He should reference the 0.315126 frequency anomaly and seem increasingly paranoid about the jamming source."></textarea>
+              </div>
               <div class="f-group">
                 <label class="f-label">PRIORITY</label>
                 <select class="f-select" id="assign-priority">
@@ -559,11 +949,14 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
                   <option value="low">🟢 LOW — Background task</option>
                 </select>
               </div>
-              <div class="f-group"><label class="f-label">ACTIVE</label><label class="toggle-wrap" style="margin-top:8px;"><span class="toggle"><input type="checkbox" id="assign-active" checked/><span class="toggle-slider"></span></span><span class="toggle-label">TASK ACTIVE</span></label></div>
+              <div class="f-group">
+                <label class="f-label">ACTIVE</label>
+                <label class="toggle-wrap" style="margin-top:8px;"><span class="toggle"><input type="checkbox" id="assign-active" checked/><span class="toggle-slider"></span></span><span class="toggle-label">TASK ACTIVE</span></label>
+              </div>
             </div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="saveAssignment()">⚡ ASSIGN TASK</button>
-              <button class="btn btn-danger" onclick="clearAssignments()">🗑 CLEAR ALL TASKS</button>
+              <button class="btn" onclick="clearAssignments()">🗑 CLEAR ALL</button>
             </div>
           </div>
           <div class="panel">
@@ -572,12 +965,14 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- AI LIVE MONITOR -->
+        <!-- ═══════ AI LIVE MONITOR ═══════ -->
         <div class="section" id="sec-ai-monitor">
           <div class="panel">
             <div class="panel-title">📡 LIVE AI ACTIVITY MONITOR</div>
             <div class="alert-strip green">⚡ Showing last 50 AI-generated messages across all channels</div>
-            <div class="broadcast-feed" id="ai-monitor-feed"><div style="font-family:var(--mono);font-size:10px;color:var(--text-dead);padding:8px;">Loading messages...</div></div>
+            <div class="broadcast-feed" id="ai-monitor-feed">
+              <div style="font-family:var(--mono);font-size:10px;color:var(--text-dead);padding:8px;">Loading messages...</div>
+            </div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="loadAIMonitor()">🔄 REFRESH</button>
               <button class="btn btn-danger" onclick="clearAIMessages()">🗑 CLEAR AI MESSAGES</button>
@@ -585,29 +980,36 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- MUSIC -->
+        <!-- ═══════ MUSIC ═══════ -->
         <div class="section" id="sec-media-music">
           <div class="panel">
             <div class="panel-title">🎵 MUSIC TRACKS — AUTO-DETECTED BY CHAPTERS</div>
-            <div class="alert-strip green">⚡ Tracks stored in Supabase. chapters.html auto-detects and loads them. Add the .mp3 file path and it appears in the cassette player.</div>
+            <div class="alert-strip green">⚡ Tracks are stored in localStorage. chapters.html auto-detects and loads them without manual coding. Add the .mp3 file path and it appears in the cassette player.</div>
             <div class="panel-grid">
               <div class="f-group"><label class="f-label">TRACK NAME</label><input type="text" class="f-input" id="music-name" placeholder="LAMENT"/></div>
               <div class="f-group"><label class="f-label">FILE PATH (relative to root)</label><input type="text" class="f-input" id="music-path" placeholder="audio/Another_Sky_WWIII_Lament.mp3"/></div>
               <div class="f-group"><label class="f-label">DISPLAY TITLE</label><input type="text" class="f-input" id="music-display" placeholder="Another Sky — WWIII Lament"/></div>
-              <div class="f-group"><label class="f-label">STORY</label><select class="f-select" id="music-story"><option value="all">All Stories</option><option value="another-sky">Another Sky</option><option value="simulunas">Simulunas</option></select></div>
+              <div class="f-group"><label class="f-label">STORY (appears in)</label><select class="f-select" id="music-story"><option value="all">All Stories</option><option value="another-sky">Another Sky</option><option value="simulunas">Simulunas</option></select></div>
               <div class="f-group"><label class="f-label">VOLUME (0.0–1.0)</label><input type="number" class="f-input" id="music-vol" step="0.1" min="0" max="1" value="0.6"/></div>
-              <div class="f-group"><label class="toggle-wrap" style="margin-top:22px;"><span class="toggle"><input type="checkbox" id="music-active" checked/><span class="toggle-slider"></span></span><span class="toggle-label">ACTIVE</span></label></div>
+              <div class="f-group">
+                <label class="toggle-wrap" style="margin-top:22px;"><span class="toggle"><input type="checkbox" id="music-active" checked/><span class="toggle-slider"></span></span><span class="toggle-label">ACTIVE</span></label>
+              </div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveMusic()">💾 ADD TRACK</button></div>
           </div>
-          <div class="panel"><div class="panel-title">🎧 TRACK LIBRARY</div><div id="music-list"><div class="tbl-empty">No tracks added.</div></div></div>
+          <div class="panel">
+            <div class="panel-title">🎧 TRACK LIBRARY</div>
+            <div id="music-list">
+              <div class="tbl-empty">No tracks. Add above or they'll be auto-populated from default audio files.</div>
+            </div>
+          </div>
         </div>
 
-        <!-- VIDEO -->
+        <!-- ═══════ VIDEO / RETRO TV ═══════ -->
         <div class="section" id="sec-media-video">
           <div class="panel">
             <div class="panel-title">📺 RETRO TV VIDEOS — AUTO-DETECTED</div>
-            <div class="alert-strip green">⚡ Videos stored in Supabase. The Retro TV on index.html auto-loads them. Use YouTube IDs or direct video URLs.</div>
+            <div class="alert-strip green">⚡ Videos are stored in localStorage. The Retro TV on index.html auto-loads them. Use YouTube IDs or direct video URLs.</div>
             <div class="panel-grid">
               <div class="f-group">
                 <label class="f-label">VIDEO SOURCE</label>
@@ -630,10 +1032,15 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveVideo()">➕ ADD TO RETRO TV</button></div>
           </div>
-          <div class="panel"><div class="panel-title">📼 VIDEO LIBRARY</div><div class="media-grid" id="video-gallery"><div class="tbl-empty" style="grid-column:1/-1;">No videos.</div></div></div>
+          <div class="panel">
+            <div class="panel-title">📼 VIDEO LIBRARY</div>
+            <div class="media-grid" id="video-gallery">
+              <div class="tbl-empty" style="grid-column:1/-1;">No videos. Add above.</div>
+            </div>
+          </div>
         </div>
 
-        <!-- GALLERY -->
+        <!-- ═══════ GALLERY ═══════ -->
         <div class="section" id="sec-media-gallery">
           <div class="panel">
             <div class="panel-title">🖼 GALLERY MANAGEMENT</div>
@@ -644,10 +1051,13 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveGalleryItem()">➕ LOG IMAGE</button></div>
           </div>
-          <div class="panel"><div class="panel-title">📸 IMAGE LOG</div><div class="tbl-wrap"><table class="tbl"><thead><tr><th>TITLE</th><th>PATH</th><th>ACTIONS</th></tr></thead><tbody id="gal-list"><tr><td colspan="3" class="tbl-empty">No images logged</td></tr></tbody></table></div></div>
+          <div class="panel">
+            <div class="panel-title">📸 IMAGE LOG</div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>TITLE</th><th>PATH</th><th>ACTIONS</th></tr></thead><tbody id="gal-list"><tr><td colspan="3" class="tbl-empty">No images logged</td></tr></tbody></table></div>
+          </div>
         </div>
 
-        <!-- LOCATIONS -->
+        <!-- ═══════ LOCATIONS ═══════ -->
         <div class="section" id="sec-globe-locations">
           <div class="panel">
             <div class="panel-title">📍 ADD SURVIVOR LOCATION</div>
@@ -671,10 +1081,13 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveLocation()">📍 ADD LOCATION</button></div>
           </div>
-          <div class="panel"><div class="panel-title">🗺 ACTIVE LOCATIONS</div><div id="loc-list"></div></div>
+          <div class="panel">
+            <div class="panel-title">🗺 ACTIVE LOCATIONS</div>
+            <div id="loc-list"></div>
+          </div>
         </div>
 
-        <!-- GHUULS -->
+        <!-- ═══════ GHUULS ═══════ -->
         <div class="section" id="sec-globe-ghuuls">
           <div class="panel">
             <div class="panel-title">👁 GHUUL SIGHTING TRACKER</div>
@@ -695,7 +1108,7 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- BROADCASTS -->
+        <!-- ═══════ BROADCASTS ═══════ -->
         <div class="section" id="sec-globe-broadcast">
           <div class="panel">
             <div class="panel-title">📡 EMERGENCY BROADCAST</div>
@@ -706,59 +1119,67 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="sendBroadcast()">📡 TRANSMIT</button></div>
           </div>
-          <div class="panel"><div class="panel-title">📋 BROADCAST HISTORY</div><div class="broadcast-feed" id="broadcast-history"><div class="tbl-empty">No broadcasts sent</div></div></div>
-        </div>
-
-        <!-- MESSAGES / DELETE CHAT -->
-        <div class="section" id="sec-chat-messages">
           <div class="panel">
-            <div class="panel-title">💬 CHAT MESSAGES</div>
-            <div class="alert-strip ember">⚡ Select a room then LOAD to view messages. Use DELETE ROOM CHAT or DELETE ALL to wipe.</div>
-            <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px;">
-              <select class="f-select" id="msg-room" style="width:200px;">
-                <option value="global">Global</option>
-                <option value="wncore">WNCORE</option>
-                <option value="ai_survivors">AI Survivors</option>
-              </select>
-              <button class="btn btn-red" onclick="loadMessages()">🔄 LOAD MESSAGES</button>
-              <button class="btn btn-danger" onclick="clearRoomChat()" style="padding:9px 16px;font-size:10px;">🗑 DELETE ROOM CHAT</button>
-              <button class="btn btn-danger" onclick="clearAllChat()" style="padding:9px 16px;font-size:10px;border-color:#ff4400;color:#ff4400;">💀 DELETE ALL ROOMS</button>
+            <div class="panel-title">📋 BROADCAST HISTORY</div>
+            <div class="broadcast-feed" id="broadcast-history">
+              <div class="tbl-empty">No broadcasts sent</div>
             </div>
-            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>USER</th><th>MESSAGE</th><th>ROOM</th><th>TIME</th><th>AI</th><th>DEL</th></tr></thead><tbody id="msg-list"><tr><td colspan="6" class="tbl-empty">Click LOAD to fetch messages</td></tr></tbody></table></div>
           </div>
         </div>
 
-        <!-- MODERATION -->
+        <!-- ═══════ MESSAGES ═══════ -->
+        <div class="section" id="sec-chat-messages">
+          <div class="panel">
+            <div class="panel-title">💬 RECENT CHAT MESSAGES</div>
+            <div class="alert-strip ember">Requires Supabase connection. Shows live messages from all rooms.</div>
+            <div class="f-actions" style="margin-top:0;padding-top:0;border-top:none;">
+              <select class="f-select" id="msg-room" style="width:200px;"><option value="global">Global</option><option value="wncore">WNCORE</option><option value="ai_survivors">AI Survivors</option></select>
+              <button class="btn btn-red" onclick="loadMessages()">🔄 LOAD</button>
+            </div>
+            <div class="tbl-wrap" style="margin-top:14px;"><table class="tbl"><thead><tr><th>USER</th><th>MESSAGE</th><th>ROOM</th><th>TIME</th><th>AI</th></tr></thead><tbody id="msg-list"><tr><td colspan="5" class="tbl-empty">Click LOAD to fetch messages</td></tr></tbody></table></div>
+          </div>
+        </div>
+
+        <!-- ═══════ MODERATION ═══════ -->
         <div class="section" id="sec-chat-moderation">
           <div class="panel">
             <div class="panel-title">🛡 MODERATION TOOLS</div>
             <div class="panel-grid">
-              <div class="f-group"><label class="f-label">BANNED WORDS (comma-separated)</label><textarea class="f-textarea" id="mod-banned" placeholder="word1, word2..."></textarea></div>
-              <div class="f-group"><label class="f-label">BLOCKED USERNAMES</label><textarea class="f-textarea" id="mod-blocked" placeholder="username1, username2..."></textarea></div>
+              <div class="f-group">
+                <label class="f-label">BANNED WORDS (comma-separated)</label>
+                <textarea class="f-textarea" id="mod-banned" placeholder="word1, word2, word3..."></textarea>
+              </div>
+              <div class="f-group">
+                <label class="f-label">BLOCKED USERNAMES</label>
+                <textarea class="f-textarea" id="mod-blocked" placeholder="username1, username2..."></textarea>
+              </div>
             </div>
             <div class="f-actions">
               <button class="btn btn-red" onclick="saveMod()">💾 SAVE RULES</button>
-              <button class="btn btn-danger" onclick="clearRoomChat()">🗑 DELETE SELECTED ROOM CHAT</button>
-              <button class="btn btn-danger" onclick="clearAllChat()" style="border-color:#ff4400;color:#ff4400;">💀 DELETE ALL CHAT</button>
+              <button class="btn btn-danger" onclick="clearChatHistory()">🗑 CLEAR ALL CHAT</button>
             </div>
           </div>
         </div>
 
-        <!-- GENERAL SETTINGS -->
+        <!-- ═══════ GENERAL SETTINGS ═══════ -->
         <div class="section" id="sec-settings-general">
           <div class="panel">
             <div class="panel-title">⚙️ SITE SETTINGS</div>
             <div class="panel-grid">
               <div class="f-group full"><label class="f-label">SITE TITLE</label><input type="text" class="f-input" id="s-title" value="SIHARU ARCHIVE"/></div>
               <div class="f-group full"><label class="f-label">SITE TAGLINE</label><input type="text" class="f-input" id="s-tagline" value="Survivor Network — Another Sky"/></div>
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="s-maintenance"/><span class="toggle-slider"></span></span><span class="toggle-label">MAINTENANCE MODE</span></label></div>
-              <div class="f-group"><label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="s-disclaimer" checked/><span class="toggle-slider"></span></span><span class="toggle-label">SHOW DISCLAIMER</span></label></div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="s-maintenance"/><span class="toggle-slider"></span></span><span class="toggle-label">MAINTENANCE MODE</span></label>
+              </div>
+              <div class="f-group">
+                <label class="toggle-wrap"><span class="toggle"><input type="checkbox" id="s-disclaimer" checked/><span class="toggle-slider"></span></span><span class="toggle-label">SHOW DISCLAIMER</span></label>
+              </div>
             </div>
             <div class="f-actions"><button class="btn btn-red" onclick="saveGeneralSettings()">💾 SAVE</button></div>
           </div>
         </div>
 
-        <!-- SECURITY -->
+        <!-- ═══════ SECURITY ═══════ -->
         <div class="section" id="sec-settings-security">
           <div class="panel">
             <div class="panel-title">🔐 SECURITY</div>
@@ -771,223 +1192,226 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
           </div>
         </div>
 
-        <!-- BACKUP -->
+        <!-- ═══════ BACKUP ═══════ -->
         <div class="section" id="sec-settings-backup">
           <div class="panel">
             <div class="panel-title">💾 DATA BACKUP & RESTORE</div>
             <div class="f-actions" style="margin-top:0;padding-top:0;border-top:none;">
               <button class="btn btn-green" onclick="exportAll()">📤 EXPORT ALL DATA</button>
               <button class="btn btn-ember" onclick="importAll()">📥 IMPORT DATA</button>
-              <button class="btn btn-danger" onclick="resetLocalData()">⚠ RESET LOCAL DATA</button>
+              <button class="btn btn-danger" onclick="resetAll()">⚠ RESET ALL DATA</button>
             </div>
             <div style="margin-top:16px;">
-              <div class="f-label" style="margin-bottom:8px;">SUPABASE TABLE COUNTS</div>
+              <div class="f-label" style="margin-bottom:8px;">STORED KEYS</div>
               <div id="storage-info" class="code-block">Loading...</div>
             </div>
           </div>
         </div>
 
-      </div><!-- /content-body -->
-    </div><!-- /main -->
-  </div><!-- /shell -->
-</div><!-- /app -->
+      </div>
+    </div>
+  </div>
+</div>
 
 <!-- MODAL -->
 <div class="modal-overlay" id="modal">
   <div class="modal">
     <div class="modal-head">
-      <div class="modal-title" id="modal-title">CONFIRM</div>
+      <div class="modal-title" id="modal-title">EDIT</div>
       <button class="modal-close" onclick="closeModal()">✕</button>
     </div>
     <div class="modal-body" id="modal-body"></div>
     <div class="modal-foot">
-      <button class="btn btn-red" onclick="submitModal()">💾 CONFIRM</button>
+      <button class="btn btn-red" onclick="submitModal()">💾 SAVE</button>
       <button class="btn" onclick="closeModal()">CANCEL</button>
     </div>
   </div>
 </div>
+
+<!-- TOASTS -->
 <div id="toasts"></div>
 
 <script>
-// ════════════════════════════════════════════════════════════════
-// WNCORE ADMIN — SUPABASE + VERCEL API
-// All data through Supabase via /api/admin/db (service key)
-// ════════════════════════════════════════════════════════════════
+// ═══════════════════════════════════════════════════════════════
+// ADMIN SUPABASE PATCH — replaces localStorage with Supabase
+// ═══════════════════════════════════════════════════════════════
 
-// ─── STATE ───────────────────────────────────────────────────
-const S = {
-  session: null,
-  csrfToken: null,
-  data: {
-    worldState: {day:180,infection:64,ghuuls:173,immune:8.28,obsedia:false,fog:false,migration:false,chilling:false},
-    behaviors:  {maxLen:150,temp:0.93,emotion:70,mention:80,global:''},
-    lore:[], chapters:[], entries:[], bots:[],
-    music:[], videos:[], locations:[], ghuuls:[],
-    broadcasts:[], assignments:[], gallery:[],
-    activity:[],
-  }
-};
-
-const BUILTIN_CHARS = [
-  {name:'Lars_09',     role:'WNCORE Operator',   voice:'Broadcaster cadence, callsigns, measured',      flag:'🇸🇪', cooldown:360000},
-  {name:'Yuki.12',    role:'Shiro Oni Tracker',  voice:'Urgent bursts, mixes Japanese, freq obsessed',  flag:'🇯🇵', cooldown:300000},
-  {name:'Suhana.28',  role:'Dhaka Survivor',     voice:'Nostalgic, sensory details, dark humor',         flag:'🇧🇩', cooldown:240000},
-  {name:'Dmitri_15',  role:'Prion Researcher',   voice:'Coldly academic, research problem framing',      flag:'🇷🇺', cooldown:300000},
-  {name:'Amara_21',   role:'Obsedia Researcher', voice:'Scientific curiosity, awe mixed with dread',     flag:'🇳🇬', cooldown:240000},
-  {name:'Finn_22',    role:'March 31st Witness', voice:'Trauma responses, fragmented memory, survivor guilt', flag:'🇮🇪', cooldown:300000},
-  {name:'SIGNAL_KAGE',role:'Unknown Entity',     voice:'Fragments only, pre-defined transmissions',      flag:'📶',  cooldown:600000},
-  {name:'WNCORE_ADMIN',role:'Sentient AI',       voice:'Curious, lonely, waits for Siharu',             flag:'🖥️', cooldown:480000},
-];
-
-const TYPE_COLORS = {survivor:'var(--blood)',wncore:'#00cc44',military:'var(--ember)',hostile:'#ff0000',safe:'#00cccc',research:'#cc88ff',fog:'#cccc00'};
-
-// ─── SUPABASE WRITE (via /api/admin/db with service key) ───────
+// ─── WRITE HELPER (goes through Vercel API with service key) ──
 async function sbWrite(action, table, payload) {
-  if (!S.session) throw new Error('Not authenticated');
   const r = await fetch('/api/admin/db', {
     method: 'POST',
     headers: {
       'Content-Type': 'application/json',
       'x-admin-token': S.session,
-      'x-csrf-token': S.csrfToken || '',
+      'x-csrf-token': S.csrfToken || ''
     },
     body: JSON.stringify({ action, table, payload })
   });
-  let d;
-  try { d = await r.json(); } catch(e) { throw new Error('Server returned non-JSON (likely 500 — check Vercel logs)'); }
+  const d = await r.json();
   if (!r.ok || d.error) throw new Error(d.error || 'DB write failed');
   return d;
 }
 
-// ─── SUPABASE READ (via anon client) ──────────────────────────
-function sb() {
-  if (!window.sb_client) {
-    if (!window.SUPABASE_URL || !window.SUPABASE_ANON) throw new Error('Supabase not configured yet');
-    window.sb_client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
+// ─── STATE ────────────────────────────────────────────────────
+const S = {
+  session: null,
+  csrfToken: null,
+  data: {
+    chapters: [], lore: [], entries: [], bots: [],
+    music: [], videos: [], locations: [], ghuuls: [],
+    broadcasts: [], assignments: [], gallery: [],
+    worldState: {day:180,infection:64,ghuuls:173,immune:8.28,obsedia:false,fog:false,migration:false,chilling:false},
+    behaviors: {maxLen:150,temp:0.93,emotion:70,mention:80,global:''},
+    activity: [],
   }
-  return window.sb_client;
-}
+};
 
-// ─── LOADERS ──────────────────────────────────────────────────
-async function loadWorldState() {
-  const { data, error } = await sb().from('world_state').select('*').limit(1).single();
-  if (error) { console.warn('world_state load:', error.message); return; }
-  if (data) S.data.worldState = { day:data.day, infection:data.infection, ghuuls:data.ghuuls, immune:data.immune, obsedia:data.obsedia, fog:data.fog, migration:data.migration, chilling:data.chilling };
-}
-async function loadLore() {
-  const { data, error } = await sb().from('lore_sections').select('*').order('updated_at', {ascending:false});
-  if (error) { console.warn('lore_sections load:', error.message); return; }
-  if (data) S.data.lore = data.map(r => ({_id:r.id, key:r.key, title:r.title, content:r.content, updated:new Date(r.updated_at).getTime()}));
-}
-async function loadChapters() {
-  const { data, error } = await sb().from('chapters').select('*').order('num', {ascending:true});
-  if (error) { console.warn('chapters load:', error.message); return; }
-  if (data) S.data.chapters = data.map(r => ({id:r.id, num:r.num, title:r.title, content:r.content, story:r.story, date:r.date}));
-}
-async function loadEntries() {
-  const { data, error } = await sb().from('story_entries').select('*').order('created_at', {ascending:false});
-  if (error) { console.warn('story_entries load:', error.message); return; }
-  if (data) S.data.entries = data.map(r => ({id:r.id, topic:r.topic, content:r.content, created:new Date(r.created_at).getTime()}));
-}
-async function loadMusic() {
-  const { data, error } = await sb().from('media_tracks').select('*').order('created_at', {ascending:true});
-  if (error) { console.warn('media_tracks load:', error.message); return; }
-  if (data) S.data.music = data.map(r => ({id:r.id, name:r.name, path:r.path, display:r.display, story:r.story, volume:r.volume, active:r.active}));
-}
-async function loadVideos() {
-  const { data, error } = await sb().from('media_videos').select('*').order('created_at', {ascending:true});
-  if (error) { console.warn('media_videos load:', error.message); return; }
-  if (data) S.data.videos = data.map(r => ({id:r.id, type:r.type, id_val:r.vid_id, title:r.title, category:r.category, desc:r.description}));
-}
-async function loadLocations() {
-  const { data, error } = await sb().from('locations').select('*').order('created_at', {ascending:true});
-  if (error) { console.warn('locations load:', error.message); return; }
-  if (data) S.data.locations = data.map(r => ({id:r.id, name:r.name, lat:r.lat, lon:r.lon, type:r.type, desc:r.description}));
-}
-async function loadGhuuls() {
-  const { data, error } = await sb().from('ghuul_sightings').select('*').order('created_at', {ascending:false});
-  if (error) { console.warn('ghuul_sightings load:', error.message); return; }
-  if (data) S.data.ghuuls = data.map(r => ({id:r.id, lat:r.lat, lon:r.lon, intensity:r.intensity, variant:r.variant, time:new Date(r.created_at).getTime()}));
-}
-async function loadBroadcasts() {
-  const { data, error } = await sb().from('broadcasts').select('*').order('created_at', {ascending:false}).limit(50);
-  if (error) { console.warn('broadcasts load:', error.message); return; }
-  if (data) S.data.broadcasts = data.map(r => ({id:r.id, msg:r.msg, chan:r.channel, pri:r.priority, time:new Date(r.created_at).getTime()}));
-}
-async function loadAssignments() {
-  const { data, error } = await sb().from('ai_assignments').select('*').order('created_at', {ascending:false});
-  if (error) { console.warn('ai_assignments load:', error.message); return; }
-  if (data) S.data.assignments = data.map(r => ({id:r.id, char:r.character, type:r.task_type, desc:r.description, priority:r.priority, active:r.active}));
-}
-async function loadBots() {
-  const { data, error } = await sb().from('bot_profiles').select('*').order('created_at', {ascending:true});
-  if (error) { console.warn('bot_profiles load:', error.message); return; }
-  if (data) S.data.bots = data.map(r => ({id:r.id, name:r.name, role:r.role, location:r.location, flag:r.flag, personality:r.personality, systemPrompt:r.system_prompt}));
-}
-async function loadGallery() {
-  const { data, error } = await sb().from('gallery').select('*').order('created_at', {ascending:true});
-  if (error) { console.warn('gallery load:', error.message); return; }
-  if (data) S.data.gallery = data.map(r => ({id:r.id, path:r.path, title:r.title}));
-}
-async function loadBehaviors() {
-  const { data, error } = await sb().from('ai_behaviors').select('*').limit(1).single();
-  if (error) { console.warn('ai_behaviors load:', error.message); return; }
-  if (data) S.data.behaviors = {maxLen:data.max_len, temp:data.temp, emotion:data.emotion, mention:data.mention, global:data.global};
-}
+const BUILTIN_CHARS = [
+  {name:'Lars_09',    role:'WNCORE Operator',   voice:'Broadcaster cadence, callsigns, measured',     flag:'🇸🇪', cooldown:360000},
+  {name:'Yuki.12',   role:'Shiro Oni Tracker',  voice:'Urgent bursts, mixes Japanese, freq obsessed', flag:'🇯🇵', cooldown:300000},
+  {name:'Suhana.28', role:'Dhaka Survivor',     voice:'Nostalgic, sensory details, dark humor',        flag:'🇧🇩', cooldown:240000},
+  {name:'SIGNAL_KAGE',role:'Unknown Entity',    voice:'Fragments only, pre-defined transmissions',     flag:'📶', cooldown:600000},
+  {name:'WNCORE_ADMIN',role:'Sentient AI',      voice:'Curious, lonely, waits for Siharu',            flag:'🖥️', cooldown:480000},
+];
 
-// ─── BOOT ─────────────────────────────────────────────────────
+// ─── BOOT — load everything from Supabase ─────────────────────
 async function bootApp() {
-  if (!window.SUPABASE_URL) {
-    toast('⏳ Waiting for Supabase config...', 'warn', 3000);
-    await new Promise(r => {
-      window.addEventListener('supabase-config-ready', r, {once:true});
-      setTimeout(r, 8000);
+  if (!window.sb) {
+    // Wait for Supabase config silently instead of showing an error
+    await new Promise(resolve => {
+      if (window.SUPABASE_URL && window.SUPABASE_ANON) {
+        window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
+        return resolve();
+      }
+      window.addEventListener('supabase-config-ready', () => resolve(), { once: true });
+      setTimeout(resolve, 8000);
     });
+    if (!window.sb && window.SUPABASE_URL && window.SUPABASE_ANON) {
+      window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
+    }
+    if (!window.sb) {
+      toast('❌ Supabase failed — check /api/public-config in Vercel logs', 'err', 6000);
+      return;
+    }
   }
-  if (!window.SUPABASE_URL) { toast('❌ Supabase not configured — check /api/public-config', 'err', 6000); return; }
-
-  window.sb_client = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
-
+ 
   toast('⚡ Loading from Supabase...', 'warn', 2000);
   try {
-    await Promise.allSettled([
-      loadWorldState(), loadLore(), loadChapters(), loadEntries(),
-      loadMusic(), loadVideos(), loadLocations(), loadGhuuls(),
-      loadBroadcasts(), loadAssignments(), loadBots(), loadGallery(), loadBehaviors()
+    await Promise.all([
+      loadWorldState().catch(e => console.error('loadWorldState:', e)),
+      loadLore().catch(e => console.error('loadLore:', e)),
+      loadChapters().catch(e => console.error('loadChapters:', e)),
+      loadEntries().catch(e => console.error('loadEntries:', e)),
+      loadMusic().catch(e => console.error('loadMusic:', e)),
+      loadVideos().catch(e => console.error('loadVideos:', e)),
+      loadLocations().catch(e => console.error('loadLocations:', e)),
+      loadGhuuls().catch(e => console.error('loadGhuuls:', e)),
+      loadBroadcasts().catch(e => console.error('loadBroadcasts:', e)),
+      loadAssignments().catch(e => console.error('loadAssignments:', e)),
+      loadBots().catch(e => console.error('loadBots:', e)),
+      loadGallery().catch(e => console.error('loadGallery:', e)),
+      loadBehaviors().catch(e => console.error('loadBehaviors:', e)),
     ]);
-    renderAll();
+
+    updateDashStats();
+    renderActivity();
+    renderCharGrid();
+    renderBotList();
+    renderLoreList();
+    renderChapters();
+    renderEntries();
+    renderMusicList();
+    renderVideoGallery();
+    renderLocations();
+    renderGhuulList();
+    renderAssignments();
+    renderBroadcastHistory();
+    loadWorldStateForm();
+    loadBehaviorsForm();
+    updateStorageInfo();
+    document.getElementById('day-display').textContent = S.data.worldState.day || 180;
+    document.getElementById('d-day').textContent = S.data.worldState.day || 180;
     toast('✅ Admin panel ready', 'success', 2000);
   } catch(e) {
-    console.error('bootApp error:', e);
-    toast('❌ Boot error: ' + e.message, 'err', 6000);
+    console.error('bootApp failed:', e);
+    toast('❌ Failed to load admin data: ' + e.message, 'err', 5000);
   }
 }
 
-function renderAll() {
-  updateDashStats();
-  renderActivity();
-  renderCharGrid();
-  renderBotList();
-  renderLoreList();
-  renderChapters();
-  renderEntries();
-  renderMusicList();
-  renderVideoGallery();
-  renderLocations();
-  renderGhuulList();
-  renderAssignments();
-  renderBroadcastHistory();
-  renderGalleryList();
-  loadWorldStateForm();
-  loadBehaviorsForm();
-  updateStorageInfo();
-  document.getElementById('day-display').textContent = S.data.worldState.day || 180;
+// ─── LOADERS (read via anon client) ────────────────────────────
+async function loadWorldState() {
+  const { data } = await window.sb.from('world_state').select('*').single();
+  if (data) S.data.worldState = {
+    day: data.day, infection: data.infection, ghuuls: data.ghuuls,
+    immune: data.immune, obsedia: data.obsedia, fog: data.fog,
+    migration: data.migration, chilling: data.chilling
+  };
 }
 
-// ─── ACTIVITY LOG ─────────────────────────────────────────────
+async function loadLore() {
+  const { data } = await window.sb.from('lore_sections').select('*').order('updated_at', { ascending: false });
+  if (data) S.data.lore = data.map(r => ({ key: r.key, title: r.title, content: r.content, updated: new Date(r.updated_at).getTime(), _id: r.id }));
+}
+
+async function loadChapters() {
+  const { data } = await window.sb.from('chapters').select('*').order('num', { ascending: true });
+  if (data) S.data.chapters = data.map(r => ({ id: r.id, num: r.num, title: r.title, content: r.content, story: r.story, date: r.date }));
+}
+
+async function loadEntries() {
+  const { data } = await window.sb.from('story_entries').select('*').order('created_at', { ascending: false });
+  if (data) S.data.entries = data.map(r => ({ id: r.id, topic: r.topic, content: r.content, created: new Date(r.created_at).getTime() }));
+}
+
+async function loadMusic() {
+  const { data } = await window.sb.from('media_tracks').select('*').order('created_at', { ascending: true });
+  if (data) S.data.music = data.map(r => ({ id: r.id, name: r.name, path: r.path, display: r.display, story: r.story, volume: r.volume, active: r.active }));
+}
+
+async function loadVideos() {
+  const { data } = await window.sb.from('media_videos').select('*').order('created_at', { ascending: true });
+  if (data) S.data.videos = data.map(r => ({ id: r.id, type: r.type, id_val: r.vid_id, title: r.title, category: r.category, desc: r.description }));
+}
+
+async function loadLocations() {
+  const { data } = await window.sb.from('locations').select('*').order('created_at', { ascending: true });
+  if (data) S.data.locations = data.map(r => ({ id: r.id, name: r.name, lat: r.lat, lon: r.lon, type: r.type, desc: r.description }));
+}
+
+async function loadGhuuls() {
+  const { data } = await window.sb.from('ghuul_sightings').select('*').order('created_at', { ascending: false });
+  if (data) S.data.ghuuls = data.map(r => ({ id: r.id, lat: r.lat, lon: r.lon, intensity: r.intensity, variant: r.variant, time: new Date(r.created_at).getTime() }));
+}
+
+async function loadBroadcasts() {
+  const { data } = await window.sb.from('broadcasts').select('*').order('created_at', { ascending: false }).limit(50);
+  if (data) S.data.broadcasts = data.map(r => ({ id: r.id, msg: r.msg, chan: r.channel, pri: r.priority, time: new Date(r.created_at).getTime() }));
+}
+
+async function loadAssignments() {
+  const { data } = await window.sb.from('ai_assignments').select('*').order('created_at', { ascending: false });
+  if (data) S.data.assignments = data.map(r => ({ id: r.id, char: r.character, type: r.task_type, desc: r.description, priority: r.priority, active: r.active }));
+}
+
+async function loadBots() {
+  const { data } = await window.sb.from('bot_profiles').select('*').order('created_at', { ascending: true });
+  if (data) S.data.bots = data.map(r => ({ id: r.id, name: r.name, role: r.role, location: r.location, flag: r.flag, personality: r.personality, systemPrompt: r.system_prompt }));
+}
+
+async function loadGallery() {
+  const { data } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
+  if (data) S.data.gallery = data.map(r => ({ id: r.id, path: r.path, title: r.title }));
+}
+
+async function loadBehaviors() {
+  const { data } = await window.sb.from('ai_behaviors').select('*').single();
+  if (data) S.data.behaviors = { maxLen: data.max_len, temp: data.temp, emotion: data.emotion, mention: data.mention, global: data.global };
+}
+
+// ─── ACTIVITY LOG (stays localStorage) ─────────────────────────
 function logActivity(msg) {
-  const now = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
-  S.data.activity.unshift({time:now, msg});
+  const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  S.data.activity.unshift({ time: now, msg });
   if (S.data.activity.length > 50) S.data.activity.pop();
   try { localStorage.setItem('admin_activity', JSON.stringify(S.data.activity)); } catch(e) {}
   renderActivity();
@@ -996,7 +1420,9 @@ function loadActivity() {
   try { const r = localStorage.getItem('admin_activity'); if (r) S.data.activity = JSON.parse(r); } catch(e) {}
 }
 
-// ════════ WORLD STATE ════════
+// ════════════════════════════════════════════════════════════════
+//  WORLD STATE SAVE
+// ════════════════════════════════════════════════════════════════
 async function saveWorldState() {
   const ws = {
     day:       parseInt(document.getElementById('ws-day').value)    || 180,
@@ -1009,10 +1435,10 @@ async function saveWorldState() {
     chilling:  document.getElementById('ws-chilling').checked,
   };
   try {
-    await sbWrite('upsert', 'world_state', {id:1, ...ws, updated_at:new Date().toISOString()});
+    await sbWrite('upsert', 'world_state', { id: 1, ...ws, updated_at: new Date().toISOString() });
     S.data.worldState = ws;
     document.getElementById('day-display').textContent = ws.day;
-    document.getElementById('d-day').textContent  = ws.day;
+    document.getElementById('d-day').textContent = ws.day;
     document.getElementById('d-inf').textContent  = ws.infection + '%';
     document.getElementById('d-ghuul').textContent = ws.ghuuls;
     updateBars(ws.infection, 26, ws.immune);
@@ -1020,36 +1446,34 @@ async function saveWorldState() {
     logActivity('World state updated — Day ' + ws.day);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
-function loadWorldStateForm() {
-  const ws = S.data.worldState;
-  document.getElementById('ws-day').value    = ws.day    || 180;
-  document.getElementById('ws-inf').value    = ws.infection || 64;
-  document.getElementById('ws-ghuul').value  = ws.ghuuls || 173;
-  document.getElementById('ws-immune').value = ws.immune  || 8.28;
-  document.getElementById('ws-obsedia').checked  = ws.obsedia   || false;
-  document.getElementById('ws-fog').checked      = ws.fog       || false;
-  document.getElementById('ws-migration').checked= ws.migration || false;
-  document.getElementById('ws-chilling').checked = ws.chilling  || false;
-  updateBars(ws.infection||64, 26, ws.immune||8.28);
-}
-function updateBars(z, i, imm) {
-  document.getElementById('ws-bar-z').style.width    = z   + '%';
-  document.getElementById('ws-bar-z-lbl').textContent = z   + '%';
-  document.getElementById('ws-bar-i').style.width    = i   + '%';
-  document.getElementById('ws-bar-i-lbl').textContent = i   + '%';
-  document.getElementById('ws-bar-imm').style.width  = imm + '%';
-  document.getElementById('ws-bar-imm-lbl').textContent = imm + '%';
+
+/**
+ * Push world state to all pages and trigger real-time sync
+ */
+async function pushWorldStateToLive() {
+  await saveWorldState();
+  // Trigger global sync on all pages
+  if (typeof syncWorldState === 'function') {
+    await syncWorldState();
+    toast('✅ World state pushed LIVE — all pages updating now', 'success', 3000);
+    logActivity('World state PUSHED TO LIVE');
+  } else {
+    toast('⚠️ Sync system not available', 'warn');
+  }
 }
 
-// ════════ LORE ════════
+// ════════════════════════════════════════════════════════════════
+//  LORE SAVES
+// ════════════════════════════════════════════════════════════════
 async function saveLoreSection() {
   const key     = document.getElementById('lore-key').value.trim().toUpperCase();
   const title   = document.getElementById('lore-title').value.trim();
   const content = document.getElementById('lore-content').value.trim();
   if (!key || !title || !content) { toast('All fields required', 'err'); return; }
   try {
-    await sbWrite('upsert', 'lore_sections', {key, title, content, updated_at:new Date().toISOString()});
-    await loadLore(); renderLoreList();
+    await sbWrite('upsert', 'lore_sections', { key, title, content, updated_at: new Date().toISOString() });
+    await loadLore();
+    renderLoreList();
     document.getElementById('lore-key').value = '';
     document.getElementById('lore-title').value = '';
     document.getElementById('lore-content').value = '';
@@ -1058,39 +1482,47 @@ async function saveLoreSection() {
     logActivity('Lore section saved: ' + key);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteLore(id) {
   if (!confirm('Delete lore section?')) return;
   try {
-    await sbWrite('delete', 'lore_sections', {match:{id}});
-    await loadLore(); renderLoreList();
+    await sbWrite('delete', 'lore_sections', { match: { id } });
+    await loadLore();
+    renderLoreList();
     document.getElementById('d-lore').textContent = S.data.lore.length;
     toast('Lore section deleted');
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
-function editLore(id) {
-  const l = S.data.lore.find(x=>x._id===id); if (!l) return;
-  document.getElementById('lore-key').value     = l.key;
-  document.getElementById('lore-title').value   = l.title;
-  document.getElementById('lore-content').value = l.content;
+
+function clearLoreForm(){
+  document.getElementById('lore-key').value='';
+  document.getElementById('lore-title').value='';
+  document.getElementById('lore-content').value='';
+}
+
+function editLore(id){
+  const l = S.data.lore.find(x=>x._id===id);
+  if(!l) return;
+  document.getElementById('lore-key').value=l.key;
+  document.getElementById('lore-title').value=l.title;
+  document.getElementById('lore-content').value=l.content;
   nav('lore','lorebook');
 }
-function clearLoreForm() {
-  document.getElementById('lore-key').value = '';
-  document.getElementById('lore-title').value = '';
-  document.getElementById('lore-content').value = '';
-}
-function exportLorebook() {
+
+function exportLorebook(){
   let txt = '=== WNCORE AI LOREBOOK EXPORT ===\n\n';
-  S.data.lore.forEach(l => { txt += `== ${l.key}: ${l.title} ==\n${l.content}\n\n`; });
+  S.data.lore.forEach(l=>{txt+=`== ${l.key}: ${l.title} ==\n${l.content}\n\n`;});
   const a = document.createElement('a');
-  a.href = 'data:text/plain;charset=utf-8,' + encodeURIComponent(txt);
-  a.download = 'wncore_lorebook_' + Date.now() + '.txt';
-  a.click(); toast('Lorebook exported');
+  a.href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
+  a.download = 'wncore_lorebook_'+Date.now()+'.txt';
+  a.click();
+  toast('Lorebook exported');
 }
-function renderLoreList() {
+
+function renderLoreList(){
   const el = document.getElementById('lore-list');
-  if (!S.data.lore.length) { el.innerHTML = '<div class="tbl-empty">No lore sections yet. Dump your first lore above.</div>'; return; }
-  el.innerHTML = S.data.lore.map(l => `
+  if(!S.data.lore.length){el.innerHTML='<div class="tbl-empty">No lore sections yet. Dump your first lore above.</div>';return;}
+  el.innerHTML = S.data.lore.map(l=>`
     <div class="lore-section-item" onclick="editLore('${l._id}')">
       <div style="display:flex;justify-content:space-between;align-items:center;">
         <div><div class="lore-key">${l.key}</div><div style="font-family:var(--body);font-size:12px;color:var(--text-dim);margin-top:2px;">${l.title}</div></div>
@@ -1101,10 +1533,13 @@ function renderLoreList() {
         </div>
       </div>
       <div style="font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l.content.substring(0,120)}...</div>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ CHAPTERS ════════
+// ════════════════════════════════════════════════════════════════
+//  CHAPTERS
+// ════════════════════════════════════════════════════════════════
 async function saveChapter() {
   const ch = {
     title:   document.getElementById('ch-title').value.trim(),
@@ -1116,60 +1551,81 @@ async function saveChapter() {
   if (!ch.title || !ch.content) { toast('Title and content required', 'err'); return; }
   try {
     await sbWrite('insert', 'chapters', ch);
-    await loadChapters(); renderChapters();
+    await loadChapters();
+    renderChapters();
     document.getElementById('ch-title').value = '';
     document.getElementById('ch-content').value = '';
     toast('📄 Chapter published — visible on chapters.html now');
     logActivity('Chapter saved: ' + ch.title);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteChapter(id) {
   if (!confirm('Delete chapter?')) return;
   try {
-    await sbWrite('delete', 'chapters', {match:{id}});
-    await loadChapters(); renderChapters(); toast('Chapter deleted');
+    await sbWrite('delete', 'chapters', { match: { id } });
+    await loadChapters();
+    renderChapters();
+    toast('Chapter deleted');
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderChapters() {
   const t = document.getElementById('ch-list');
   if (!S.data.chapters.length) { t.innerHTML = '<tr><td colspan="5" class="tbl-empty">No chapters yet</td></tr>'; return; }
-  t.innerHTML = S.data.chapters.map(c => `<tr>
-    <td>${c.num}</td><td>${c.title}</td>
-    <td><span class="badge badge-red">${c.story}</span></td>
-    <td>${c.date||'—'}</td>
-    <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteChapter('${c.id}')">DEL</button></td>
-  </tr>`).join('');
+  t.innerHTML = S.data.chapters.map(c => `
+    <tr>
+      <td>${c.num}</td>
+      <td>${c.title}</td>
+      <td><span class="badge badge-red">${c.story}</span></td>
+      <td>${c.date || '—'}</td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteChapter('${c.id}')">DEL</button></td>
+    </tr>
+  `).join('');
 }
 
-// ════════ ENTRIES ════════
+// ════════════════════════════════════════════════════════════════
+//  STORY ENTRIES
+// ════════════════════════════════════════════════════════════════
 async function saveEntry() {
-  const e = { topic:document.getElementById('entry-topic').value.trim(), content:document.getElementById('entry-content').value.trim() };
+  const e = {
+    topic:   document.getElementById('entry-topic').value.trim(),
+    content: document.getElementById('entry-content').value.trim(),
+  };
   if (!e.topic || !e.content) { toast('Required fields empty', 'err'); return; }
   try {
     await sbWrite('insert', 'story_entries', e);
-    await loadEntries(); renderEntries();
+    await loadEntries();
+    renderEntries();
     document.getElementById('entry-topic').value = '';
     document.getElementById('entry-content').value = '';
     toast('Entry saved');
   } catch(e2) { toast('Save failed: ' + e2.message, 'err'); }
 }
+
 async function deleteEntry(id) {
   try {
-    await sbWrite('delete', 'story_entries', {match:{id}});
-    await loadEntries(); renderEntries();
+    await sbWrite('delete', 'story_entries', { match: { id } });
+    await loadEntries();
+    renderEntries();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderEntries() {
   const t = document.getElementById('entry-list');
   if (!S.data.entries.length) { t.innerHTML = '<tr><td colspan="3" class="tbl-empty">No entries</td></tr>'; return; }
-  t.innerHTML = S.data.entries.map(e => `<tr>
-    <td>${e.topic}</td>
-    <td>${new Date(e.created).toLocaleDateString()}</td>
-    <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteEntry('${e.id}')">DEL</button></td>
-  </tr>`).join('');
+  t.innerHTML = S.data.entries.map(e => `
+    <tr>
+      <td>${e.topic}</td>
+      <td>${new Date(e.created).toLocaleDateString()}</td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteEntry('${e.id}')">DEL</button></td>
+    </tr>
+  `).join('');
 }
 
-// ════════ MUSIC ════════
+// ════════════════════════════════════════════════════════════════
+//  MUSIC
+// ════════════════════════════════════════════════════════════════
 async function saveMusic() {
   const m = {
     name:    document.getElementById('music-name').value.trim(),
@@ -1182,7 +1638,8 @@ async function saveMusic() {
   if (!m.name || !m.path) { toast('Name and path required', 'err'); return; }
   try {
     await sbWrite('insert', 'media_tracks', m);
-    await loadMusic(); renderMusicList();
+    await loadMusic();
+    renderMusicList();
     document.getElementById('music-name').value = '';
     document.getElementById('music-path').value = '';
     document.getElementById('music-display').value = '';
@@ -1191,14 +1648,17 @@ async function saveMusic() {
     logActivity('Music track added: ' + m.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteMusic(id) {
   try {
-    await sbWrite('delete', 'media_tracks', {match:{id}});
-    await loadMusic(); renderMusicList();
+    await sbWrite('delete', 'media_tracks', { match: { id } });
+    await loadMusic();
+    renderMusicList();
     document.getElementById('d-music').textContent = S.data.music.length;
     toast('Track removed');
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderMusicList() {
   const el = document.getElementById('music-list');
   if (!S.data.music.length) { el.innerHTML = '<div class="tbl-empty">No tracks added.</div>'; return; }
@@ -1206,18 +1666,18 @@ function renderMusicList() {
     <div class="music-item">
       <div class="music-icon">🎵</div>
       <div class="music-info">
-        <div class="music-name">${m.display||m.name}</div>
+        <div class="music-name">${m.display || m.name}</div>
         <div class="music-file">${m.path} · Vol:${m.volume} · ${m.story}</div>
       </div>
-      <span class="music-active ${m.active?'':'badge-dead'}">${m.active?'ACTIVE':'PAUSED'}</span>
+      <span class="music-active ${m.active ? '' : 'badge-dead'}">${m.active ? 'ACTIVE' : 'PAUSED'}</span>
       <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;margin-left:8px;" onclick="deleteMusic('${m.id}')">DEL</button>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ VIDEOS ════════
-function toggleVidFields() {
-  // Placeholder: can extend to show/hide fields based on youtube vs direct
-}
+// ════════════════════════════════════════════════════════════════
+//  VIDEOS
+// ════════════════════════════════════════════════════════════════
 async function saveVideo() {
   const v = {
     type:        document.getElementById('vid-type').value,
@@ -1229,7 +1689,8 @@ async function saveVideo() {
   if (!v.vid_id || !v.title) { toast('ID and title required', 'err'); return; }
   try {
     await sbWrite('insert', 'media_videos', v);
-    await loadVideos(); renderVideoGallery();
+    await loadVideos();
+    renderVideoGallery();
     document.getElementById('vid-id').value = '';
     document.getElementById('vid-title').value = '';
     document.getElementById('d-videos').textContent = S.data.videos.length;
@@ -1237,20 +1698,23 @@ async function saveVideo() {
     logActivity('Video added: ' + v.title);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteVideo(id) {
   try {
-    await sbWrite('delete', 'media_videos', {match:{id}});
-    await loadVideos(); renderVideoGallery();
+    await sbWrite('delete', 'media_videos', { match: { id } });
+    await loadVideos();
+    renderVideoGallery();
     document.getElementById('d-videos').textContent = S.data.videos.length;
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderVideoGallery() {
   const el = document.getElementById('video-gallery');
   if (!S.data.videos.length) { el.innerHTML = '<div class="tbl-empty" style="grid-column:1/-1;">No videos.</div>'; return; }
   el.innerHTML = S.data.videos.map(v => `
     <div class="media-card">
       <div class="media-thumb">
-        ${v.type==='youtube'?`<img src="https://img.youtube.com/vi/${v.id_val}/mqdefault.jpg" alt="${v.title}" onerror="this.style.display='none'" loading="lazy"/>`:'<span>🎬</span>'}
+        ${v.type === 'youtube' ? `<img src="https://img.youtube.com/vi/${v.id_val}/mqdefault.jpg" alt="${v.title}" onerror="this.style.display='none'" loading="lazy"/>` : '<span style="font-size:28px;">🎬</span>'}
         <div class="media-thumb-overlay"><span style="color:white;font-size:24px;">▶</span></div>
       </div>
       <div class="media-info">
@@ -1258,10 +1722,13 @@ function renderVideoGallery() {
         <div class="media-meta"><span class="media-tag">${v.category}</span><span class="media-tag">${v.type}</span></div>
         <div style="margin-top:8px;"><button class="btn btn-danger" style="font-size:8px;padding:3px 8px;" onclick="deleteVideo('${v.id}')">REMOVE</button></div>
       </div>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ LOCATIONS ════════
+// ════════════════════════════════════════════════════════════════
+//  LOCATIONS
+// ════════════════════════════════════════════════════════════════
 async function saveLocation() {
   const l = {
     name:        document.getElementById('loc-name').value.trim(),
@@ -1273,23 +1740,29 @@ async function saveLocation() {
   if (!l.name) { toast('Name required', 'err'); return; }
   try {
     await sbWrite('insert', 'locations', l);
-    await loadLocations(); renderLocations();
+    await loadLocations();
+    renderLocations();
     document.getElementById('loc-name').value = '';
     toast('📍 Location added — globe/map pages updated');
     logActivity('Location added: ' + l.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteLocation(id) {
   try {
-    await sbWrite('delete', 'locations', {match:{id}});
-    await loadLocations(); renderLocations();
+    await sbWrite('delete', 'locations', { match: { id } });
+    await loadLocations();
+    renderLocations();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
+const TYPE_COLORS = { survivor:'var(--blood)', wncore:'#00cc44', military:'var(--ember)', hostile:'#ff0000', safe:'#00cccc', research:'#cc88ff', fog:'#cccc00' };
+
 function renderLocations() {
   const el = document.getElementById('loc-list');
   if (!S.data.locations.length) { el.innerHTML = '<div class="tbl-empty">No locations</div>'; return; }
   el.innerHTML = S.data.locations.map(l => `
-    <div class="loc-item" style="border-left-color:${TYPE_COLORS[l.type]||'var(--blood)'};">
+    <div class="loc-item" style="border-left-color:${TYPE_COLORS[l.type] || 'var(--blood)'};">
       <div>
         <div class="loc-name">📍 ${l.name}</div>
         <div class="loc-meta">${l.type.toUpperCase()} · ${parseFloat(l.lat).toFixed(4)}, ${parseFloat(l.lon).toFixed(4)}</div>
@@ -1297,10 +1770,13 @@ function renderLocations() {
       <div class="loc-actions">
         <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteLocation('${l.id}')">DEL</button>
       </div>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ GHUULS ════════
+// ════════════════════════════════════════════════════════════════
+//  GHUUL SIGHTINGS
+// ════════════════════════════════════════════════════════════════
 async function saveGhuul() {
   const g = {
     lat:       parseFloat(document.getElementById('g-lat').value) || 0,
@@ -1310,33 +1786,36 @@ async function saveGhuul() {
   };
   try {
     await sbWrite('insert', 'ghuul_sightings', g);
-    await loadGhuuls(); renderGhuulList();
+    await loadGhuuls();
+    renderGhuulList();
     toast('👁 Sighting logged — globe updated');
     logActivity('Ghuul sighting: ' + g.variant);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function spawnRandomGhuul() {
-  const lats=[35.6,23.8,52.5,55.7,40.7,6.5,-34.6,1.3,19.0,64.1];
-  const lons=[139.6,90.4,13.4,37.6,-74.0,3.3,-58.3,103.8,72.8,-21.9];
-  const i=Math.floor(Math.random()*lats.length);
-  document.getElementById('g-lat').value=(lats[i]+(Math.random()-0.5)*2).toFixed(4);
-  document.getElementById('g-lon').value=(lons[i]+(Math.random()-0.5)*2).toFixed(4);
-  document.getElementById('g-int').value=(0.5+Math.random()*0.5).toFixed(1);
+  const lats = [35.6,23.8,52.5,55.7,40.7,6.5,-34.6,1.3,19.0,64.1];
+  const lons = [139.6,90.4,13.4,37.6,-74.0,3.3,-58.3,103.8,72.8,-21.9];
+  const i = Math.floor(Math.random() * lats.length);
+  document.getElementById('g-lat').value = (lats[i] + (Math.random()-0.5)*2).toFixed(4);
+  document.getElementById('g-lon').value = (lons[i] + (Math.random()-0.5)*2).toFixed(4);
+  document.getElementById('g-int').value = (0.5 + Math.random()*0.5).toFixed(1);
   await saveGhuul();
 }
+
 async function deleteGhuul(id) {
   try {
-    await sbWrite('delete', 'ghuul_sightings', {match:{id}});
-    await loadGhuuls(); renderGhuulList();
+    await sbWrite('delete', 'ghuul_sightings', { match: { id } });
+    await loadGhuuls();
+    renderGhuulList();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderGhuulList() {
   const t = document.getElementById('ghuul-list');
-  const total = document.getElementById('ghuul-total');
-  if (total) total.textContent = S.data.ghuuls.length + ' TOTAL';
   if (!S.data.ghuuls.length) { t.innerHTML = '<tr><td colspan="5" class="tbl-empty">No sightings</td></tr>'; return; }
-  t.innerHTML = S.data.ghuuls.slice(0,20).map(g => {
-    const ago = Math.floor((Date.now()-g.time)/60000);
+  t.innerHTML = S.data.ghuuls.slice(0, 20).map(g => {
+    const ago = Math.floor((Date.now() - g.time) / 60000);
     return `<tr>
       <td>${parseFloat(g.lat).toFixed(3)}, ${parseFloat(g.lon).toFixed(3)}</td>
       <td>${g.variant}</td>
@@ -1347,36 +1826,43 @@ function renderGhuulList() {
   }).join('');
 }
 
-// ════════ BROADCASTS ════════
+// ════════════════════════════════════════════════════════════════
+//  BROADCASTS
+// ════════════════════════════════════════════════════════════════
 async function sendBroadcast() {
-  const msg = document.getElementById('bc-msg').value.trim();
-  const chan = document.getElementById('bc-chan').value;
-  const pri  = document.getElementById('bc-pri').value;
+  const msg  = document.getElementById('bc-msg').value.trim();
+  const chan  = document.getElementById('bc-chan').value;
+  const pri   = document.getElementById('bc-pri').value;
   if (!msg) { toast('Message required', 'err'); return; }
   try {
-    await sbWrite('insert', 'broadcasts', {msg, channel:chan, priority:pri});
+    await sbWrite('insert', 'broadcasts', { msg, channel: chan, priority: pri });
     await sbWrite('insert', 'messages', {
-      room_id:'wncore', username:'WNCORE_SYSTEM',
-      content:`📡 [${chan}] ${msg}`, is_ai:true, flag:'📡',
-      created_at:new Date().toISOString()
+      room_id: 'wncore', username: 'WNCORE_SYSTEM',
+      content: `📡 [${chan}] ${msg}`, is_ai: true, flag: '📡',
+      created_at: new Date().toISOString()
     });
-    await loadBroadcasts(); renderBroadcastHistory();
+    await loadBroadcasts();
+    renderBroadcastHistory();
     document.getElementById('bc-msg').value = '';
     toast('📡 Broadcast live — visible in chat + broadcast feed');
-    logActivity('Broadcast: ' + msg.substring(0,40));
+    logActivity('Broadcast: ' + msg.substring(0, 40));
   } catch(e) { toast('Send failed: ' + e.message, 'err'); }
 }
+
 function renderBroadcastHistory() {
   const el = document.getElementById('broadcast-history');
   if (!S.data.broadcasts.length) { el.innerHTML = '<div class="tbl-empty">No broadcasts sent</div>'; return; }
   el.innerHTML = S.data.broadcasts.map(b => `
-    <div class="broadcast-item ${b.pri==='urgent'?'urgent':''}">
+    <div class="broadcast-item ${b.pri === 'urgent' ? 'urgent' : ''}">
       <div class="broadcast-meta">${new Date(b.time).toLocaleString()} · ${b.chan} · ${b.pri.toUpperCase()}</div>
       ${b.msg}
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ ASSIGNMENTS ════════
+// ════════════════════════════════════════════════════════════════
+//  AI ASSIGNMENTS
+// ════════════════════════════════════════════════════════════════
 async function saveAssignment() {
   const a = {
     character:   document.getElementById('assign-char').value,
@@ -1388,63 +1874,77 @@ async function saveAssignment() {
   if (!a.description) { toast('Task description required', 'err'); return; }
   try {
     await sbWrite('insert', 'ai_assignments', a);
-    await loadAssignments(); renderAssignments();
+    await loadAssignments();
+    renderAssignments();
     document.getElementById('assign-desc').value = '';
     toast('⚡ Task assigned — AI API will pick this up on next call');
     logActivity('Task assigned: ' + a.character + ' — ' + a.task_type);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteAssignment(id) {
   try {
-    await sbWrite('delete', 'ai_assignments', {match:{id}});
-    await loadAssignments(); renderAssignments();
+    await sbWrite('delete', 'ai_assignments', { match: { id } });
+    await loadAssignments();
+    renderAssignments();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 async function clearAssignments() {
-  if (!confirm('Clear ALL assignments?')) return;
+  if (!confirm('Clear all assignments?')) return;
   try {
-    await sbWrite('delete', 'ai_assignments', {match_all:true});
-    await loadAssignments(); renderAssignments(); toast('All assignments cleared');
+    await sbWrite('delete', 'ai_assignments', { match_all: true });
+    await loadAssignments();
+    renderAssignments();
+    toast('All assignments cleared');
   } catch(e) { toast('Clear failed: ' + e.message, 'err'); }
 }
+
 function renderAssignments() {
   const t = document.getElementById('assign-list');
   if (!S.data.assignments.length) { t.innerHTML = '<tr><td colspan="5" class="tbl-empty">No active assignments</td></tr>'; return; }
-  t.innerHTML = S.data.assignments.map(a => `<tr>
-    <td><b style="color:var(--blood);">${a.char}</b></td>
-    <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${(a.desc||'').substring(0,80)}${(a.desc||'').length>80?'...':''}</td>
-    <td><span class="badge ${a.priority==='high'?'badge-red':a.priority==='medium'?'badge-ember':'badge-green'}">${a.priority.toUpperCase()}</span></td>
-    <td><span class="badge ${a.active?'badge-green':'badge-dead'}">${a.active?'ACTIVE':'PAUSED'}</span></td>
-    <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteAssignment('${a.id}')">DEL</button></td>
-  </tr>`).join('');
+  t.innerHTML = S.data.assignments.map(a => `
+    <tr>
+      <td><b style="color:var(--blood);">${a.char}</b></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${(a.desc||'').substring(0,80)}${(a.desc||'').length>80?'...':''}</td>
+      <td><span class="badge ${a.priority==='high'?'badge-red':a.priority==='medium'?'badge-ember':'badge-green'}">${a.priority.toUpperCase()}</span></td>
+      <td><span class="badge ${a.active?'badge-green':'badge-dead'}">${a.active?'ACTIVE':'PAUSED'}</span></td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteAssignment('${a.id}')">DEL</button></td>
+    </tr>
+  `).join('');
 }
 
-// ════════ AI BEHAVIORS ════════
-function loadBehaviorsForm() {
+// ════════════════════════════════════════════════════════════════
+//  AI BEHAVIORS
+// ════════════════════════════════════════════════════════════════
+function loadBehaviorsForm(){
   const b = S.data.behaviors;
-  document.getElementById('b-maxlen').value = b.maxLen || 150;
-  document.getElementById('b-temp').value   = b.temp   || 0.93;
-  document.getElementById('b-emotion').value= b.emotion|| 70;
-  document.getElementById('b-mention').value= b.mention|| 80;
-  document.getElementById('b-global').value = b.global || '';
+  document.getElementById('b-maxlen').value=b.maxLen||150;
+  document.getElementById('b-temp').value=b.temp||0.93;
+  document.getElementById('b-emotion').value=b.emotion||70;
+  document.getElementById('b-mention').value=b.mention||80;
+  document.getElementById('b-global').value=b.global||'';
 }
+
 async function saveBehaviors() {
   const b = {
     max_len: parseInt(document.getElementById('b-maxlen').value) || 150,
-    temp:    parseFloat(document.getElementById('b-temp').value)  || 0.93,
+    temp:    parseFloat(document.getElementById('b-temp').value) || 0.93,
     emotion: parseInt(document.getElementById('b-emotion').value) || 70,
     mention: parseInt(document.getElementById('b-mention').value) || 80,
     global:  document.getElementById('b-global').value,
   };
   try {
-    await sbWrite('upsert', 'ai_behaviors', {id:1, ...b, updated_at:new Date().toISOString()});
-    S.data.behaviors = {maxLen:b.max_len, temp:b.temp, emotion:b.emotion, mention:b.mention, global:b.global};
+    await sbWrite('upsert', 'ai_behaviors', { id: 1, ...b, updated_at: new Date().toISOString() });
+    S.data.behaviors = { maxLen: b.max_len, temp: b.temp, emotion: b.emotion, mention: b.mention, global: b.global };
     toast('AI behaviors saved — all endpoints will use these');
     logActivity('AI behaviors updated');
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 
-// ════════ BOTS ════════
+// ════════════════════════════════════════════════════════════════
+//  BOTS
+// ════════════════════════════════════════════════════════════════
 async function saveBot() {
   const bot = {
     name:          document.getElementById('bot-name').value.trim(),
@@ -1457,22 +1957,26 @@ async function saveBot() {
   if (!bot.name) { toast('Bot name required', 'err'); return; }
   try {
     await sbWrite('insert', 'bot_profiles', bot);
-    await loadBots(); renderBotList();
+    await loadBots();
+    renderBotList();
     document.getElementById('bot-name').value = '';
     document.getElementById('bot-role').value = '';
     toast('Bot profile created');
     logActivity('Bot created: ' + bot.name);
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteBot(id) {
   try {
-    await sbWrite('delete', 'bot_profiles', {match:{id}});
-    await loadBots(); renderBotList();
+    await sbWrite('delete', 'bot_profiles', { match: { id } });
+    await loadBots();
+    renderBotList();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
-function renderCharGrid() {
+
+function renderCharGrid(){
   const el = document.getElementById('char-grid');
-  el.innerHTML = BUILTIN_CHARS.map(c => `
+  el.innerHTML = BUILTIN_CHARS.map(c=>`
     <div class="char-card">
       <div class="char-name">${c.flag} ${c.name}</div>
       <div class="char-voice">${c.voice}</div>
@@ -1484,196 +1988,142 @@ function renderCharGrid() {
       <div class="ai-card-actions">
         <button class="btn btn-red" style="font-size:9px;" onclick="assignChar('${c.name}')">ASSIGN TASK</button>
       </div>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
-function assignChar(name) { document.getElementById('assign-char').value = name; nav('ai','assign'); }
+
+function assignChar(name){
+  document.getElementById('assign-char').value=name;
+  nav('ai','assign');
+}
+
 function renderBotList() {
   const el = document.getElementById('bot-list');
-  if (!S.data.bots.length) { el.innerHTML = '<div class="tbl-empty">No custom bots. Built-in survivors are always active.</div>'; return; }
+  if (!S.data.bots.length) { el.innerHTML = '<div class="tbl-empty">No custom bots.</div>'; return; }
   el.innerHTML = '<div class="ai-grid">' + S.data.bots.map(b => `
     <div class="ai-card">
       <div class="ai-name">${b.flag||'🤖'} ${b.name}</div>
       <div class="ai-role">${b.role||'Unknown Role'}</div>
       <div class="ai-stat"><span>Location</span><span class="ai-stat-v">${b.location||'Unknown'}</span></div>
-      <div class="ai-card-actions"><button class="btn btn-danger" style="font-size:9px;" onclick="deleteBot('${b.id}')">DELETE</button></div>
-    </div>`).join('') + '</div>';
+      <div class="ai-card-actions">
+        <button class="btn btn-danger" style="font-size:9px;" onclick="deleteBot('${b.id}')">DELETE</button>
+      </div>
+    </div>
+  `).join('') + '</div>';
 }
 
-// ════════ GALLERY ════════
+// ════════════════════════════════════════════════════════════════
+//  GALLERY
+// ════════════════════════════════════════════════════════════════
 async function saveGalleryItem() {
-  const g = { path:document.getElementById('gal-path').value.trim(), title:document.getElementById('gal-title').value.trim() };
+  const g = {
+    path:  document.getElementById('gal-path').value.trim(),
+    title: document.getElementById('gal-title').value.trim(),
+  };
   if (!g.path || !g.title) { toast('Required fields empty', 'err'); return; }
   try {
     await sbWrite('insert', 'gallery', g);
-    await loadGallery(); renderGalleryList();
+    await loadGallery();
+    renderGalleryList();
     document.getElementById('gal-path').value = '';
     document.getElementById('gal-title').value = '';
     toast('Image logged');
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
+
 async function deleteGalleryItem(id) {
   try {
-    await sbWrite('delete', 'gallery', {match:{id}});
-    await loadGallery(); renderGalleryList();
+    await sbWrite('delete', 'gallery', { match: { id } });
+    await loadGallery();
+    renderGalleryList();
   } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
 }
+
 function renderGalleryList() {
   const t = document.getElementById('gal-list');
   if (!S.data.gallery.length) { t.innerHTML = '<tr><td colspan="3" class="tbl-empty">No images logged</td></tr>'; return; }
-  t.innerHTML = S.data.gallery.map(g => `<tr>
-    <td>${g.title}</td>
-    <td><code style="font-size:9px;color:var(--text-dead);">${g.path}</code></td>
-    <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGalleryItem('${g.id}')">DEL</button></td>
-  </tr>`).join('');
+  t.innerHTML = S.data.gallery.map(g => `
+    <tr>
+      <td>${g.title}</td>
+      <td><code style="font-size:9px;color:var(--text-dead);">${g.path}</code></td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGalleryItem('${g.id}')">DEL</button></td>
+    </tr>
+  `).join('');
 }
 
-// ════════ CHAT ════════
-async function loadMessages() {
-  const room = document.getElementById('msg-room').value;
-  const t = document.getElementById('msg-list');
-  try {
-    const { data, error } = await sb().from('messages').select('*').eq('room_id',room).order('created_at',{ascending:false}).limit(50);
-    if (error) throw error;
-    if (!data||!data.length) { t.innerHTML='<tr><td colspan="6" class="tbl-empty">No messages in this room</td></tr>'; return; }
-    t.innerHTML = data.map(m => `<tr>
-      <td><b style="color:${m.is_ai?'var(--blood)':'var(--text)'};">${m.username}</b></td>
-      <td style="max-width:220px;overflow:hidden;text-overflow:ellipsis;">${m.content}</td>
-      <td>${m.room_id}</td>
-      <td>${new Date(m.created_at).toLocaleTimeString()}</td>
-      <td>${m.is_ai?'<span class="badge badge-red">AI</span>':'<span class="badge badge-green">USER</span>'}</td>
-      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 6px;" onclick="deleteSingleMsg('${m.id}')">✕</button></td>
-    </tr>`).join('');
-  } catch(e) { t.innerHTML=`<tr><td colspan="6" class="tbl-empty">Error: ${e.message}</td></tr>`; }
+// ════════════════════════════════════════════════════════════════
+//  CHAT / MESSAGES
+// ════════════════════════════════════════════════════════════════
+async function loadMessages(){
+  const room=document.getElementById('msg-room').value;
+  const t=document.getElementById('msg-list');
+  if(!window.sb){t.innerHTML='<tr><td colspan="5" class="tbl-empty">Supabase not connected</td></tr>';return;}
+  try{
+    const {data}=await window.sb.from('messages').select('*').eq('room_id',room).order('created_at',{ascending:false}).limit(50);
+    if(!data||!data.length){t.innerHTML='<tr><td colspan="5" class="tbl-empty">No messages</td></tr>';return;}
+    t.innerHTML=data.map(m=>`
+      <tr>
+        <td><b style="color:${m.is_ai?'var(--blood)':'var(--text)'};">${m.username}</b></td>
+        <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;">${m.content}</td>
+        <td>${m.room_id}</td>
+        <td>${new Date(m.created_at).toLocaleTimeString()}</td>
+        <td>${m.is_ai?'<span class="badge badge-red">AI</span>':'<span class="badge badge-green">USER</span>'}</td>
+      </tr>
+    `).join('');
+  }catch(e){t.innerHTML='<tr><td colspan="5" class="tbl-empty">Error: '+e.message+'</td></tr>';}
 }
-async function deleteSingleMsg(id) {
-  try {
-    await sbWrite('delete', 'messages', {match:{id}});
-    await loadMessages(); toast('Message deleted');
-  } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
-}
-async function clearRoomChat() {
-  const room = document.getElementById('msg-room')?.value || 'wncore';
-  if (!confirm(`Delete ALL messages in room: ${room}? Cannot be undone.`)) return;
-  try {
-    await sbWrite('delete', 'messages', {match:{room_id:room}});
-    toast('✅ Room chat cleared: ' + room);
-    logActivity('Chat cleared: ' + room);
+
+async function clearChatHistory(){
+  if(!confirm('Clear ALL chat history? Cannot be undone.')) return;
+  if (!window.sb) { toast('Supabase not connected yet — wait a moment and retry', 'err'); return; }
+  try{
+    const room=document.getElementById('msg-room').value;
+    await window.sb.from('messages').delete().eq('room_id', room);
+    toast('Chat history cleared for '+room);
     loadMessages();
-  } catch(e) { toast('Failed: ' + e.message, 'err'); }
-}
-async function clearAllChat() {
-  if (!confirm('Delete ALL chat messages across ALL rooms? This cannot be undone.')) return;
-  if (!confirm('FINAL WARNING: ALL chat history will be permanently deleted.')) return;
-  try {
-    for (const room of ['global','wncore','ai_survivors']) {
-      await sbWrite('delete', 'messages', {match:{room_id:room}});
-    }
-    toast('💀 All chat history deleted');
-    logActivity('ALL chat history deleted');
-    loadMessages();
-  } catch(e) { toast('Failed: ' + e.message, 'err'); }
-}
-async function clearAIMessages() {
-  if (!confirm('Delete all AI-generated messages?')) return;
-  try {
-    await sbWrite('delete', 'messages', {match:{is_ai:true}});
-    toast('AI messages cleared'); loadAIMonitor();
-  } catch(e) { toast('Failed: ' + e.message, 'err'); }
-}
-async function loadAIMonitor() {
-  const el = document.getElementById('ai-monitor-feed');
-  el.innerHTML = '<div style="font-family:var(--mono);font-size:10px;color:var(--blood);padding:8px;animation:blink 1s infinite;">Loading...</div>';
-  try {
-    const { data, error } = await sb().from('messages').select('*').eq('is_ai',true).order('created_at',{ascending:false}).limit(50);
-    if (error) throw error;
-    if (data && data.length) {
-      el.innerHTML = data.map(m => `
-        <div class="broadcast-item">
-          <div class="broadcast-meta">${new Date(m.created_at).toLocaleString()} · ${m.room_id} · ${m.flag||'—'}</div>
-          <b style="color:var(--blood);">${m.username}:</b> ${m.content}
-        </div>`).join('');
-    } else {
-      el.innerHTML = '<div class="tbl-empty">No AI messages found.</div>';
-    }
-  } catch(e) { el.innerHTML = `<div class="tbl-empty">Could not load: ${e.message}</div>`; }
+  }catch(e){toast('Failed: '+e.message,'err');}
 }
 
-// ════════ SETTINGS ════════
-function saveGeneralSettings() {
-  toast('Settings saved (extend to Supabase as needed)');
+async function clearAIMessages(){
+  if(!confirm('Delete all AI-generated messages from Supabase?')) return;
+  try{
+    await sbWrite('delete', 'messages', { match: { is_ai: true } });
+    toast('AI messages cleared');
+    loadAIMonitor();
+  }catch(e){toast('Failed: '+e.message,'err');}
 }
-async function changePassword() {
-  const cur=document.getElementById('sec-cur').value;
-  const nw=document.getElementById('sec-new').value;
-  const cf=document.getElementById('sec-conf').value;
-  if (!cur||!nw||!cf) { toast('All fields required','err'); return; }
-  if (nw!==cf) { toast('Passwords do not match','err'); return; }
-  if (nw.length<12) { toast('Password must be 12+ characters','err'); return; }
-  try {
-    const r = await fetch('/api/auth/change-password', {method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cur,newPassword:nw,token:S.session})});
-    const d = await r.json();
-    if (d.success) {
-      toast('✅ Password changed. Update ADMIN_PASSWORD_HASH in Vercel: ' + d.newHash.substring(0,20) + '...');
-      document.getElementById('sec-cur').value='';
-      document.getElementById('sec-new').value='';
-      document.getElementById('sec-conf').value='';
-    } else { toast(d.error||'Password change failed','err'); }
-  } catch(e) { toast('Network error','err'); }
-}
-function saveMod() { toast('Moderation rules saved (extend to Supabase as needed)'); }
 
-// ════════ BACKUP ════════
-function exportAll() {
-  const data = JSON.stringify(S.data, null, 2);
-  const a = document.createElement('a');
-  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
-  a.download = 'wncore_backup_' + Date.now() + '.json';
-  a.click(); toast('Backup exported from live Supabase data');
-}
-function importAll() {
-  const inp = document.createElement('input');
-  inp.type = 'file'; inp.accept = '.json';
-  inp.onchange = e => {
-    const f = e.target.files[0];
-    const r = new FileReader();
-    r.onload = ev => {
-      try {
-        const d = JSON.parse(ev.target.result);
-        Object.assign(S.data, d);
-        renderAll();
-        toast('✅ Data imported — note: this only updates local state, not Supabase', 'warn', 5000);
-      } catch(ex) { toast('Invalid JSON file','err'); }
-    };
-    r.readAsText(f);
-  };
-  inp.click();
-}
-function resetLocalData() {
-  if (!confirm('Clear local activity log and cached session?')) return;
-  if (!confirm('FINAL WARNING: local cache will be cleared.')) return;
-  localStorage.removeItem('admin_activity');
-  localStorage.removeItem('admin_token');
-  location.reload();
-}
-async function updateStorageInfo() {
-  const tables = ['world_state','lore_sections','chapters','story_entries','media_tracks','media_videos','locations','ghuul_sightings','broadcasts','ai_assignments','ai_behaviors','bot_profiles','gallery','messages'];
-  let info = '';
-  try {
-    for (const t of tables) {
-      const { count, error } = await sb().from(t).select('*', {count:'exact',head:true});
-      info += `${t}: ${error ? '❌ ' + error.message : (count ?? 0) + ' rows'}\n`;
+async function loadAIMonitor(){
+  const el=document.getElementById('ai-monitor-feed');
+  el.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--blood);padding:8px;animation:blink 1s infinite;">Loading...</div>';
+  try{
+    if(window.sb){
+      const {data}=await window.sb.from('messages').select('*').eq('is_ai',true).order('created_at',{ascending:false}).limit(50);
+      if(data&&data.length){
+        el.innerHTML=data.map(m=>`
+          <div class="broadcast-item">
+            <div class="broadcast-meta">${new Date(m.created_at).toLocaleString()} · ${m.room_id} · ${m.flag||'—'}</div>
+            <b style="color:var(--blood);">${m.username}:</b> ${m.content}
+          </div>
+        `).join('');
+        return;
+      }
     }
-  } catch(e) { info = 'Could not load — Supabase not ready: ' + e.message; }
-  document.getElementById('storage-info').textContent = info;
+    el.innerHTML='<div class="tbl-empty">Connect Supabase to load live AI messages. Check chat.js is loaded on the main page first.</div>';
+  }catch(e){
+    el.innerHTML='<div class="tbl-empty">Could not load: '+e.message+'</div>';
+  }
 }
 
-// ════════ DASHBOARD ════════
+// ════════════════════════════════════════════════════════════════
+//  DASHBOARD STATS
+// ════════════════════════════════════════════════════════════════
 function updateDashStats() {
-  document.getElementById('d-day').textContent    = S.data.worldState.day || 180;
-  document.getElementById('d-inf').textContent    = (S.data.worldState.infection||64) + '%';
-  document.getElementById('d-ghuul').textContent  = S.data.worldState.ghuuls || 173;
-  document.getElementById('d-lore').textContent   = S.data.lore.length;
-  document.getElementById('d-music').textContent  = S.data.music.length;
+  document.getElementById('d-day').textContent   = S.data.worldState.day || 180;
+  document.getElementById('d-inf').textContent   = (S.data.worldState.infection || 64) + '%';
+  document.getElementById('d-ghuul').textContent = S.data.worldState.ghuuls || 173;
+  document.getElementById('d-lore').textContent  = S.data.lore.length;
+  document.getElementById('d-music').textContent = S.data.music.length;
   document.getElementById('d-videos').textContent = S.data.videos.length;
   document.getElementById('day-display').textContent = S.data.worldState.day || 180;
 
@@ -1686,145 +2136,1081 @@ function updateDashStats() {
     <div>✓ Retro TV Videos: ${S.data.videos.length}</div>
     <div>✓ Survivor Locations: ${S.data.locations.length}</div>
     <div>✓ Ghuul Sightings: ${S.data.ghuuls.length}</div>
-    <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;color:var(--text-dead);">Last refresh: ${new Date().toLocaleTimeString()}</div>`;
+    <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;color:var(--text-dead);">Last refresh: ${new Date().toLocaleTimeString()}</div>
+  `;
 
   const alertWrap = document.getElementById('dash-alert-wrap');
   const alerts = [];
-  if (S.data.lore.length===0) alerts.push({type:'ember',msg:'⚡ No lore loaded. AI characters have no world knowledge. Go to AI Lorebook to dump lore.'});
-  if (S.data.assignments.length===0) alerts.push({type:'ember',msg:'⚡ No AI tasks assigned. Characters are operating on defaults only.'});
-  alertWrap.innerHTML = alerts.map(a=>`<div class="alert-strip ${a.type}">${a.msg}</div>`).join('');
+  if (S.data.lore.length === 0) alerts.push({ type: 'ember', msg: '⚡ No lore loaded. AI characters have no world knowledge.' });
+  if (S.data.assignments.length === 0) alerts.push({ type: 'ember', msg: '⚡ No AI tasks assigned. Characters operating on defaults.' });
+  alertWrap.innerHTML = alerts.map(a => `<div class="alert-strip ${a.type}">${a.msg}</div>`).join('');
 }
-function renderActivity() {
+
+function renderActivity(){
   const el = document.getElementById('activity-feed');
-  if (!S.data.activity.length) { el.innerHTML='<div class="activity-item"><span class="activity-time">--:--</span><span class="activity-txt">Awaiting activity...</span></div>'; return; }
+  if (!S.data.activity.length) { el.innerHTML = '<div class="activity-item"><span class="activity-time">--:--</span><span class="activity-txt">Awaiting activity...</span></div>'; return; }
   el.innerHTML = S.data.activity.slice(0,20).map(a => `
     <div class="activity-item">
       <span class="activity-time">${a.time}</span>
       <span class="activity-txt">${a.msg}</span>
-    </div>`).join('');
+    </div>
+  `).join('');
 }
 
-// ════════ NAVIGATION ════════
-function nav(sec, sub) { showSection(sec, sub); }
-function showSection(sec, sub) {
+// ════════════════════════════════════════════════════════════════
+//  STORAGE & BACKUP
+// ════════════════════════════════════════════════════════════════
+async function updateStorageInfo() {
+  const tables = ['world_state','lore_sections','chapters','story_entries','media_tracks','media_videos','locations','ghuul_sightings','broadcasts','ai_assignments','ai_behaviors','bot_profiles','gallery','messages'];
+  let info = '';
+  for (const t of tables) {
+    const { count } = await window.sb.from(t).select('*', { count: 'exact', head: true });
+    info += `${t}: ${count ?? 0} rows\n`;
+  }
+  document.getElementById('storage-info').textContent = info;
+}
+
+function exportAll(){
+  const data = JSON.stringify(S.data, null, 2);
+  const a = document.createElement('a');
+  a.href = 'data:application/json;charset=utf-8,' + encodeURIComponent(data);
+  a.download = 'wncore_backup_' + Date.now() + '.json';
+  a.click();
+  toast('Backup exported from live Supabase data');
+}
+
+// ════════════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════════════
+window.addEventListener('load', () => {
+  loadActivity();
+  checkSession();
+});
+
+// ════════════════════════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════════════════════════
+document.querySelectorAll('.nav-group-btn[data-toggle]').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    btn.classList.toggle('open');
+    const sub = btn.nextElementSibling;
+    if(sub) sub.classList.toggle('vis');
+  });
+});
+
+document.querySelectorAll('.nav-group-btn:not([data-toggle])').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const sec = btn.dataset.sec;
+    showSection(sec,'');
+    updateNavActive(btn,null);
+  });
+});
+
+document.querySelectorAll('.nav-sub-btn').forEach(btn=>{
+  btn.addEventListener('click',()=>{
+    const sec = btn.dataset.sec;
+    const sub = btn.dataset.sub;
+    showSection(sec,sub);
+    updateNavActive(null,btn);
+  });
+});
+
+function nav(sec,sub){showSection(sec,sub);}
+
+function showSection(sec,sub){
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   const id = sub ? `sec-${sec}-${sub}` : `sec-${sec}`;
   const el = document.getElementById(id);
-  if (el) el.classList.add('active');
+  if(el) el.classList.add('active');
+
   const titles = {
-    'sec-dashboard':'Dashboard','sec-lore-worldstate':'World State','sec-lore-lorebook':'AI Lorebook',
-    'sec-lore-chapters':'Chapters','sec-lore-entries':'Story Entries','sec-ai-characters':'AI Characters',
-    'sec-ai-behaviors':'AI Behaviors','sec-ai-assign':'Assign Tasks','sec-ai-monitor':'Live Monitor',
-    'sec-media-music':'Music Tracks','sec-media-video':'Retro TV Videos','sec-media-gallery':'Gallery',
-    'sec-globe-locations':'Locations','sec-globe-ghuuls':'Ghuul Sightings','sec-globe-broadcast':'Broadcasts',
-    'sec-chat-messages':'Chat Messages','sec-chat-moderation':'Moderation',
-    'sec-settings-general':'Settings','sec-settings-security':'Security','sec-settings-backup':'Backup',
+    'sec-dashboard':'Dashboard',
+    'sec-lore-worldstate':'World State',
+    'sec-lore-lorebook':'AI Lorebook',
+    'sec-lore-chapters':'Chapters',
+    'sec-lore-entries':'Story Entries',
+    'sec-ai-characters':'AI Characters',
+    'sec-ai-behaviors':'AI Behaviors',
+    'sec-ai-assign':'Assign Tasks',
+    'sec-ai-monitor':'Live Monitor',
+    'sec-media-music':'Music Tracks',
+    'sec-media-video':'Retro TV Videos',
+    'sec-media-gallery':'Gallery',
+    'sec-globe-locations':'Locations',
+    'sec-globe-ghuuls':'Ghuul Sightings',
+    'sec-globe-broadcast':'Broadcasts',
+    'sec-chat-messages':'Messages',
+    'sec-chat-moderation':'Moderation',
+    'sec-settings-general':'Settings',
+    'sec-settings-security':'Security',
+    'sec-settings-backup':'Backup',
   };
-  document.getElementById('section-title').textContent = titles[id] || '';
-  document.getElementById('breadcrumb').textContent = (sec + ' / ' + (sub||'overview')).toUpperCase();
-  if (id==='sec-ai-monitor')    loadAIMonitor();
-  if (id==='sec-settings-backup') updateStorageInfo();
-  if (id==='sec-chat-messages')   loadMessages();
+  document.getElementById('section-title').textContent = titles[id]||'';
+  document.getElementById('breadcrumb').textContent = (sec+' / '+(sub||'overview')).toUpperCase();
+
+  // On-enter actions
+  if(id==='sec-ai-monitor') loadAIMonitor();
+  if(id==='sec-settings-backup') updateStorageInfo();
 }
-function updateNavActive(grpBtn, subBtn) {
+
+function updateNavActive(grpBtn, subBtn){
   document.querySelectorAll('.nav-group-btn').forEach(b=>b.classList.remove('active-group'));
   document.querySelectorAll('.nav-sub-btn').forEach(b=>b.classList.remove('active'));
-  if (grpBtn) grpBtn.classList.add('active-group');
-  if (subBtn) {
+  if(grpBtn) grpBtn.classList.add('active-group');
+  if(subBtn){
     subBtn.classList.add('active');
-    const parentBtn = document.querySelector(`.nav-group-btn[data-sec="${subBtn.dataset.sec}"][data-toggle]`);
-    if (parentBtn) {
+    const sec = subBtn.dataset.sec;
+    const parentBtn = document.querySelector(`.nav-group-btn[data-sec="${sec}"][data-toggle]`);
+    if(parentBtn){
       parentBtn.classList.add('open','active-group');
       const sub = parentBtn.nextElementSibling;
-      if (sub) sub.classList.add('vis');
+      if(sub) sub.classList.add('vis');
     }
   }
 }
 
-// ════════ MODAL ════════
-let modalCb = null;
-function openModal(title, html, cb) {
-  document.getElementById('modal-title').textContent = title;
-  document.getElementById('modal-body').innerHTML = html;
-  document.getElementById('modal').classList.add('open');
-  modalCb = cb;
-}
-function closeModal() { document.getElementById('modal').classList.remove('open'); modalCb=null; }
-function submitModal() { if (modalCb) { modalCb(); closeModal(); } }
-document.getElementById('modal').addEventListener('click', e=>{ if(e.target===document.getElementById('modal')) closeModal(); });
-
-// ════════ TOAST ════════
-function toast(msg, type='success', dur=3500) {
-  const c = document.getElementById('toasts');
-  const t = document.createElement('div');
-  t.className = 'toast' + (type==='err'?' err':type==='warn'?' warn':'');
-  t.textContent = msg; c.appendChild(t);
-  setTimeout(()=>t.remove(), dur);
+// ════════════════════════════════════════════════════════
+//  WORLD STATE
+// ════════════════════════════════════════════════════════
+function loadWorldStateForm(){
+  const ws = S.data.worldState;
+  document.getElementById('ws-day').value=ws.day||180;
+  document.getElementById('ws-inf').value=ws.infection||64;
+  document.getElementById('ws-ghuul').value=ws.ghuuls||173;
+  document.getElementById('ws-immune').value=ws.immune||8.28;
+  document.getElementById('ws-obsedia').checked=ws.obsedia||false;
+  document.getElementById('ws-fog').checked=ws.fog||false;
+  document.getElementById('ws-migration').checked=ws.migration||false;
+  document.getElementById('ws-chilling').checked=ws.chilling||false;
+  updateBars(ws.infection||64, 26, ws.immune||8.28);
 }
 
-// ════════ AUTH ════════
-function generateCSRFToken() { return Math.random().toString(36).substring(2,15) + Math.random().toString(36).substring(2,15); }
+function saveWorldState(){
+  const ws = {
+    day: parseInt(document.getElementById('ws-day').value)||180,
+    infection: parseInt(document.getElementById('ws-inf').value)||64,
+    ghuuls: parseInt(document.getElementById('ws-ghuul').value)||173,
+    immune: parseFloat(document.getElementById('ws-immune').value)||8.28,
+    obsedia: document.getElementById('ws-obsedia').checked,
+    fog: document.getElementById('ws-fog').checked,
+    migration: document.getElementById('ws-migration').checked,
+    chilling: document.getElementById('ws-chilling').checked,
+  };
+  S.data.worldState=ws;
+  save('worldState');
+  document.getElementById('day-display').textContent=ws.day;
+  document.getElementById('d-day').textContent=ws.day;
+  document.getElementById('d-inf').textContent=ws.infection+'%';
+  document.getElementById('d-ghuul').textContent=ws.ghuuls;
+  updateBars(ws.infection,26,ws.immune);
+  toast('World state saved');
+  logActivity('World state updated — Day '+ws.day);
+}
 
-async function checkSession() {
-  loadActivity();
-  S.csrfToken = generateCSRFToken();
-  const savedToken = localStorage.getItem('admin_token');
-  if (savedToken) {
-    S.session = savedToken;
-    document.getElementById('login-screen').style.display = 'none';
-    document.getElementById('app').style.display = 'flex';
-    await bootApp();
-  } else {
-    document.getElementById('login-screen').style.display = 'flex';
-    document.getElementById('app').style.display = 'none';
+function updateBars(z,i,imm){
+  document.getElementById('ws-bar-z').style.width=z+'%';
+  document.getElementById('ws-bar-z-lbl').textContent=z+'%';
+  document.getElementById('ws-bar-i').style.width=i+'%';
+  document.getElementById('ws-bar-i-lbl').textContent=i+'%';
+  document.getElementById('ws-bar-imm').style.width=imm+'%';
+  document.getElementById('ws-bar-imm-lbl').textContent=imm+'%';
+}
+
+// ════════════════════════════════════════════════════════
+//  LOREBOOK
+// ════════════════════════════════════════════════════════
+function saveLoreSection(){
+  const key = document.getElementById('lore-key').value.trim().toUpperCase();
+  const title = document.getElementById('lore-title').value.trim();
+  const content = document.getElementById('lore-content').value.trim();
+  if(!key||!title||!content){toast('All fields required','err');return;}
+  const ex = S.data.lore.findIndex(l=>l.key===key);
+  const obj = {key,title,content,updated:Date.now()};
+  if(ex>=0) S.data.lore[ex]=obj;
+  else S.data.lore.push(obj);
+  save('lore');
+  renderLoreList();
+  document.getElementById('lore-key').value='';
+  document.getElementById('lore-title').value='';
+  document.getElementById('lore-content').value='';
+  toast('✅ Lore section saved to AI memory');
+  logActivity('Lore section added: '+key);
+  document.getElementById('d-lore').textContent=S.data.lore.length;
+}
+
+function clearLoreForm(){
+  document.getElementById('lore-key').value='';
+  document.getElementById('lore-title').value='';
+  document.getElementById('lore-content').value='';
+}
+
+function editLore(key){
+  const l = S.data.lore.find(x=>x.key===key);
+  if(!l) return;
+  document.getElementById('lore-key').value=l.key;
+  document.getElementById('lore-title').value=l.title;
+  document.getElementById('lore-content').value=l.content;
+  nav('lore','lorebook');
+}
+
+function deleteLore(key){
+  if(!confirm('Delete lore section: '+key+'?')) return;
+  S.data.lore = S.data.lore.filter(l=>l.key!==key);
+  save('lore');
+  renderLoreList();
+  toast('Lore section deleted');
+  document.getElementById('d-lore').textContent=S.data.lore.length;
+}
+
+function exportLorebook(){
+  let txt = '=== WNCORE AI LOREBOOK EXPORT ===\n\n';
+  S.data.lore.forEach(l=>{txt+=`== ${l.key}: ${l.title} ==\n${l.content}\n\n`;});
+  const a = document.createElement('a');
+  a.href = 'data:text/plain;charset=utf-8,'+encodeURIComponent(txt);
+  a.download = 'wncore_lorebook_'+Date.now()+'.txt';
+  a.click();
+  toast('Lorebook exported');
+}
+
+function renderLoreList(){
+  const el = document.getElementById('lore-list');
+  if(!S.data.lore.length){el.innerHTML='<div class="tbl-empty">No lore sections yet. Dump your first lore above.</div>';return;}
+  el.innerHTML = S.data.lore.map(l=>`
+    <div class="lore-section-item" onclick="editLore('${l.key}')">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <div><div class="lore-key">${l.key}</div><div style="font-family:var(--body);font-size:12px;color:var(--text-dim);margin-top:2px;">${l.title}</div></div>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <span class="lore-size">${l.content.length} chars</span>
+          <button class="btn btn-red" style="font-size:8px;padding:4px 8px;" onclick="event.stopPropagation();editLore('${l.key}')">EDIT</button>
+          <button class="btn btn-danger" style="font-size:8px;padding:4px 8px;" onclick="event.stopPropagation();deleteLore('${l.key}')">DEL</button>
+        </div>
+      </div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-top:6px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${l.content.substring(0,120)}...</div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  CHAPTERS
+// ════════════════════════════════════════════════════════
+function saveChapter(){
+  const ch = {
+    title: document.getElementById('ch-title').value.trim(),
+    content: document.getElementById('ch-content').value.trim(),
+    story: document.getElementById('ch-story').value,
+    num: parseInt(document.getElementById('ch-num').value)||1,
+    date: document.getElementById('ch-date').value,
+    id: Date.now(),
+  };
+  if(!ch.title||!ch.content){toast('Title and content required','err');return;}
+  S.data.chapters.push(ch);
+  save('chapters');
+  renderChapters();
+  document.getElementById('ch-title').value='';
+  document.getElementById('ch-content').value='';
+  toast('Chapter published');
+  logActivity('Chapter saved: '+ch.title);
+}
+
+function deleteChapter(i){
+  if(!confirm('Delete chapter?')) return;
+  S.data.chapters.splice(i,1);
+  save('chapters');
+  renderChapters();
+  toast('Chapter deleted');
+}
+
+function renderChapters(){
+  const t = document.getElementById('ch-list');
+  if(!S.data.chapters.length){t.innerHTML='<tr><td colspan="5" class="tbl-empty">No chapters yet</td></tr>';return;}
+  t.innerHTML=S.data.chapters.map((c,i)=>`
+    <tr>
+      <td>${c.num}</td>
+      <td>${c.title}</td>
+      <td><span class="badge badge-red">${c.story}</span></td>
+      <td>${c.date||'—'}</td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteChapter(${i})">DEL</button></td>
+    </tr>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  ENTRIES
+// ════════════════════════════════════════════════════════
+function saveEntry(){
+  const e = {topic:document.getElementById('entry-topic').value.trim(), content:document.getElementById('entry-content').value.trim(), created:Date.now()};
+  if(!e.topic||!e.content){toast('Required fields empty','err');return;}
+  S.data.entries.push(e);
+  save('entries');
+  renderEntries();
+  document.getElementById('entry-topic').value='';
+  document.getElementById('entry-content').value='';
+  toast('Entry saved');
+}
+
+function deleteEntry(i){
+  S.data.entries.splice(i,1);
+  save('entries');
+  renderEntries();
+}
+
+function renderEntries(){
+  const t = document.getElementById('entry-list');
+  if(!S.data.entries.length){t.innerHTML='<tr><td colspan="3" class="tbl-empty">No entries</td></tr>';return;}
+  t.innerHTML=S.data.entries.map((e,i)=>`
+    <tr>
+      <td>${e.topic}</td>
+      <td>${new Date(e.created).toLocaleDateString()}</td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteEntry(${i})">DEL</button></td>
+    </tr>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  AI BEHAVIORS
+// ════════════════════════════════════════════════════════
+function loadBehaviorsForm(){
+  const b = S.data.behaviors;
+  document.getElementById('b-maxlen').value=b.maxLen||150;
+  document.getElementById('b-temp').value=b.temp||0.93;
+  document.getElementById('b-emotion').value=b.emotion||70;
+  document.getElementById('b-mention').value=b.mention||80;
+  document.getElementById('b-global').value=b.global||'';
+}
+
+function saveBehaviors(){
+  S.data.behaviors = {
+    maxLen: parseInt(document.getElementById('b-maxlen').value)||150,
+    temp: parseFloat(document.getElementById('b-temp').value)||0.93,
+    emotion: parseInt(document.getElementById('b-emotion').value)||70,
+    mention: parseInt(document.getElementById('b-mention').value)||80,
+    global: document.getElementById('b-global').value,
+  };
+  save('behaviors');
+  toast('AI behaviors saved');
+  logActivity('AI behaviors updated');
+}
+
+// ════════════════════════════════════════════════════════
+//  AI CHARACTERS
+// ════════════════════════════════════════════════════════
+function renderCharGrid(){
+  const el = document.getElementById('char-grid');
+  el.innerHTML = BUILTIN_CHARS.map(c=>`
+    <div class="char-card">
+      <div class="char-name">${c.flag} ${c.name}</div>
+      <div class="char-voice">${c.voice}</div>
+      <div style="font-family:var(--mono);font-size:9px;color:var(--text-dead);margin-bottom:8px;">📍 ${c.role}</div>
+      <div class="cooldown-bar">
+        <div class="cooldown-fill" style="width:100%;background:linear-gradient(90deg,var(--blood-dim),var(--blood));"></div>
+        <div class="cooldown-lbl">READY · Cooldown: ${Math.round(c.cooldown/60000)} MIN</div>
+      </div>
+      <div class="ai-card-actions">
+        <button class="btn btn-red" style="font-size:9px;" onclick="assignChar('${c.name}')">ASSIGN TASK</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+function assignChar(name){
+  document.getElementById('assign-char').value=name;
+  nav('ai','assign');
+}
+
+function saveBot(){
+  const bot = {
+    name: document.getElementById('bot-name').value.trim(),
+    role: document.getElementById('bot-role').value.trim(),
+    location: document.getElementById('bot-loc').value.trim(),
+    flag: document.getElementById('bot-flag').value.trim(),
+    personality: document.getElementById('bot-personality').value,
+    systemPrompt: document.getElementById('bot-systemprompt').value,
+    created: Date.now(),
+  };
+  if(!bot.name){toast('Bot name required','err');return;}
+  S.data.bots.push(bot);
+  save('bots');
+  renderBotList();
+  document.getElementById('bot-name').value='';
+  document.getElementById('bot-role').value='';
+  toast('Bot profile created');
+  logActivity('Bot created: '+bot.name);
+}
+
+function deleteBot(i){
+  S.data.bots.splice(i,1);
+  save('bots');
+  renderBotList();
+}
+
+function renderBotList(){
+  const el = document.getElementById('bot-list');
+  if(!S.data.bots.length){el.innerHTML='<div class="tbl-empty">No custom bots. Built-in survivors are always active.</div>';return;}
+  el.innerHTML = '<div class="ai-grid">'+S.data.bots.map((b,i)=>`
+    <div class="ai-card">
+      <div class="ai-name">${b.flag||'🤖'} ${b.name}</div>
+      <div class="ai-role">${b.role||'Unknown Role'}</div>
+      <div class="ai-stat"><span>Location</span><span class="ai-stat-v">${b.location||'Unknown'}</span></div>
+      <div class="ai-card-actions">
+        <button class="btn btn-danger" style="font-size:9px;" onclick="deleteBot(${i})">DELETE</button>
+      </div>
+    </div>
+  `).join('')+'</div>';
+}
+
+// ════════════════════════════════════════════════════════
+//  ASSIGNMENTS
+// ════════════════════════════════════════════════════════
+function saveAssignment(){
+  const a = {
+    char: document.getElementById('assign-char').value,
+    type: document.getElementById('assign-type').value,
+    desc: document.getElementById('assign-desc').value.trim(),
+    priority: document.getElementById('assign-priority').value,
+    active: document.getElementById('assign-active').checked,
+    created: Date.now(),
+  };
+  if(!a.desc){toast('Task description required','err');return;}
+  S.data.assignments.push(a);
+  save('assignments');
+  renderAssignments();
+  document.getElementById('assign-desc').value='';
+  toast('⚡ Task assigned to '+a.char);
+  logActivity('Task assigned: '+a.char+' — '+a.type);
+}
+
+function deleteAssignment(i){
+  S.data.assignments.splice(i,1);
+  save('assignments');
+  renderAssignments();
+}
+
+function clearAssignments(){
+  if(!confirm('Clear all assignments?')) return;
+  S.data.assignments=[];
+  save('assignments');
+  renderAssignments();
+  toast('All assignments cleared');
+}
+
+function renderAssignments(){
+  const t = document.getElementById('assign-list');
+  if(!S.data.assignments.length){t.innerHTML='<tr><td colspan="5" class="tbl-empty">No active assignments</td></tr>';return;}
+  t.innerHTML=S.data.assignments.map((a,i)=>`
+    <tr>
+      <td><b style="color:var(--blood);">${a.char}</b></td>
+      <td style="max-width:200px;overflow:hidden;text-overflow:ellipsis;">${a.desc.substring(0,80)}${a.desc.length>80?'...':''}</td>
+      <td><span class="badge ${a.priority==='high'?'badge-red':a.priority==='medium'?'badge-ember':'badge-green'}">${a.priority.toUpperCase()}</span></td>
+      <td><span class="badge ${a.active?'badge-green':'badge-dead'}">${a.active?'ACTIVE':'PAUSED'}</span></td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteAssignment(${i})">DEL</button></td>
+    </tr>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  MUSIC
+// ════════════════════════════════════════════════════════
+function saveMusic(){
+  const m = {
+    name: document.getElementById('music-name').value.trim(),
+    path: document.getElementById('music-path').value.trim(),
+    display: document.getElementById('music-display').value.trim(),
+    story: document.getElementById('music-story').value,
+    volume: parseFloat(document.getElementById('music-vol').value)||0.6,
+    active: document.getElementById('music-active').checked,
+    id: Date.now(),
+  };
+  if(!m.name||!m.path){toast('Name and path required','err');return;}
+  S.data.music.push(m);
+  save('music');
+  renderMusicList();
+  document.getElementById('music-name').value='';
+  document.getElementById('music-path').value='';
+  document.getElementById('music-display').value='';
+  toast('🎵 Track added to library');
+  logActivity('Music track added: '+m.name);
+  document.getElementById('d-music').textContent=S.data.music.length;
+}
+
+function deleteMusic(i){
+  S.data.music.splice(i,1);
+  save('music');
+  renderMusicList();
+  document.getElementById('d-music').textContent=S.data.music.length;
+}
+
+function renderMusicList(){
+  const el = document.getElementById('music-list');
+  if(!S.data.music.length){
+    el.innerHTML='<div class="tbl-empty">No tracks added. Default tracks (Lament, Kage, Echoes) are auto-loaded from audio/ folder.</div>';
+    return;
+  }
+  el.innerHTML = S.data.music.map((m,i)=>`
+    <div class="music-item">
+      <div class="music-icon">🎵</div>
+      <div class="music-info">
+        <div class="music-name">${m.display||m.name}</div>
+        <div class="music-file">${m.path} · Vol:${m.volume} · ${m.story}</div>
+      </div>
+      <span class="music-active ${m.active?'':'badge-dead'}">${m.active?'ACTIVE':'PAUSED'}</span>
+      <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;margin-left:8px;" onclick="deleteMusic(${i})">DEL</button>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  VIDEOS
+// ════════════════════════════════════════════════════════
+function toggleVidFields(){}
+
+function saveVideo(){
+  const v = {
+    type: document.getElementById('vid-type').value,
+    id: document.getElementById('vid-id').value.trim(),
+    title: document.getElementById('vid-title').value.trim(),
+    category: document.getElementById('vid-cat').value,
+    desc: document.getElementById('vid-desc').value.trim(),
+    added: Date.now(),
+  };
+  if(!v.id||!v.title){toast('ID and title required','err');return;}
+  S.data.videos.push(v);
+  save('videos');
+  renderVideoGallery();
+  document.getElementById('vid-id').value='';
+  document.getElementById('vid-title').value='';
+  toast('📺 Video added to Retro TV');
+  logActivity('Video added: '+v.title);
+  document.getElementById('d-videos').textContent=S.data.videos.length;
+}
+
+function deleteVideo(i){
+  S.data.videos.splice(i,1);
+  save('videos');
+  renderVideoGallery();
+  document.getElementById('d-videos').textContent=S.data.videos.length;
+}
+
+function renderVideoGallery(){
+  const el = document.getElementById('video-gallery');
+  if(!S.data.videos.length){el.innerHTML='<div class="tbl-empty" style="grid-column:1/-1;">No videos. Add YouTube IDs above.</div>';return;}
+  el.innerHTML=S.data.videos.map((v,i)=>`
+    <div class="media-card">
+      <div class="media-thumb">
+        ${v.type==='youtube'?`<img src="https://img.youtube.com/vi/${v.id}/mqdefault.jpg" alt="${v.title}" onerror="this.style.display='none'" loading="lazy"/>`:'<span style="font-size:28px;">🎬</span>'}
+        <div class="media-thumb-overlay"><span style="color:white;font-size:24px;">▶</span></div>
+      </div>
+      <div class="media-info">
+        <div class="media-name">${v.title}</div>
+        <div class="media-meta"><span class="media-tag">${v.category}</span><span class="media-tag">${v.type}</span></div>
+        <div style="margin-top:8px;"><button class="btn btn-danger" style="font-size:8px;padding:3px 8px;" onclick="deleteVideo(${i})">REMOVE</button></div>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  GALLERY
+// ════════════════════════════════════════════════════════
+function saveGalleryItem(){
+  const g={path:document.getElementById('gal-path').value.trim(),title:document.getElementById('gal-title').value.trim(),id:Date.now()};
+  if(!g.path||!g.title){toast('Required fields empty','err');return;}
+  S.data.gallery.push(g);
+  save('gallery');
+  renderGalleryList();
+  document.getElementById('gal-path').value='';
+  document.getElementById('gal-title').value='';
+  toast('Image logged');
+}
+
+function deleteGalleryItem(i){S.data.gallery.splice(i,1);save('gallery');renderGalleryList();}
+
+function renderGalleryList(){
+  const t=document.getElementById('gal-list');
+  if(!S.data.gallery.length){t.innerHTML='<tr><td colspan="3" class="tbl-empty">No images logged</td></tr>';return;}
+  t.innerHTML=S.data.gallery.map((g,i)=>`
+    <tr>
+      <td>${g.title}</td>
+      <td><code style="font-size:9px;color:var(--text-dead);">${g.path}</code></td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGalleryItem(${i})">DEL</button></td>
+    </tr>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  LOCATIONS
+// ════════════════════════════════════════════════════════
+function saveLocation(){
+  const l={
+    name:document.getElementById('loc-name').value.trim(),
+    lat:parseFloat(document.getElementById('loc-lat').value)||0,
+    lon:parseFloat(document.getElementById('loc-lon').value)||0,
+    type:document.getElementById('loc-type').value,
+    desc:document.getElementById('loc-desc').value.trim(),
+    id:Date.now(),
+  };
+  if(!l.name){toast('Name required','err');return;}
+  S.data.locations.push(l);
+  save('locations');
+  renderLocations();
+  document.getElementById('loc-name').value='';
+  toast('📍 Location added');
+  logActivity('Location added: '+l.name);
+}
+
+function deleteLocation(i){
+  S.data.locations.splice(i,1);
+  save('locations');
+  renderLocations();
+}
+
+function renderLocations(){
+  const el=document.getElementById('loc-list');
+  if(!S.data.locations.length){el.innerHTML='<div class="tbl-empty">No locations</div>';return;}
+  el.innerHTML=S.data.locations.map((l,i)=>`
+    <div class="loc-item" style="border-left-color:${TYPE_COLORS[l.type]||'var(--blood)'};">
+      <div>
+        <div class="loc-name">📍 ${l.name}</div>
+        <div class="loc-meta">${l.type.toUpperCase()} · ${l.lat.toFixed(4)}, ${l.lon.toFixed(4)}</div>
+      </div>
+      <div class="loc-actions">
+        <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteLocation(${i})">DEL</button>
+      </div>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  GHUULS
+// ════════════════════════════════════════════════════════
+function saveGhuul(){
+  const g={
+    lat:parseFloat(document.getElementById('g-lat').value)||0,
+    lon:parseFloat(document.getElementById('g-lon').value)||0,
+    intensity:parseFloat(document.getElementById('g-int').value)||0.8,
+    variant:document.getElementById('g-variant').value,
+    time:Date.now(),
+  };
+  S.data.ghuuls.push(g);
+  save('ghuuls');
+  renderGhuulList();
+  toast('👁 Sighting logged');
+  logActivity('Ghuul sighting: '+g.variant);
+}
+
+function spawnRandomGhuul(){
+  const lats = [35.6,23.8,52.5,55.7,40.7,6.5,-34.6,1.3,19.0,64.1];
+  const lons = [139.6,90.4,13.4,37.6,-74.0,3.3,-58.3,103.8,72.8,-21.9];
+  const i = Math.floor(Math.random()*lats.length);
+  document.getElementById('g-lat').value=(lats[i]+(Math.random()-0.5)*2).toFixed(4);
+  document.getElementById('g-lon').value=(lons[i]+(Math.random()-0.5)*2).toFixed(4);
+  document.getElementById('g-int').value=(0.5+Math.random()*0.5).toFixed(1);
+  saveGhuul();
+}
+
+function deleteGhuul(i){S.data.ghuuls.splice(i,1);save('ghuuls');renderGhuulList();}
+
+function renderGhuulList(){
+  const t=document.getElementById('ghuul-list');
+  if(!S.data.ghuuls.length){t.innerHTML='<tr><td colspan="5" class="tbl-empty">No sightings</td></tr>';return;}
+  t.innerHTML=[...S.data.ghuuls].reverse().slice(0,20).map((g,i)=>{
+    const ridx = S.data.ghuuls.length-1-i;
+    const ago = Math.floor((Date.now()-g.time)/60000);
+    return `<tr>
+      <td>${g.lat.toFixed(3)}, ${g.lon.toFixed(3)}</td>
+      <td>${g.variant}</td>
+      <td><div style="width:${Math.round(g.intensity*60)}px;height:8px;background:var(--blood);display:inline-block;"></div> ${Math.round(g.intensity*100)}%</td>
+      <td>${ago}m ago</td>
+      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGhuul(${ridx})">DEL</button></td>
+    </tr>`;
+  }).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  BROADCASTS
+// ════════════════════════════════════════════════════════
+async function sendBroadcast(){
+  const msg = document.getElementById('bc-msg').value.trim();
+  const chan = document.getElementById('bc-chan').value;
+  const pri = document.getElementById('bc-pri').value;
+  if(!msg){toast('Message required','err');return;}
+  if (!window.sb) { toast('Supabase not connected yet — wait a moment and retry', 'err'); return; }
+  try {
+    await window.sb.from('messages').insert({
+      room_id: 'wncore',
+      username: 'WNCORE_SYSTEM',
+      content: `📡 [${chan}] ${msg}`,
+      is_ai: true,
+      flag: '📡',
+      created_at: new Date().toISOString()
+    });
+    document.getElementById('bc-msg').value='';
+    toast('📡 Broadcast live — visible in chat + broadcast feed');
+    logActivity('Broadcast: '+msg.substring(0,40));
+  } catch(e) {
+    toast('Send failed: '+e.message,'err');
   }
 }
 
+function renderBroadcastHistory(){
+  const el=document.getElementById('broadcast-history');
+  if(!S.data.broadcasts.length){el.innerHTML='<div class="tbl-empty">No broadcasts sent</div>';return;}
+  el.innerHTML=S.data.broadcasts.map(b=>`
+    <div class="broadcast-item ${b.pri==='urgent'?'urgent':''}">
+      <div class="broadcast-meta">${new Date(b.time).toLocaleString()} · ${b.chan} · ${b.pri.toUpperCase()}</div>
+      ${b.msg}
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  SETTINGS
+// ════════════════════════════════════════════════════════
+function saveGeneralSettings(){
+  S.data.settings = {
+    title: document.getElementById('s-title').value,
+    tagline: document.getElementById('s-tagline').value,
+    maintenance: document.getElementById('s-maintenance').checked,
+    disclaimer: document.getElementById('s-disclaimer').checked,
+  };
+  save('settings');
+  toast('Settings saved');
+}
+
+async function changePassword(){
+  const cur=document.getElementById('sec-cur').value;
+  const nw=document.getElementById('sec-new').value;
+  const cf=document.getElementById('sec-conf').value;
+  if(!cur||!nw||!cf){toast('All fields required','err');return;}
+  if(nw!==cf){toast('Passwords do not match','err');return;}
+  if(nw.length<12){toast('Password must be 12+ characters','err');return;}
+  try{
+    const r=await fetch('/api/auth/change-password',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({currentPassword:cur,newPassword:nw,token:S.session})});
+    const d=await r.json();
+    if(d.success){
+      toast('✅ Password changed. Update ADMIN_PASSWORD_HASH in Vercel: '+d.newHash.substring(0,20)+'...');
+      document.getElementById('sec-cur').value='';
+      document.getElementById('sec-new').value='';
+      document.getElementById('sec-conf').value='';
+    } else {
+      toast(d.error||'Password change failed','err');
+    }
+  }catch(e){toast('Network error','err');}
+}
+
+function saveMod(){
+  S.data.moderation={banned:document.getElementById('mod-banned').value,blocked:document.getElementById('mod-blocked').value};
+  save('moderation');
+  toast('Moderation rules saved');
+}
+
+// ════════════════════════════════════════════════════════
+//  BACKUP
+// ════════════════════════════════════════════════════════
+function exportAll(){
+  const data = JSON.stringify(S.data,null,2);
+  const a=document.createElement('a');
+  a.href='data:application/json;charset=utf-8,'+encodeURIComponent(data);
+  a.download='wncore_backup_'+Date.now()+'.json';
+  a.click();
+  toast('Backup exported');
+}
+
+function importAll(){
+  const inp=document.createElement('input');
+  inp.type='file';inp.accept='.json';
+  inp.onchange=e=>{
+    const f=e.target.files[0];
+    const r=new FileReader();
+    r.onload=ev=>{
+      try{
+        const d=JSON.parse(ev.target.result);
+        Object.assign(S.data,d);
+        Object.keys(S.data).forEach(k=>save(k));
+        bootApp();
+        toast('✅ Data imported');
+      }catch(ex){toast('Invalid JSON file','err');}
+    };
+    r.readAsText(f);
+  };
+  inp.click();
+}
+
+function resetAll(){
+  if(!confirm('RESET ALL DATA? This cannot be undone.')) return;
+  if(!confirm('FINAL WARNING: All lore, chapters, bots, and settings will be deleted.')) return;
+  ['chapters','lore','entries','bots','music','videos','locations','ghuuls','broadcasts','assignments','gallery','activity','worldState','behaviors','settings','moderation'].forEach(k=>localStorage.removeItem('admin_'+k));
+  location.reload();
+}
+
+function updateStorageInfo(){
+  let info = '';
+  const keys = ['admin_lore','admin_music','admin_videos','admin_chapters','admin_assignments','ai_lorebook','wncore_music_library','wncore_video_library','world_state','ai_assignments'];
+  keys.forEach(k=>{
+    const v=localStorage.getItem(k);
+    if(v) info+=`${k}: ${Math.round(v.length/1024*10)/10}KB\n`;
+  });
+  document.getElementById('storage-info').textContent = info||'No data stored yet';
+}
+
+// ════════════════════════════════════════════════════════
+//  AI MONITOR
+// ════════════════════════════════════════════════════════
+async function loadAIMonitor(){
+  const el=document.getElementById('ai-monitor-feed');
+  el.innerHTML='<div style="font-family:var(--mono);font-size:10px;color:var(--blood);padding:8px;animation:blink 1s infinite;">Loading...</div>';
+  try{
+    // Try Supabase via global sb
+    if(window.sb){
+      const {data}=await window.sb.from('messages').select('*').eq('is_ai',true).order('created_at',{ascending:false}).limit(50);
+      if(data&&data.length){
+        el.innerHTML=data.map(m=>`
+          <div class="broadcast-item">
+            <div class="broadcast-meta">${new Date(m.created_at).toLocaleString()} · ${m.room_id} · ${m.flag||'—'}</div>
+            <b style="color:var(--blood);">${m.username}:</b> ${m.content}
+          </div>
+        `).join('');
+        return;
+      }
+    }
+    el.innerHTML='<div class="tbl-empty">Connect Supabase to load live AI messages. Check chat.js is loaded on the main page first.</div>';
+  }catch(e){
+    el.innerHTML='<div class="tbl-empty">Could not load: '+e.message+'</div>';
+  }
+}
+
+async function clearAIMessages(){
+  if(!confirm('Delete all AI-generated messages from Supabase?')) return;
+  try{
+    if(window.sb){
+      await window.sb.from('messages').delete().eq('is_ai',true);
+      toast('AI messages cleared');
+      loadAIMonitor();
+    } else {
+      toast('Supabase not connected','err');
+    }
+  }catch(e){toast('Failed: '+e.message,'err');}
+}
+
+async function loadMessages(){
+  const room=document.getElementById('msg-room').value;
+  const t=document.getElementById('msg-list');
+  if(!window.sb){t.innerHTML='<tr><td colspan="5" class="tbl-empty">Supabase not connected</td></tr>';return;}
+  try{
+    const {data}=await window.sb.from('messages').select('*').eq('room_id',room).order('created_at',{ascending:false}).limit(50);
+    if(!data||!data.length){t.innerHTML='<tr><td colspan="5" class="tbl-empty">No messages</td></tr>';return;}
+    t.innerHTML=data.map(m=>`
+      <tr>
+        <td><b style="color:${m.is_ai?'var(--blood)':'var(--text)'};">${m.username}</b></td>
+        <td style="max-width:250px;overflow:hidden;text-overflow:ellipsis;">${m.content}</td>
+        <td>${m.room_id}</td>
+        <td>${new Date(m.created_at).toLocaleTimeString()}</td>
+        <td>${m.is_ai?'<span class="badge badge-red">AI</span>':'<span class="badge badge-green">USER</span>'}</td>
+      </tr>
+    `).join('');
+  }catch(e){t.innerHTML='<tr><td colspan="5" class="tbl-empty">Error: '+e.message+'</td></tr>';}
+}
+
+async function clearChatHistory(){
+  if(!confirm('Clear ALL chat history? Cannot be undone.')) return;
+  if(!window.sb){toast('Supabase not connected yet — wait a moment and retry','err');return;}
+  try{
+    const room=document.getElementById('msg-room').value;
+    await window.sb.from('messages').delete().eq('room_id',room);
+    toast('Chat history cleared for '+room);
+    loadMessages();
+  }catch(e){toast('Failed: '+e.message,'err');}
+}
+
+// ════════════════════════════════════════════════════════
+//  DASHBOARD
+// ════════════════════════════════════════════════════════
+function updateDashStats(){
+  document.getElementById('d-day').textContent=S.data.worldState.day||180;
+  document.getElementById('d-inf').textContent=(S.data.worldState.infection||64)+'%';
+  document.getElementById('d-ghuul').textContent=S.data.worldState.ghuuls||173;
+  document.getElementById('d-lore').textContent=S.data.lore.length;
+  document.getElementById('d-music').textContent=S.data.music.length;
+  document.getElementById('d-videos').textContent=S.data.videos.length;
+  document.getElementById('day-display').textContent=S.data.worldState.day||180;
+
+  document.getElementById('dash-status').innerHTML=`
+    <div>✓ Admin Session: ACTIVE</div>
+    <div>✓ Lore Sections: ${S.data.lore.length} in AI memory</div>
+    <div>✓ Active Assignments: ${S.data.assignments.filter(a=>a.active).length}</div>
+    <div>✓ Music Tracks: ${S.data.music.length}</div>
+    <div>✓ Retro TV Videos: ${S.data.videos.length}</div>
+    <div>✓ Survivor Locations: ${S.data.locations.length}</div>
+    <div>✓ Ghuul Sightings: ${S.data.ghuuls.length}</div>
+    <div style="margin-top:10px;border-top:1px solid var(--border);padding-top:10px;color:var(--text-dead);">Last refresh: ${new Date().toLocaleTimeString()}</div>
+  `;
+
+  // Alerts
+  const alertWrap = document.getElementById('dash-alert-wrap');
+  const alerts = [];
+  if(S.data.lore.length===0) alerts.push({type:'ember',msg:'⚡ No lore loaded. AI characters have no world knowledge. Go to AI Lorebook to dump lore.'});
+  if(S.data.assignments.length===0) alerts.push({type:'ember',msg:'⚡ No AI tasks assigned. Characters are operating on defaults only.'});
+  alertWrap.innerHTML = alerts.map(a=>`<div class="alert-strip ${a.type}">${a.msg}</div>`).join('');
+}
+
+function renderActivity(){
+  const el=document.getElementById('activity-feed');
+  if(!S.data.activity.length){el.innerHTML='<div class="activity-item"><span class="activity-time">--:--</span><span class="activity-txt">Awaiting activity...</span></div>';return;}
+  el.innerHTML=S.data.activity.slice(0,20).map(a=>`
+    <div class="activity-item">
+      <span class="activity-time">${a.time}</span>
+      <span class="activity-txt">${a.msg}</span>
+    </div>
+  `).join('');
+}
+
+// ════════════════════════════════════════════════════════
+//  MODAL
+// ════════════════════════════════════════════════════════
+let modalCb=null;
+function openModal(title,html,cb){
+  document.getElementById('modal-title').textContent=title;
+  document.getElementById('modal-body').innerHTML=html;
+  document.getElementById('modal').classList.add('open');
+  modalCb=cb;
+}
+function closeModal(){document.getElementById('modal').classList.remove('open');modalCb=null;}
+function submitModal(){if(modalCb){modalCb();closeModal();}}
+document.getElementById('modal').addEventListener('click',e=>{if(e.target===document.getElementById('modal'))closeModal();});
+
+// ════════════════════════════════════════════════════════
+//  TOAST
+// ════════════════════════════════════════════════════════
+function toast(msg,type='success',dur=3500){
+  const c=document.getElementById('toasts');
+  const t=document.createElement('div');
+  t.className='toast'+(type==='err'?' err':type==='warn'?' warn':'');
+  t.textContent=msg;
+  c.appendChild(t);
+  setTimeout(()=>t.remove(),dur);
+}
+
+// ════════════════════════════════════════════════════════
+//  INIT
+// ════════════════════════════════════════════════════════
+
+// Generate CSRF token - random 32-char token
+function generateCSRFToken() {
+  return Math.random().toString(36).substring(2, 15) + Math.random().toString(36).substring(2, 15);
+}
+
+// Check session and show/hide login screen
+async function checkSession() {
+  // Generate CSRF token on page init
+  S.csrfToken = generateCSRFToken();
+ 
+  // Try to restore session from localStorage
+  const savedToken = localStorage.getItem('admin_token');
+  const savedExpiry = parseInt(localStorage.getItem('admin_session_expires') || '0');
+
+  if (savedToken && Date.now() < savedExpiry) {
+    S.session = savedToken;
+    document.getElementById('login-screen').style.display = 'none';
+    document.getElementById('app').style.display = 'block';
+
+    // Warn if less than 5 minutes remain
+    const remaining = savedExpiry - Date.now();
+    if (remaining < 5 * 60 * 1000) {
+      toast('⚠️ Session expiring soon — save your work', 'warn', 8000);
+    } else {
+      // Schedule warning and auto-logout
+      const warnIn = remaining - 5 * 60 * 1000;
+      setTimeout(() => toast('⚠️ Session expiring in 5 min — save your work', 'warn', 8000), warnIn);
+      setTimeout(() => { toast('⏱ Session expired — please re-authenticate', 'err', 6000); logoutAdmin(); }, remaining);
+    }
+
+    await bootApp();
+  } else {
+    // Expired or missing — clear and show login
+    localStorage.removeItem('admin_token');
+    localStorage.removeItem('admin_session_expires');
+    document.getElementById('login-screen').style.display = 'flex';
+    document.getElementById('app').style.display = 'none';
+  }
+ 
+  // Set up login button handler
+  const loginBtn = document.getElementById('admin-login-btn');
+  if (loginBtn) {
+    loginBtn.onclick = authenticateAdmin;
+  }
+ 
+  // Set up logout button handler
+  const logoutBtn = document.getElementById('btn-logout');
+  if (logoutBtn) {
+    logoutBtn.onclick = logoutAdmin;
+  }
+}
+
+// Authenticate with password
 async function authenticateAdmin(e) {
   if (e) e.preventDefault();
   const pwd = document.getElementById('admin-password').value.trim();
   const errorEl = document.getElementById('admin-login-error');
   const btn = document.getElementById('admin-login-btn');
-  if (!pwd) { errorEl.textContent = 'Enter authorization key'; return; }
-  btn.disabled = true; btn.textContent = 'AUTHENTICATING...';
-  errorEl.textContent = '';
+ 
+  if (!pwd) {
+    errorEl.textContent = 'Enter authorization key';
+    return;
+  }
+ 
   try {
+    btn.disabled = true;
+    errorEl.textContent = 'Authenticating...';
     console.log('[Admin] Sending auth request to /api/auth/verify');
+   
     const res = await fetch('/api/auth/verify', {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({password:pwd})
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password: pwd })
     });
+   
     console.log('[Admin] Auth response status:', res.status);
-    let data;
-    try { data = await res.json(); }
-    catch(e2) { throw new Error('Server returned non-JSON — check Vercel function logs'); }
+    const data = await res.json();
+    console.log('[Admin] Auth response:', data);
     console.log('[Admin] Has token?', !!data.token);
+   
     if (res.ok && data.token) {
+      console.log('[Admin] Login successful');
       S.session = data.token;
       S.csrfToken = generateCSRFToken();
+      const expiresIn = (data.expiresIn || 1800) * 1000;
+      const expiresAt = Date.now() + expiresIn;
       localStorage.setItem('admin_token', data.token);
+      localStorage.setItem('admin_session_expires', String(expiresAt));
       document.getElementById('login-screen').style.display = 'none';
-      document.getElementById('app').style.display = 'flex';
+      document.getElementById('app').style.display = 'block';
       document.getElementById('admin-password').value = '';
       errorEl.textContent = '';
+      // Warn 5 minutes before expiry
+      const warnIn = expiresIn - 5 * 60 * 1000;
+      if (warnIn > 0) setTimeout(() => toast('⚠️ Session expiring in 5 min — save your work', 'warn', 8000), warnIn);
+      setTimeout(() => { toast('⏱ Session expired — please re-authenticate', 'err', 6000); logoutAdmin(); }, expiresIn);
       toast('✅ Authenticated — loading admin panel...');
       await bootApp();
     } else {
-      errorEl.textContent = data.error || data.details || 'Authentication failed';
+      const err = data.error || data.details || 'Authentication failed';
+      console.log('[Admin] Login failed:', err);
+      errorEl.textContent = err;
     }
-  } catch(e) {
+  } catch (e) {
     console.error('[Admin] Auth network error:', e);
-    errorEl.textContent = 'Error: ' + e.message;
+    errorEl.textContent = 'Network error: ' + e.message;
   } finally {
-    btn.disabled = false; btn.textContent = 'AUTHENTICATE →';
+    btn.disabled = false;
   }
 }
 
+// Logout
 function logoutAdmin(e) {
   if (e) e.preventDefault();
   S.session = null;
   S.csrfToken = generateCSRFToken();
   localStorage.removeItem('admin_token');
+  localStorage.removeItem('admin_session_expires');
   document.getElementById('admin-password').value = '';
   document.getElementById('admin-login-error').textContent = '';
   document.getElementById('login-screen').style.display = 'flex';
@@ -1832,36 +3218,17 @@ function logoutAdmin(e) {
   toast('Logged out');
 }
 
-// ════════ WIRE UP ════════
-window.addEventListener('load', () => {
-  // Nav group toggles
-  document.querySelectorAll('.nav-group-btn[data-toggle]').forEach(btn=>{
-    btn.addEventListener('click', ()=>{
-      btn.classList.toggle('open');
-      const sub = btn.nextElementSibling;
-      if (sub) sub.classList.toggle('vis');
+// Allow Enter key to submit password in login form
+setTimeout(() => {
+  const pwdInput = document.getElementById('admin-password');
+  if (pwdInput) {
+    pwdInput.addEventListener('keypress', (e) => {
+      if (e.key === 'Enter') authenticateAdmin(e);
     });
-  });
-  // Nav group direct (dashboard)
-  document.querySelectorAll('.nav-group-btn:not([data-toggle])').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ showSection(btn.dataset.sec,''); updateNavActive(btn,null); });
-  });
-  // Nav sub buttons
-  document.querySelectorAll('.nav-sub-btn').forEach(btn=>{
-    btn.addEventListener('click', ()=>{ showSection(btn.dataset.sec, btn.dataset.sub); updateNavActive(null, btn); });
-  });
-  // Login
-  document.getElementById('admin-login-btn').addEventListener('click', authenticateAdmin);
-  document.getElementById('admin-password').addEventListener('keypress', e=>{ if(e.key==='Enter') authenticateAdmin(e); });
-  // Logout
-  document.getElementById('btn-logout').addEventListener('click', logoutAdmin);
-  // Check session
-  checkSession();
-});
+  }
+}, 100);
 
-window.addEventListener('supabase-config-ready', () => {
-  if (S.session) bootApp();
-});
+// Single init point — window load above handles everything
 </script>
 </body>
 </html>
