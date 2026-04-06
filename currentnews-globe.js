@@ -542,7 +542,7 @@
           </div>`;
         }).join('');
       } else {
-        newsList.innerHTML = '<div style="color:#553333;font-size:0.32rem;padding:8px 0;">No broadcasts. Send one from Admin → Globe → Broadcasts.</div>';
+        newsList.innerHTML = '<div style="color:#553333;font-size:0.32rem;padding:8px 0;">Awaiting Broadcast.</div>';
       }
     }
     // Infection
