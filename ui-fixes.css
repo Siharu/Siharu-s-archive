@@ -1,0 +1,154 @@
+/* ================================================================
+   WNCORE — UI FIXES PATCH
+   1. Remove lamp gap in stories.html
+   2. Shrink cassette player
+   3. Fix lamp aesthetic to match dark site
+   ================================================================ */
+
+/* ── LAMP: make it unobtrusive, no dead space ───────────────── */
+#lamp-container {
+  position: fixed !important;
+  /* Move it to a corner so it doesn't create a gap in content */
+  top: calc(var(--header-h, 76px) + 8px) !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  width: auto !important;
+  height: auto !important;
+  z-index: 500 !important;
+  pointer-events: none !important;
+}
+
+.lamp-fixture {
+  position: relative !important;
+  width: 50px !important;
+  height: 100px !important;
+  cursor: pointer !important;
+  pointer-events: all !important;
+  /* Shrink the lamp so it's subtle */
+  transform: scale(0.6) !important;
+  transform-origin: top center !important;
+  opacity: 0.5 !important;
+  transition: opacity 0.2s !important;
+}
+
+.lamp-fixture:hover {
+  opacity: 0.9 !important;
+}
+
+.lamp {
+  width: 40px !important;
+  height: 40px !important;
+}
+
+.lamp .lamp-shade {
+  border-left-width: 20px !important;
+  border-right-width: 20px !important;
+  border-top-width: 32px !important;
+  /* Match dark aesthetic */
+  border-top-color: #220000 !important;
+}
+
+.lamp-container--on .lamp .lamp-shade {
+  border-top-color: #660000 !important;
+}
+
+.lamp .string {
+  height: 50px !important;
+  background: #333 !important;
+}
+
+.lamp .bulb {
+  width: 18px !important;
+  height: 18px !important;
+}
+
+.lamp .light {
+  border-left-width: 200px !important;
+  border-right-width: 200px !important;
+  border-top-width: 300px !important;
+  margin-left: -200px !important;
+  top: 82px !important;
+}
+
+/* Remove any dead space/gap the lamp was causing */
+/* The lamp is now fixed positioned so it won't affect layout */
+
+/* ── CASSETTE PLAYER: make it much smaller ──────────────────── */
+#cassette-player {
+  width: clamp(90px, 10vw, 115px) !important;
+  padding: 5px 5px 7px !important;
+  bottom: 16px !important;
+  right: 16px !important;
+}
+
+.cass-label {
+  font-size: 0.26rem !important;
+  margin-bottom: 4px !important;
+  padding-bottom: 3px !important;
+  letter-spacing: 1px !important;
+}
+
+.cass-window {
+  padding: 3px 4px !important;
+  margin-bottom: 4px !important;
+}
+
+.cass-reels {
+  padding: 1px 0 !important;
+}
+
+.cass-reel {
+  width: 14px !important;
+  height: 14px !important;
+  border-width: 1px !important;
+}
+
+.cass-tape-line {
+  width: 20px !important;
+  margin-top: 7px !important;
+  height: 1px !important;
+}
+
+.cass-onair {
+  gap: 3px !important;
+  margin-bottom: 2px !important;
+}
+
+.cass-dot {
+  width: 4px !important;
+  height: 4px !important;
+}
+
+.cass-track-name {
+  font-size: 0.28rem !important;
+  letter-spacing: 1px !important;
+  max-width: 55px !important;
+}
+
+.cass-freq {
+  font-size: 0.22rem !important;
+  margin-top: 0px !important;
+}
+
+.cass-controls {
+  gap: 3px !important;
+  margin-top: 4px !important;
+}
+
+.cass-btn {
+  padding: 3px 1px !important;
+  font-size: 0.55rem !important;
+}
+
+/* Mobile */
+@media(max-width: 600px) {
+  #cassette-player {
+    width: 90px !important;
+    padding: 4px 4px 6px !important;
+    bottom: 12px !important;
+    right: 10px !important;
+  }
+  .cass-reel { width: 12px !important; height: 12px !important; }
+  .cass-track-name { font-size: 0.24rem !important; max-width: 48px !important; }
+  .cass-btn { font-size: 0.45rem !important; padding: 2px 1px !important; }
+}
