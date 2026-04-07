@@ -4,7 +4,6 @@
  * Applies across all non-admin pages
  */
 
-// Dead language symbols for each tab (randomized)
 const DEAD_LANG_SYMBOLS = {
   'language': ['⸘', '◷', '◹', 'Ⳙ', '𒀀', '𒁍', 'ᚱ', '𐘀'],
   'appearance': ['🌙', '◈', '✦', '𔖋', 'ᚁ', '𐤀', '⚔', '◆'],
@@ -18,7 +17,6 @@ function getRandomSymbol(tab) {
   return symbols[Math.floor(Math.random() * symbols.length)];
 }
 
-// Languages
 const LANGUAGES = {
   'en': 'English',
   'zh': 'Mandarin Chinese',
@@ -42,6 +40,28 @@ const LANGUAGES = {
   'uk': 'Ukrainian'
 };
 
+// Built-in English translations (no file fetch needed)
+const EN_TRANSLATIONS = {
+  "settings.title": "SETTINGS",
+  "settings.language": "LANGUAGE",
+  "settings.appearance": "APPEARANCE",
+  "settings.accessibility": "ACCESSIBILITY",
+  "settings.chat": "CHAT",
+  "settings.activity": "SITE ACTIVITY",
+  "lang.english": "English",
+  "appearance.theme": "Theme",
+  "appearance.dark": "Dark Mode",
+  "appearance.sepia": "Sepia Mode",
+  "appearance.light": "Light Mode (Galaxy)",
+  "access.contrast": "High Contrast Mode",
+  "access.motion": "Reduce Motion",
+  "access.textsize": "Text Size",
+  "chat.notifications": "Entity Chat Notifications",
+  "activity.users": "Online Users",
+  "activity.logs": "Recent Activity",
+  "activity.loading": "Loading...",
+};
+
 class SihariSettings {
   constructor() {
     this.currentLang = localStorage.getItem('siharu_lang') || 'en';
@@ -50,50 +70,51 @@ class SihariSettings {
     this.reduceMotion = localStorage.getItem('siharu_motion') === 'true';
     this.textSize = parseInt(localStorage.getItem('siharu_textsize')) || 100;
     this.chatNotifications = localStorage.getItem('siharu_chat_notif') !== 'false';
-    this.translations = {};
+    this.translations = { ...EN_TRANSLATIONS };
     this.init();
   }
 
   async init() {
-    await this.loadTranslations();
+    // Only try to fetch non-English translations
+    if (this.currentLang !== 'en') {
+      await this.loadTranslations();
+    }
     this.applySettings();
     this.createSettingsButton();
     this.setupGalaxyForIndex();
   }
 
   async loadTranslations() {
+    // Try to load translation file, fall back to English silently
     try {
       const response = await fetch(`locales/${this.currentLang}.json`);
-      if (!response.ok) {
-        // Fallback to English
-        const fallback = await fetch('locales/en.json');
-        this.translations = await fallback.json();
-      } else {
-        this.translations = await response.json();
+      if (response.ok) {
+        const data = await response.json();
+        this.translations = { ...EN_TRANSLATIONS, ...data };
+        return;
       }
     } catch (err) {
-      console.error('Failed to load translations:', err);
-      this.translations = {};
+      // File not found or network error — use English
     }
+    // Fall back to English built-ins
+    this.translations = { ...EN_TRANSLATIONS };
   }
 
-  t(key, defaultVal = key) {
-    return this.translations[key] || defaultVal;
+  t(key, defaultVal) {
+    return this.translations[key] || defaultVal || key;
   }
 
   applySettings() {
-    // Theme
     document.body.classList.remove('dark-mode', 'sepia-mode', 'light-mode');
     if (this.currentTheme === 'sepia') {
       document.body.classList.add('sepia-mode');
-      document.body.classList.add('light-mode'); // Sepia inherits light styles
+      document.body.classList.add('light-mode');
     } else if (this.currentTheme === 'light') {
       document.body.classList.add('light-mode');
     } else {
       document.body.classList.add('dark-mode');
     }
 
-    // Accessibility
     document.body.classList.toggle('high-contrast-mode', this.highContrast);
     document.body.classList.toggle('reduce-motion', this.reduceMotion);
     document.documentElement.style.fontSize = (this.textSize / 100) * 16 + 'px';
@@ -102,8 +123,15 @@ class SihariSettings {
   setLanguage(lang) {
     this.currentLang = lang;
     localStorage.setItem('siharu_lang', lang);
+    // Show a notice instead of full reload (since translations are mostly cosmetic)
     this.loadTranslations().then(() => {
-      location.reload(); // Reload to apply translations
+      // Re-render any open settings modal
+      const content = document.getElementById('settings-content');
+      if (content) {
+        // Rebuild current tab
+        const activeTab = document.querySelector('.settings-tab-btn[style*="rgba(200"]');
+        if (activeTab) this.switchTab(activeTab.dataset.tab, content, document.querySelector('#settings-modal .tab-buttons-wrap') || activeTab.parentElement);
+      }
     });
   }
 
@@ -111,8 +139,12 @@ class SihariSettings {
     this.currentTheme = theme;
     localStorage.setItem('siharu_theme', theme);
     this.applySettings();
-    // Refresh galaxy if on index
-    if (window.setupGalaxy) window.setupGalaxy();
+    if (theme === 'light') {
+      this.initGalaxy();
+    } else {
+      const gc = document.getElementById('galaxy-container');
+      if (gc) gc.remove();
+    }
   }
 
   setHighContrast(enabled) {
@@ -169,7 +201,6 @@ class SihariSettings {
       button.style.borderColor = '#330000';
     };
     button.onclick = () => this.openSettingsModal();
-    
     document.body.appendChild(button);
   }
 
@@ -206,107 +237,57 @@ class SihariSettings {
       padding: 24px;
       font-family: 'Space Mono', monospace;
       color: #ccbbbb;
+      position: relative;
     `;
 
-    // Title
     const title = document.createElement('div');
-    title.style.cssText = `
-      font-size: 1.5rem;
-      color: #ff0000;
-      letter-spacing: 2px;
-      margin-bottom: 20px;
-      text-transform: uppercase;
-    `;
+    title.style.cssText = `font-size: 1.5rem; color: #ff0000; letter-spacing: 2px; margin-bottom: 20px; text-transform: uppercase;`;
     title.textContent = this.t('settings.title', 'SETTINGS');
     shell.appendChild(title);
 
-    // Tabs
     const tabsContainer = document.createElement('div');
-    tabsContainer.style.cssText = `
-      display: flex;
-      gap: 8px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
-      border-bottom: 1px solid #330000;
-      padding-bottom: 12px;
-    `;
+    tabsContainer.className = 'tab-buttons-wrap';
+    tabsContainer.style.cssText = `display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; border-bottom: 1px solid #330000; padding-bottom: 12px;`;
     shell.appendChild(tabsContainer);
-
-    const tabs = [
-      { id: 'language', label: this.t('settings.language', 'LANGUAGE') },
-      { id: 'appearance', label: this.t('settings.appearance', 'APPEARANCE') },
-      { id: 'accessibility', label: this.t('settings.accessibility', 'ACCESSIBILITY') },
-      { id: 'chat', label: this.t('settings.chat', 'CHAT') },
-      { id: 'activity', label: this.t('settings.activity', 'SITE ACTIVITY') },
-    ];
 
     const contentArea = document.createElement('div');
     contentArea.id = 'settings-content';
     contentArea.style.cssText = `min-height: 300px;`;
     shell.appendChild(contentArea);
 
+    const tabs = [
+      { id: 'language',      label: this.t('settings.language', 'LANGUAGE') },
+      { id: 'appearance',    label: this.t('settings.appearance', 'APPEARANCE') },
+      { id: 'accessibility', label: this.t('settings.accessibility', 'ACCESSIBILITY') },
+      { id: 'chat',          label: this.t('settings.chat', 'CHAT') },
+    ];
+
     tabs.forEach(tab => {
       const btn = document.createElement('button');
       btn.className = 'settings-tab-btn';
       btn.dataset.tab = tab.id;
       btn.textContent = getRandomSymbol(tab.id) + ' ' + tab.label;
-      btn.style.cssText = `
-        background: transparent;
-        border: 1px solid #330000;
-        color: #550000;
-        font-family: 'Space Mono', monospace;
-        font-size: 0.5rem;
-        padding: 8px 12px;
-        cursor: pointer;
-        letter-spacing: 1px;
-        transition: 0.2s;
-      `;
-      btn.onmouseover = () => {
-        btn.style.borderColor = '#cc0000';
-        btn.style.color = '#cc0000';
-      };
-      btn.onmouseout = () => {
-        btn.style.borderColor = '#330000';
-        btn.style.color = '#550000';
-      };
+      btn.style.cssText = `background: transparent; border: 1px solid #330000; color: #550000; font-family: 'Space Mono', monospace; font-size: 0.5rem; padding: 8px 12px; cursor: pointer; letter-spacing: 1px; transition: 0.2s;`;
+      btn.onmouseover = () => { btn.style.borderColor = '#cc0000'; btn.style.color = '#cc0000'; };
+      btn.onmouseout  = () => { btn.style.borderColor = '#330000'; btn.style.color = '#550000'; };
       btn.onclick = () => this.switchTab(tab.id, contentArea, tabsContainer);
       tabsContainer.appendChild(btn);
     });
 
-    // Close button
     const closeBtn = document.createElement('button');
     closeBtn.textContent = '✕ CLOSE';
-    closeBtn.style.cssText = `
-      position: absolute;
-      top: 14px;
-      right: 14px;
-      background: transparent;
-      border: 1px solid #330000;
-      color: #550000;
-      font-family: 'Space Mono', monospace;
-      font-size: 0.4rem;
-      padding: 6px 12px;
-      cursor: pointer;
-      letter-spacing: 1px;
-    `;
+    closeBtn.style.cssText = `position: absolute; top: 14px; right: 14px; background: transparent; border: 1px solid #330000; color: #550000; font-family: 'Space Mono', monospace; font-size: 0.4rem; padding: 6px 12px; cursor: pointer; letter-spacing: 1px;`;
     closeBtn.onclick = () => modal.style.display = 'none';
     shell.appendChild(closeBtn);
 
     modal.appendChild(shell);
-
-    // Show first tab
     setTimeout(() => this.switchTab('language', contentArea, tabsContainer), 100);
-
-    // Close on background click
-    modal.addEventListener('click', (e) => {
-      if (e.target === modal) modal.style.display = 'none';
-    });
+    modal.addEventListener('click', (e) => { if (e.target === modal) modal.style.display = 'none'; });
 
     return modal;
   }
 
   switchTab(tabId, contentArea, tabsContainer) {
-    // Update tab buttons
     tabsContainer.querySelectorAll('.settings-tab-btn').forEach(btn => {
       if (btn.dataset.tab === tabId) {
         btn.style.background = 'rgba(200, 0, 0, 0.1)';
@@ -318,84 +299,62 @@ class SihariSettings {
         btn.style.borderColor = '#330000';
       }
     });
-
-    // Render tab content
     contentArea.innerHTML = this.renderTabContent(tabId);
   }
 
   renderTabContent(tabId) {
     switch (tabId) {
-      case 'language':
-        return this.renderLanguageTab();
-      case 'appearance':
-        return this.renderAppearanceTab();
-      case 'accessibility':
-        return this.renderAccessibilityTab();
-      case 'chat':
-        return this.renderChatTab();
-      case 'activity':
-        return this.renderActivityTab();
-      default:
-        return '';
+      case 'language':      return this.renderLanguageTab();
+      case 'appearance':    return this.renderAppearanceTab();
+      case 'accessibility': return this.renderAccessibilityTab();
+      case 'chat':          return this.renderChatTab();
+      default: return '';
     }
   }
 
   renderLanguageTab() {
-    let html = `<div style="padding: 16px 0;">`;
+    let html = `<div style="padding: 16px 0; max-height: 400px; overflow-y: auto;">`;
     Object.entries(LANGUAGES).forEach(([code, name]) => {
       const isSelected = code === this.currentLang;
       html += `
         <button onclick="window.sihariSettings.setLanguage('${code}')" style="
-          display: block;
-          width: 100%;
-          padding: 10px 12px;
-          margin-bottom: 8px;
+          display: block; width: 100%; padding: 10px 12px; margin-bottom: 8px;
           background: ${isSelected ? 'rgba(200, 0, 0, 0.1)' : 'transparent'};
           border: 1px solid ${isSelected ? '#cc0000' : '#330000'};
           color: ${isSelected ? '#cc0000' : '#550000'};
-          font-family: 'Space Mono', monospace;
-          font-size: 0.5rem;
-          cursor: pointer;
-          text-align: left;
-          letter-spacing: 1px;
-          transition: 0.2s;
-        " onmouseover="this.style.borderColor='#cc0000'; this.style.color='#cc0000';" onmouseout="this.style.borderColor='${isSelected ? '#cc0000' : '#330000'}'; this.style.color='${isSelected ? '#cc0000' : '#550000'}';">
-          ${name}
-        </button>
-      `;
+          font-family: 'Space Mono', monospace; font-size: 0.5rem;
+          cursor: pointer; text-align: left; letter-spacing: 1px; transition: 0.2s;
+        " onmouseover="this.style.borderColor='#cc0000'; this.style.color='#cc0000';"
+           onmouseout="this.style.borderColor='${isSelected ? '#cc0000' : '#330000'}'; this.style.color='${isSelected ? '#cc0000' : '#550000'}';">
+          ${name} ${isSelected ? '✓' : ''}
+        </button>`;
     });
+    html += `<div style="font-size:0.35rem;color:#220000;margin-top:12px;letter-spacing:1px;">Note: Full translation files coming soon. Currently display-only.</div>`;
     html += `</div>`;
     return html;
   }
 
   renderAppearanceTab() {
     const themes = [
-      { id: 'dark', label: this.t('appearance.dark', 'Dark Mode') },
-      { id: 'sepia', label: this.t('appearance.sepia', 'Sepia Mode') },
-      { id: 'light', label: this.t('appearance.light', 'Light Mode (Galaxy)') }
+      { id: 'dark',  label: 'Dark Mode (Default)' },
+      { id: 'sepia', label: 'Sepia Mode' },
+      { id: 'light', label: 'Light Mode (Cygnus Galaxy)' }
     ];
     let html = `<div style="padding: 16px 0;">`;
     themes.forEach(theme => {
       const isSelected = theme.id === this.currentTheme;
       html += `
         <button onclick="window.sihariSettings.setTheme('${theme.id}')" style="
-          display: block;
-          width: 100%;
-          padding: 10px 12px;
-          margin-bottom: 8px;
+          display: block; width: 100%; padding: 10px 12px; margin-bottom: 8px;
           background: ${isSelected ? 'rgba(200, 0, 0, 0.1)' : 'transparent'};
           border: 1px solid ${isSelected ? '#cc0000' : '#330000'};
           color: ${isSelected ? '#cc0000' : '#550000'};
-          font-family: 'Space Mono', monospace;
-          font-size: 0.5rem;
-          cursor: pointer;
-          text-align: left;
-          letter-spacing: 1px;
-          transition: 0.2s;
-        " onmouseover="this.style.borderColor='#cc0000'; this.style.color='#cc0000';" onmouseout="this.style.borderColor='${isSelected ? '#cc0000' : '#330000'}'; this.style.color='${isSelected ? '#cc0000' : '#550000'}';">
-          ${theme.label}
-        </button>
-      `;
+          font-family: 'Space Mono', monospace; font-size: 0.5rem;
+          cursor: pointer; text-align: left; letter-spacing: 1px; transition: 0.2s;
+        " onmouseover="this.style.borderColor='#cc0000'; this.style.color='#cc0000';"
+           onmouseout="this.style.borderColor='${isSelected ? '#cc0000' : '#330000'}'; this.style.color='${isSelected ? '#cc0000' : '#550000'}';">
+          ${theme.label} ${isSelected ? '✓' : ''}
+        </button>`;
     });
     html += `</div>`;
     return html;
@@ -405,182 +364,188 @@ class SihariSettings {
     return `
       <div style="padding: 16px 0;">
         <div style="margin-bottom: 16px;">
-          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem;">
-            <input type="checkbox" ${this.highContrast ? 'checked' : ''} 
-              onchange="window.sihariSettings.setHighContrast(this.checked)" 
-              style="width: 16px; height: 16px; cursor: pointer;">
-            ${this.t('access.contrast', 'High Contrast Mode')}
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem; color: #884444;">
+            <input type="checkbox" ${this.highContrast ? 'checked' : ''}
+              onchange="window.sihariSettings.setHighContrast(this.checked)"
+              style="width: 16px; height: 16px; cursor: pointer; accent-color: #cc0000;">
+            High Contrast Mode
           </label>
         </div>
         <div style="margin-bottom: 16px;">
-          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem;">
-            <input type="checkbox" ${this.reduceMotion ? 'checked' : ''} 
-              onchange="window.sihariSettings.setReduceMotion(this.checked)" 
-              style="width: 16px; height: 16px; cursor: pointer;">
-            ${this.t('access.motion', 'Reduce Motion')}
+          <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem; color: #884444;">
+            <input type="checkbox" ${this.reduceMotion ? 'checked' : ''}
+              onchange="window.sihariSettings.setReduceMotion(this.checked)"
+              style="width: 16px; height: 16px; cursor: pointer; accent-color: #cc0000;">
+            Reduce Motion
           </label>
         </div>
         <div>
-          <label style="display: block; margin-bottom: 8px; font-size: 0.5rem;">
-            ${this.t('access.textsize', 'Text Size')}: ${this.textSize}%
+          <label style="display: block; margin-bottom: 8px; font-size: 0.5rem; color: #884444;">
+            Text Size: ${this.textSize}%
           </label>
-          <input type="range" min="80" max="150" value="${this.textSize}" 
-            onchange="window.sihariSettings.setTextSize(this.value)" 
-            style="width: 100%; cursor: pointer;">
+          <input type="range" min="80" max="150" value="${this.textSize}"
+            oninput="this.previousElementSibling.textContent='Text Size: '+this.value+'%'; window.sihariSettings.setTextSize(this.value)"
+            style="width: 100%; cursor: pointer; accent-color: #cc0000;">
         </div>
-      </div>
-    `;
+      </div>`;
   }
 
   renderChatTab() {
     return `
       <div style="padding: 16px 0;">
-        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem;">
-          <input type="checkbox" ${this.chatNotifications ? 'checked' : ''} 
-            onchange="window.sihariSettings.setChatNotifications(this.checked)" 
-            style="width: 16px; height: 16px; cursor: pointer;">
-          ${this.t('chat.notifications', 'Entity Chat Notifications')}
+        <label style="display: flex; align-items: center; gap: 10px; cursor: pointer; font-size: 0.5rem; color: #884444;">
+          <input type="checkbox" ${this.chatNotifications ? 'checked' : ''}
+            onchange="window.sihariSettings.setChatNotifications(this.checked)"
+            style="width: 16px; height: 16px; cursor: pointer; accent-color: #cc0000;">
+          Entity Chat Notifications
         </label>
-      </div>
-    `;
-  }
-
-  renderActivityTab() {
-    return `
-      <div style="padding: 16px 0;">
-        <div style="margin-bottom: 16px; font-size: 0.45rem; color: #888;">
-          ${this.t('activity.users', 'Online Users')}: <span id="user-count" style="color: #cc0000;">Loading...</span>
-        </div>
-        <div style="margin-bottom: 16px;">
-          <div style="font-size: 0.45rem; color: #888; margin-bottom: 8px;">
-            ${this.t('activity.logs', 'Recent Activity')}
-          </div>
-          <div id="activity-logs" style="max-height: 200px; overflow-y: auto; border: 1px solid #330000; padding: 8px; font-size: 0.4rem; color: #666;">
-            ${this.t('activity.loading', 'Loading...')}
-          </div>
-        </div>
-      </div>
-    `;
+      </div>`;
   }
 
   setupGalaxyForIndex() {
-    if (document.body.id !== 'index-body') return;
-    
-    // Only show galaxy in light mode on index
+    // Only init galaxy if theme is light
     if (this.currentTheme === 'light') {
-      window.setupGalaxy = this.initGalaxy.bind(this);
-      window.setupGalaxy();
+      this.initGalaxy();
     }
   }
 
   initGalaxy() {
-    let galaxyContainer = document.getElementById('galaxy-container');
-    if (!galaxyContainer && this.currentTheme === 'light') {
-      galaxyContainer = document.createElement('div');
-      galaxyContainer.id = 'galaxy-container';
-      galaxyContainer.style.cssText = `
-        position: fixed;
-        inset: 0;
-        z-index: 1;
-        pointer-events: none;
-        background: #f2eded;
-      `;
-      const canvas = document.createElement('canvas');
-      canvas.id = 'galaxy-canvas';
-      canvas.style.cssText = `
-        display: block;
-        width: 100%;
-        height: 100%;
-      `;
-      galaxyContainer.appendChild(canvas);
-      document.body.insertBefore(galaxyContainer, document.body.firstChild);
-      
-      this.drawGalaxyCygnus();
-    } else if (galaxyContainer && this.currentTheme !== 'light') {
-      galaxyContainer.remove();
-    }
+    // Remove existing if any
+    const existing = document.getElementById('galaxy-container');
+    if (existing) existing.remove();
+
+    // Only show on index page
+    if (document.body.id !== 'index-body') return;
+
+    const galaxyContainer = document.createElement('div');
+    galaxyContainer.id = 'galaxy-container';
+    galaxyContainer.style.cssText = `
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: #000;
+    `;
+
+    const canvas = document.createElement('canvas');
+    canvas.id = 'galaxy-canvas';
+    canvas.style.cssText = `display: block; width: 100%; height: 100%;`;
+    galaxyContainer.appendChild(canvas);
+    document.body.insertBefore(galaxyContainer, document.body.firstChild);
+
+    this.drawGalaxyCygnus(canvas);
   }
 
-  drawGalaxyCygnus() {
-    const canvas = document.getElementById('galaxy-canvas');
+  drawGalaxyCygnus(canvas) {
     if (!canvas) return;
-    
-    canvas.width = window.innerWidth;
+    canvas.width  = window.innerWidth;
     canvas.height = window.innerHeight;
     const ctx = canvas.getContext('2d');
 
-    // Stars
-    ctx.fillStyle = 'rgba(100, 100, 150, 0.6)';
-    for (let i = 0; i < 200; i++) {
+    // Dark space background
+    ctx.fillStyle = '#000010';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Milky way band
+    const mw = ctx.createLinearGradient(0, canvas.height * 0.2, canvas.width, canvas.height * 0.8);
+    mw.addColorStop(0,   'rgba(30,10,60,0)');
+    mw.addColorStop(0.4, 'rgba(60,30,100,0.12)');
+    mw.addColorStop(0.6, 'rgba(80,40,120,0.15)');
+    mw.addColorStop(1,   'rgba(30,10,60,0)');
+    ctx.fillStyle = mw;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // Dense star field
+    for (let i = 0; i < 800; i++) {
       const x = Math.random() * canvas.width;
       const y = Math.random() * canvas.height;
-      const r = Math.random() * 1;
+      const r = Math.random() * 1.2;
+      const brightness = 0.3 + Math.random() * 0.7;
+      // Slight color variation: white, blue-white, yellow-white
+      const hue = Math.random() < 0.3 ? 200 : Math.random() < 0.5 ? 60 : 0;
+      ctx.fillStyle = `hsla(${hue}, 60%, ${60 + brightness * 40}%, ${brightness})`;
       ctx.beginPath();
       ctx.arc(x, y, r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Cygnus constellation - bright stars
-    const cygnus = [
-      { name: 'Deneb', x: 0.5, y: 0.2, brightness: 1 },
-      { name: 'Albireo', x: 0.5, y: 0.7, brightness: 0.8 },
-      { name: 'Sadr', x: 0.5, y: 0.45, brightness: 0.7 },
-      { name: 'Gienah', x: 0.3, y: 0.4, brightness: 0.6 },
-      { name: 'Epsilon', x: 0.7, y: 0.4, brightness: 0.6 }
-    ];
+    // Cygnus constellation — centered, visible
+    const cx = canvas.width  * 0.55;
+    const cy = canvas.height * 0.38;
+    const scale = Math.min(canvas.width, canvas.height) * 0.0018;
 
+    // Cygnus star positions (normalized offsets)
+    const cygnus = [
+      { name: 'Deneb',   dx:  0,   dy: -80, r: 5.0, color: 'rgba(200,220,255,0.95)' }, // top
+      { name: 'Sadr',    dx:  0,   dy:  0,  r: 4.0, color: 'rgba(220,200,255,0.90)' }, // center
+      { name: 'Albireo', dx:  0,   dy:  90, r: 3.5, color: 'rgba(255,180,80,0.90)'  }, // bottom (orange)
+      { name: 'Gienah',  dx: -70,  dy:  10, r: 3.0, color: 'rgba(180,200,255,0.85)' }, // left wing
+      { name: 'Epsilon', dx:  70,  dy:  10, r: 3.0, color: 'rgba(180,200,255,0.85)' }, // right wing
+      { name: 'Delta',   dx: -40,  dy: -30, r: 2.5, color: 'rgba(200,210,255,0.80)' },
+      { name: 'Zeta',    dx:  40,  dy: -30, r: 2.5, color: 'rgba(200,210,255,0.80)' },
+    ].map(s => ({ ...s, x: cx + s.dx * scale * 55, y: cy + s.dy * scale * 55 }));
+
+    // Draw constellation lines first (behind stars)
+    const lines = [
+      ['Deneb', 'Sadr'], ['Sadr', 'Albireo'],
+      ['Gienah', 'Sadr'], ['Sadr', 'Epsilon'],
+      ['Delta', 'Sadr'], ['Sadr', 'Zeta'],
+    ];
+    ctx.strokeStyle = 'rgba(150, 120, 255, 0.25)';
+    ctx.lineWidth = 1;
+    lines.forEach(([a, b]) => {
+      const sa = cygnus.find(s => s.name === a);
+      const sb = cygnus.find(s => s.name === b);
+      if (!sa || !sb) return;
+      ctx.beginPath();
+      ctx.moveTo(sa.x, sa.y);
+      ctx.lineTo(sb.x, sb.y);
+      ctx.stroke();
+    });
+
+    // Draw stars with glow
     cygnus.forEach(star => {
-      const x = star.x * canvas.width;
-      const y = star.y * canvas.height;
-      const size = 3 * star.brightness;
-      
-      // Glow
-      ctx.fillStyle = `rgba(200, 100, 200, ${0.3 * star.brightness})`;
+      // Outer glow
+      const g = ctx.createRadialGradient(star.x, star.y, 0, star.x, star.y, star.r * 6);
+      g.addColorStop(0,   star.color.replace('0.9', '0.3').replace('0.95', '0.3').replace('0.85', '0.2').replace('0.80', '0.15'));
+      g.addColorStop(1,   'rgba(0,0,0,0)');
+      ctx.fillStyle = g;
       ctx.beginPath();
-      ctx.arc(x, y, size * 2, 0, Math.PI * 2);
+      ctx.arc(star.x, star.y, star.r * 6, 0, Math.PI * 2);
       ctx.fill();
-      
-      // Star
-      ctx.fillStyle = `rgba(255, 200, 255, ${star.brightness})`;
+
+      // Star core
+      ctx.fillStyle = star.color;
       ctx.beginPath();
-      ctx.arc(x, y, size, 0, Math.PI * 2);
+      ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
       ctx.fill();
     });
 
-    // Lines connecting Cygnus
-    ctx.strokeStyle = 'rgba(200, 100, 200, 0.3)';
-    ctx.lineWidth = 1;
-    const deneb = { x: cygnus[0].x * canvas.width, y: cygnus[0].y * canvas.height };
-    const albireo = { x: cygnus[1].x * canvas.width, y: cygnus[1].y * canvas.height };
-    const sadr = { x: cygnus[2].x * canvas.width, y: cygnus[2].y * canvas.height };
-    const gienah = { x: cygnus[3].x * canvas.width, y: cygnus[3].y * canvas.height };
-    const epsilon = { x: cygnus[4].x * canvas.width, y: cygnus[4].y * canvas.height };
+    // Label "CYGNUS" faintly
+    const deneb = cygnus[0];
+    ctx.fillStyle = 'rgba(150, 120, 200, 0.4)';
+    ctx.font = `${Math.max(10, canvas.width * 0.008)}px Space Mono, monospace`;
+    ctx.textAlign = 'center';
+    ctx.fillText('CYGNUS', cx, cy - 120 * scale * 55);
 
-    ctx.beginPath();
-    ctx.moveTo(deneb.x, deneb.y);
-    ctx.lineTo(sadr.x, sadr.y);
-    ctx.lineTo(albireo.x, albireo.y);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(sadr.x, sadr.y);
-    ctx.lineTo(gienah.x, gienah.y);
-    ctx.stroke();
-
-    ctx.beginPath();
-    ctx.moveTo(sadr.x, sadr.y);
-    ctx.lineTo(epsilon.x, epsilon.y);
-    ctx.stroke();
+    // Subtle red nebula near center (Another Sky aesthetic)
+    const neb = ctx.createRadialGradient(cx * 0.4, cy * 1.6, 0, cx * 0.4, cy * 1.6, canvas.width * 0.25);
+    neb.addColorStop(0,   'rgba(180, 0, 30, 0.06)');
+    neb.addColorStop(0.5, 'rgba(100, 0, 20, 0.03)');
+    neb.addColorStop(1,   'rgba(0, 0, 0, 0)');
+    ctx.fillStyle = neb;
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
   }
 }
 
-// Initialize on DOM ready
 window.sihariSettings = null;
 document.addEventListener('DOMContentLoaded', () => {
   window.sihariSettings = new SihariSettings();
 });
 
-// Re-draw galaxy on resize
 window.addEventListener('resize', () => {
-  if (window.setupGalaxy) window.setupGalaxy();
+  if (window.sihariSettings && window.sihariSettings.currentTheme === 'light') {
+    const canvas = document.getElementById('galaxy-canvas');
+    if (canvas) window.sihariSettings.drawGalaxyCygnus(canvas);
+  }
 });
