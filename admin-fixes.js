@@ -1,22 +1,15 @@
 // ── 1. Global isAdmin check for entity-admin.js ───────────────
-// entity-admin.js checks `isAdmin` — expose it from S.session
 Object.defineProperty(window, 'isAdmin', {
   get() { return !!S.session; },
   configurable: true,
 });
 
 // ── 2. Replace the legacy save() shim ────────────────────────
-// Old localStorage-based functions call save(key, data).
-// We no longer use localStorage for data — just silently ignore
-// these calls (data is already saved via sbWrite in the Supabase
-// versions of each function defined earlier in the script).
 window.save = function(key, data) {
-  // No-op: Supabase is now the source of truth.
-  // Kept so legacy function bodies don't throw.
   console.debug('[save] legacy call ignored for key:', key);
 };
 
-// ── 3. Fix saveGeneralSettings (calls save()) ─────────────────
+// ── 3. Fix saveGeneralSettings ─────────────────────────────────
 window.saveGeneralSettings = async function() {
   const settings = {
     title:       document.getElementById('s-title')?.value || 'SIHARU ARCHIVE',
@@ -27,21 +20,13 @@ window.saveGeneralSettings = async function() {
   try {
     await sbWrite('upsert', 'ai_behaviors', { id: 1, updated_at: new Date().toISOString() });
   } catch(e) { /* silently ignore if table doesn't exist */ }
-  // Store locally as fallback
   try { localStorage.setItem('admin_settings', JSON.stringify(settings)); } catch(e) {}
   toast('Settings saved');
   logActivity('General settings updated');
 };
 
-// ── 4. Fix saveGhuul — legacy version calls save() ───────────
-// The Supabase version is already defined higher up in admin.html.
-// The legacy version defined lower also calls save() → override it.
-// We just delegate to the sbWrite version.
+// ── 4. Fix saveGhuul ─────────────────────────────────────────
 (function patchSaveGhuul() {
-  // The ASYNC sbWrite version is already correctly defined in the
-  // first (Supabase) block of admin.html. The second (legacy)
-  // block redefines saveGhuul with a localStorage save() call.
-  // Since JS runs top-to-bottom, the legacy one wins. We re-override here.
   window.saveGhuul = async function() {
     const g = {
       lat:       parseFloat(document.getElementById('g-lat')?.value) || 0,
@@ -69,7 +54,28 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 5. Fix saveBot — legacy version calls save() ─────────────
+// ── 5. Fix deleteGhuul — use Supabase id ──────────────────────
+window.deleteGhuul = async function(id) {
+  try {
+    if (window.sb) {
+      // id can be a Supabase UUID or a legacy index
+      if (typeof id === 'string' && id.includes('-')) {
+        // Supabase UUID
+        await sbWrite('delete', 'ghuul_sightings', { match: { id } });
+      } else {
+        // Legacy array index fallback
+        const item = S.data.ghuuls[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'ghuul_sightings', { match: { id: item.id } });
+        }
+      }
+    }
+    await loadGhuuls();
+    renderGhuulList();
+  } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
+};
+
+// ── 6. Fix saveBot ────────────────────────────────────────────
 (function patchSaveBot() {
   window.saveBot = async function() {
     const bot = {
@@ -95,14 +101,21 @@ window.saveGeneralSettings = async function() {
 
   window.deleteBot = async function(id) {
     try {
-      await sbWrite('delete', 'bot_profiles', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'bot_profiles', { match: { id } });
+      } else {
+        const item = S.data.bots[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'bot_profiles', { match: { id: item.id } });
+        }
+      }
       await loadBots();
       renderBotList();
     } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
   };
 })();
 
-// ── 6. Fix saveChapter — legacy version calls save() ─────────
+// ── 7. Fix saveChapter ────────────────────────────────────────
 (function patchSaveChapter() {
   window.saveChapter = async function() {
     const ch = {
@@ -127,7 +140,14 @@ window.saveGeneralSettings = async function() {
   window.deleteChapter = async function(id) {
     if (!confirm('Delete chapter?')) return;
     try {
-      await sbWrite('delete', 'chapters', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'chapters', { match: { id } });
+      } else {
+        const item = S.data.chapters[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'chapters', { match: { id: item.id } });
+        }
+      }
       await loadChapters();
       renderChapters();
       toast('Chapter deleted');
@@ -135,7 +155,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 7. Fix saveEntry — legacy version calls save() ───────────
+// ── 8. Fix saveEntry ──────────────────────────────────────────
 (function patchSaveEntry() {
   window.saveEntry = async function() {
     const e = {
@@ -152,9 +172,24 @@ window.saveGeneralSettings = async function() {
       toast('Entry saved');
     } catch(e2) { toast('Save failed: ' + e2.message, 'err'); }
   };
+
+  window.deleteEntry = async function(id) {
+    try {
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'story_entries', { match: { id } });
+      } else {
+        const item = S.data.entries[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'story_entries', { match: { id: item.id } });
+        }
+      }
+      await loadEntries();
+      renderEntries();
+    } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
+  };
 })();
 
-// ── 8. Fix saveMusic — legacy version calls save() ───────────
+// ── 9. Fix saveMusic ──────────────────────────────────────────
 (function patchSaveMusic() {
   window.saveMusic = async function() {
     const m = {
@@ -182,7 +217,14 @@ window.saveGeneralSettings = async function() {
 
   window.deleteMusic = async function(id) {
     try {
-      await sbWrite('delete', 'media_tracks', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'media_tracks', { match: { id } });
+      } else {
+        const item = S.data.music[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'media_tracks', { match: { id: item.id } });
+        }
+      }
       await loadMusic();
       renderMusicList();
       const dEl = document.getElementById('d-music');
@@ -191,7 +233,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 9. Fix saveVideo — legacy version calls save() ───────────
+// ── 10. Fix saveVideo ─────────────────────────────────────────
 (function patchSaveVideo() {
   window.saveVideo = async function() {
     const v = {
@@ -216,7 +258,14 @@ window.saveGeneralSettings = async function() {
 
   window.deleteVideo = async function(id) {
     try {
-      await sbWrite('delete', 'media_videos', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'media_videos', { match: { id } });
+      } else {
+        const item = S.data.videos[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'media_videos', { match: { id: item.id } });
+        }
+      }
       await loadVideos();
       renderVideoGallery();
       const dEl = document.getElementById('d-videos');
@@ -225,7 +274,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 10. Fix saveLocation — legacy version calls save() ────────
+// ── 11. Fix saveLocation ──────────────────────────────────────
 (function patchSaveLocation() {
   window.saveLocation = async function() {
     const l = {
@@ -248,14 +297,21 @@ window.saveGeneralSettings = async function() {
 
   window.deleteLocation = async function(id) {
     try {
-      await sbWrite('delete', 'locations', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'locations', { match: { id } });
+      } else {
+        const item = S.data.locations[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'locations', { match: { id: item.id } });
+        }
+      }
       await loadLocations();
       renderLocations();
     } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
   };
 })();
 
-// ── 11. Fix saveAssignment — legacy version calls save() ──────
+// ── 12. Fix saveAssignment ────────────────────────────────────
 (function patchSaveAssignment() {
   window.saveAssignment = async function() {
     const a = {
@@ -278,7 +334,14 @@ window.saveGeneralSettings = async function() {
 
   window.deleteAssignment = async function(id) {
     try {
-      await sbWrite('delete', 'ai_assignments', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'ai_assignments', { match: { id } });
+      } else {
+        const item = S.data.assignments[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'ai_assignments', { match: { id: item.id } });
+        }
+      }
       await loadAssignments();
       renderAssignments();
     } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
@@ -287,7 +350,12 @@ window.saveGeneralSettings = async function() {
   window.clearAssignments = async function() {
     if (!confirm('Clear all assignments?')) return;
     try {
-      await sbWrite('delete', 'ai_assignments', { match_all: true });
+      // Delete all rows by matching active field which all rows have
+      if (window.sb) {
+        // Use raw Supabase client to delete all
+        const { error } = await window.sb.from('ai_assignments').delete().neq('id', '00000000-0000-0000-0000-000000000000');
+        if (error) throw error;
+      }
       await loadAssignments();
       renderAssignments();
       toast('All assignments cleared');
@@ -295,7 +363,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 12. Fix saveBehaviors — legacy version calls save() ───────
+// ── 13. Fix saveBehaviors ─────────────────────────────────────
 (function patchSaveBehaviors() {
   window.saveBehaviors = async function() {
     const b = {
@@ -314,7 +382,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 13. Fix saveGalleryItem / deleteGalleryItem ────────────────
+// ── 14. Fix saveGalleryItem / deleteGalleryItem ────────────────
 (function patchGallery() {
   window.saveGalleryItem = async function() {
     const g = {
@@ -333,24 +401,27 @@ window.saveGeneralSettings = async function() {
 
   window.deleteGalleryItem = async function(id) {
     try {
-      await sbWrite('delete', 'gallery', { match: { id } });
+      if (typeof id === 'string' && id.includes('-')) {
+        await sbWrite('delete', 'gallery', { match: { id } });
+      } else {
+        const item = S.data.gallery[id];
+        if (item && item.id) {
+          await sbWrite('delete', 'gallery', { match: { id: item.id } });
+        }
+      }
       await loadGallery();
       renderGalleryList();
     } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
   };
 })();
 
-// ── 14. Fix chapters 400 — loadChapters uses wrong column ─────
-// The Supabase version orders by 'num' but the table column is 'chapter_num'
-// in chapters.html. Patch loadChapters to try both.
+// ── 15. Fix chapters 400 — loadChapters uses wrong column ─────
 (function patchLoadChapters() {
   window.loadChapters = async function() {
     if (!window.sb) return;
-    // Try chapter_num first (chapters.html schema), fallback to num
     let data, error;
     ({ data, error } = await window.sb.from('chapters').select('*').order('chapter_num', { ascending: true }));
     if (error) {
-      // Fallback: try 'num' column
       ({ data, error } = await window.sb.from('chapters').select('*').order('num', { ascending: true }));
     }
     if (!error && data) {
@@ -367,7 +438,7 @@ window.saveGeneralSettings = async function() {
   };
 })();
 
-// ── 15. Fix moderation save ───────────────────────────────────
+// ── 16. Fix moderation save ───────────────────────────────────
 window.saveMod = function() {
   const mod = {
     banned:  document.getElementById('mod-banned')?.value || '',
@@ -377,7 +448,7 @@ window.saveMod = function() {
   toast('Moderation rules saved');
 };
 
-// ── 16. Fix exportAll / importAll / resetAll ──────────────────
+// ── 17. Fix exportAll / importAll / resetAll ──────────────────
 window.exportAll = function() {
   const data = JSON.stringify(S.data, null, 2);
   const a = document.createElement('a');
@@ -411,6 +482,42 @@ window.resetAll = function() {
   if (!confirm('FINAL WARNING: All lore, chapters, bots, and settings will be deleted.')) return;
   localStorage.clear();
   location.reload();
+};
+
+// ── 18. Fix deleteLore to use id not key ─────────────────────
+window.deleteLore = async function(id) {
+  if (!confirm('Delete lore section?')) return;
+  try {
+    // id could be a UUID or a key string
+    if (typeof id === 'string' && (id.includes('-') || !isNaN(id))) {
+      // Try UUID first
+      await sbWrite('delete', 'lore_sections', { match: { id } });
+    } else {
+      // It's a key string
+      if (window.sb) {
+        const { error } = await window.sb.from('lore_sections').delete().eq('key', id);
+        if (error) throw error;
+      }
+    }
+    await loadLore();
+    renderLoreList();
+    const dEl = document.getElementById('d-lore');
+    if (dEl) dEl.textContent = S.data.lore.length;
+    toast('Lore section deleted');
+  } catch(e) { toast('Delete failed: ' + e.message, 'err'); }
+};
+
+// ── 19. Fix clearChatHistory ──────────────────────────────────
+window.clearChatHistory = async function() {
+  if (!confirm('Clear ALL chat history? Cannot be undone.')) return;
+  if (!window.sb) { toast('Supabase not connected yet — wait a moment and retry', 'err'); return; }
+  try {
+    const room = document.getElementById('msg-room')?.value || 'global';
+    const { error } = await window.sb.from('messages').delete().eq('room_id', room);
+    if (error) throw error;
+    toast('Chat history cleared for ' + room);
+    loadMessages();
+  } catch(e) { toast('Failed: ' + e.message, 'err'); }
 };
 
 console.log('[admin-fixes] All patches applied ✓');
