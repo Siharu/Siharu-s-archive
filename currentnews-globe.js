@@ -6,7 +6,7 @@
   let globeCanvas, ctx, rotationAngle = 0, animFrame;
   let isOpen = false;
   let hoveredLocation = null;
-  let timelineDay = 180;
+  let timelineDay = 199;
   let obsediaRainDrops = [];
   let ghuulSightings = [];
   let activeUsers = [];
@@ -14,7 +14,7 @@
 
   // ── Load world state from Supabase ─────────────────────────
   let WORLD = {
-    day: 180,
+    day: 199,
     infection: 64,
     ghuuls: 173,
     immune: 8.28,
@@ -30,7 +30,7 @@
       const { data } = await window.sb.from('world_state').select('*').single();
       if (data) {
         WORLD = {
-          day:       data.day       || 180,
+          day:       data.day       || 199,
           infection: data.infection || 64,
           ghuuls:    data.ghuuls    || 173,
           immune:    data.immune    || 8.28,
