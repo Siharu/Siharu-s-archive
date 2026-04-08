@@ -1,21 +1,28 @@
-@import url("https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap");
+@import url('https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
 
-:root { 
-  --bg: #000000;
-  --red: #ff0000;
-  --text: #ffffff;
-  --gray: #121212;
+:root {
+  --glitch-cyan: #00cccc;
+  --glitch-magenta: #cc0066;
+  --glitch-white: rgba(255,255,255,0.85);
+  --corruption: rgba(40,0,60,0.4);
 }
 
-* { box-sizing: border-box; margin:0; padding:0; }
-
-body {
-  background-color: var(--bg);
-  color: var(--text);
+.logo-siharu {
   font-family: 'Space Mono', monospace;
-  scroll-behavior: smooth;
-  background-image: radial-gradient(#111 1px, transparent 0);
-  background-size: 30px 30px;
+  letter-spacing: 6px;
+  font-size: 1.4rem;
+  color: #fff;
+  font-weight: 700;
+  text-transform: uppercase;
+  animation: rgbSplit 15s infinite;
+  animation-delay: 3s;
+}
+
+@keyframes rgbSplit {
+  0%,100% { text-shadow: none; filter: none; }
+  94% { text-shadow: -2px 0 var(--glitch-cyan), 2px 0 var(--glitch-magenta); filter: brightness(1.2); }
+  96% { text-shadow: 2px 0 var(--glitch-cyan), -2px 0 var(--glitch-magenta); }
+  98% { text-shadow: none; filter: brightness(0.8) contrast(1.5); }
 }
 
 /* --- CONNECTING OVERLAY --- */
@@ -87,19 +94,44 @@ body {
 
 /* --- SCANLINE GLITCH --- */
 body::after {
-  content:"";
-  position:fixed; top:0; left:0; width:100%; height:100%;
-  pointer-events:none;
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9995;
   background: repeating-linear-gradient(
-    to bottom,
-    rgba(255,0,0,0.03),
-    rgba(255,0,0,0.03) 1px,
-    transparent 1px,
-    transparent 3px
+    0deg,
+    transparent,
+    transparent 2px,
+    rgba(0,0,0,0.08) 2px,
+    rgba(0,0,0,0.08) 4px
   );
-  mix-blend-mode: overlay;
+  /* Red channel bleed */
+  box-shadow: inset 0 0 120px rgba(100,0,0,0.06);
 }
 
+/* Add horizontal scan beam moving down */
+@keyframes scanBeam {
+  0% { transform: translateY(-100vh); }
+  100% { transform: translateY(100vh); }
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg,
+    transparent,
+    rgba(255,0,0,0.04) 20%,
+    rgba(255,0,0,0.09) 50%,
+    rgba(255,0,0,0.04) 80%,
+    transparent
+  );
+  animation: scanBeam 12s linear infinite;
+  pointer-events: none;
+  z-index: 9994;
+}
 /* --- HEADER --- */
 header { 
   padding: 15px 40px; 
@@ -108,48 +140,94 @@ header {
   position: sticky; top: 0; z-index: 1000; 
 }
 .header-container { display:flex; justify-content:space-between; align-items:center; }
-.logo-siharu { 
-  font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.8rem; color:#fff; 
-  transition: all 0.2s ease;
-}
 .logo-link { text-decoration:none; }
 
 /* --- HERO --- */
-#hero { 
-  min-height: 70vh;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-  text-align: center;
-  padding: 60px 20px;
+#hero {
+  background:
+    radial-gradient(ellipse at 20% 50%, rgba(100,0,0,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(80,0,0,0.08) 0%, transparent 50%),
+    #000;
+  position: relative;
+  overflow: hidden;
 }
-.terminal-text { 
-  font-size: clamp(2.5rem, 8vw, 6rem);
+
+#hero::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  pointer-events: none;
+  opacity: 0.6;
+  mix-blend-mode: screen;
+}
+
+.terminal-text {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(1.4rem, 5vw, 3.2rem);
+  font-weight: 700;
+  letter-spacing: 4px;
+  color: #cc0000;
   text-transform: uppercase;
-  margin-bottom: 15px; 
+  position: relative;
+  line-height: 1.3;
 }
-.terminal-text:hover { animation: glitchText 0.6s infinite; }
-.archive-title { font-size: clamp(1.8rem, 6vw, 4rem); }
-.archive-title:hover { animation: glitchText 0.6s infinite; }
 
-.sub-text { color:#444; letter-spacing:3px; font-size:0.8rem; }
-.btn-access { 
-  margin-top: 40px;
-  padding: 12px 30px;
-  border: 1px solid var(--red);
-  color: var(--red); 
-  text-decoration: none;
-  font-size: 0.8rem;
-  transition: 0.3s;
-  display: inline-block; 
-  cursor: pointer;
-  background: transparent;
-  font-family: 'Space Mono', monospace; 
+.terminal-text::before, .terminal-text::after {
+  content: attr(data-text);
+  position: absolute;
+  inset: 0;
+  opacity: 0;
 }
-.btn-access:hover { background:var(--red); color:#fff; box-shadow:0 0 20px rgba(255,0,0,0.3); }
-.btn-access:active { animation: glitch 0.25s linear; }
 
+.terminal-text::before {
+  color: #00ffff;
+  clip-path: polygon(0 20%, 100% 20%, 100% 35%, 0 35%);
+  animation: heroGlitch 8s infinite;
+  animation-delay: 2s;
+}
+
+.terminal-text::after {
+  color: #ff0066;
+  clip-path: polygon(0 65%, 100% 65%, 100% 75%, 0 75%);
+  animation: heroGlitch 8s infinite;
+  animation-delay: 2.1s;
+}
+
+@keyframes heroGlitch {
+  0%,92%,100% { opacity:0; transform:translate(0); }
+  93% { opacity:0.8; transform:translate(-3px,0); }
+  95% { opacity:0.6; transform:translate(3px,0); }
+  97% { opacity:0.8; transform:translate(-2px,0); }
+  99% { opacity:0; }
+}
+
+/* Aggressive Scanlines */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9995;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
+  box-shadow: inset 0 0 120px rgba(100,0,0,0.06);
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  left: 0; right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, transparent, rgba(255,0,0,0.04) 20%, rgba(255,0,0,0.09) 50%, rgba(255,0,0,0.04) 80%, transparent);
+  animation: scanBeam 12s linear infinite;
+  pointer-events: none;
+  z-index: 9994;
+}
+
+@keyframes scanBeam {
+  0% { transform: translateY(-100vh); }
+  100% { transform: translateY(100vh); }
+}
 /* --- HIDDEN SIGNAL (RNG CREDENTIALS) --- */
 .hidden-signal {
   position: fixed;
@@ -745,4 +823,38 @@ body.site-light .world {
   .world {
     height: 50vh;
   }
+}
+/* --- OVERRIDE BOOT FONTS --- */
+.loader, .loader-text, .loader-percent, .loader-bracket, .boot-title {
+  font-family: 'Space Mono', monospace !important;
+}
+
+.boot-title {
+  color: #880000 !important; /* Deeper red for horror */
+  font-size: 11px !important;
+  letter-spacing: 3px !important;
+}
+
+.loader-increment {
+  color: #cc0000 !important;
+}
+/* --- GLOBAL ARG INTERFACE FINALIZATION --- */
+
+/* 1. Force the 'crosshair' cursor for a tactical software feel */
+body, a, button, [onclick], [role="button"], .login-btn, .btn-access { 
+  cursor: crosshair !important; 
+}
+
+/* 2. Enhanced Ticker Contrast - Makes lore easier to read */
+.ticker-item {
+  color: #dd2222 !important;
+  letter-spacing: 1px !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+}
+
+/* 3. Terminal Selection Color - Highlights text in red/black instead of blue */
+::selection {
+  background: #ff0000;
+  color: #000;
 }
