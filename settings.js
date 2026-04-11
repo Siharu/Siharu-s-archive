@@ -922,7 +922,7 @@ function renderSettLogs() {
   const lbl  = document.getElementById('sett-log-mode-lbl');
   const btn  = document.getElementById('sett-log-auth-btn');
   if (form) form.style.display = logsAdminMode ? 'block' : 'none';
-  if (lbl)  { lbl.textContent = logsAdminMode ? '⚡ OPERATOR' ; lbl.style.color = logsAdminMode ? '#cc0000' : 'rgba(80,30,30,0.7)'; }
+  if (lbl)  { lbl.textContent = logsAdminMode ? '⚡ OPERATOR' : 'VIEW ONLY'; lbl.style.color = logsAdminMode ? '#cc0000' : 'rgba(80,30,30,0.7)'; }
   if (btn)  btn.classList.toggle('active', logsAdminMode);
 }
 
