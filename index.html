@@ -233,17 +233,8 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <script src="main.js"></script>
 
 <script>
-  // Site light/dark mode
-  const siteThemeBtn   = document.getElementById('site-theme-btn');
-  const savedSiteTheme = localStorage.getItem('site_theme') || 'dark';
-  if (savedSiteTheme === 'light') document.body.classList.add('site-light');
-  siteThemeBtn.addEventListener('click', () => {
-    document.body.classList.toggle('site-light');
-    const isLight = document.body.classList.contains('site-light');
-    localStorage.setItem('site_theme', isLight ? 'light' : 'dark');
-    siteThemeBtn.textContent = isLight ? '●' : '◐';
-  });
-  siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
+  // Theme system is now controlled by settings.js
+  // No manual theme toggle needed here
 </script>
 
 <!-- Supabase + Chat (credentials loaded from config.js) -->
