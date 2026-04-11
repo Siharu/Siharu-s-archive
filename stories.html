@@ -42,11 +42,11 @@
     body.light-mode .archive-header h3 { color:#8b0000; }
     @media(max-width:600px){ #stories{padding:16px 12px 140px;} }
     /* ═══ ENTRY CARDS ═══ */
-    .entry-card { width:100%; margin-bottom:32px; font-family:'Space Mono',monospace; position:relative; }
+    .entry-card { width:100%; margin-bottom:32px; font-family:'Space Mono',monospace; position:relative; will-change:contents; }
     .entry-title-bar { background:var(--card-bg); border:2px solid var(--card-border); border-bottom:none; position:relative; overflow:hidden; cursor:pointer; transition:border-color .3s,background .3s; }
     .entry-title-bar::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#000,#cc0000 30%,#ff0000 50%,#cc0000 70%,#000); }
     .entry-title-bar:hover .title-bleed { opacity:1; }
-    .title-static-canvas { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.12; }
+    .title-static-canvas { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.12; will-change:auto; }
     body.light-mode .title-static-canvas { opacity:.04; }
     .title-bleed { position:absolute;bottom:0;left:0;right:0;height:55%;background:linear-gradient(to bottom,transparent,rgba(180,0,0,.15));pointer-events:none;opacity:0;transition:opacity .4s; }
     .entry-title-inner { position:relative;z-index:2;display:flex;align-items:stretch;min-height:80px; }
@@ -54,12 +54,12 @@
     body.light-mode .entry-num-badge { background:#8b0000;box-shadow:none; }
     .entry-title-text-block { flex:1;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px; }
     .entry-label { font-size:.38rem;color:#660000;letter-spacing:3px; }
-    .entry-main-title { font-family:'Anton',sans-serif; font-size:clamp(1.4rem,5vw,2.6rem); color:#fff; letter-spacing:3px; text-transform:uppercase; text-shadow:0 0 18px rgba(255,0,0,.3),2px 2px 0 #330000; line-height:1; }
+    .entry-main-title { font-family:'Anton',sans-serif; font-size:clamp(1.4rem,5vw,2.6rem); color:#fff; letter-spacing:3px; text-transform:uppercase; text-shadow:0 0 18px rgba(255,0,0,.3),2px 2px 0 #330000; line-height:1; will-change:auto; }
     body.light-mode .entry-main-title { color:#1a0000;text-shadow:none; }
     .entry-subtitle { font-size:.44rem;color:#550000;letter-spacing:2px;font-style:italic; }
     .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid #1a0000;background:#000;padding:8px; }
     body.light-mode .entry-tv-mini { background:#f0e8e8;border-left-color:#ddd; }
-    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid #330000; }
+    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid #330000; will-change:auto; }
     .entry-actions { display:flex;border:2px solid var(--card-border);border-top:1px solid #330000;background:var(--card-bg);transition:background .3s; }
     body.light-mode .entry-actions { border-top-color:#e0c0c0; }
     .entry-action-btn { flex:1;padding:10px 4px;background:transparent;border:none;color:#550000;font-family:'Space Mono',monospace;font-size:.4rem;letter-spacing:1.5px;cursor:pointer;transition:.15s;text-transform:uppercase;border-right:1px solid #1a0000; }
@@ -71,6 +71,7 @@
       display:none; position:relative; overflow:hidden;
       border:2px solid var(--card-border); border-top:none;
       min-height:320px;
+      will-change:display;
     }
     /* ── ANOTHER SKY: black rain + red rain layers ── */
     .rain-layer {
@@ -470,12 +471,40 @@ window.cassToggle=function(){const t=TRACKS[cassIdx].el;if(!t)return;if(cassPlay
 window.cassNext=function(){TRACKS[cassIdx].el?.pause();TRACKS[cassIdx].el&&(TRACKS[cassIdx].el.currentTime=0);cassIdx=(cassIdx+1)%TRACKS.length;if(cassPlaying)TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();};
 
 /* ═══════════════════════════════════════════════
-   STATIC CANVASES
+   STATIC CANVASES — optimized to not run continuously
 ═══════════════════════════════════════════════ */
+const staticAnimations = {};
 function runStatic(id){
   const c=document.getElementById(id); if(!c)return;
   const x=c.getContext('2d');
-  (function d(){c.width=c.offsetWidth||60;c.height=c.offsetHeight||46;const im=x.createImageData(c.width,c.height);for(let i=0;i<im.data.length;i+=4){const v=Math.random()>.5?Math.floor(Math.random()*75):0;im.data[i]=v?Math.min(v+65,190):0;im.data[i+1]=0;im.data[i+2]=0;im.data[i+3]=200;}x.putImageData(im,0,0);requestAnimationFrame(d);})();
+  let lastFrameId = null;
+  const parentEntry = c.closest('.entry-card');
+  
+  function isVisible() {
+    if (!parentEntry) return true;
+    const box = parentEntry.querySelector('.synopsis-box');
+    return box && box.style.display === 'block';
+  }
+  
+  function d(){
+    if (!isVisible()) {
+      lastFrameId = requestAnimationFrame(d);
+      return;
+    }
+    c.width=c.offsetWidth||60;c.height=c.offsetHeight||46;
+    const im=x.createImageData(c.width,c.height);
+    for(let i=0;i<im.data.length;i+=4){
+      const v=Math.random()>.5?Math.floor(Math.random()*75):0;
+      im.data[i]=v?Math.min(v+65,190):0;
+      im.data[i+1]=0;
+      im.data[i+2]=0;
+      im.data[i+3]=200;
+    }
+    x.putImageData(im,0,0);
+    lastFrameId = requestAnimationFrame(d);
+  }
+  staticAnimations[id] = () => { if(lastFrameId) cancelAnimationFrame(lastFrameId); };
+  d();
 }
 document.addEventListener('DOMContentLoaded',()=>{
   ['tv-01','tv-02','st-01','st-02','stv-canvas'].forEach(runStatic);
@@ -505,7 +534,8 @@ function buildRain(containerId, type) {
   container.innerHTML = '';
   const isDay = document.body.classList.contains('light-mode');
   const boxH  = container.parentElement?.offsetHeight || 400;
-  const count = Math.max(40, Math.floor(boxH * (type==='red' ? 0.08 : 0.10)));
+  // Reduced drop count by ~40% for better performance
+  const count = Math.max(20, Math.floor(boxH * (type==='red' ? 0.04 : 0.05)));
 
   for (let i = 0; i < count; i++) {
     const d = document.createElement('div');
@@ -520,6 +550,7 @@ function buildRain(containerId, type) {
     const fy = 1000+Math.random()*600;
     d.style.setProperty('--wx', wx+'px');
     d.style.setProperty('--fy', fy+'px');
+    d.style.willChange = 'transform';
     container.appendChild(d);
   }
 }
@@ -533,9 +564,11 @@ function startMoon() {
   if (!c) return;
   const ctx = c.getContext('2d');
   let t = 0;
+  let glitchCounter = 0;
   function draw() {
     ctx.clearRect(0,0,80,80);
     t += 0.008;
+    glitchCounter++;
     // Gentle float offset
     const yOff = Math.sin(t) * 3;
     // Moon body
@@ -557,8 +590,8 @@ function startMoon() {
     ctx.arc(40,38+yOff,40,0,Math.PI*2);
     ctx.fillStyle = halo;
     ctx.fill();
-    // Glitch shimmer effect (occasional)
-    if (Math.random() < .015) {
+    // Glitch shimmer effect (less frequent - every 60+ frames)
+    if (glitchCounter % 60 === 0 && Math.random() < .015) {
       ctx.fillStyle = `rgba(180,0,0,${Math.random()*.35})`;
       ctx.beginPath();
       ctx.arc(40+Math.random()*6-3, 38+yOff+Math.random()*6-3, 34, 0, Math.PI*2);
@@ -568,18 +601,22 @@ function startMoon() {
   }
   draw();
 }
-function stopMoon() { if(moonFrame) cancelAnimationFrame(moonFrame); }
+function stopMoon() { if(moonFrame) cancelAnimationFrame(moonFrame); moonFrame = null; }
 
 /* ═══════════════════════════════════════════════
-   RESIZE OBSERVER
+   RESIZE OBSERVER — debounced to avoid excessive rebuilds
 ═══════════════════════════════════════════════ */
+let resizeTimeout;
 const RO = new ResizeObserver(entries => {
-  for (const e of entries) {
-    if (e.target.style.display !== 'block') continue;
-    const id = e.target.id.replace('syn-','');
-    buildRain('rain-black-'+id,'black');
-    buildRain('rain-red-'+id,'red');
-  }
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    for (const e of entries) {
+      if (e.target.style.display !== 'block') continue;
+      const id = e.target.id.replace('syn-','');
+      buildRain('rain-black-'+id,'black');
+      buildRain('rain-red-'+id,'red');
+    }
+  }, 150);
 });
 
 /* ═══════════════════════════════════════════════
@@ -592,6 +629,7 @@ function toggleEntry(id, effect) {
 
   if (!open) {
     box.style.display = 'block';
+    box.classList.add('active');
     if (effect === 'rain') {
       buildRain('rain-black-'+num,'black');
       buildRain('rain-red-'+num,'red');
@@ -601,6 +639,7 @@ function toggleEntry(id, effect) {
     startCass();
   } else {
     box.style.display = 'none';
+    box.classList.remove('active');
     ['rain-black-','rain-red-'].forEach(p=>{ const el=document.getElementById(p+num); if(el)el.innerHTML=''; });
     if (effect === 'rain') stopMoon();
     RO.unobserve(box);
