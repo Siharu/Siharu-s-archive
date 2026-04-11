@@ -7,10 +7,13 @@
 <meta name="description" content="Siharu's Archive — original digital art, post-apocalyptic stories, and the Another Sky universe. Explore the WNCORE survivor network, gallery of original drawings, and dark fiction.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
-<link rel="stylesheet" href="ticker-fix.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="performance.js"></script>
+<script src="world-state-sync.js"></script>
+<script src="lore-sync.js"></script>
+<script src="accessibility.js"></script>
 <style>
 /* ── Override: show globe/chat EVERYWHERE (including welcome) ── */
 #chat-toggle-btn,
@@ -79,9 +82,18 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 @media(max-width:600px){
   #site-logs-tab { left:10px; }
 }
+
+/* ── Skip Link (visible on focus) ── */
+.skip-link:focus {
+  top: 0;
+  z-index: 999999;
+}
 </style>
 </head>
-<body>
+<body id="index-body">
+
+<!-- Skip Link for Screen Readers -->
+<a href="#hero" class="skip-link" style="position:absolute;top:-40px;left:0;background:#000;color:#fff;padding:8px;text-decoration:none;z-index:999999;" tabindex="1">Skip to main content</a>
 
 <!-- ═══ CRAWLER SECTION ═══ -->
 <div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
@@ -117,7 +129,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
-    <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
+    <button id="site-theme-btn" title="Toggle light/dark mode" aria-label="Toggle light and dark mode">◐</button>
   </div>
   <div id="news-ticker-wrap">
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
@@ -128,13 +140,32 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <section id="hero">
   <div class="terminal-text" id="welcome-text">Welcome</div>
   <div class="sub-text">Explore the archives</div>
-  <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
+  <a href="#" class="btn-access" id="enter-archive" role="button">Enter Archives</a>
   <div class="hidden-signal" id="hidden-signal">
     <span class="signal-label">// SIGNAL DETECTED</span>
     <span class="signal-cred" id="signal-user"></span>
     <span class="signal-cred" id="signal-pass"></span>
   </div>
 </section>
+
+<!-- Network vs Visitor Modal — FIXED: removed duplicate display:flex -->
+<div id="access-modal" style="display:none; position:fixed; inset:0; z-index:1000; background:rgba(0,0,0,0.95); align-items:center; justify-content:center; backdrop-filter:blur(4px);">
+  <div style="background:#0a0000; border:2px solid #cc0000; padding:40px; text-align:center; max-width:500px; box-shadow:0 0 30px rgba(200,0,0,0.3);">
+    <div style="font-family:'Anton',sans-serif; font-size:1.8rem; color:#ff0000; letter-spacing:2px; margin-bottom:24px; text-transform:uppercase;">ACCESS QUERY</div>
+    <div style="font-family:'Space Mono',monospace; font-size:0.5rem; color:#888; letter-spacing:1px; margin-bottom:32px;">SELECT YOUR ACCESS LEVEL</div>
+    
+    <div style="display:flex; flex-direction:column; gap:16px;">
+      <button id="btn-network" style="padding:14px 24px; background:transparent; border:2px solid #cc0000; color:#cc0000; font-family:'Space Mono',monospace; font-size:0.52rem; cursor:pointer; letter-spacing:2px; text-transform:uppercase; transition:.2s;" onmouseover="this.style.background='rgba(200,0,0,0.1)'" onmouseout="this.style.background='transparent'">▶ PART OF THE NETWORK</button>
+      <button id="btn-visitor" style="padding:14px 24px; background:transparent; border:2px solid #444; color:#666; font-family:'Space Mono',monospace; font-size:0.52rem; cursor:pointer; letter-spacing:2px; text-transform:uppercase; transition:.2s;" onmouseover="this.style.background='rgba(100,0,0,0.1)'" onmouseout="this.style.background='transparent'">▶ EXTERNAL VISITOR</button>
+    </div>
+    
+    <div style="font-family:'Space Mono',monospace; font-size:0.36rem; color:#555; letter-spacing:1px; margin-top:24px; line-height:1.8;">
+      Network members have direct access.<br>
+      Visitors must authenticate with<br>
+      credentials found within the archive.
+    </div>
+  </div>
+</div>
 
 <!-- Login Screen -->
 <section id="login-screen" style="display:none;">
@@ -151,7 +182,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
       <input type="password" id="login-pass" class="login-input" autocomplete="off" />
     </div>
     <div class="login-error" id="login-error"></div>
-    <button class="btn-access login-btn" id="login-submit">&gt; AUTHENTICATE</button>
+    <button class="btn-access login-btn" id="login-submit" aria-label="Authenticate and enter admin panel">&gt; AUTHENTICATE</button>
   </div>
 </section>
 
@@ -222,9 +253,12 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 <script src="ticker.js"></script>
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
-
-<!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
+  <!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
 <script src="currentnews-globe.js"></script>
+
+
+<!-- SINGLE globe — enhanced 3D version with data overlays -->
+<script src="globe-3d.js"></script>
 
 <!-- Disclaimer popup -->
 <script src="disclaimer.js"></script>
@@ -234,5 +268,35 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 
 <!-- AI lorebook bridge (injects admin lore into chat API) -->
 <script src="lore-bridge.js"></script>
+
+<!-- SIHARU GLOBAL SETTINGS SYSTEM -->
+<script src="settings.js"></script>
+
+<style>
+  /* Settings modal styling */
+  #settings-modal {
+    animation: modalFadeIn 0.3s ease-out;
+  }
+  @keyframes modalFadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  
+  .settings-btn {
+    box-shadow: 0 0 12px rgba(200, 0, 0, 0.2);
+  }
+  .settings-btn:hover {
+    box-shadow: 0 0 16px rgba(200, 0, 0, 0.4) !important;
+  }
+  
+  .settings-tab-btn {
+    transition: all 0.2s ease;
+  }
+  
+  /* Galaxy background */
+  #galaxy-container {
+    background: linear-gradient(135deg, #f5eded 0%, #fdf6e3 50%, #f0e8d8 100%);
+  }
+</style>
 </body>
 </html>
