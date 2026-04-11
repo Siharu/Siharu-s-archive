@@ -1,5 +1,5 @@
-// chat.js — WNCORE Signal Chat v4
-// Panel fixed left-middle | No drag | Mobile safe | Logo stays left
+// chat.js — WNCORE Signal Chat v5
+// Uses unified /api/ai endpoint
 
 let WNCORE_SESSION_TOKEN = null;
 
@@ -25,7 +25,6 @@ let unread         = 0;
 let tvAnimFrame    = null;
 
 function initSB() {
-  // Always read from window globals set by config.js at call-time
   const url  = window.SUPABASE_URL  || window.SB_URL  || '';
   const anon = window.SUPABASE_ANON || window.SB_KEY  || '';
   if (typeof window.supabase !== 'undefined' && url && anon) {
@@ -353,7 +352,7 @@ async function joinRoom(rid, rtype) {
   }
 
   if (rtChannel && sb) sb.removeChannel(rtChannel);
-  if (!sb) { systemMsg('⚠ Signal lost — retrying...'); return; }
+  if (!sb) { systemMsg('⚠ Signal lost — reconnecting...'); return; }
 
   const { data } = await sb.from('messages').select('*').eq('room_id', rid)
     .order('created_at', { ascending: true }).limit(500);
@@ -378,12 +377,8 @@ function handleWNCOREAuth() {
   const u = document.getElementById('wncore-user-input').value.trim();
   const p = document.getElementById('wncore-pass-input').value.trim();
   const err = document.getElementById('wncore-auth-error');
-  
-  if (!p) {
-    err.textContent = '// PASSWORD REQUIRED';
-    setTimeout(() => err.textContent = '', 2500);
-    return;
-  }
+
+  if (!p) { err.textContent = '// PASSWORD REQUIRED'; setTimeout(() => err.textContent = '', 2500); return; }
 
   fetch('/api/auth/verify', {
     method: 'POST',
@@ -395,7 +390,6 @@ function handleWNCOREAuth() {
     if (data.success && data.token) {
       WNCORE_SESSION_TOKEN = data.token;
       localStorage.setItem('wncore_session', data.token);
-      localStorage.setItem('wncore_session_expires', Date.now() + (data.expiresIn || 1800) * 1000);
       wncoreUnlocked = true;
       isAdmin = true;
       me = u || 'Operator';
@@ -411,11 +405,7 @@ function handleWNCOREAuth() {
       setTimeout(() => err.textContent = '', 2500);
     }
   })
-  .catch(e => {
-    console.error('Auth error:', e);
-    err.textContent = '// AUTH NETWORK ERROR';
-    setTimeout(() => err.textContent = '', 2500);
-  });
+  .catch(() => { err.textContent = '// AUTH NETWORK ERROR'; setTimeout(() => err.textContent = '', 2500); });
 }
 
 async function send() {
@@ -437,13 +427,10 @@ async function send() {
     if (!gone || roomType !== 'private') {
       const { count } = await sb.from('messages').select('id', { count: 'exact', head: true }).eq('room_id', room);
       if (count >= 195) {
-        const { data: oldest } = await sb.from('messages')
-          .select('id').eq('room_id', room)
-          .order('created_at', { ascending: true }).limit(1);
+        const { data: oldest } = await sb.from('messages').select('id').eq('room_id', room).order('created_at', { ascending: true }).limit(1);
         if (oldest?.length) await sb.from('messages').delete().eq('id', oldest[0].id);
       }
-      const { error } = await sb.from('messages').insert(msg);
-      if (error) console.warn('Message insert failed:', error);
+      await sb.from('messages').insert(msg).catch(e => console.warn('Message insert:', e));
     }
   }
 
@@ -451,27 +438,37 @@ async function send() {
 }
 
 async function triggerAI(msg) {
-  const isSupportQuestion = /^(help|support|how|what|where|when|who|why|issue|problem|question|\?|explain|tell me|info|information|guide|tutorial)/i.test(msg);
-  const endpoint = isSupportQuestion ? '/api/chat-groq' : '/api/chat';
   try {
-    const res = await fetch(endpoint, {
-      method:'POST', headers:{'Content-Type':'application/json'},
-      body: JSON.stringify({ message:msg, roomType, recentMessages:history.slice(-15), senderUsername:me })
+    const res = await fetch('/api/ai?action=chat', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        action: 'chat',
+        message: msg,
+        roomType,
+        recentMessages: history.slice(-15),
+        senderUsername: me
+      })
     });
-    if (!res.ok) return;
+    if (!res.ok) { console.warn('[chat] AI returned', res.status); return; }
     const data = await res.json();
-    if (data.seen || !data.segments?.length) return;
+    if (data.error || data.seen || !data.segments?.length) return;
+
     const { charData, segments, delay } = data;
     setTimeout(() => showTyping(charData.name), Math.min(delay * 0.3, 8000));
     segments.forEach((seg, i) => {
       setTimeout(async () => {
         if (i === segments.length-1) hideTyping();
-        const aiMsg = { room_id:room, username:charData.name, content:seg, is_ai:true, flag:charData.flag||null, created_at:new Date().toISOString() };
+        const aiMsg = {
+          room_id: room, username: charData.name, content: seg,
+          is_ai: true, flag: charData.flag || null,
+          created_at: new Date().toISOString()
+        };
         renderMsg(aiMsg); history.push(aiMsg); scrollBottom();
-        if (sb) await sb.from('messages').insert(aiMsg);
+        if (sb) await sb.from('messages').insert(aiMsg).catch(() => {});
       }, delay + i*(800+Math.random()*1200));
     });
-  } catch(e) { console.error('AI err:',e); }
+  } catch(e) { console.error('[chat] AI error:', e); }
 }
 
 function renderMsg(msg) {
@@ -513,8 +510,6 @@ function hideTyping()      { document.getElementById('chat-typing').classList.re
 function scrollBottom()    { const el = document.getElementById('chat-messages'); if (el) el.scrollTop = el.scrollHeight; }
 
 // ── Boot ──────────────────────────────────────────────────────
-// config.js fires 'supabase-config-ready' once /api/public-config resolves.
-// We wait for that before initialising Supabase so credentials are available.
 function bootChat() {
   me = getUser();
   initSB();
@@ -522,21 +517,12 @@ function bootChat() {
 }
 
 document.addEventListener('DOMContentLoaded', () => {
-  // Fast path: config already resolved (e.g. cached response)
   if (window.SUPABASE_URL && window.SUPABASE_ANON) {
-    bootChat();
-    return;
+    bootChat(); return;
   }
-
-  // Otherwise wait for the event fired by config.js
   let booted = false;
-  function doBoot() {
-    if (booted) return;
-    booted = true;
-    bootChat();
-  }
-
+  function doBoot() { if (booted) return; booted = true; bootChat(); }
   window.addEventListener('supabase-config-ready',  doBoot, { once: true });
-  window.addEventListener('supabase-config-failed', doBoot, { once: true }); // still render UI
-  setTimeout(doBoot, 6000); // hard fallback if event never fires
+  window.addEventListener('supabase-config-failed', doBoot, { once: true });
+  setTimeout(doBoot, 6000);
 });
