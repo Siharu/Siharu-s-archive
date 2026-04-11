@@ -276,26 +276,24 @@
           </div>
 
           <div class="disc-text">
-            This is a <strong>fictional interactive archive</strong> for the original story universe
-            <strong>Another Sky / WNCORE</strong>. All characters, events, factions, locations,
-            and transmissions are works of original fiction.
+            This is a <strong> currently an survivors archive</strong> for mankind's last active archive
+            <strong>WNCORE</strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
           </div>
 
           <div class="disc-text">
-            The AI survivor characters in this archive will respond in-character.
-            <strong>They are not real people.</strong> The WNCORE network, the outbreak,
-            the Rain of Obsedia, and all related events are fictional.
+            The survivors characters in this archive will*83838262hfiff
+            <strong>They are people.</strong> The WNCORE network trying their best to help you
           </div>
 
           <div class="disc-separator"></div>
 
           <div class="disc-text">
-            This site contains <strong>dark themes</strong> including survival horror, existential
-            threat, and post-apocalyptic content. Intended for mature audiences.
+            This site contains <strong>news</strong> including survival info, existential
+            threat, and post-apocalyptic content. Intended for the people who are currently surviving this rotting world.
           </div>
 
           <div class="disc-meta">
-            // Created by Siharu · WNCORE Archive · Another Sky Universe<br>
+            // Created by @WNCORENETWORK2016 · MANAGED BY SIHARU,LARS,YUKI · WNCORE Archive <br>
             // All original content — all rights reserved
           </div>
         </div>
