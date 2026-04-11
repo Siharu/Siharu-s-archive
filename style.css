@@ -5,6 +5,8 @@
   --glitch-magenta: #cc0066;
   --glitch-white: rgba(255,255,255,0.85);
   --corruption: rgba(40,0,60,0.4);
+  --bg: #000000;
+  --red: #ff0000;
 }
 
 .logo-siharu {
@@ -704,7 +706,11 @@ header {
 }
 
 /* body */
-body { padding-top: 0 !important; }
+body { 
+  padding-top: 0 !important;
+  background-color: #000 !important;
+  color: #fff;
+}
 #hero        { padding-top: 40px !important; }
 #login-screen{ padding-top: 0 !important; }
 #archive-select { padding-top: 40px !important; }
