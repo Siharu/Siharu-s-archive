@@ -276,20 +276,21 @@
           </div>
 
           <div class="disc-text">
-            This is a <strong> currently an survivors archive</strong> for mankind's last active archive
-            <strong>WNCORE</strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
+            This is a <strong> currently a survivors network</strong> for mankind's last active archive
+            <strong>WNCORE</strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
+            0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
           </div>
 
           <div class="disc-text">
-            The survivors characters in this archive will*83838262hfiff
-            <strong>They are people.</strong> The WNCORE network trying their best to help you
+            The survivors characters in this network will try their best to help you as you should do for them as well
+            <strong>They are people whom you can trust and should trust.</strong> The WNCORE network trying their best to help you
           </div>
 
           <div class="disc-separator"></div>
 
           <div class="disc-text">
-            This site contains <strong>news</strong> including survival info, existential
-            threat, and post-apocalyptic content. Intended for the people who are currently surviving this rotting world.
+            This site contains <strong>news</strong> about survival info, existential
+            threat, and latest Ghuul and Mass news.
           </div>
 
           <div class="disc-meta">
