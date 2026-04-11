@@ -108,11 +108,9 @@ body::after {
     rgba(0,0,0,0.08) 2px,
     rgba(0,0,0,0.08) 4px
   );
-  /* Red channel bleed */
   box-shadow: inset 0 0 120px rgba(100,0,0,0.06);
 }
 
-/* Add horizontal scan beam moving down */
 @keyframes scanBeam {
   0% { transform: translateY(-100vh); }
   100% { transform: translateY(100vh); }
@@ -134,6 +132,7 @@ body::before {
   pointer-events: none;
   z-index: 9994;
 }
+
 /* --- HEADER --- */
 header { 
   padding: 15px 40px; 
@@ -146,6 +145,13 @@ header {
 
 /* --- HERO --- */
 #hero {
+  min-height: 80vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 80px 40px;
   background:
     radial-gradient(ellipse at 20% 50%, rgba(100,0,0,0.12) 0%, transparent 60%),
     radial-gradient(ellipse at 80% 20%, rgba(80,0,0,0.08) 0%, transparent 50%),
@@ -164,15 +170,18 @@ header {
   mix-blend-mode: screen;
 }
 
+/* --- TERMINAL TEXT (the "WELCOME" heading) --- */
 .terminal-text {
   font-family: 'Space Mono', monospace;
-  font-size: clamp(1.4rem, 5vw, 3.2rem);
+  font-size: clamp(2.5rem, 8vw, 5rem);
   font-weight: 700;
-  letter-spacing: 4px;
+  letter-spacing: 8px;
   color: #cc0000;
   text-transform: uppercase;
   position: relative;
-  line-height: 1.3;
+  line-height: 1.2;
+  text-shadow: 0 0 30px rgba(200,0,0,0.4), 0 0 60px rgba(150,0,0,0.2);
+  margin-bottom: 16px;
 }
 
 .terminal-text::before, .terminal-text::after {
@@ -204,32 +213,50 @@ header {
   99% { opacity:0; }
 }
 
-/* Aggressive Scanlines */
-body::after {
+/* --- SUBTITLE TEXT --- */
+.sub-text {
+  font-family: 'Space Mono', monospace;
+  font-size: clamp(0.7rem, 2vw, 1rem);
+  color: #664444;
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 48px;
+}
+
+/* --- ACCESS BUTTON --- */
+.btn-access {
+  display: inline-block;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.85rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: #cc0000;
+  border: 1px solid #cc0000;
+  padding: 14px 32px;
+  text-decoration: none;
+  background: transparent;
+  cursor: crosshair;
+  transition: all 0.2s ease;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 0 10px rgba(200,0,0,0.15), inset 0 0 10px rgba(200,0,0,0.05);
+}
+.btn-access::before {
   content: '';
-  position: fixed;
+  position: absolute;
   inset: 0;
-  pointer-events: none;
-  z-index: 9995;
-  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,0,0,0.08) 2px, rgba(0,0,0,0.08) 4px);
-  box-shadow: inset 0 0 120px rgba(100,0,0,0.06);
+  background: rgba(200,0,0,0.08);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform 0.3s ease;
+}
+.btn-access:hover::before { transform: scaleX(1); }
+.btn-access:hover {
+  color: #fff;
+  border-color: #ff0000;
+  box-shadow: 0 0 20px rgba(255,0,0,0.3), inset 0 0 20px rgba(255,0,0,0.1);
 }
 
-body::before {
-  content: '';
-  position: fixed;
-  left: 0; right: 0;
-  height: 3px;
-  background: linear-gradient(90deg, transparent, rgba(255,0,0,0.04) 20%, rgba(255,0,0,0.09) 50%, rgba(255,0,0,0.04) 80%, transparent);
-  animation: scanBeam 12s linear infinite;
-  pointer-events: none;
-  z-index: 9994;
-}
-
-@keyframes scanBeam {
-  0% { transform: translateY(-100vh); }
-  100% { transform: translateY(100vh); }
-}
 /* --- HIDDEN SIGNAL (RNG CREDENTIALS) --- */
 .hidden-signal {
   position: fixed;
@@ -528,10 +555,10 @@ body::before {
 
   /* Hero */
   #hero { padding: 40px 16px; min-height: 60vh; }
-  .terminal-text { font-size: clamp(2rem, 12vw, 3rem); }
-  .sub-text { font-size: 0.65rem; letter-spacing: 1px; }
+  .terminal-text { font-size: clamp(2rem, 12vw, 3rem); letter-spacing: 4px; }
+  .sub-text { font-size: 0.65rem; letter-spacing: 2px; }
   .btn-access {
-    margin-top: 24px;
+    margin-top: 0;
     padding: 10px 20px;
     font-size: 0.65rem;
   }
@@ -596,6 +623,7 @@ body::before {
     opacity: 1;
   }
 }
+
 /* ============================================================
    TICKER-FIX v6 — Triple content, never stops scrolling
    ============================================================ */
@@ -661,26 +689,15 @@ header {
   height: 100% !important;
 }
 
-/*
-  CRITICAL: ticker-inner contains TRIPLE the items.
-  We animate from 0 to -33.333% which = exactly 1 copy width.
-  This gives infinite seamless scroll. Duration = items * time per item.
-  35 items × ~4s each ≈ 140s feels natural and readable.
-*/
 .ticker-inner {
   display: inline-flex !important;
   align-items: center !important;
   height: 100% !important;
   white-space: nowrap !important;
-  /* Use translate3d for GPU acceleration, -33.333% = 1 copy out of 3 */
   animation: tickerScrollFull 160s linear infinite !important;
   will-change: transform !important;
-  /* Ensure animation runs even when tab is in background */
   animation-play-state: running !important;
 }
-
-/* Pause on hover only if you want — disabled by default */
-/* .ticker-track:hover .ticker-inner { animation-play-state: paused !important; } */
 
 .ticker-item {
   font-family: 'Space Mono', monospace !important;
@@ -711,7 +728,7 @@ body {
   background-color: #000 !important;
   color: #fff;
 }
-#hero        { padding-top: 40px !important; }
+#hero        { padding-top: 80px !important; }
 #login-screen{ padding-top: 0 !important; }
 #archive-select { padding-top: 40px !important; }
 #stories { padding-top: 28px !important; }
@@ -719,7 +736,7 @@ body {
 #chapter-sidebar { top: var(--header-h) !important; height: calc(100vh - var(--header-h)) !important; }
 #sidebar { top: var(--header-h) !important; height: calc(100vh - var(--header-h)) !important; }
 
-/* Mobile */
+/* Mobile ticker */
 @media (max-width: 600px) {
   :root {
     --ticker-h: 20px;
@@ -738,13 +755,8 @@ body {
     font-size: 0.44rem !important;
     padding: 0 16px !important;
   }
-  /* Faster on mobile so more text is visible */
   .ticker-inner { animation-duration: 100s !important; }
 }
-
-/* ============================================================
-   ADDITIONS TO style.css — paste these at the very end
-   ============================================================ */
 
 /* ── Site theme toggle button ────────────────────────────── */
 #site-theme-btn {
@@ -767,7 +779,7 @@ body.site-light {
   background-image: radial-gradient(#ccc 1px, transparent 0);
 }
 body.site-light header {
-  background: rgba(240,240,240,0.95);
+  background: rgba(240,240,240,0.95) !important;
   border-bottom-color: #cc0000;
 }
 body.site-light .logo-siharu { color: #111; }
@@ -775,7 +787,7 @@ body.site-light nav a { color: #888; }
 body.site-light nav a:hover,
 body.site-light nav a.active { color: #cc0000; }
 body.site-light #hero { background: transparent; }
-body.site-light .terminal-text { color: #111; }
+body.site-light .terminal-text { color: #111; text-shadow: none; }
 body.site-light .sub-text { color: #888; }
 body.site-light .btn-access { border-color: #cc0000; color: #cc0000; }
 body.site-light .btn-access:hover { background: #cc0000; color: #fff; }
@@ -788,70 +800,45 @@ body.site-light #archive-select { background: #f0f0f0; }
 body.site-light .archive-title { color: #111; }
 body.site-light #site-theme-btn { border-color: #cc0000; color: #cc0000; }
 
-/* Ticker padding for header offset */
-body { padding-top: 0; }
-/* Push content below ticker on pages that have it */
-.has-ticker #hero,
-.has-ticker #login-screen,
-.has-ticker #archive-select {
-  margin-top: 24px;
-}
-
-/* ════════════════════════════════════════════════════════
-   3D INTERACTIVE GLOBE — globe-3d.js (Canvas-based)
-   ════════════════════════════════════════════════════════ */
-
+/* ── 3D GLOBE ── */
 .world {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   cursor: grab;
-  cursor: -moz-grab;
-  cursor: -webkit-grab;
   background: #000;
   z-index: 5;
 }
-
 .world canvas {
   display: block;
   width: 100%;
   height: 100%;
 }
-
-/* Light mode adjustments for globe */
-body.site-light .world {
-  background: #e0e8f0;
-}
-
-/* Mobile optimizations for globe */
+body.site-light .world { background: #e0e8f0; }
 @media (max-width: 600px) {
-  .world {
-    height: 50vh;
-  }
+  .world { height: 50vh; }
 }
+
 /* --- OVERRIDE BOOT FONTS --- */
 .loader, .loader-text, .loader-percent, .loader-bracket, .boot-title {
   font-family: 'Space Mono', monospace !important;
 }
-
 .boot-title {
-  color: #880000 !important; /* Deeper red for horror */
+  color: #880000 !important;
   font-size: 11px !important;
   letter-spacing: 3px !important;
 }
-
 .loader-increment {
   color: #cc0000 !important;
 }
-/* --- GLOBAL ARG INTERFACE FINALIZATION --- */
 
-/* 1. Force the 'crosshair' cursor for a tactical software feel */
+/* --- GLOBAL CURSOR --- */
 body, a, button, [onclick], [role="button"], .login-btn, .btn-access { 
   cursor: crosshair !important; 
 }
 
-/* 2. Enhanced Ticker Contrast - Makes lore easier to read */
+/* --- TICKER CONTRAST --- */
 .ticker-item {
   color: #dd2222 !important;
   letter-spacing: 1px !important;
@@ -859,7 +846,7 @@ body, a, button, [onclick], [role="button"], .login-btn, .btn-access {
   text-transform: uppercase;
 }
 
-/* 3. Terminal Selection Color - Highlights text in red/black instead of blue */
+/* --- SELECTION COLOR --- */
 ::selection {
   background: #ff0000;
   color: #000;
