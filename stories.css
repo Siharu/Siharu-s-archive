@@ -16,7 +16,7 @@ body.light-mode {
   --border-color: #e0e0e0;
 }
 
-#stories { padding:60px 40px; background:var(--black); text-align:center; min-height: 100vh; transition: background 0.3s, color 0.3s; }
+#stories { padding:16px 40px 60px 40px; background:var(--black); text-align:center; min-height: 100vh; transition: background 0.3s, color 0.3s; }
 
 .theme-btn {
   background: radial-gradient(circle at 30% 30%, #444, #111);
@@ -51,6 +51,8 @@ body.light-mode .night-option { opacity: 0.5; }
   75% { opacity: 0.8; filter: brightness(1.1) hue-rotate(10deg); transform: scaleX(0.998); }
   100% { opacity: 1; filter: brightness(1); transform: scaleX(1); }
 }
+
+#stories { padding: 16px 40px 60px 40px !important; background: var(--black); text-align: center; min-height: 100vh; transition: background 0.3s, color 0.3s; }
 
 /* Scan Lines */
 body::before {
