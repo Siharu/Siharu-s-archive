@@ -10,8 +10,6 @@ function randStr(len) {
 const RNG_USER = randStr(8 + Math.floor(Math.random() * 5));
 const RNG_PASS = randStr(10 + Math.floor(Math.random() * 6));
 
-// ⚠️ CREDENTIALS REMOVED — Use /api/auth/verify for validation instead
-
 // ============================================================
 // LOADER + BOOT OVERLAY
 // ============================================================
@@ -83,51 +81,20 @@ const enterBtn      = document.getElementById('enter-archive');
 const heroSection   = document.getElementById('hero');
 const loginScreen   = document.getElementById('login-screen');
 const archiveSelect = document.getElementById('archive-select');
-const accessModal   = document.getElementById('access-modal');
 
-// "Enter Archives" — show the network/visitor modal instead of going straight to login
+// FIX: "Enter Archives" now directly shows archive select
+// No missing accessModal — just skip straight to the content
 if (enterBtn) {
   enterBtn.addEventListener('click', e => {
     e.preventDefault();
     heroSection.style.display = 'none';
-    if (accessModal) {
-      accessModal.style.display = 'flex';
-    } else {
-      // Fallback if modal element missing
-      loginScreen.style.display = 'flex';
-      startLoginStaticTimer();
-    }
+    loginSuccess();
   });
 }
-
-// ── ACCESS MODAL BUTTONS ──────────────────────────────────────
-document.addEventListener('DOMContentLoaded', () => {
-  const btnNetwork = document.getElementById('btn-network');
-  const btnVisitor = document.getElementById('btn-visitor');
-
-  if (btnNetwork) {
-    btnNetwork.addEventListener('click', () => {
-      if (accessModal) accessModal.style.display = 'none';
-      // Network member — skip login, go straight to archive
-      loginSuccess();
-    });
-  }
-
-  if (btnVisitor) {
-    btnVisitor.addEventListener('click', () => {
-      if (accessModal) accessModal.style.display = 'none';
-      // External visitor — show the login screen
-      if (heroSection) heroSection.style.display = 'none';
-      if (loginScreen) loginScreen.style.display = 'flex';
-      startLoginStaticTimer();
-    });
-  }
-});
 
 function showHome() {
   hideAllFx();
   stopLoginStatic();
-  if (accessModal)   accessModal.style.display   = 'none';
   if (loginScreen)   loginScreen.style.display   = 'none';
   if (archiveSelect) archiveSelect.style.display  = 'none';
   if (heroSection)   heroSection.style.display    = 'flex';
@@ -182,7 +149,7 @@ function stopLoginStatic() {
 }
 
 // ============================================================
-// LOGIN LOGIC
+// LOGIN LOGIC (kept for keyboard shortcut / secret access)
 // ============================================================
 const loginSubmit = document.getElementById('login-submit');
 
@@ -237,9 +204,6 @@ function handleLogin() {
   const user = document.getElementById('login-user').value.trim();
   const pass = document.getElementById('login-pass').value.trim();
 
-  const isException = EXCEPTION_CODES.some(c => c.user === user && c.pass === pass);
-  if (isException) { loginSuccess(); return; }
-
   if (user === RNG_USER && pass === RNG_PASS) {
     if (Math.random() < 0.47) { loginSuccess(); return; }
     triggerFailEffect(); return;
@@ -250,13 +214,14 @@ function handleLogin() {
 }
 
 // ============================================================
-// LOGIN SUCCESS — STRIPE REVEAL + SHADOWY FALCON LOGO
+// LOGIN SUCCESS — STRIPE REVEAL
 // ============================================================
 function loginSuccess() {
   stopLoginStatic();
   if (loginScreen)   loginScreen.style.display   = 'none';
-  if (accessModal)   accessModal.style.display   = 'none';
-  if (archiveSelect) archiveSelect.style.display = 'block';
+  if (archiveSelect) {
+    archiveSelect.style.display = 'block';
+  }
   stripeReveal();
   const falconDelay = Math.random() * 4000 + 500;
   setTimeout(triggerFalcon, falconDelay);
@@ -539,7 +504,7 @@ function fxCountdown() {
 }
 
 // ============================================================
-// EXISTING EFFECTS (preserved)
+// MISC EFFECTS
 // ============================================================
 setInterval(() => {
   document.body.style.transform = `translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;
