@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>SIHARU | Official Site-Archive</title>
-<meta name="description" content="Siharu's Archive — original digital art, post-apocalyptic stories, and the Another Sky universe. Explore the WNCORE survivor network, gallery of original drawings, and dark fiction.">
+<meta name="description" content="Siharu's Archive — original digital art, post-apocalyptic stories, and the Another Sky universe. Explore the WNCORE survivor network.">
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="ticker-fix.css">
@@ -12,131 +12,317 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-#archive-select {
-  position: relative;
-  overflow: hidden;
-  padding: 80px 20px;
-  min-height: 70vh;
-  display: none;
+/* ══ RESET / BASE ══ */
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
+body{background:#000;color:#fff;font-family:'Space Mono',monospace;overflow-x:hidden;cursor:crosshair;}
+
+/* ══ SCANLINES ══ */
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:9995;}
+
+/* ══ HEADER ══ */
+header{
+  display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;
+  background:rgba(0,0,0,0.97);
+}
+.header-container{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:12px 36px;border-bottom:1px solid #ff0000;min-height:54px;
 }
 
-#archive-content {
-  position: relative;
-  z-index: 1;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 16px;
+/* Logo — glitches between SIHARU and WNCORE */
+.logo-siharu{
+  font-family:'Space Mono',monospace;letter-spacing:6px;font-size:1.4rem;
+  color:#fff;font-weight:700;text-transform:uppercase;
+  position:relative;display:inline-block;
 }
-
-.archive-section-block {
-  margin: 20px 0;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 14px;
+.logo-siharu::before{
+  content:'WNCORE';
+  position:absolute;inset:0;
+  color:#cc0000;letter-spacing:6px;font-size:1.4rem;
+  opacity:0;
+  clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
 }
-
-.archive-section-label {
-  font-family: 'Space Mono', monospace;
-  font-size: 0.55rem;
-  color: #440000;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  padding: 3px 12px;
-  border: 1px solid #1a0000;
+/* Glitch animation cycles */
+@keyframes logoGlitch{
+  0%,88%{opacity:0;transform:translate(0);}
+  89%{opacity:.9;transform:translate(-3px,1px);filter:hue-rotate(20deg);}
+  91%{opacity:0;}
+  92%{opacity:.8;transform:translate(3px,-1px);filter:hue-rotate(-15deg);}
+  94%{opacity:0;}
+  95%{opacity:.95;transform:translate(-2px,0);}
+  97%{opacity:0;}
+  98%{opacity:.7;transform:translate(2px,1px);}
+  100%{opacity:0;}
 }
-
-.archive-section-title {
-  font-family: 'Anton', sans-serif;
-  font-size: clamp(1.6rem, 5vw, 2.8rem);
-  color: #fff;
-  letter-spacing: 3px;
-  text-transform: uppercase;
-  text-shadow: 0 0 20px rgba(255,0,0,0.2);
+.logo-siharu::before{animation:logoGlitch 6s steps(1) infinite;}
+.logo-link{text-decoration:none;}
+/* Static red glitch stripes on the logo text itself */
+@keyframes logoStaticGlitch{
+  0%,95%,100%{text-shadow:none;}
+  96%{text-shadow:-2px 0 #cc0000, 2px 0 #00cccc;}
+  97%{text-shadow:2px 0 #cc0000, -2px 0 #00cccc;}
+  98%{text-shadow:none;filter:brightness(2);}
+  99%{text-shadow:-3px 0 #ff0000;}
 }
+.logo-siharu{animation:logoStaticGlitch 6s steps(1) infinite;}
 
-body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
-
-.archive-divider {
-  width: 200px;
-  height: 1px;
-  background: linear-gradient(90deg, transparent, #330000, transparent);
-  margin: 10px 0;
+/* ══ TICKER ══ */
+#news-ticker-wrap{
+  width:100%;height:22px;background:#050000;
+  border-bottom:1px solid #2a0000;
+  display:flex;align-items:center;overflow:hidden;flex-shrink:0;
 }
-
+.ticker-label{
+  flex-shrink:0;background:#cc0000;color:#000;
+  font-family:'Space Mono',monospace;font-size:0.48rem;font-weight:bold;
+  padding:0 9px;letter-spacing:1.5px;height:100%;display:flex;align-items:center;white-space:nowrap;
+}
+.ticker-track{flex:1;overflow:hidden;height:100%;}
+.ticker-inner{
+  display:inline-flex;align-items:center;height:100%;white-space:nowrap;
+  animation:tickerScrollFull 160s linear infinite;will-change:transform;
+}
+.ticker-item{font-family:'Space Mono',monospace;font-size:0.52rem;color:#bb2222;padding:0 28px;letter-spacing:0.3px;display:inline-block;white-space:nowrap;}
+.ticker-sep{color:#440000;font-size:0.5rem;display:inline-block;}
+@keyframes tickerScrollFull{0%{transform:translate3d(0,0,0);}100%{transform:translate3d(-33.3333%,0,0);}}
 @media(max-width:600px){
-  #site-logs-tab { left:10px; }
+  .ticker-item{font-size:0.42rem;padding:0 14px;}
+  .ticker-label{font-size:0.38rem;padding:0 6px;}
+}
+
+/* ══ BOOT OVERLAY ══ */
+#boot{
+  position:fixed;inset:0;background:#000;
+  display:flex;align-items:center;justify-content:center;
+  z-index:9999;transition:opacity .5s;padding:20px;flex-direction:column;gap:24px;
+}
+.boot-title{color:#880000;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;text-align:center;}
+.loader{font-family:'Space Mono',monospace;color:#ff0044;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;}
+.loader-text{font-size:11px;color:#ff0044;letter-spacing:2px;}
+.loader-bar-row{display:flex;flex-direction:row;align-items:center;white-space:nowrap;max-width:100%;overflow:hidden;}
+.loader-bracket{font-size:10px;color:#ff0044;flex-shrink:0;}
+.loader-increment{font-size:10px;color:#fff;display:inline-block;width:9px;text-align:center;}
+.loader-percent{font-size:11px;color:#ff0044;letter-spacing:2px;}
+@keyframes bootGlitchOut{0%{transform:translate(0);filter:none;opacity:1;}30%{transform:translate(-4px,2px);filter:hue-rotate(90deg) brightness(2);}60%{transform:translate(4px,-2px);filter:invert(1);}100%{transform:translate(0);filter:none;opacity:0;}}
+#boot.glitch-out{animation:bootGlitchOut 0.5s steps(1,end) forwards;}
+
+/* ══ HERO ══ */
+#hero{
+  min-height:80vh;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;
+  padding:80px 20px;position:relative;overflow:hidden;
+  background:radial-gradient(ellipse at 20% 50%,rgba(100,0,0,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(80,0,0,.08) 0%,transparent 50%),#000;
+}
+#hero::before{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;opacity:.6;mix-blend-mode:screen;}
+
+/* Horizontal scan beam */
+@keyframes scanBeam{0%{transform:translateY(-100vh);}100%{transform:translateY(100vh);}}
+#hero-beam{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,0,0,.08),rgba(255,0,0,.15),rgba(255,0,0,.08),transparent);animation:scanBeam 10s linear infinite;pointer-events:none;z-index:2;}
+
+.terminal-text{
+  font-family:'Space Mono',monospace;font-size:clamp(2.2rem,7vw,4.5rem);
+  font-weight:700;letter-spacing:8px;color:#cc0000;text-transform:uppercase;
+  position:relative;line-height:1.2;margin-bottom:14px;
+  text-shadow:0 0 30px rgba(200,0,0,.4),0 0 60px rgba(150,0,0,.2);
+}
+.sub-text{font-family:'Space Mono',monospace;font-size:clamp(.6rem,1.8vw,.9rem);color:#664444;letter-spacing:4px;text-transform:uppercase;margin-bottom:40px;}
+
+/* Hidden RNG credentials (hover bottom-right) */
+.hidden-signal{
+  position:fixed;bottom:18px;right:18px;opacity:0;transition:opacity .4s;
+  display:flex;flex-direction:column;align-items:flex-end;gap:4px;cursor:default;z-index:500;
+}
+.hidden-signal:hover{opacity:1;}
+.signal-label{font-family:'Space Mono',monospace;font-size:7px;color:#00ff9c;letter-spacing:1px;}
+.signal-cred{font-family:'Space Mono',monospace;font-size:8px;color:#ff0044;letter-spacing:1px;background:#000;padding:3px 6px;border:1px solid #ff004430;}
+/* Mobile: tap the bottom-right corner to reveal */
+@media(hover:none){.hidden-signal{opacity:0;}.hidden-signal:active{opacity:1;}}
+
+/* ══ ACCESS CHOICE SCREEN ══ */
+#access-choice{
+  display:none;min-height:80vh;flex-direction:column;
+  align-items:center;justify-content:center;text-align:center;padding:60px 20px;
+  background:radial-gradient(ellipse at center,rgba(60,0,0,.15) 0%,transparent 70%),#000;
+}
+.ac-title{font-family:'Anton',sans-serif;font-size:clamp(1.6rem,5vw,3rem);color:#fff;letter-spacing:4px;text-transform:uppercase;margin-bottom:8px;text-shadow:0 0 20px rgba(200,0,0,.3);}
+.ac-sub{font-size:.5rem;color:#440000;letter-spacing:3px;margin-bottom:48px;}
+.ac-cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;}
+.ac-card{
+  width:clamp(200px,40vw,280px);padding:32px 24px;
+  background:#050000;border:1px solid #330000;border-top:2px solid #cc0000;
+  cursor:pointer;transition:.2s;position:relative;overflow:hidden;
+}
+.ac-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(200,0,0,.06),transparent);transform:translateX(-100%);transition:transform .3s;}
+.ac-card:hover::before{transform:translateX(100%);}
+.ac-card:hover{border-color:#880000;border-top-color:#ff0000;box-shadow:0 0 24px rgba(200,0,0,.2);}
+.ac-card-icon{font-size:2rem;display:block;margin-bottom:14px;}
+.ac-card-title{font-family:'Anton',sans-serif;font-size:1.2rem;color:#cc0000;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;}
+.ac-card-desc{font-size:.38rem;color:#442222;letter-spacing:1px;line-height:1.8;}
+.ac-card-hint{font-size:.32rem;color:#221111;letter-spacing:1px;margin-top:10px;font-style:italic;}
+
+/* ══ LOGIN SCREEN ══ */
+#login-screen{
+  display:none;min-height:70vh;align-items:center;justify-content:center;
+  flex-direction:column;padding:40px 20px;
+}
+.login-box{
+  display:flex;flex-direction:column;gap:20px;
+  width:100%;max-width:500px;border:1px solid #cc0000;padding:40px;
+  background:#050505;position:relative;overflow:hidden;
+}
+#login-static-canvas{position:absolute;top:0;left:0;width:100%;height:80px;pointer-events:none;opacity:0;transition:opacity .5s;z-index:2;}
+#login-static-canvas.active{opacity:1;}
+.login-title{font-family:'Space Mono',monospace;font-size:11px;color:#880000;letter-spacing:3px;position:relative;z-index:3;}
+.login-title.hidden{opacity:0;}
+.login-subtitle{font-family:'Space Mono',monospace;font-size:8px;color:#555;letter-spacing:2px;margin-top:-8px;}
+.login-field{display:flex;flex-direction:column;gap:8px;}
+.login-label{font-family:'Space Mono',monospace;font-size:8px;color:#cc0000;letter-spacing:1px;}
+.login-input{background:#000;border:1px solid #333;border-bottom:1px solid #cc0000;color:#fff;font-family:'Space Mono',monospace;font-size:10px;padding:10px 8px;outline:none;letter-spacing:2px;width:100%;transition:border-color .3s;}
+.login-input:focus{border-bottom-color:#ff0000;box-shadow:0 0 8px rgba(255,0,0,.2);}
+.login-error{font-family:'Space Mono',monospace;font-size:7px;color:#ff0000;min-height:14px;letter-spacing:1px;}
+.login-hint{font-family:'Space Mono',monospace;font-size:7px;color:#331111;letter-spacing:1px;line-height:1.7;}
+.btn-access{
+  display:inline-block;font-family:'Space Mono',monospace;font-size:.8rem;
+  letter-spacing:3px;text-transform:uppercase;color:#cc0000;
+  border:1px solid #cc0000;padding:13px 28px;text-decoration:none;
+  background:transparent;cursor:crosshair;transition:.2s;
+}
+.btn-access:hover{color:#fff;border-color:#ff0000;box-shadow:0 0 20px rgba(255,0,0,.3);}
+.login-btn{width:100%;text-align:center;margin-top:8px;}
+
+/* ══ ARCHIVE SELECT ══ */
+#archive-select{
+  display:none;min-height:70vh;padding:60px 20px 80px;
+  background:radial-gradient(ellipse at center,rgba(50,0,0,.12) 0%,transparent 70%),#000;
+}
+#stripe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;display:none;}
+.archive-grid{
+  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+  gap:20px;max-width:900px;margin:0 auto;padding-top:24px;
+}
+.archive-card{
+  padding:28px 24px;background:#050000;
+  border:1px solid #1a0000;border-top:2px solid #cc0000;
+  cursor:pointer;text-decoration:none;display:block;
+  transition:.2s;position:relative;overflow:hidden;
+}
+.archive-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#000,#cc0000,#ff3300,#cc0000,#000);background-size:200%;animation:none;}
+.archive-card:hover{border-color:#550000;border-top-color:#ff0000;box-shadow:0 0 20px rgba(200,0,0,.15);transform:translateY(-2px);}
+.archive-card:hover::before{animation:archiveBorder 1.5s linear infinite;}
+@keyframes archiveBorder{to{background-position:200%;}}
+.archive-card-label{font-size:.36rem;color:#440000;letter-spacing:3px;margin-bottom:8px;display:block;}
+.archive-card-title{font-family:'Anton',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;}
+.archive-card-desc{font-size:.4rem;color:#552222;letter-spacing:1px;line-height:1.7;}
+.archive-head{text-align:center;margin-bottom:32px;}
+.archive-head-title{font-family:'Anton',sans-serif;font-size:clamp(1.8rem,5vw,3rem);color:#fff;letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 20px rgba(200,0,0,.3);}
+.archive-head-sub{font-size:.42rem;color:#440000;letter-spacing:3px;margin-top:6px;}
+
+/* ══ FAILURE FX ══ */
+.fx-overlay{position:fixed;inset:0;z-index:8000;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000;overflow:hidden;padding:20px;}
+.fx-msg{font-family:'Space Mono',monospace;font-size:clamp(8px,2.5vw,15px);color:#ff0000;text-align:center;z-index:10;position:relative;line-height:2;padding:20px;animation:glitchText .5s infinite;}
+@keyframes glitchText{0%{text-shadow:2px 0 red,-2px 0 cyan}50%{text-shadow:-2px 0 red,2px 0 cyan}100%{text-shadow:2px 0 red,-2px 0 cyan}}
+#fx-countdown{background:#000;gap:20px;}
+.countdown-clock{font-family:'Space Mono',monospace;font-size:clamp(50px,18vw,110px);color:#ff0000;animation:glitchText 1s infinite;}
+.countdown-label{font-family:'Space Mono',monospace;font-size:clamp(6px,2vw,9px);color:#555;letter-spacing:2px;text-align:center;}
+
+/* ══ FALCON ══ */
+@keyframes falconPop{0%{transform:scale(.5);opacity:0;}20%{transform:scale(1.3);opacity:1;}80%{transform:scale(1);opacity:1;}100%{transform:scale(.5);opacity:0;}}
+.logo-falcon{display:inline-block;animation:falconPop 1s ease-in-out forwards;filter:drop-shadow(0 0 8px #ff0000);}
+
+/* ══ MOBILE ══ */
+@media(max-width:600px){
+  .header-container{padding:10px 14px;}
+  .logo-siharu{font-size:1.1rem;letter-spacing:3px;}
+  #hero{padding:40px 16px;min-height:60vh;}
+  .terminal-text{font-size:clamp(1.8rem,11vw,2.8rem);letter-spacing:4px;}
+  .sub-text{font-size:.58rem;letter-spacing:2px;}
+  .ac-cards{flex-direction:column;align-items:center;}
+  .ac-card{width:100%;max-width:320px;}
+  .login-box{padding:24px 16px;}
+  .archive-grid{grid-template-columns:1fr;}
+  .archive-head-title{font-size:1.6rem;}
+  #news-ticker-wrap .ticker-item{font-size:.4rem;padding:0 12px;}
 }
 </style>
 </head>
 <body>
 
-<!-- SEO -->
-<div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
-  <h1>WNCORE</h1>
-  <p>Welcome to Siharu's Archive, a creative portfolio featuring original digital artwork, post-apocalyptic fiction set in the Another Sky universe, and an interactive survivor chat network called WNCORE.</p>
-  <h2>WNCORE MEDIA FILES</h2>
-  <a href="gallery.html">MEDIA AND FILES</a>
-  <h2>WNCORE NEWS AND ENCRPTIONS</h2>
-  <a href="stories.html">NEWS</a>
-  <h2>WNCORE Survivor Network</h2>
-  <h2>The Signal Chronicle — News</h2>
-  <a href="newspaper.html">Read The Signal Chronicle</a>
+<!-- SEO hidden -->
+<div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;">
+  <h1>WNCORE Survivor Network — SIHARU Archive</h1>
+  <a href="stories.html">Stories</a>
+  <a href="gallery.html">Gallery</a>
+  <a href="newspaper.html">The Signal Chronicle</a>
 </div>
 
-<!-- Connecting Overlay -->
+<!-- Boot overlay -->
 <div id="boot">
-  <div class="boot-inner">
-    <div class="boot-title">CONNECTING TO ARCHIVES...</div>
-    <div class="loader">
-      <div class="loader-text">Loading...</div>
-      <div class="loader-bar-row">
-        <span class="loader-bracket">[</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-bracket">]</span>
-      </div>
-      <span class="loader-percent">000.0%</span>
+  <div class="boot-title">CONNECTING TO ARCHIVES...</div>
+  <div class="loader">
+    <div class="loader-text">Loading...</div>
+    <div class="loader-bar-row">
+      <span class="loader-bracket">[</span>
+      <span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span>
+      <span class="loader-bracket">]</span>
     </div>
+    <span class="loader-percent">000.0%</span>
   </div>
 </div>
 
-<!-- Header -->
+<!-- HEADER — no nav links except SIHARU logo -->
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
-    <nav style="display:flex;align-items:center;gap:20px;">
-      <a href="stories.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#550000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">STORIES</a>
-      <a href="gallery.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#550000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">GALLERY</a>
-      <a href="newspaper.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#cc0000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;border:1px solid #330000;padding:4px 10px;transition:all 0.2s;" onmouseover="this.style.borderColor='#cc0000';this.style.background='rgba(200,0,0,0.1)'" onmouseout="this.style.borderColor='#330000';this.style.background='transparent'">📰 CHRONICLE</a>
-    </nav>
-    <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
   </div>
   <div id="news-ticker-wrap">
+    <div class="ticker-label">WNCORE</div>
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
 </header>
 
-<!-- Hero -->
+<!-- HERO -->
 <section id="hero">
-  <!-- FIX 1: "TRANSMISSION CONNECTED" in white -->
-  <div class="terminal-text" id="welcome-text" style="color:#ffffff;text-shadow:0 0 30px rgba(255,255,255,0.15),0 0 60px rgba(200,0,0,0.1);">TRANSMISSION CONNECTED</div>
+  <div id="hero-beam"></div>
+  <div class="terminal-text" id="welcome-text">TRANSMISSION CONNECTED</div>
   <div class="sub-text">Explore the archives</div>
-  <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
-  <div class="hidden-signal" id="hidden-signal">
-    <span class="signal-label">// SIGNAL DETECTED</span>
-    <span class="signal-cred" id="signal-user"></span>
-    <span class="signal-cred" id="signal-pass"></span>
+  <button class="btn-access" id="enter-archive">Enter Archives</button>
+</section>
+
+<!-- Hidden RNG credentials (hover bottom-right corner) -->
+<div class="hidden-signal" id="hidden-signal">
+  <span class="signal-label">// SIGNAL DETECTED</span>
+  <span class="signal-cred" id="signal-user"></span>
+  <span class="signal-cred" id="signal-pass"></span>
+</div>
+
+<!-- ACCESS CHOICE — are you network or visitor? -->
+<section id="access-choice">
+  <div class="ac-title"> IDENTIFY YOURSELF</div>
+  <div class="ac-sub">// SELECT YOUR ACCESS LEVEL</div>
+  <div class="ac-cards">
+    <div class="ac-card" onclick="chooseNetwork()">
+      <span class="ac-card-icon">📡</span>
+      <div class="ac-card-title">Part of the Network</div>
+      <div class="ac-card-desc">WNCORE members, operators, and survivors with prior access credentials.</div>
+      <div class="ac-card-hint">If you have visited and authenticated before, your session will be recognized.</div>
+    </div>
+    <div class="ac-card" onclick="chooseVisitor()">
+      <span class="ac-card-icon">👁</span>
+      <div class="ac-card-title">External Visitor</div>
+      <div class="ac-card-desc">New to the archive. No prior credentials. Must authenticate to proceed.</div>
+      <div class="ac-card-hint">Credentials are hidden somewhere on this page. Look carefully.</div>
+    </div>
   </div>
 </section>
 
-<!-- Login Screen -->
-<section id="login-screen" style="display:none;">
+<!-- LOGIN SCREEN -->
+<section id="login-screen">
   <div class="login-box">
     <canvas id="login-static-canvas"></canvas>
     <div class="login-title" id="login-title">&gt; ARCHIVE_ACCESS</div>
-    <div class="login-subtitle">AUTHENTICATION REQUIRED</div>
+    <div class="login-subtitle">VISITOR AUTHENTICATION REQUIRED</div>
     <div class="login-field">
       <label class="login-label">&gt; USER_ID:</label>
       <input type="text" id="login-user" class="login-input" autocomplete="off" spellcheck="false" />
@@ -146,75 +332,377 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
       <input type="password" id="login-pass" class="login-input" autocomplete="off" />
     </div>
     <div class="login-error" id="login-error"></div>
+    <div class="login-hint">
+      Credentials are hidden in plain sight on the main page.<br>
+      Known operators: Siharu847 · kat24
+    </div>
     <button class="btn-access login-btn" id="login-submit">&gt; AUTHENTICATE</button>
   </div>
 </section>
 
-<!-- Archive Selection -->
+<!-- ARCHIVE SELECT -->
 <section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
-  <div id="archive-content">
-    <div class="archive-section-block">
-      <div class="archive-section-label">// BROADCAST NETWORK</div>
-      <div class="archive-section-title">WNCORE Media &amp; News</div>
-      <a href="stories.html" class="btn-access">Enter WNCORE &rarr;</a>
+  <div style="max-width:900px;margin:0 auto;padding:0 16px;">
+    <div class="archive-head">
+      <div class="archive-head-title">WNCORE ARCHIVE</div>
+      <div class="archive-head-sub">// SELECT TRANSMISSION TYPE</div>
     </div>
-
-    <div class="archive-divider"></div>
-
-    <div class="archive-section-block">
-      <div class="archive-section-label">// FIELD TRANSMISSIONS</div>
-      <div class="archive-section-title">The Signal Chronicle</div>
-      <a href="newspaper.html" class="btn-access">Read the Chronicle &rarr;</a>
-    </div>
-
-    <div class="archive-divider"></div>
-
-    <div class="archive-section-block">
-      <div class="archive-section-label">// VISUAL ARCHIVE</div>
-      <div class="archive-section-title">Archived Gallery</div>
-      <a href="gallery.html" class="btn-access">Enter Gallery &rarr;</a>
+    <div class="archive-grid">
+      <a href="stories.html" class="archive-card">
+        <span class="archive-card-label">// BROADCAST NETWORK</span>
+        <div class="archive-card-title">WNCORE Media &amp; Stories</div>
+        <div class="archive-card-desc">Survivor transmissions.The full archive.</div>
+      </a>
+      <a href="newspaper.html" class="archive-card">
+        <span class="archive-card-label">// FIELD TRANSMISSIONS</span>
+        <div class="archive-card-title">Signal Chronicle</div>
+        <div class="archive-card-desc">Real-time news decoded into post-apocalyptic dispatches. Updated continuously.</div>
+      </a>
+      <a href="gallery.html" class="archive-card">
+        <span class="archive-card-label">// VISUAL ARCHIVE</span>
+        <div class="archive-card-title">Archived Gallery</div>
+        <div class="archive-card-desc">Pre-outbreak documentation. Visual field reports.</div>
+      </a>
     </div>
   </div>
 </section>
 
-<!-- Failure Overlays -->
-<div id="fx-blood" class="fx-overlay" style="display:none;">
-  <div class="fx-msg">YOU ARE NOT SUPPOSED TO BE HERE</div>
-  <canvas id="blood-canvas"></canvas>
-</div>
-<div id="fx-malware" class="fx-overlay" style="display:none;">
-  <div class="fx-msg" style="color:#00ff00;">MALWARE DETECTED</div>
-  <canvas id="matrix-canvas"></canvas>
-</div>
-<div id="fx-rain" class="fx-overlay" style="display:none; background:#000;">
-  <div class="fx-msg" id="fx-rain-msg" style="color:#fff;">I WISH I WAS HELPFUL TO YOU</div>
-  <canvas id="rain-canvas"></canvas>
-</div>
-<div id="fx-static" class="fx-overlay" style="display:none;">
-  <div class="fx-msg" style="z-index:20;text-shadow:0 0 10px #fff;color:#fff;">HEY MAN YOU ARE NOT FROM HERE ARE YOU?<br>GET BACK TO YOUR PLACE</div>
-  <canvas id="static-canvas"></canvas>
-</div>
-<div id="fx-countdown" class="fx-overlay" style="display:none;">
-  <div class="fx-msg">INVALID USERNAME AND PASSWORD</div>
-  <div class="countdown-clock" id="countdown-num">10</div>
-  <div class="countdown-label">RETURNING TO HOME...</div>
-</div>
-
-<script src="main.js"></script>
+<!-- Failure FX overlays -->
+<div id="fx-blood"    class="fx-overlay" style="display:none;"><div class="fx-msg">YOU ARE NOT SUPPOSED TO BE HERE</div><canvas id="blood-canvas"></canvas></div>
+<div id="fx-malware"  class="fx-overlay" style="display:none;"><div class="fx-msg" style="color:#00ff00;">MALWARE DETECTED</div><canvas id="matrix-canvas"></canvas></div>
+<div id="fx-rain"     class="fx-overlay" style="display:none;background:#000;"><div class="fx-msg" id="fx-rain-msg" style="color:#fff;">I WISH I WAS HELPFUL TO YOU</div><canvas id="rain-canvas"></canvas></div>
+<div id="fx-static"   class="fx-overlay" style="display:none;"><div class="fx-msg" style="z-index:20;text-shadow:0 0 10px #fff;color:#fff;">HEY MAN YOU ARE NOT FROM HERE ARE YOU?<br>GET BACK TO YOUR PLACE</div><canvas id="static-canvas"></canvas></div>
+<div id="fx-countdown" class="fx-overlay" style="display:none;"><div class="fx-msg">INVALID USERNAME AND PASSWORD</div><div class="countdown-clock" id="countdown-num">10</div><div class="countdown-label">RETURNING TO HOME...</div></div>
 
 <script>
-  // Site light/dark mode
-  const siteThemeBtn   = document.getElementById('site-theme-btn');
-  const savedSiteTheme = localStorage.getItem('site_theme') || 'dark';
-  if (savedSiteTheme === 'light') document.body.classList.add('site-light');
-  siteThemeBtn.addEventListener('click', () => {
-    document.body.classList.toggle('site-light');
-    const isLight = document.body.classList.contains('site-light');
-    localStorage.setItem('site_theme', isLight ? 'light' : 'dark');
-    siteThemeBtn.textContent = isLight ? '●' : '◐';
+// ═══════════════════════════════════════════
+// RNG CREDENTIALS
+// ═══════════════════════════════════════════
+const RNG_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
+function randStr(len) { let s=''; for(let i=0;i<len;i++) s+=RNG_CHARS[Math.floor(Math.random()*RNG_CHARS.length)]; return s; }
+const RNG_USER = randStr(8+Math.floor(Math.random()*5));
+const RNG_PASS = randStr(10+Math.floor(Math.random()*6));
+
+// Known valid credentials
+const VALID_CREDS = [
+  { user:'Siharu847', pass:'illgetoutofthisworld275745397' },
+  { user:'kat24',     pass:'jackiejackerjackingoffto991' },
+];
+
+document.getElementById('signal-user').textContent = 'USER: ' + RNG_USER;
+document.getElementById('signal-pass').textContent = 'PASS: ' + RNG_PASS;
+
+// ═══════════════════════════════════════════
+// BOOT LOADER
+// ═══════════════════════════════════════════
+window.addEventListener('load', () => {
+  const boot = document.getElementById('boot');
+  const increments = Array.from(document.querySelectorAll('.loader-increment'));
+  const percentEl  = document.querySelector('.loader-percent');
+  const loaderText = document.querySelector('.loader-text');
+
+  if (!increments.length) {
+    setTimeout(() => { boot.style.opacity='0'; setTimeout(()=>boot.style.display='none',500); }, 1500);
+    return;
+  }
+
+  const loaderLength = increments.length;
+  const ratio = 100 / loaderLength;
+  let loaded = 0, currentInc = null;
+
+  function formatPercent(val) {
+    const rounded = Math.round(val*10)/10;
+    let str = rounded.toFixed(1);
+    if (val<10) str='  '+str; else if (val<100) str=' '+str;
+    return str+'%';
+  }
+
+  const loading = setInterval(() => {
+    if (loaded < 99.9) {
+      loaded += 0.1;
+      percentEl.textContent = formatPercent(loaded);
+      const newInc = Math.round(loaded/ratio);
+      if (newInc !== currentInc && newInc < loaderLength) {
+        currentInc = newInc;
+        increments[currentInc].textContent = '█ ';
+      }
+    } else {
+      clearInterval(loading);
+      loaderText.textContent = 'Loaded';
+      percentEl.textContent  = '100.0%';
+      increments.forEach(inc => { if(inc.textContent.trim()==='') inc.textContent='█ '; });
+      setTimeout(() => {
+        boot.classList.add('glitch-out');
+        setTimeout(() => boot.style.display='none', 500);
+      }, 400);
+    }
+  }, 10);
+});
+
+// ═══════════════════════════════════════════
+// SESSION CHECK
+// ═══════════════════════════════════════════
+function hasValidSession() {
+  return localStorage.getItem('wncore_authenticated') === 'true';
+}
+
+function setSession() {
+  localStorage.setItem('wncore_authenticated', 'true');
+  localStorage.setItem('wncore_auth_time', Date.now().toString());
+}
+
+// ═══════════════════════════════════════════
+// NAVIGATION
+// ═══════════════════════════════════════════
+function show(sectionId) {
+  ['hero','access-choice','login-screen','archive-select'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
   });
-  siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
+  const target = document.getElementById(sectionId);
+  if (target) target.style.display = sectionId === 'archive-select' ? 'block' : (sectionId === 'login-screen' ? 'flex' : 'flex');
+}
+
+// Enter Archives button
+document.getElementById('enter-archive').addEventListener('click', e => {
+  e.preventDefault();
+  // If already authenticated (returning network member) — go straight to archive
+  if (hasValidSession()) {
+    loginSuccess();
+    return;
+  }
+  // Otherwise show the choice screen
+  show('access-choice');
+  triggerFalcon();
+});
+
+// User chooses "Part of the Network"
+function chooseNetwork() {
+  if (hasValidSession()) {
+    loginSuccess();
+  } else {
+    // Not authenticated before — show login with network hint
+    show('login-screen');
+    document.getElementById('login-title').textContent = '> NETWORK_AUTH';
+    startLoginStaticTimer();
+  }
+}
+
+// User chooses "External Visitor"
+function chooseVisitor() {
+  show('login-screen');
+  document.getElementById('login-title').textContent = '> VISITOR_AUTH';
+  startLoginStaticTimer();
+}
+
+// ═══════════════════════════════════════════
+// LOGIN
+// ═══════════════════════════════════════════
+let loginStaticTimer = null, loginStaticFrame = null, loginStaticActive = false;
+
+function startLoginStaticTimer() {
+  loginStaticTimer = setTimeout(activateLoginStatic, 10000);
+}
+function activateLoginStatic() {
+  loginStaticActive = true;
+  const canvas = document.getElementById('login-static-canvas');
+  const title  = document.getElementById('login-title');
+  if (!canvas || !title) return;
+  canvas.classList.add('active');
+  title.classList.add('hidden');
+  const ctx = canvas.getContext('2d');
+  function drawStatic() {
+    if (!loginStaticActive) return;
+    canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
+    const imgData = ctx.createImageData(canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i=0;i<d.length;i+=4) {
+      const v = Math.random()>.5?255:0;
+      d[i]=v>0?180+Math.random()*75:0; d[i+1]=0; d[i+2]=0; d[i+3]=200;
+    }
+    ctx.putImageData(imgData,0,0);
+    loginStaticFrame = requestAnimationFrame(drawStatic);
+  }
+  drawStatic();
+}
+function stopLoginStatic() {
+  loginStaticActive = false;
+  if (loginStaticTimer) { clearTimeout(loginStaticTimer); loginStaticTimer=null; }
+  if (loginStaticFrame) { cancelAnimationFrame(loginStaticFrame); loginStaticFrame=null; }
+  const canvas = document.getElementById('login-static-canvas');
+  const title  = document.getElementById('login-title');
+  if (canvas) canvas.classList.remove('active');
+  if (title)  title.classList.remove('hidden');
+}
+
+document.getElementById('login-submit').addEventListener('click', handleLogin);
+document.addEventListener('keydown', e => {
+  if (document.getElementById('login-screen').style.display !== 'none' && e.key==='Enter') handleLogin();
+});
+
+function handleLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value.trim();
+  const err  = document.getElementById('login-error');
+
+  // Check RNG credentials (random chance success like original)
+  if (user === RNG_USER && pass === RNG_PASS) {
+    if (Math.random() < 0.47) { loginSuccess(); return; }
+    triggerFailEffect(); return;
+  }
+
+  // Check known valid credentials
+  const matched = VALID_CREDS.some(c => c.user === user && c.pass === pass);
+  if (matched) { loginSuccess(); return; }
+
+  // 2% random success (original easter egg)
+  if (Math.random() < 0.02) { loginSuccess(); return; }
+
+  err.textContent = '// ACCESS DENIED';
+  setTimeout(() => err.textContent='', 2000);
+  triggerFailEffect();
+}
+
+function loginSuccess() {
+  stopLoginStatic();
+  setSession();
+  show('archive-select');
+  stripeReveal();
+  const falconDelay = Math.random()*4000+500;
+  setTimeout(triggerFalcon, falconDelay);
+}
+
+// ═══════════════════════════════════════════
+// STRIPE REVEAL
+// ═══════════════════════════════════════════
+function stripeReveal() {
+  const canvas = document.getElementById('stripe-canvas');
+  if (!canvas) return;
+  canvas.style.display='block';
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  const ctx = canvas.getContext('2d');
+  const stripes = [];
+  for (let i=0;i<80;i++) {
+    const hue=Math.round(Math.random()*360);
+    const color=`hsl(${hue},80%,65%)`;
+    const height=Math.round(Math.random()*12+2);
+    const width=Math.round(canvas.width/10+Math.random()*canvas.width/8);
+    const x=Math.round((canvas.width+width)*Math.random()-width);
+    const y=Math.round(canvas.height*Math.random());
+    const born=performance.now()+Math.random()*400;
+    stripes.push({x,y,width,height,color,born,life:0});
+  }
+  function drawStripes(now) {
+    ctx.clearRect(0,0,canvas.width,canvas.height);
+    let allDead=true;
+    for(const s of stripes){
+      if(now<s.born){allDead=false;continue;}
+      s.life=now-s.born;
+      if(s.life>300) continue;
+      allDead=false;
+      const progress=Math.min(s.life/300,1);
+      const alpha=1-Math.pow(progress,2);
+      const wobble=Math.sin(s.life*.1)*8;
+      const shrinkW=s.width*(1-progress*.5);
+      ctx.globalAlpha=alpha; ctx.fillStyle=s.color;
+      ctx.fillRect(s.x+wobble,s.y,shrinkW,s.height);
+    }
+    ctx.globalAlpha=1;
+    if(!allDead) requestAnimationFrame(drawStripes);
+    else { ctx.clearRect(0,0,canvas.width,canvas.height); canvas.style.display='none'; }
+  }
+  requestAnimationFrame(drawStripes);
+}
+
+// ═══════════════════════════════════════════
+// FALCON EASTER EGG
+// ═══════════════════════════════════════════
+function triggerFalcon() {
+  const logoEl = document.getElementById('logo-siharu');
+  if (!logoEl) return;
+  const original = logoEl.textContent;
+  logoEl.innerHTML = `<span class="logo-falcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30"><defs><filter id="falcon-glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/><circle cx="51" cy="21" r="1.2" fill="#ff0000" opacity="0.8"/></svg></span>`;
+  setTimeout(() => logoEl.textContent = original, 1200);
+}
+
+// ═══════════════════════════════════════════
+// FAILURE EFFECTS
+// ═══════════════════════════════════════════
+function hideAllFx() {
+  ['fx-blood','fx-malware','fx-rain','fx-static','fx-countdown'].forEach(id => {
+    const el=document.getElementById(id);
+    if(el){el.style.display='none';el.style.opacity='1';}
+  });
+}
+
+function triggerFailEffect() {
+  const effect = Math.floor(Math.random()*5)+1;
+  switch(effect){
+    case 1: fxBlood();break;
+    case 2: fxMalware();break;
+    case 3: fxWhiteRain();break;
+    case 4: fxStatic();break;
+    case 5: fxCountdown();break;
+  }
+}
+
+function fxBlood() {
+  const overlay=document.getElementById('fx-blood');overlay.style.display='flex';
+  const canvas=document.getElementById('blood-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const drops=Array.from({length:80},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:4+Math.random()*6,len:15+Math.random()*30,width:1+Math.random()*3}));
+  let frame;
+  function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=`rgba(${180+Math.floor(Math.random()*75)},0,0,.85)`;ctx.lineWidth=d.width;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}
+  draw();
+  setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';show('hero');},1000);},4000);
+}
+function fxMalware() {
+  const overlay=document.getElementById('fx-malware');overlay.style.display='flex';
+  const canvas=document.getElementById('matrix-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');const cols=Math.floor(canvas.width/16);const drops=Array(cols).fill(1);let frame;
+  function drawMatrix(){ctx.fillStyle='rgba(0,0,0,.05)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff00';ctx.font='14px monospace';drops.forEach((y,i)=>{ctx.fillText(String.fromCharCode(0x30A0+Math.random()*96),i*16,y*16);if(y*16>canvas.height&&Math.random()>.975)drops[i]=0;drops[i]++;});frame=requestAnimationFrame(drawMatrix);}
+  drawMatrix();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';window.location.href='https://www.google.com';},3000);
+}
+function fxWhiteRain() {
+  const overlay=document.getElementById('fx-rain');overlay.style.display='flex';overlay.style.background='#000';
+  const canvas=document.getElementById('rain-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');let phase='white',bgWhiteness=0,elapsed=0;
+  const drops=Array.from({length:120},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:5+Math.random()*7,len:12+Math.random()*20}));
+  let frame;
+  function draw(){elapsed+=16;if(elapsed>2000&&phase==='white')phase='black';if(phase==='white'){bgWhiteness=Math.min(bgWhiteness+2,255);overlay.style.background=`rgb(${bgWhiteness},${bgWhiteness},${bgWhiteness})`;}ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=phase==='white'?'rgba(255,255,255,.8)':'rgba(0,0,0,.85)';ctx.lineWidth=1.5;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}
+  draw();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';overlay.style.background='#000';show('hero');},1000);},6000);
+}
+function fxStatic() {
+  const overlay=document.getElementById('fx-static');overlay.style.display='flex';
+  const canvas=document.getElementById('static-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');let frame;
+  function drawStatic(){const imgData=ctx.createImageData(canvas.width,canvas.height);const d=imgData.data;for(let i=0;i<d.length;i+=4){const v=Math.random()>.5?255:0;d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=180;}ctx.putImageData(imgData,0,0);frame=requestAnimationFrame(drawStatic);}
+  drawStatic();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';show('hero');},3000);
+}
+function fxCountdown() {
+  const overlay=document.getElementById('fx-countdown');overlay.style.display='flex';
+  const numEl=document.getElementById('countdown-num');let count=10;if(numEl)numEl.textContent=count;
+  const interval=setInterval(()=>{count--;if(numEl)numEl.textContent=count;if(count<=0){clearInterval(interval);overlay.style.display='none';show('hero');}},1000);
+}
+
+// ═══════════════════════════════════════════
+// MISC — random body glitch
+// ═══════════════════════════════════════════
+setInterval(()=>{
+  document.body.style.transform=`translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;
+  setTimeout(()=>document.body.style.transform='',120);
+},7000);
+
+// Mobile: triple-tap logo opens admin
+let logoTapCount=0,logoTapTimer=null;
+document.getElementById('logo-siharu')?.addEventListener('touchend',e=>{
+  logoTapCount++;
+  if(logoTapCount===1){logoTapTimer=setTimeout(()=>{logoTapCount=0;},600);}
+  if(logoTapCount===3){e.preventDefault();clearTimeout(logoTapTimer);logoTapCount=0;window.open('admin.html','_blank');}
+});
+// Desktop: Ctrl+Shift+A → admin
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key==='A'){e.preventDefault();window.open('admin.html','_blank');}});
 </script>
 
 <script src="chat.js"></script>
