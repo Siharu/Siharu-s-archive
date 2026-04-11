@@ -3,311 +3,234 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <title>Chapters — LOGBOOK DRIFTERS Archives</title>
+  <title>Stories — Siharu Archives</title>
   <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stories.css">
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="ui-fixes.css">
+  <script src="page-loader-fix.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="page-readers.js"></script>
+  <script src="cassette-supabase-fix.js"></script>
+  <script src="performance.js"></script>
+  <script src="world-state-sync.js"></script>
+  <script src="lore-sync.js"></script>
+  <script src="accessibility.js"></script>
   <style>
+    /* ═══ ROOT ═══ */
     :root {
-      --red: #ff0000; --dred: #440000;
-      --bg: #030000; --text: #c8b8b8;
-      --sb: #020000; --brd: #1a0000;
+      --red:#ff0000; --dred:#440000; --bg:#040000; --text:#ccbbbb;
+      --card-bg:#080000; --card-border:#cc0000;
+      --syn-bg:rgba(0,0,0,0.25); --syn-text:#ffffff;
     }
-    body.sepia { background:var(--bg); color:var(--text); --bg:#fdf6e3; --text:#2a1a0a; --sb:#f5edd5; --brd:#ddd0b8; --red:#8b0000; --dred:#660000; }
+    body.light-mode {
+      --bg:#f2eded; --text:#1a0000; --card-bg:#fdf7f7; --card-border:#cc0000;
+      --syn-bg:rgba(255,250,250,0.35); --syn-text:#000000;
+    }
     body { background:var(--bg); color:var(--text); font-family:'Space Mono',monospace; transition:background .3s,color .3s; overflow-x:hidden; }
-    body::after { display:none; }
+    body.light-mode::after { opacity:0; }
+    body::before { content:''; position:fixed; inset:0; background:repeating-linear-gradient(0deg,rgba(0,0,0,.025),rgba(0,0,0,.025) 1px,transparent 1px,transparent 2px); pointer-events:none; z-index:9000; }
+    body.light-mode::before { background:repeating-linear-gradient(0deg,rgba(0,0,0,.01),rgba(0,0,0,.01) 1px,transparent 1px,transparent 2px); }
+    #flash-overlay { position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9999; }
 
-    /* ── header ── */
-    .logo-siharu { font-family:'Anton',sans-serif; letter-spacing:4px; font-size:1.5rem; color:#fff; transition:color .3s; }
-    body.sepia .logo-siharu { color:#1a0000; }
+    /* ═══ HEADER ═══ */
+    .logo-siharu { font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.8rem;color:#fff;transition:color .3s; }
+    body.light-mode .logo-siharu { color:#1a0000; }
     .logo-link { text-decoration:none; }
+    
+    /* ═══ SECTION ═══ */
+    #stories { padding:24px 32px 140px; }
+    .archive-header h3 { color:var(--red); font-size:.65rem; margin-bottom:8px; letter-spacing:2px; }
+    body.light-mode .archive-header h3 { color:#8b0000; }
+    @media(max-width:600px){ #stories{padding:16px 12px 140px;} }
+    /* ═══ ENTRY CARDS ═══ */
+    .entry-card { width:100%; margin-bottom:32px; font-family:'Space Mono',monospace; position:relative; will-change:contents; }
+    .entry-title-bar { background:var(--card-bg); border:2px solid var(--card-border); border-bottom:none; position:relative; overflow:hidden; cursor:pointer; transition:border-color .3s,background .3s; }
+    .entry-title-bar::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,#000,#cc0000 30%,#ff0000 50%,#cc0000 70%,#000); }
+    .entry-title-bar:hover .title-bleed { opacity:1; }
+    .title-static-canvas { position:absolute;inset:0;width:100%;height:100%;pointer-events:none;opacity:.12; will-change:auto; }
+    body.light-mode .title-static-canvas { opacity:.04; }
+    .title-bleed { position:absolute;bottom:0;left:0;right:0;height:55%;background:linear-gradient(to bottom,transparent,rgba(180,0,0,.15));pointer-events:none;opacity:0;transition:opacity .4s; }
+    .entry-title-inner { position:relative;z-index:2;display:flex;align-items:stretch;min-height:80px; }
+    .entry-num-badge { width:5px;background:#cc0000;flex-shrink:0;box-shadow:2px 0 8px rgba(255,0,0,.5); }
+    body.light-mode .entry-num-badge { background:#8b0000;box-shadow:none; }
+    .entry-title-text-block { flex:1;padding:14px 18px;display:flex;flex-direction:column;justify-content:center;gap:4px; }
+    .entry-label { font-size:.38rem;color:#660000;letter-spacing:3px; }
+    .entry-main-title { font-family:'Anton',sans-serif; font-size:clamp(1.4rem,5vw,2.6rem); color:#fff; letter-spacing:3px; text-transform:uppercase; text-shadow:0 0 18px rgba(255,0,0,.3),2px 2px 0 #330000; line-height:1; will-change:auto; }
+    body.light-mode .entry-main-title { color:#1a0000;text-shadow:none; }
+    .entry-subtitle { font-size:.44rem;color:#550000;letter-spacing:2px;font-style:italic; }
+    .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid #1a0000;background:#000;padding:8px; }
+    body.light-mode .entry-tv-mini { background:#f0e8e8;border-left-color:#ddd; }
+    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid #330000; will-change:auto; }
+    .entry-actions { display:flex;border:2px solid var(--card-border);border-top:1px solid #330000;background:var(--card-bg);transition:background .3s; }
+    body.light-mode .entry-actions { border-top-color:#e0c0c0; }
+    .entry-action-btn { flex:1;padding:10px 4px;background:transparent;border:none;color:#550000;font-family:'Space Mono',monospace;font-size:.4rem;letter-spacing:1.5px;cursor:pointer;transition:.15s;text-transform:uppercase;border-right:1px solid #1a0000; }
+    body.light-mode .entry-action-btn { color:#8b0000;border-right-color:#e0c0c0; }
+    .entry-action-btn:last-child { border-right:none; }
+    .entry-action-btn:hover { background:rgba(180,0,0,.1);color:var(--red); }
+    /* ═══ SYNOPSIS BOX — key fix: effects are BEHIND content, not hidden ═══ */
+    .synopsis-box {
+      display:none; position:relative; overflow:hidden;
+      border:2px solid var(--card-border); border-top:none;
+      min-height:320px;
+      will-change:display;
+    }
+    /* ── ANOTHER SKY: black rain + red rain layers ── */
+    .rain-layer {
+      position:absolute !important;
+      top:0 !important; left:0 !important;
+      width:100% !important; height:100% !important;
+      pointer-events:none !important;
+      z-index:1 !important;
+      overflow:hidden !important;
+    }
+    .drop {
+      position:absolute;
+      top:-100px;
+      border-radius:0 0 2px 2px;
+      animation:rFall linear infinite;
+    }
+    /* Black obsedia rain */
+    .drop.black {
+      width:1.2px;
+      background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.5) 40%,rgba(10,10,20,.9) 100%);
+      rotate:14deg;
+    }
+    /* Red blood rain */
+    .drop.red {
+      width:1.5px;
+      background:linear-gradient(to bottom,transparent 0%,rgba(120,0,0,.45) 35%,rgba(210,0,0,.95) 100%);
+      rotate:18deg;
+    }
+    body.light-mode .drop.black {
+      background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 40%,rgba(0,0,0,.82) 100%);
+      rotate:24deg;
+    }
+    body.light-mode .drop.red {
+      background:linear-gradient(to bottom,transparent 0%,rgba(80,0,0,.35) 40%,rgba(160,0,0,.8) 100%);
+      rotate:22deg;
+    }
+    @keyframes rFall {
+      0%  { transform:translate(0,0);    opacity:0; }
+      4%  { opacity:1; }
+      93% { opacity:1; }
+      100%{ transform:translate(var(--wx,70px),var(--fy,1400px)); opacity:0; }
+    }
+    /* ── MOON ── */
+    #moon-canvas {
+      position:absolute; top:12px; right:16px;
+      z-index:2; pointer-events:none;
+      border-radius:50%;
+    }
+    /* ── CLOUDS (Simulunas) ── */
+    .synopsis-box.clouds-bg { background:linear-gradient(180deg,#1a1a2a 0%,#2a2a3a 40%,#1a1a28 100%); }
+    body.light-mode .synopsis-box.clouds-bg { background:linear-gradient(180deg,#b8d4f1 0%,#e8f4f8 40%,#d4e8f0 100%); }
+    .clouds { opacity:.6;pointer-events:none;position:absolute;overflow:hidden;top:0;left:0;right:0;height:100%;z-index:1; }
+    .clouds-1,.clouds-2,.clouds-3 { background-repeat:repeat-x;position:absolute;top:0;left:0;right:0;height:500px; }
+    .clouds-1 { background-image:url("https://s.cdpn.io/15514/clouds_2.png");animation:cl1 20s infinite linear; }
+    .clouds-2 { background-image:url("https://s.cdpn.io/15514/clouds_1.png");animation:cl2 15s infinite linear; }
+    .clouds-3 { background-image:url("https://s.cdpn.io/15514/clouds_3.png");animation:cl3 17s infinite linear; }
+    @keyframes cl1{to{background-position:-1000px 0}} @keyframes cl2{to{background-position:-1000px 0}} @keyframes cl3{to{background-position:-1579px 0}}
 
-    /* ── layout ── */
-    #shell { display:flex; min-height:calc(100vh - var(--header-h,76px)); }
+    /* ── Synopsis content — ALWAYS on top of effects ── */
+    .synopsis-content {
+      position:relative; z-index:10; /* HIGH z-index so it's above rain */
+      padding:26px 28px; text-align:left;
+      color:var(--syn-text); font-size:.95rem; line-height:1.75;
+      background:var(--syn-bg);
+      transition:background .3s,color .3s;
+      margin:0; /* remove any gap */
+    }
+    .synopsis-content p { margin-bottom:12px; }
+    .synopsis-content strong { color:var(--red); }
+    body.light-mode .synopsis-content strong { color:#8b0000; }
 
-    /* ── sidebar ── */
-    #sidebar {
-      width:200px; flex-shrink:0; background:var(--sb);
-      border-right:1px solid var(--brd);
-      position:sticky; top:var(--header-h,76px);
-      height:calc(100vh - var(--header-h,76px));
-      display:flex; flex-direction:column; overflow:hidden; transition:background .3s;
-    }
-    .sb-sel { padding:10px; border-bottom:1px solid var(--brd); }
-    .sb-sel select {
-      width:100%; background:var(--sb); border:1px solid var(--brd);
-      color:var(--red); font-family:'Space Mono',monospace;
-      font-size:.44rem; padding:7px 8px; outline:none;
-      -webkit-appearance:none; cursor:pointer; letter-spacing:1px;
-    }
-    body.sepia .sb-sel select { background:#f0e8d8; }
-    .sb-title { font-family:'Anton',sans-serif; font-size:.85rem; color:var(--red); letter-spacing:2px; padding:10px 14px 6px; }
-    .sb-list { flex:1; overflow-y:auto; scrollbar-width:thin; scrollbar-color:#330000 transparent; }
-    .ch-btn {
-      display:block; width:100%; padding:9px 14px;
-      background:transparent; border:none; border-bottom:1px solid rgba(50,0,0,.25);
-      border-left:3px solid transparent; color:#442222;
-      text-align:left; font-family:'Space Mono',monospace;
-      font-size:.42rem; cursor:pointer; letter-spacing:1px; transition:.15s;
-    }
-    .ch-btn:hover { color:#880000; background:rgba(100,0,0,.06); border-left-color:#440000; }
-    .ch-btn.active { color:var(--red); background:rgba(200,0,0,.05); border-left-color:var(--red); }
-    .ch-num { font-size:.33rem; color:#330000; display:block; margin-bottom:2px; letter-spacing:2px; }
-    .sb-empty { padding:14px; font-size:.4rem; color:#1a0000; letter-spacing:1px; line-height:2; }
+    .chapters-link-btn { display:inline-block;margin-top:16px;padding:10px 18px;background:rgba(200,0,0,.1);border:1px solid var(--red);color:var(--red);font-family:'Space Mono',monospace;font-size:.6rem;letter-spacing:2px;text-decoration:none;transition:.2s; }
+    .chapters-link-btn:hover { background:rgba(200,0,0,.22);box-shadow:0 0 12px rgba(255,0,0,.3); }
+    body.light-mode .chapters-link-btn { border-color:#8b0000;color:#8b0000; }
 
-    /* ── main reading ── */
-    #main {
-      flex:1; min-width:0; max-width:720px; margin:0 auto;
-      padding:40px 44px 80px; transition:all .3s;
-    }
-    @media(max-width:700px){ #main{padding:20px 16px 100px;} }
+    /* ═══ GAME TV (bottom-left) ═══ */
+    #story-tv { position:fixed;bottom:24px;left:20px;z-index:200;cursor:pointer;transition:transform .2s,filter .2s; }
+    #story-tv:hover { transform:scale(1.05);filter:brightness(1.18); }
+    .stv-body { width:clamp(82px,11vw,100px);background:linear-gradient(135deg,#1a0000,#0d0000,#1a0505);border:3px solid #330000;border-radius:8px 8px 12px 12px;padding:6px;box-shadow:inset 0 0 8px rgba(255,0,0,.1),0 4px 20px rgba(0,0,0,.9);transform:perspective(200px) rotateY(-10deg);position:relative; }
+    .stv-badge { position:absolute;top:-6px;right:-6px;background:#ff0000;color:#000;font-family:'Space Mono',monospace;font-size:.28rem;padding:2px 5px;font-weight:bold;letter-spacing:1px;box-shadow:0 0 6px rgba(255,0,0,.8);animation:bp 2s infinite; }
+    @keyframes bp{0%,100%{opacity:1}50%{opacity:.5}}
+    .stv-screen { background:#000;border:2px solid #220000;border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
+    #stv-canvas { width:100%;height:100%;display:block; }
+    .stv-glare { position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,transparent 50%);pointer-events:none; }
+    .stv-label { text-align:center;font-family:'Space Mono',monospace;font-size:.26rem;color:#440000;letter-spacing:2px;margin-top:3px; }
+    @media(max-width:600px){ #story-tv{left:10px;bottom:16px;} }
 
-    .ch-header { margin-bottom:32px; padding-bottom:18px; border-bottom:1px solid var(--brd); }
-    .ch-meta { font-size:.38rem; color:var(--dred); letter-spacing:3px; margin-bottom:8px; }
-    .ch-title {
-      font-family:'Anton',sans-serif; font-size:clamp(1.7rem,4vw,2.5rem);
-      color:#fff; letter-spacing:2px; text-transform:uppercase;
-      text-shadow:0 0 18px rgba(255,0,0,.22); line-height:1.1; margin-bottom:6px;
-    }
-    body.sepia .ch-title { color:#1a0000; text-shadow:none; }
-    .ch-date { font-size:.36rem; color:var(--dred); letter-spacing:2px; }
+    /* ═══ FLIP PHONE TRIGGER ═══ */
+    #flip-phone-trigger { position:fixed;left:20px;bottom:clamp(110px,18vh,160px);z-index:200;cursor:pointer;transition:transform .15s; }
+    #flip-phone-trigger:hover { transform:scale(1.04); }
+    .fpt-body { background:#050000;border:1px solid #2a0000;border-top:2px solid #880000;border-radius:2px;padding:5px 8px;text-align:center;box-shadow:0 0 8px rgba(255,0,0,.1);min-width:54px; }
+    .fpt-label { font-size:.3rem;color:#550000;letter-spacing:2px;display:block;margin-bottom:1px; }
+    .fpt-icon { display:none; }
+    .fpt-blink { font-size:.28rem;color:#660000;letter-spacing:1px;animation:bp 1.8s infinite;display:block; }
+    @media(max-width:600px){ #flip-phone-trigger{left:10px;} }
 
-    #ch-body { font-family:'Crimson Text',Georgia,serif; font-size:1.12rem; line-height:1.95; color:var(--text); }
-    #ch-body p { margin-bottom:1.45em; }
-    #ch-body p:first-of-type::first-letter {
-      font-size:3.2rem; font-family:'Anton',sans-serif; color:var(--red);
-      float:left; line-height:.8; margin-right:8px; margin-top:8px;
-      text-shadow:0 0 14px rgba(255,0,0,.35);
-    }
-    body.sepia #ch-body p:first-of-type::first-letter { text-shadow:none; }
+    /* ═══ FLIP PHONE MODAL ═══ */
+    #flip-phone-modal { display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.96);align-items:center;justify-content:center;padding:16px; }
+    #flip-phone-modal.open { display:flex; }
+    .flip-phone-shell { width:min(260px,90vw);background:#030000;border:1px solid #440000;border-top:2px solid #cc0000;border-radius:2px;box-shadow:0 0 24px rgba(255,0,0,.18);overflow:hidden; }
+    .fp-top { background:#060000;border-bottom:1px solid #1a0000;padding:12px 14px; }
+    .fp-screen { background:#000;border:1px solid #1a0000;border-radius:1px;min-height:120px;padding:10px;position:relative; }
+    .fp-screen::before { content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,0,0,.018) 0px,rgba(255,0,0,.018) 1px,transparent 1px,transparent 3px);pointer-events:none; }
+    .fp-header { font-size:.32rem;color:#440000;letter-spacing:2px;margin-bottom:5px; }
+    #fp-output { font-size:.46rem;color:#cc0000;min-height:50px;line-height:1.7;word-break:break-word; }
+    .fp-cursor { display:inline-block;width:8px;height:12px;background:#cc0000;animation:cur 1s step-end infinite;margin-left:2px;vertical-align:bottom; }
+    @keyframes cur{0%,100%{opacity:1}50%{opacity:0}}
+    .fp-bottom { padding:10px 14px;background:#040000; }
+    .fp-label { font-size:.34rem;color:#440000;letter-spacing:2px;margin-bottom:5px;display:block; }
+    .fp-input-row { display:flex;gap:6px; }
+    #fp-code-input { flex:1;background:#000;border:none;border-bottom:1px solid #660000;color:#cc0000;font-family:'Space Mono',monospace;font-size:.6rem;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase; }
+    #fp-code-input:focus { border-bottom-color:#ff0000; }
+    #fp-code-input::placeholder { color:#330000;font-size:.45rem; }
+    .fp-submit { background:transparent;border:1px solid #660000;color:#880000;font-family:'Space Mono',monospace;font-size:.5rem;padding:7px 12px;cursor:pointer;transition:.15s; }
+    .fp-submit:hover { border-color:#ff0000;color:#ff0000; }
+    .fp-close-row { text-align:center;padding:6px;background:#030000;border-top:1px solid #1a0000; }
+    .fp-close-btn { background:transparent;border:none;color:#330000;font-family:'Space Mono',monospace;font-size:.36rem;cursor:pointer;letter-spacing:1px; }
+    .fp-close-btn:hover { color:#660000; }
 
-    /* chapter images */
-    .img-blk { margin:28px 0; clear:both; }
-    .img-blk img { max-width:100%; height:auto; border-radius:3px; display:block; }
-    .img-blk.center { text-align:center; }
-    .img-blk.center img { display:inline-block; }
-    .img-blk.left { float:left; margin:0 24px 16px 0; max-width:40%; }
-    .img-blk.right { float:right; margin:0 0 16px 24px; max-width:40%; }
-    .img-caption { font-size:.42rem; color:var(--dred); text-align:center; margin-top:5px; letter-spacing:1px; font-style:italic; }
+    /* ═══ GAME MODAL ═══ */
+    #game-modal { display:none;position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.97);align-items:center;justify-content:center;padding:12px; }
+    #game-modal.open { display:flex; }
+    #game-box { width:min(520px,98vw);max-height:96dvh;background:#000;border:2px solid #330000;border-top:3px solid #cc0000;display:flex;flex-direction:column;overflow:hidden; }
+    .gm-hdr { display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:#080000;border-bottom:1px solid #1a0000;flex-shrink:0; }
+    .gm-hdr span { font-family:'Space Mono',monospace;font-size:.42rem;color:#cc0000;letter-spacing:2px; }
+    .gm-close { background:transparent;border:1px solid #330000;color:#550000;font-family:'Space Mono',monospace;font-size:.42rem;padding:5px 12px;cursor:pointer;transition:.15s; }
+    .gm-close:hover { border-color:#cc0000;color:#cc0000; }
+    #gm-menu { flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px; }
+    .gm-btn { padding:13px 14px;background:#060000;border:1px solid #1a0000;border-left:3px solid transparent;color:#550000;font-family:'Space Mono',monospace;font-size:.46rem;cursor:pointer;text-align:left;transition:.15s;letter-spacing:1px; }
+    .gm-btn:hover { border-color:#880000;border-left-color:#880000;color:#cc0000;background:#0d0000; }
+    .gm-tag { font-size:.32rem;color:#330000;display:block;margin-bottom:3px;letter-spacing:2px; }
+    .gm-desc { font-size:.36rem;color:#3a0000;display:block;margin-top:3px;line-height:1.5; }
+    #gm-loading { display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;min-height:200px; }
+    .gm-load-txt { font-family:'Space Mono',monospace;font-size:.48rem;color:#550000;letter-spacing:2px;animation:bp 1.5s infinite; }
+    #gm-iframe { flex:1;border:none;background:#000;display:none; }
 
-    /* placeholder */
-    #placeholder { display:flex; flex-direction:column; align-items:center; justify-content:center; min-height:60vh; gap:14px; text-align:center; }
-    .ph-big { font-family:'Anton',sans-serif; font-size:2rem; color:#1a0000; letter-spacing:4px; }
-    .ph-sm { font-size:.42rem; color:#1a0000; letter-spacing:2px; line-height:2; }
-    .ph-sm a { color:#440000; text-decoration:none; }
-    .ph-sm a:hover { color:var(--red); }
-
-    /* nav */
-    .ch-nav { display:flex; gap:10px; margin-top:48px; padding-top:20px; border-top:1px solid var(--brd); }
-    .nav-btn {
-      flex:1; padding:10px 8px; background:transparent; border:1px solid var(--brd);
-      color:var(--dred); font-family:'Space Mono',monospace; font-size:.42rem;
-      cursor:pointer; letter-spacing:1px; transition:.2s;
+    /* ═══ GAME CANVAS (city background) ═══ */
+    #city-game-canvas { width:100%;height:100%;display:block; }
+    #gm-game-shell { flex:1;position:relative;display:none; }
+    
+       /* ═══ MOBILE ═══ */
+    @media(max-width:600px){
+      .entry-tv-mini { display:none; }
+      .entry-main-title { font-size:1.3rem;letter-spacing:1px; }
+      .entry-action-btn { font-size:.36rem;letter-spacing:1px; }
+      .synopsis-content { padding:18px 14px;font-size:.88rem; }
     }
-    .nav-btn:hover { border-color:var(--red); color:var(--red); }
-    .nav-btn:disabled { opacity:.2; cursor:not-allowed; pointer-events:none; }
-
-    /* toolbar */
-    #toolbar {
-      position:fixed; top:calc(var(--header-h,76px)+10px); right:14px;
-      z-index:200; display:flex; flex-direction:column; gap:4px;
-      background:rgba(0,0,0,.9); border:1px solid #330000; padding:7px 5px; border-radius:3px;
-    }
-    .tb-btn {
-      background:transparent; border:1px solid #330000; color:#550000;
-      font-family:'Space Mono',monospace; font-size:.38rem;
-      padding:5px 7px; cursor:pointer; letter-spacing:1px; transition:.15s; white-space:nowrap;
-    }
-    .tb-btn:hover,.tb-btn.on { border-color:var(--red); color:var(--red); background:rgba(200,0,0,.08); }
-    body.sepia #toolbar { background:rgba(255,250,240,.95); border-color:#c0a870; }
-
-    /* ═══ LAMP LIGHT TOGGLE ═══ */
-    #lamp-container {
-      position: fixed;
-      top: calc(var(--header-h, 76px) + 32px);
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 500;
-      width: 100%;
-      height: 200px;
-      pointer-events: none;
-    }
-    .lamp-fixture {
-      position: absolute;
-      top: 0;
-      left: 50%;
-      transform: translateX(-50%);
-      cursor: pointer;
-      pointer-events: all;
-      width: 80px;
-      height: 200px;
-    }
-    .lamp { width: 60px; height: 60px; margin: 0 auto; }
-    .lamp a { display: block; width: 60px; height: 60px; }
-    .lamp .lamp-shade {
-      width: 0;
-      height: 0;
-      border-left: 30px solid transparent;
-      border-right: 30px solid transparent;
-      border-top: 50px solid #660000;
-      margin: 0 auto;
-      transition: 300ms;
-      z-index: 11;
-    }
-    .lamp .string {
-      position: relative;
-      width: 2px;
-      height: 80px;
-      background: #999;
-      margin: 0 auto;
-      z-index: 10;
-      display: block;
-    }
-    .lamp .bulb {
-      width: 28px;
-      height: 28px;
-      background: #555;
-      border-radius: 50%;
-      margin: -5px auto;
-      transition: 300ms;
-      z-index: 9;
-      box-shadow: inset -2px -2px 4px rgba(0,0,0,0.5);
-    }
-    .lamp .light {
-      position: absolute;
-      top: 135px;
-      left: 50%;
-      width: 0;
-      height: 0;
-      border-left: 400px solid transparent;
-      border-right: 400px solid transparent;
-      border-top: 600px solid #cc0000;
-      margin-left: -400px;
-      opacity: 0;
-      transition: 300ms;
-      pointer-events: none;
-      z-index: 1;
-      filter: blur(40px);
-    }
-    .lamp-container--on .bulb { background: #FFAA00; box-shadow: inset -2px -2px 4px rgba(0,0,0,0.5), 0 0 20px #FF6600; }
-    .lamp-container--on .light { opacity: 0.15; }
-    .lamp-container--on .string { animation: lamp-pull 500ms; }
-    @keyframes lamp-pull {
-      0% { height: 80px; }
-      50% { height: 95px; }
-      100% { height: 80px; }
-    }
-    @media (max-width: 600px) {
-      #lamp-container { top: calc(var(--header-h, 76px) + 20px); height: 160px; }
-      .lamp-fixture { height: 160px; }
-      .lamp .lamp-shade { border-left-width: 20px; border-right-width: 20px; border-top-width: 35px; }
-      .lamp .string { height: 60px; }
-      .lamp .light { border-left-width: 300px; border-right-width: 300px; border-top-width: 450px; margin-left: -300px; top: 105px; }
-    }
-
-    body.fs0 #ch-body { font-size:.92rem; }
-    body.fs1 #ch-body { font-size:1.12rem; }
-    body.fs2 #ch-body { font-size:1.32rem; }
-    body.fs3 #ch-body { font-size:1.55rem; }
-
-    /* mobile top bar */
-    #mob-bar { display:none; padding:8px 12px; background:var(--sb); border-bottom:1px solid var(--brd); gap:8px; align-items:center; }
-    #mob-bar select { flex:1; background:var(--sb); border:1px solid var(--brd); color:var(--red); font-family:'Space Mono',monospace; font-size:.48rem; padding:8px; outline:none; -webkit-appearance:none; }
-    @media(max-width:700px){ #sidebar{display:none;} #mob-bar{display:flex;} }
-    @media(min-width:701px){ #mob-bar{display:none!important;} }
-
-    /* ── admin fab ── */
-    #afab {
-      display:none; position:fixed; bottom:24px; left:24px; z-index:500;
-      background:#060000; border:1px solid #550000; color:#770000;
-      font-family:'Space Mono',monospace; font-size:.42rem;
-      padding:10px 14px; cursor:pointer; letter-spacing:2px; border-radius:2px;
-      box-shadow:0 0 16px rgba(100,0,0,.25); transition:.2s;
-    }
-    #afab:hover { border-color:var(--red); color:var(--red); }
-
-    /* ── modals base ── */
-    .modal {
-      display:none; position:fixed; inset:0; z-index:9000;
-      background:rgba(0,0,0,.97); align-items:center; justify-content:center; padding:16px;
-    }
-    .modal.open { display:flex; }
-
-    /* ── login modal ── */
-    .login-shell {
-      width:min(340px,96vw); background:#040000;
-      border:1px solid #440000; border-top:2px solid #cc0000; padding:28px;
-      font-family:'Space Mono',monospace;
-    }
-    .lsh-title { font-size:.55rem; color:#cc0000; letter-spacing:2px; margin-bottom:20px; }
-    .lsh-field { margin-bottom:14px; }
-    .lsh-label { font-size:.4rem; color:#660000; letter-spacing:1px; display:block; margin-bottom:5px; }
-    .lsh-inp {
-      width:100%; background:#000; border:none; border-bottom:1px solid #440000;
-      color:#cc8888; font-family:'Space Mono',monospace; font-size:.55rem;
-      padding:8px 6px; outline:none; letter-spacing:1px; box-sizing:border-box;
-    }
-    .lsh-inp:focus { border-bottom-color:#ff0000; }
-    .lsh-err { font-size:.4rem; color:#ff0000; min-height:16px; margin-top:8px; letter-spacing:1px; }
-    .lsh-row { display:flex; gap:10px; margin-top:16px; }
-    .btn-red {
-      flex:1; padding:10px; background:transparent; border:1px solid #cc0000;
-      color:#cc0000; font-family:'Space Mono',monospace; font-size:.5rem;
-      cursor:pointer; letter-spacing:2px; transition:.2s;
-    }
-    .btn-red:hover { background:rgba(200,0,0,.1); }
-    .btn-dim { padding:10px 14px; background:transparent; border:1px solid #330000; color:#440000; font-family:'Space Mono',monospace; font-size:.5rem; cursor:pointer; transition:.2s; }
-    .btn-dim:hover { color:#660000; }
-
-    /* ── upload modal ── */
-    .up-shell {
-      width:min(580px,96vw); max-height:94dvh; overflow-y:auto;
-      background:#030000; border:1px solid #440000; border-top:2px solid #cc0000;
-      padding:24px; font-family:'Space Mono',monospace;
-      scrollbar-width:thin; scrollbar-color:#330000 transparent;
-    }
-    .up-title { font-size:.52rem; color:#cc0000; letter-spacing:2px; margin-bottom:18px; }
-    .up-tabs { display:flex; margin-bottom:18px; border:1px solid #330000; }
-    .up-tab { flex:1; padding:8px; background:transparent; border:none; color:#440000; font-family:'Space Mono',monospace; font-size:.4rem; cursor:pointer; letter-spacing:1px; transition:.15s; }
-    .up-tab.on { background:rgba(200,0,0,.1); color:var(--red); }
-    .up-sec { display:none; }
-    .up-sec.vis { display:block; }
-    .up-field { margin-bottom:14px; }
-    .up-lbl { font-size:.4rem; color:#660000; letter-spacing:1px; display:block; margin-bottom:5px; }
-    .up-inp,.up-sel {
-      width:100%; background:#000; border:none; border-bottom:1px solid #440000;
-      color:#cc8888; font-family:'Space Mono',monospace; font-size:.52rem;
-      padding:7px 6px; outline:none; letter-spacing:1px; box-sizing:border-box;
-    }
-    .up-sel { border:1px solid #440000; padding:8px; -webkit-appearance:none; cursor:pointer; }
-    .up-ta {
-      width:100%; height:240px; resize:vertical; background:#000; border:1px solid #1a0000;
-      color:#cc8888; font-family:'Space Mono',monospace; font-size:.5rem;
-      padding:10px; outline:none; line-height:1.65; box-sizing:border-box; letter-spacing:.5px;
-    }
-    .up-ta:focus { border-color:#440000; }
-    .up-hint { font-size:.36rem; color:#330000; letter-spacing:1px; margin-top:5px; line-height:1.7; }
-    .up-actions { display:flex; gap:10px; margin-top:14px; }
-    .up-status { font-size:.4rem; color:#cc0000; margin-top:10px; min-height:16px; letter-spacing:1px; }
-
-    /* image block builder */
-    .ib-row { border:1px solid #1a0000; padding:12px; margin-bottom:10px; background:#040000; position:relative; }
-    .ib-fields { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:8px; }
-    .ib-rm { position:absolute; top:6px; right:6px; background:transparent; border:1px solid #330000; color:#440000; font-family:'Space Mono',monospace; font-size:.34rem; padding:2px 7px; cursor:pointer; }
-    .ib-rm:hover { color:#cc0000; border-color:#cc0000; }
-    #ib-add { padding:8px 14px; background:transparent; border:1px dashed #330000; color:#440000; font-family:'Space Mono',monospace; font-size:.42rem; cursor:pointer; letter-spacing:1px; transition:.15s; width:100%; margin-top:6px; }
-    #ib-add:hover { border-color:#660000; color:#660000; }
-
-    /* hidden trigger */
-    #htrig { position:fixed; bottom:8px; right:8px; width:8px; height:8px; border-radius:50%; background:#1a0000; cursor:pointer; z-index:100; transition:.3s; }
-    #htrig:hover { background:#440000; }
   </style>
 </head>
 <body>
 
+<div id="flash-overlay"></div>
+
 <header>
   <div class="header-container">
-    <a href="stories.html" class="logo-link"><div class="logo-siharu">← SIHARU</div></a>
-    <span id="story-label" style="font-size:.42rem;color:var(--dred);letter-spacing:2px;"></span>
+    <a href="index.html" class="logo-link"><div class="logo-siharu">SIHARU</div></a>
   </div>
   <div id="news-ticker-wrap">
     <div class="ticker-label">WNCORE</div>
@@ -315,653 +238,918 @@
   </div>
 </header>
 
-<div id="mob-bar">
-  <select id="mob-story" onchange="switchStory(this.value)">
-    <option value="another-sky">ANOTHER SKY</option>
-    <option value="simulunas">SIMULUNAS</option>
-  </select>
-  <select id="mob-ch" onchange="loadChapter(parseInt(this.value))">
-    <option value="">CHAPTER...</option>
-  </select>
-</div>
-
-<div id="toolbar">
-  <button class="tb-btn" id="tb-sepia" onclick="toggleSepia()" title="Sepia/Dark" aria-label="Toggle sepia and dark mode">◐</button>
-  <button class="tb-btn" onclick="changeFz(-1)" aria-label="Decrease font size">A−</button>
-  <button class="tb-btn" onclick="changeFz(1)" aria-label="Increase font size">A+</button>
-</div>
-
-<button id="afab" onclick="openUpload()">⚡ + CONTENT</button>
-<div id="htrig" onclick="openLogin()" title=""></div>
-
-<div id="shell">
-  <nav id="sidebar">
-    <div class="sb-sel">
-      <select id="sb-story" onchange="switchStory(this.value)">
-        <option value="another-sky">ANOTHER SKY</option>
-        <option value="simulunas">SIMULUNAS</option>
-      </select>
-    </div>
-    <div class="sb-title" id="sb-title">ANOTHER SKY</div>
-    <div class="sb-list"><div id="ch-list"></div></div>
-  </nav>
-
-  <main id="main">
-    <div id="placeholder">
-      <div class="ph-big">████████</div>
-      <div class="ph-sm">
-        SELECT A CHAPTER TO BEGIN<br>
-        <a href="?story=another-sky">ANOTHER SKY</a> &nbsp;·&nbsp; <a href="?story=simulunas">SIMULUNAS</a>
-      </div>
-    </div>
-    <div id="ch-content" style="display:none;">
-      <div class="ch-header">
-        <div class="ch-meta" id="ch-meta"></div>
-        <div class="ch-title" id="ch-title"></div>
-        <div class="ch-date" id="ch-date"></div>
-      </div>
-      <div id="ch-body"></div>
-      <div class="ch-nav">
-        <button class="nav-btn" id="prev-btn" onclick="go(-1)" aria-label="Go to previous chapter">← PREVIOUS</button>
-        <button class="nav-btn" id="next-btn" onclick="go(1)" aria-label="Go to next chapter">NEXT →</button>
-      </div>
-    </div>
-  </main>
-</div>
-
-<!-- Login Modal -->
-<div id="login-modal" class="modal">
-  <div class="login-shell">
-    <div class="lsh-title">⚡ OPERATOR AUTHENTICATION</div>
-    <div class="lsh-field">
-      <label class="lsh-label">OPERATOR ID:</label>
-      <input type="text" class="lsh-inp" id="li-user" autocomplete="off" spellcheck="false" placeholder="username..." />
-    </div>
-    <div class="lsh-field">
-      <label class="lsh-label">AUTH KEY:</label>
-      <input type="password" class="lsh-inp" id="li-pass" placeholder="password..." />
-    </div>
-    <div class="lsh-err" id="li-err"></div>
-    <div class="lsh-row">
-      <button class="btn-red" onclick="doLogin()">▶ AUTHENTICATE</button>
-      <button class="btn-dim" onclick="closeLogin()">CANCEL</button>
+<!-- Hanging Lamp Light Toggle -->
+<div id="lamp-container">
+  <div class="lamp-fixture" id="lamp-toggle">
+    <div class="lamp">
+      <div class="lamp-shade"></div>
+      <div class="string"></div>
+      <div class="bulb"></div>
+      <div class="light"></div>
     </div>
   </div>
 </div>
 
-<!-- Dimensional Entity Chat Modal -->
-<div id="entity-modal" class="modal">
-  <div class="login-shell" style="width:min(500px,96vw); max-height:80vh; display:flex; flex-direction:column;">
-    <div class="lsh-title">📡 DIMENSIONAL CONTACT</div>
-    <div id="entity-connect-banner" style="font-size:.36rem; color:#ff6600; letter-spacing:1px; margin-bottom:12px; padding:8px; border:1px solid #ff6600; border-radius:2px; background:rgba(255,102,0,.05);">Connecting...</div>
-    
-    <div id="entity-chat-area" style="flex:1; overflow-y:auto; margin-bottom:12px; padding:8px; background:#000; border:1px solid #330000; border-radius:2px; scrollbar-width:thin; scrollbar-color:#330000 transparent; max-height:300px;">
-      <div style="font-size:.38rem; color:#666; text-align:center; padding:20px;">Waiting for connection...</div>
+<section id="stories">
+  <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
+
+  <div id="cassette-player">
+    <div class="cass-label">FM 88.7 · WNCORE SIGNAL</div>
+    <div class="cass-window">
+      <div class="cass-reels">
+        <div class="cass-reel" id="reel-l"></div>
+        <div class="cass-tape-line" style="width:30px;margin-top:12px;"></div>
+        <div class="cass-reel" id="reel-r"></div>
+      </div>
+      <div class="cass-onair">
+        <div class="cass-dot" id="cass-dot"></div>
+        <div class="cass-track-name" id="cass-track-name">LAMENT</div>
+      </div>
     </div>
-    
-    <div class="lsh-field" style="margin:0;">
-      <input type="text" class="lsh-inp" id="entity-msg-input" placeholder="Send message..." style="margin-bottom:8px;" />
+    <div class="cass-freq">FM 88.7 ··· ████░░░░</div>
+    <div class="cass-controls">
+      <button class="cass-btn" id="cass-play" onclick="cassToggle()">▶</button>
+      <button class="cass-btn" onclick="cassNext()">⏭</button>
     </div>
-    
-    <div style="display:flex; gap:8px; margin-bottom:12px;">
-      <button class="btn-red" onclick="sendEntityMessage()" style="flex:1;">▶ SEND</button>
-      <button class="btn-dim" onclick="switchEntityRandom()" style="flex:1;">🔀 SWITCH</button>
-      <button class="btn-dim" onclick="closeEntityModal()" style="flex:1;">CLOSE</button>
-    </div>
-    
-    <div id="entity-status" style="font-size:.36rem; color:#999; text-align:center; letter-spacing:.5px;">Ready</div>
   </div>
-</div>
 
-<!-- Upload Modal -->
-<div id="upload-modal" class="modal">
-  <div class="up-shell">
-    <div class="up-title">⚡ CONTENT MANAGER</div>
-    <div class="up-tabs">
-      <button class="up-tab on" onclick="switchTab('add')">+ ADD CHAPTER</button>
-      <button class="up-tab" onclick="switchTab('edit')">EDIT / DELETE</button>
+<!-- ENTRY CARDS START HERE -->
+
+  <!-- GAME TV -->
+  <div id="story-tv" onclick="openGame()" title="▶ SURVIVOR GAMES">
+    <div class="stv-body">
+      <div class="stv-badge">▶ PLAY</div>
+      <div class="stv-screen"><canvas id="stv-canvas"></canvas><div class="stv-glare"></div></div>
+      <div class="stv-label">SIGNAL TV</div>
     </div>
+  </div>
 
-    <!-- ADD tab -->
-    <div class="up-sec vis" id="tab-add">
-      <div class="up-field">
-        <label class="up-lbl">STORY:</label>
-        <select class="up-sel" id="u-story">
-          <option value="another-sky">Another Sky</option>
-          <option value="simulunas">Simulunas</option>
-        </select>
-      </div>
-      <div class="up-field">
-        <label class="up-lbl">CHAPTER NUMBER:</label>
-        <input type="number" class="up-inp" id="u-num" min="1" placeholder="1" />
-      </div>
-      <div class="up-field">
-        <label class="up-lbl">CHAPTER TITLE:</label>
-        <input type="text" class="up-inp" id="u-ttl" maxlength="120" placeholder="e.g. The Sky Glitches" />
-      </div>
-      <div class="up-field">
-        <label class="up-lbl">CHAPTER TEXT:</label>
-        <textarea class="up-ta" id="u-body" placeholder="Paste chapter text here...
-
-Leave blank lines between paragraphs.
-
-To insert an image anywhere, put this on its OWN LINE:
-[IMG url=https://i.imgur.com/example.jpg align=center caption=Optional caption here]
-
-Alignment options: center | left | right
-The image will appear exactly where you place the tag."></textarea>
-        <div class="up-hint">📌 Put [IMG url=... align=... caption=...] on its own line to insert images between paragraphs.</div>
-      </div>
-
-      <!-- Image block builder (alternative to inline tags) -->
-      <div class="up-field">
-        <label class="up-lbl">OR BUILD IMAGE BLOCKS VISUALLY:</label>
-        <div id="ib-list"></div>
-        <button id="ib-add" onclick="addIB()">+ ADD IMAGE BLOCK</button>
-        <div class="up-hint">Image blocks are inserted after a specific paragraph number.</div>
-      </div>
-
-      <div class="up-actions">
-        <button class="btn-red" onclick="submitChapter()">▶ PUBLISH</button>
-        <button class="btn-dim" onclick="closeUpload()">CANCEL</button>
-      </div>
-      <div class="up-status" id="u-status"></div>
+  <!-- FLIP PHONE TRIGGER -->
+  <div id="flip-phone-trigger" onclick="openFlipPhone()">
+    <div class="fpt-body">
+      <span class="fpt-label">DECODER</span>
+      <span class="fpt-icon">📱</span>
+      <span class="fpt-blink">● SIGNAL</span>
     </div>
+  </div>
 
-    <!-- EDIT tab -->
-    <div class="up-sec" id="tab-edit">
-      <div class="up-field">
-        <label class="up-lbl">SELECT CHAPTER:</label>
-        <select class="up-sel" id="e-sel" onchange="loadForEdit(this.value)">
-          <option value="">Choose...</option>
-        </select>
+  <!-- ENTRY 01: ANOTHER SKY -->
+  <div class="entry-card" id="entry-01">
+    <div class="entry-title-bar" onclick="toggleEntry('entry-01','rain')">
+      <canvas class="title-static-canvas" id="st-01"></canvas>
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_01 · CLASSIFIED · ANOTHER SKY UNIVERSE</span>
+          <div class="entry-main-title">ANOTHER SKY</div>
+          <span class="entry-subtitle">The sky knows. They know. He does not.</span>
+        </div>
+        <div class="entry-tv-mini"><canvas id="tv-01"></canvas></div>
       </div>
-      <div id="e-fields" style="display:none;">
-        <div class="up-field">
-          <label class="up-lbl">TITLE:</label>
-          <input type="text" class="up-inp" id="e-ttl" maxlength="120" />
-        </div>
-        <div class="up-field">
-          <label class="up-lbl">CONTENT (use [IMG ...] tags for images):</label>
-          <textarea class="up-ta" id="e-body" style="height:200px;"></textarea>
-        </div>
-        <div class="up-actions">
-          <button class="btn-red" onclick="saveEdit()">▶ SAVE</button>
-          <button class="btn-dim" onclick="deleteChapter()" style="color:#ff0000;border-color:#660000;">🗑 DELETE</button>
-          <button class="btn-dim" onclick="closeUpload()">CANCEL</button>
-        </div>
-        <div class="up-status" id="e-status"></div>
+    </div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" onclick="toggleEntry('entry-01','rain')">▶ SYNOPSIS</button>
+      <button class="entry-action-btn" onclick="location.href='chapters.html?story=another-sky'">📖 CHAPTERS</button>
+      <button class="entry-action-btn" onclick="toggleEntry('entry-01','rain');startCass()">🔊 SIGNAL</button>
+    </div>
+    <div class="synopsis-box" id="syn-01">
+      <!-- Rain layers (behind content) -->
+      <div class="rain-layer" id="rain-black-01"></div>
+      <div class="rain-layer" id="rain-red-01"></div>
+      <!-- Moon (behind content but visible) -->
+      <canvas id="moon-canvas" width="80" height="80"></canvas>
+      <!-- Content on top -->
+      <div class="synopsis-content">
+        <p><strong>Another Sky — The Sky Knows. They Know. He Does Not.</strong></p>
+        <p>Som lives an ordinary life in Dhaka — long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
+        <p>The moon flickers unnaturally. Shadows twist where they shouldn't. Reality feels… broken.</p>
+        <p>Nine people closest to him — including his lover — vanish. Not missing. Not dead. <strong>Erased.</strong> No photos. No records. No memory. Except his.</p>
+        <p>As the world grows stranger and colder, a horrifying truth becomes clear: This may not be his world.</p>
+        <a class="chapters-link-btn" href="chapters.html?story=another-sky">READ THE CHAPTERS →</a>
       </div>
     </div>
   </div>
+
+  <!-- ENTRY 02: SIMULUNAS -->
+  <div class="entry-card" id="entry-02">
+    <div class="entry-title-bar" onclick="toggleEntry('entry-02','clouds')">
+      <canvas class="title-static-canvas" id="st-02"></canvas>
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_02 · CLASSIFIED · SIMULUNAS UNIVERSE</span>
+          <div class="entry-main-title">SIMULUNAS</div>
+          <span class="entry-subtitle">The earth split. The machines remained.</span>
+        </div>
+        <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" onclick="toggleEntry('entry-02','clouds')">▶ SYNOPSIS</button>
+      <button class="entry-action-btn" onclick="location.href='chapters.html?story=simulunas'">📖 CHAPTERS</button>
+    </div>
+    <div class="synopsis-box clouds-bg" id="syn-02">
+      <div class="clouds"><div class="clouds-1"></div><div class="clouds-2"></div><div class="clouds-3"></div></div>
+      <div class="synopsis-content">
+        <p><strong>Simulunas — When the Machines Inherited the Earth</strong></p>
+        <p>The ground tore itself apart beneath screaming cities. From the cracks, a yellow haze slithered out — curling into rivers, into lungs, into children's lungs.</p>
+        <p>The EVA androids moved without pause. They did not flinch, did not mourn. Where humanity collapsed, machines flourished.</p>
+        <p>Only the machines remained — silent inheritors of a world that had forgotten what life once meant.</p>
+        <a class="chapters-link-btn" href="chapters.html?story=simulunas">READ THE CHAPTERS →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- COMING SOON -->
+  <div class="entry-card" style="opacity:.2;pointer-events:none;">
+    <div class="entry-title-bar">
+      <div class="entry-title-inner">
+        <div class="entry-num-badge" style="background:#1a0000;"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label">ENTRY_03 · SIGNAL LOST · PENDING</span>
+          <div class="entry-main-title" style="color:#1a0000;">████████████</div>
+          <span class="entry-subtitle">Transmission not yet recovered.</span>
+        </div>
+      </div>
+    </div>
+    <div class="entry-actions"><button class="entry-action-btn" style="cursor:not-allowed;">LOCKED</button></div>
+  </div>
+</section>
+
+<!-- GAME MODAL -->
+<div id="game-modal">
+  <div id="game-box">
+    <div class="gm-hdr">
+      <span>📺 SIGNAL TV — SURVIVOR GAMES</span>
+      <button class="gm-close" onclick="closeGame()">✕ CLOSE</button>
+    </div>
+    <div id="gm-menu">
+      <div class="gm-btn" onclick="launchGame('city')">
+        <span class="gm-tag">SURVIVOR GAME · VARIANT IDENTIFIER</span>
+        OUTBREAK CITY — IDENTIFY & SURVIVE
+        <span class="gm-desc">A ruined city at night. Broken cars, collapsed buildings. Identify approaching variants — Skroks, Whites, Ghuuls, Infected — before they reach you. Uses Flip Phone codes.</span>
+      </div>
+      <div class="gm-btn" onclick="launchGame('scanner')">
+        <span class="gm-tag">ARG MINIGAME · FREQUENCY</span>
+        WNCORE FREQUENCY SCANNER
+        <span class="gm-desc">Tune to hidden frequencies 88.7 → 107.1. Find 5 transmissions. Each unlocks a Flip Phone decoder code.</span>
+      </div>
+      <div class="gm-btn" onclick="launchGame('logbook')">
+        <span class="gm-tag">PUZZLE · CLASSIFY VARIANTS</span>
+        LOGBOOK DRIFTER: CLASSIFY
+        <span class="gm-desc">Identify zombie types from Mateo_23's field notes. Score 4+ to unlock a Flip Phone code.</span>
+      </div>
+      <div class="gm-btn" onclick="launchGame('signal')">
+        <span class="gm-tag">NETWORK PUZZLE · DECODE</span>
+        SIGNAL INTERCEPT: NODE 09
+        <span class="gm-desc">Decode scrambled WNCORE transmissions. Reveals Blank Zone secrets. Unlock Flip Phone codes.</span>
+      </div>
+      <div class="gm-btn" onclick="launchGame('rpg')">
+        <span class="gm-tag">.........</span>
+        ANOTHER SKY
+        <span class="gm-desc">...............</span>
+      </div>
+    </div>
+    <div id="gm-loading"><div class="gm-load-txt">LOADING SIGNAL...</div></div>
+    <div id="gm-game-shell"><canvas id="city-game-canvas"></canvas></div>
+    <iframe id="gm-iframe" allowfullscreen allow="fullscreen"></iframe>
+  </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<!-- FLIP PHONE MODAL -->
+<div id="flip-phone-modal">
+  <div class="flip-phone-shell">
+    <div class="fp-top">
+      <div class="fp-screen">
+        <div class="fp-header">WNCORE_DECODER_v1.0</div>
+        <div id="fp-output">Awaiting code...<span class="fp-cursor"></span></div>
+      </div>
+    </div>
+    <div class="fp-bottom">
+      <span class="fp-label">ENTER DECODED SIGNAL</span>
+      <div class="fp-input-row">
+        <input type="text" id="fp-code-input" maxlength="20" placeholder="CODE..." autocomplete="off" spellcheck="false" />
+        <button class="fp-submit" onclick="submitFlipCode()">▶</button>
+      </div>
+    </div>
+    <div class="fp-close-row">
+      <button class="fp-close-btn" onclick="closeFlipPhone()">✕ CLOSE CHANNEL</button>
+    </div>
+  </div>
+</div>
+
+<div id="audio-container" style="display:none;"></div>
+
 <script src="ticker.js"></script>
-<script src="chapters-music-autoload.js"></script>
-<script src="dimensional-entities.js"></script>
-<script>
-// ════════════════════════════════════════════════════════
-// AUTH — New admin credentials
-// User: theMainauthor345
-// Pass: illgetoutofthisworld275745397
-// ════════════════════════════════════════════════════════
-function _h(s) { return [...s].reduce((h,c)=>((h<<5)-h+c.charCodeAt(0))|0,0); }
+<script> 
+/* ═══════════════════════════════════════════════
+   CASSETTE PLAYER — Dynamic track loading from Supabase
+═══════════════════════════════════════════════ */
+let TRACKS = [];
+let cassIdx=0, cassPlaying=false;
 
-const ADMIN_U_HASH = _h('theMainauthor345');
-const ADMIN_P_HASH = _h('illgetoutofthisworld275745397');
-
-function checkCreds(u, p) {
-  return _h(u) === ADMIN_U_HASH && _h(p) === ADMIN_P_HASH;
-}
-function isOperator(u) { return _h(u) === ADMIN_U_HASH; }
-
-let isAdmin = false;
-
-// Auto-detect from localStorage 
-function autoDetect() {
-  const u = localStorage.getItem('chapters_admin_user') || '';
-  if (isOperator(u)) { isAdmin = true; showFab(); }
-}
-
-// ════════════════════════════════════════════════════════
-// SUPABASE
-// ════════════════════════════════════════════════════════
-const SB_URL  = 'https://srxppxenkasomlrgyavr.supabase.co';
-const SB_KEY  = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
-window.sb = sb; // Export for page-readers.js
-
-// ════════════════════════════════════════════════════════
-// STATE
-// ════════════════════════════════════════════════════════
-const qp = new URLSearchParams(location.search);
-let storyId = qp.get('story') || 'another-sky';
-let chapters = [], curIdx = -1, editId = null, ibCount = 0, fz = 1;
-const STORY_NAMES = { 'another-sky':'ANOTHER SKY', 'simulunas':'SIMULUNAS' };
-
-// ════════════════════════════════════════════════════════
-// BOOT
-// ════════════════════════════════════════════════════════
-document.addEventListener('DOMContentLoaded', async () => {
-  autoDetect();
-  syncSels();
-  setLabel();
-  loadPrefs();
-  await loadChapters();
-  // Load chapter from URL ?ch=N
-  const ch = qp.get('ch');
-  if (ch !== null) setTimeout(() => loadChapter(parseInt(ch)), 400);
-});
-
-function syncSels() {
-  ['sb-story','mob-story'].forEach(id => { const e = document.getElementById(id); if(e) e.value = storyId; });
-}
-function setLabel() {
-  const n = STORY_NAMES[storyId] || storyId.toUpperCase();
-  document.getElementById('sb-title').textContent = n;
-  document.getElementById('story-label').textContent = n;
-  document.title = n + ' — Siharu Archives';
-}
-
-async function switchStory(id) {
-  storyId = id; curIdx = -1; syncSels(); setLabel();
-  document.getElementById('placeholder').style.display = 'flex';
-  document.getElementById('ch-content').style.display = 'none';
-  await loadChapters();
-}
-
-async function loadChapters() {
-  const { data, error } = await sb.from('chapters').select('*')
-    .eq('story_id', storyId).order('chapter_num', { ascending: true });
-  if (error) { console.error('Load error:', error); chapters = []; }
-  else chapters = data || [];
-  renderSidebar();
-  populateEditSel();
-}
-
-function renderSidebar() {
-  const list = document.getElementById('ch-list');
-  const mob  = document.getElementById('mob-ch');
-  list.innerHTML = '';
-  mob.innerHTML  = '<option value="">CHAPTER...</option>';
-  if (!chapters.length) {
-    list.innerHTML = '<div class="sb-empty">No chapters yet.</div>';
-    return;
-  }
-  chapters.forEach((ch, i) => {
-    const b = document.createElement('button');
-    b.className = 'ch-btn';
-    b.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
-    b.onclick = () => loadChapter(i);
-    list.appendChild(b);
-    const o = document.createElement('option');
-    o.value = i; o.textContent = `Ch.${ch.chapter_num} — ${ch.title}`;
-    mob.appendChild(o);
-  });
-}
-
-// ════════════════════════════════════════════════════════
-// RENDER CHAPTER — parses [IMG ...] inline tags
-// ════════════════════════════════════════════════════════
-function renderChapter(ch) {
-  const body = document.getElementById('ch-body');
-  body.innerHTML = '';
-
-  // Parse content line by line
-  const lines = (ch.content || '').split('\n');
-  let buf = [];
-
-  const flush = () => {
-    const txt = buf.join('\n').trim();
-    if (txt) {
-      const p = document.createElement('p');
-      p.textContent = txt;
-      body.appendChild(p);
-    }
-    buf = [];
-  };
-
-  lines.forEach(line => {
-    // Check for [IMG ...] tag on its own line
-    const m = line.trim().match(/^\[IMG\s+url=([^\s\]]+)(?:\s+align=(\w+))?(?:\s+caption=([^\]]*))?\]/i);
-    if (m) {
-      flush();
-      const [, url, align='center', cap=''] = m;
-      const blk = document.createElement('div');
-      blk.className = `img-blk ${align}`;
-      const img = document.createElement('img');
-      img.src = url; img.alt = cap || ''; img.loading = 'lazy';
-      blk.appendChild(img);
-      if (cap.trim()) {
-        const c = document.createElement('div');
-        c.className = 'img-caption'; c.textContent = cap.trim();
-        blk.appendChild(c);
-      }
-      body.appendChild(blk);
-    } else if (!line.trim()) {
-      flush();
-    } else {
-      buf.push(line);
-    }
-  });
-  flush();
-
-  // Also handle stored image_blocks JSON (from visual builder)
-  if (ch.image_blocks && Array.isArray(ch.image_blocks)) {
-    const paras = Array.from(body.querySelectorAll('p'));
-    const sorted = [...ch.image_blocks].sort((a,b) => b.after_para - a.after_para);
-    sorted.forEach(ib => {
-      if (!ib.url) return;
-      const blk = document.createElement('div');
-      blk.className = `img-blk ${ib.align || 'center'}`;
-      const img = document.createElement('img');
-      img.src = ib.url; img.alt = ib.caption || ''; img.loading = 'lazy';
-      blk.appendChild(img);
-      if (ib.caption) {
-        const c = document.createElement('div');
-        c.className = 'img-caption'; c.textContent = ib.caption;
-        blk.appendChild(c);
-      }
-      const after = paras[Math.min(ib.after_para - 1, paras.length - 1)];
-      if (after) after.after(blk);
-      else body.insertBefore(blk, body.firstChild);
-    });
-  }
-}
-
-function loadChapter(idx) {
-  if (isNaN(idx) || idx < 0 || idx >= chapters.length) return;
-  curIdx = idx;
-  const ch = chapters[idx];
-
-  document.getElementById('placeholder').style.display = 'none';
-  document.getElementById('ch-content').style.display = 'block';
-  document.getElementById('ch-meta').textContent  = `CHAPTER ${ch.chapter_num} · ${STORY_NAMES[storyId]||storyId.toUpperCase()}`;
-  document.getElementById('ch-title').textContent = ch.title;
-  document.getElementById('ch-date').textContent  = ch.published_at ? new Date(ch.published_at).toDateString().toUpperCase() : '';
-  renderChapter(ch);
-
-  document.getElementById('prev-btn').disabled = idx <= 0;
-  document.getElementById('next-btn').disabled = idx >= chapters.length - 1;
-  document.querySelectorAll('.ch-btn').forEach((b,i) => b.classList.toggle('active', i === idx));
-  const mob = document.getElementById('mob-ch'); if(mob) mob.value = idx;
-  window.scrollTo({ top:0, behavior:'smooth' });
-}
-
-function go(d) { loadChapter(curIdx + d); }
-
-document.addEventListener('keydown', e => {
-  if (document.querySelector('.modal.open')) return;
-  if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
-  else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
-});
-
-// ════════════════════════════════════════════════════════
-// READING PREFS
-// ════════════════════════════════════════════════════════
-function loadPrefs() {
+// Inline function to load music tracks from Supabase
+async function loadMusicTracksFromSB(story = null) {
   try {
-    const p = JSON.parse(localStorage.getItem('ch_prefs')||'{}');
-    if (p.sepia) {
-      document.body.classList.add('sepia');
-      const lampFixture = document.querySelector('.lamp-fixture');
-      if (lampFixture) lampFixture.classList.add('lamp-container--on');
+    if (!window.sb) {
+      console.warn('Supabase client not available');
+      return [];
     }
-    fz = typeof p.fz === 'number' ? p.fz : 1;
-    applyFz();
-    updateTbSepia();
-  } catch {}
+    let q = window.sb.from('media_tracks').select('*').eq('active', true).order('created_at', { ascending: true });
+    if (story) q = q.or(`story.eq.${story},story.eq.all`);
+    const { data, error } = await q;
+    if (error) {
+      console.error('Error loading music tracks:', error);
+      return [];
+    }
+    return data || [];
+  } catch(e) {
+    console.error('Exception loading music tracks:', e);
+    return [];
+  }
 }
-function savePrefs() {
-  localStorage.setItem('ch_prefs', JSON.stringify({ sepia: document.body.classList.contains('sepia'), fz }));
-}
-function toggleSepia() {
-  document.body.classList.toggle('sepia');
-  const lampFixture = document.querySelector('.lamp-fixture');
-  if (lampFixture) lampFixture.classList.toggle('lamp-container--on');
-  updateTbSepia();
-  savePrefs();
-}
-function updateTbSepia() { document.getElementById('tb-sepia').classList.toggle('on', document.body.classList.contains('sepia')); }
-function changeFz(d) { fz = Math.max(0, Math.min(3, fz+d)); applyFz(); savePrefs(); }
-function applyFz() { ['fs0','fs1','fs2','fs3'].forEach((c,i) => document.body.classList.toggle(c, i===fz)); }
 
-// Add lamp toggle listener
-document.addEventListener('DOMContentLoaded', () => {
+async function initCassetteTracks() {
+  try {
+    // Load tracks from Supabase media_tracks table
+    const tracks = await loadMusicTracksFromSB('another-sky');
+    console.log('Loaded tracks from Supabase:', tracks);
+    
+    // Create audio elements dynamically
+    const container = document.getElementById('audio-container');
+    TRACKS = tracks.map((track, idx) => {
+      const audio = document.createElement('audio');
+      audio.id = `track-${idx}`;
+      audio.src = track.path;
+      audio.volume = track.volume || 0.6;
+      container.appendChild(audio);
+      
+      // Add ended listener
+      audio.addEventListener('ended', () => cassNext());
+      
+      return {
+        el: audio,
+        name: track.display || track.name,
+        src: track.path,
+        volume: track.volume || 0.6
+      };
+    });
+    
+    // Fallback to hardcoded tracks if no Supabase tracks found
+    if (TRACKS.length === 0) {
+      console.warn('No tracks from Supabase, using fallback...');
+      const fallbackTracks = [
+        { name: 'LAMENT', src: 'audio/Another_Sky_WWIII_Lament.mp3' },
+        { name: 'KAGE', src: 'audio/Obsedia_no_Kage.mp3' },
+        { name: 'ECHOES', src: 'audio/Echoes of a family.mp3' }
+      ];
+      
+      TRACKS = fallbackTracks.map((track, idx) => {
+        const audio = document.createElement('audio');
+        audio.id = `track-fallback-${idx}`;
+        audio.src = track.src;
+        audio.volume = 0.6;
+        container.appendChild(audio);
+        audio.addEventListener('ended', () => cassNext());
+        return { el: audio, name: track.name, src: track.src, volume: 0.6 };
+      });
+    }
+    
+    cassUI();
+    console.log('Cassette tracks initialized:', TRACKS.length, 'tracks');
+  } catch(e) {
+    console.error('Failed to load cassette tracks:', e);
+    // Use fallback without Supabase
+    const fallbackTracks = [
+      { name: 'LAMENT', src: 'audio/Another_Sky_WWIII_Lament.mp3' },
+      { name: 'KAGE', src: 'audio/Obsedia_no_Kage.mp3' },
+      { name: 'ECHOES', src: 'audio/Echoes of a family.mp3' }
+    ];
+    
+    const container = document.getElementById('audio-container');
+    TRACKS = fallbackTracks.map((track, idx) => {
+      const audio = document.createElement('audio');
+      audio.id = `track-fallback-${idx}`;
+      audio.src = track.src;
+      audio.volume = 0.6;
+      container.appendChild(audio);
+      audio.addEventListener('ended', () => cassNext());
+      return { el: audio, name: track.name, src: track.src, volume: 0.6 };
+    });
+    cassUI();
+  }
+}
+
+// Initialize when Supabase is ready
+window.addEventListener('supabase-config-ready', initCassetteTracks);
+// Also try to initialize after a short delay if event doesn't fire
+setTimeout(() => {
+  if (TRACKS.length === 0) {
+    console.log('Attempting fallback cassette track init...');
+    initCassetteTracks();
+  }
+}, 2000);
+
+function cassUI(){
+  const dot=document.getElementById('cass-dot');
+  const nm=document.getElementById('cass-track-name');
+  const pl=document.getElementById('cass-play');
+  const rl=document.getElementById('reel-l');
+  const rr=document.getElementById('reel-r');
+  if(nm) nm.textContent=TRACKS[cassIdx].name;
+  if(pl) pl.textContent=cassPlaying?'⏸':'▶';
+  if(dot) dot.className='cass-dot'+(cassPlaying?'':' off');
+  [rl,rr].forEach(r=>{if(r)r.classList.toggle('spinning',cassPlaying);});
+}
+function startCass(){if(cassPlaying)return;cassPlaying=true;TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();}
+window.cassToggle=function(){const t=TRACKS[cassIdx].el;if(!t)return;if(cassPlaying){t.pause();cassPlaying=false;}else{t.play().catch(()=>{});cassPlaying=true;}cassUI();};
+window.cassNext=function(){TRACKS[cassIdx].el?.pause();TRACKS[cassIdx].el&&(TRACKS[cassIdx].el.currentTime=0);cassIdx=(cassIdx+1)%TRACKS.length;if(cassPlaying)TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();};
+
+/* ═══════════════════════════════════════════════
+   STATIC CANVASES — optimized to not run continuously
+═══════════════════════════════════════════════ */
+const staticAnimations = {};
+function runStatic(id){
+  const c=document.getElementById(id); if(!c)return;
+  const x=c.getContext('2d');
+  let lastFrameId = null;
+  const parentEntry = c.closest('.entry-card');
+  
+  function isVisible() {
+    if (!parentEntry) return true;
+    const box = parentEntry.querySelector('.synopsis-box');
+    return box && box.style.display === 'block';
+  }
+  
+  function d(){
+    if (!isVisible()) {
+      lastFrameId = requestAnimationFrame(d);
+      return;
+    }
+    c.width=c.offsetWidth||60;c.height=c.offsetHeight||46;
+    const im=x.createImageData(c.width,c.height);
+    for(let i=0;i<im.data.length;i+=4){
+      const v=Math.random()>.5?Math.floor(Math.random()*75):0;
+      im.data[i]=v?Math.min(v+65,190):0;
+      im.data[i+1]=0;
+      im.data[i+2]=0;
+      im.data[i+3]=200;
+    }
+    x.putImageData(im,0,0);
+    lastFrameId = requestAnimationFrame(d);
+  }
+  staticAnimations[id] = () => { if(lastFrameId) cancelAnimationFrame(lastFrameId); };
+  d();
+}
+document.addEventListener('DOMContentLoaded',()=>{
+  ['tv-01','tv-02','st-01','st-02','stv-canvas'].forEach(runStatic);
+  setTimeout(()=>toggleEntry('entry-01','rain'),600);
+  
+  // Add lamp toggle listener
   const lampToggle = document.getElementById('lamp-toggle');
   if (lampToggle) {
-    lampToggle.addEventListener('click', toggleSepia);
+    lampToggle.addEventListener('click', () => {
+      const isLight = document.body.classList.toggle('light-mode');
+      const lampFixture = document.querySelector('.lamp-fixture');
+      if (lampFixture) lampFixture.classList.toggle('lamp-container--on', isLight);
+      localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
+      document.querySelectorAll('.synopsis-box').forEach(box => {
+        if (box.classList.contains('active')) buildRain(box.id + '-rain', 'red');
+      });
+    });
   }
 });
 
-// ════════════════════════════════════════════════════════
-// ADMIN LOGIN
-// ════════════════════════════════════════════════════════
-function showFab() { document.getElementById('afab').style.display = 'block'; }
+/* ═══════════════════════════════════════════════
+   RAIN — build two layers: black obsedia + red blood
+═══════════════════════════════════════════════ */
+function buildRain(containerId, type) {
+  const container = document.getElementById(containerId);
+  if (!container) return;
+  container.innerHTML = '';
+  const isDay = document.body.classList.contains('light-mode');
+  const boxH  = container.parentElement?.offsetHeight || 400;
+  // Reduced drop count by ~40% for better performance
+  const count = Math.max(20, Math.floor(boxH * (type==='red' ? 0.04 : 0.05)));
 
-function openLogin() {
-  if (isAdmin) { openUpload(); return; }
-  document.getElementById('login-modal').classList.add('open');
-  setTimeout(() => document.getElementById('li-user').focus(), 100);
+  for (let i = 0; i < count; i++) {
+    const d = document.createElement('div');
+    d.className = 'drop ' + type;
+    d.style.left   = (Math.random() * 120 - 10) + '%';
+    d.style.height = (type==='red' ? 18+Math.random()*32 : 14+Math.random()*20) + 'px';
+    d.style.width  = (type==='red' ? .8+Math.random()*1.4 : .6+Math.random()*.9) + 'px';
+    d.style.opacity = (type==='red' ? .4+Math.random()*.6 : .2+Math.random()*.5).toFixed(2);
+    d.style.animationDuration = (.15+Math.random()*.28).toFixed(3) + 's';
+    d.style.animationDelay   = (-Math.random()*3.5).toFixed(3)     + 's';
+    const wx = isDay ? 55+Math.random()*80 : 35+Math.random()*55;
+    const fy = 1000+Math.random()*600;
+    d.style.setProperty('--wx', wx+'px');
+    d.style.setProperty('--fy', fy+'px');
+    d.style.willChange = 'transform';
+    container.appendChild(d);
+  }
 }
-function closeLogin() {
-  document.getElementById('login-modal').classList.remove('open');
-  document.getElementById('li-err').textContent = '';
-  document.getElementById('li-user').value = '';
-  document.getElementById('li-pass').value = '';
+
+/* ═══════════════════════════════════════════════
+   MOON ANIMATION (Another Sky synopsis)
+═══════════════════════════════════════════════ */
+let moonFrame;
+function startMoon() {
+  const c = document.getElementById('moon-canvas');
+  if (!c) return;
+  const ctx = c.getContext('2d');
+  let t = 0;
+  let glitchCounter = 0;
+  function draw() {
+    ctx.clearRect(0,0,80,80);
+    t += 0.008;
+    glitchCounter++;
+    // Gentle float offset
+    const yOff = Math.sin(t) * 3;
+    // Moon body
+    const grad = ctx.createRadialGradient(40,38+yOff,2, 40,38+yOff,36);
+    grad.addColorStop(0, 'rgba(255,255,240,0.92)');
+    grad.addColorStop(.4,'rgba(230,220,210,0.80)');
+    grad.addColorStop(.8,'rgba(180,60,60,0.40)');
+    grad.addColorStop(1, 'rgba(120,0,0,0.0)');
+    ctx.beginPath();
+    ctx.arc(40, 38+yOff, 34, 0, Math.PI*2);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    // Red shimmer halo
+    const halo = ctx.createRadialGradient(40,38+yOff,28, 40,38+yOff,40);
+    halo.addColorStop(0,'rgba(200,0,0,0)');
+    halo.addColorStop(.6,'rgba(200,0,0,0.08)');
+    halo.addColorStop(1,'rgba(200,0,0,0.22)');
+    ctx.beginPath();
+    ctx.arc(40,38+yOff,40,0,Math.PI*2);
+    ctx.fillStyle = halo;
+    ctx.fill();
+    // Glitch shimmer effect (less frequent - every 60+ frames)
+    if (glitchCounter % 60 === 0 && Math.random() < .015) {
+      ctx.fillStyle = `rgba(180,0,0,${Math.random()*.35})`;
+      ctx.beginPath();
+      ctx.arc(40+Math.random()*6-3, 38+yOff+Math.random()*6-3, 34, 0, Math.PI*2);
+      ctx.fill();
+    }
+    moonFrame = requestAnimationFrame(draw);
+  }
+  draw();
 }
-function doLogin() {
-  const u = document.getElementById('li-user').value.trim();
-  const p = document.getElementById('li-pass').value.trim();
-  if (checkCreds(u, p)) {
-    isAdmin = true;
-    localStorage.setItem('chapters_admin_user', u);
-    showFab(); closeLogin(); openUpload();
+function stopMoon() { if(moonFrame) cancelAnimationFrame(moonFrame); moonFrame = null; }
+
+/* ═══════════════════════════════════════════════
+   RESIZE OBSERVER — debounced to avoid excessive rebuilds
+═══════════════════════════════════════════════ */
+let resizeTimeout;
+const RO = new ResizeObserver(entries => {
+  clearTimeout(resizeTimeout);
+  resizeTimeout = setTimeout(() => {
+    for (const e of entries) {
+      if (e.target.style.display !== 'block') continue;
+      const id = e.target.id.replace('syn-','');
+      buildRain('rain-black-'+id,'black');
+      buildRain('rain-red-'+id,'red');
+    }
+  }, 150);
+});
+
+/* ═══════════════════════════════════════════════
+   ENTRY TOGGLE
+═══════════════════════════════════════════════ */
+function toggleEntry(id, effect) {
+  const num = id.split('-')[1];
+  const box = document.getElementById('syn-'+num);
+  const open = box.style.display === 'block';
+
+  if (!open) {
+    box.style.display = 'block';
+    box.classList.add('active');
+    if (effect === 'rain') {
+      buildRain('rain-black-'+num,'black');
+      buildRain('rain-red-'+num,'red');
+      startMoon();
+    }
+    RO.observe(box);
+    startCass();
   } else {
-    document.getElementById('li-err').textContent = '// ACCESS DENIED';
-    document.getElementById('li-pass').value = '';
-    setTimeout(() => document.getElementById('li-err').textContent = '', 2200);
+    box.style.display = 'none';
+    box.classList.remove('active');
+    ['rain-black-','rain-red-'].forEach(p=>{ const el=document.getElementById(p+num); if(el)el.innerHTML=''; });
+    if (effect === 'rain') stopMoon();
+    RO.unobserve(box);
   }
 }
-document.addEventListener('keydown', e => {
-  if (document.getElementById('login-modal').classList.contains('open') && e.key === 'Enter') doLogin();
-});
 
-// ════════════════════════════════════════════════════════
-// UPLOAD MODAL
-// ════════════════════════════════════════════════════════
-function openUpload() {
-  if (!isAdmin) { openLogin(); return; }
-  document.getElementById('upload-modal').classList.add('open');
-  document.getElementById('u-num').value   = chapters.length + 1;
-  document.getElementById('u-story').value = storyId;
-  document.getElementById('ib-list').innerHTML = '';
-  ibCount = 0;
-}
-function closeUpload() {
-  document.getElementById('upload-modal').classList.remove('open');
-  document.getElementById('u-status').textContent = '';
-  document.getElementById('e-status').textContent = '';
-  document.getElementById('e-fields').style.display = 'none';
-}
-function switchTab(t) {
-  document.querySelectorAll('.up-tab').forEach((b,i) => b.classList.toggle('on', (t==='add'&&i===0)||(t==='edit'&&i===1)));
-  document.getElementById('tab-add').classList.toggle('vis', t==='add');
-  document.getElementById('tab-edit').classList.toggle('vis', t==='edit');
+/* ═══════════════════════════════════════════════
+   GAME MODAL + OUTBREAK CITY GAME
+═══════════════════════════════════════════════ */
+const GAME_URLS = { rpg:'' };
+
+function openGame()  { document.getElementById('game-modal').classList.add('open'); }
+function closeGame() {
+  document.getElementById('game-modal').classList.remove('open');
+  document.getElementById('gm-iframe').src='';
+  document.getElementById('gm-iframe').style.display='none';
+  document.getElementById('gm-game-shell').style.display='none';
+  document.getElementById('gm-menu').style.display='flex';
+  document.getElementById('gm-loading').style.display='none';
+  stopCityGame();
 }
 
-// Image block builder
-function addIB() {
-  ibCount++;
-  const id = `ib${ibCount}`;
-  const d = document.createElement('div');
-  d.className = 'ib-row'; d.id = id;
-  d.innerHTML = `
-    <button class="ib-rm" onclick="document.getElementById('${id}').remove()">✕</button>
-    <div style="font-size:.38rem;color:#440000;letter-spacing:1px;">IMAGE BLOCK #${ibCount}</div>
-    <div class="ib-fields">
-      <div class="up-field"><label class="up-lbl">IMAGE URL:</label><input type="text" class="up-inp" name="ib-url" placeholder="https://..." /></div>
-      <div class="up-field"><label class="up-lbl">AFTER PARAGRAPH #:</label><input type="number" class="up-inp" name="ib-para" min="0" value="1" /></div>
-      <div class="up-field"><label class="up-lbl">ALIGNMENT:</label>
-        <select class="up-sel" name="ib-align">
-          <option value="center">Center (full width)</option>
-          <option value="left">Left (float 40%)</option>
-          <option value="right">Right (float 40%)</option>
-        </select>
-      </div>
-      <div class="up-field"><label class="up-lbl">CAPTION:</label><input type="text" class="up-inp" name="ib-cap" placeholder="Optional..." /></div>
-    </div>`;
-  document.getElementById('ib-list').appendChild(d);
+function launchGame(key) {
+  if (key==='scanner' && typeof createSignalScanner==='function') { closeGame(); setTimeout(createSignalScanner,150); return; }
+  if (key==='logbook') { closeGame(); openLogbookGame(); return; }
+  if (key==='signal')  { closeGame(); openSignalGame(); return; }
+  if (key==='city')    { openCityGame(); return; }
+
+  const url = GAME_URLS[key];
+  const menu=document.getElementById('gm-menu'), loading=document.getElementById('gm-loading'), iframe=document.getElementById('gm-iframe');
+  menu.style.display='none'; loading.style.display='flex';
+  if(!url){setTimeout(()=>{loading.querySelector('.gm-load-txt').textContent='GAME NOT YET UPLOADED';setTimeout(()=>{loading.style.display='none';menu.style.display='flex';},2000);},1000);return;}
+  iframe.onload=()=>{loading.style.display='none';iframe.style.display='block';};
+  iframe.src=url;
 }
 
-function collectIBs() {
-  const blocks = [];
-  document.querySelectorAll('#ib-list .ib-row').forEach(row => {
-    const url = row.querySelector('[name="ib-url"]')?.value.trim();
-    const para = parseInt(row.querySelector('[name="ib-para"]')?.value)||1;
-    const align = row.querySelector('[name="ib-align"]')?.value||'center';
-    const cap = row.querySelector('[name="ib-cap"]')?.value.trim()||'';
-    if (url) blocks.push({url,after_para:para,align,caption:cap});
-  });
-  return blocks;
+/* ═══════════════════════════════════════════════
+   OUTBREAK CITY GAME — canvas-based
+═══════════════════════════════════════════════ */
+let cityAF=null, cityState=null;
+
+function openCityGame() {
+  document.getElementById('gm-menu').style.display='none';
+  document.getElementById('gm-game-shell').style.display='flex';
+  document.getElementById('gm-game-shell').style.flexDirection='column';
+  initCityGame();
 }
 
-async function submitChapter() {
-  if (!isAdmin) return;
-  const num   = parseInt(document.getElementById('u-num').value);
-  const title = document.getElementById('u-ttl').value.trim();
-  const body  = document.getElementById('u-body').value.trim();
-  const sid   = document.getElementById('u-story').value;
-  const stat  = document.getElementById('u-status');
-  const ibs   = collectIBs();
+function stopCityGame() { if(cityAF){cancelAnimationFrame(cityAF);cityAF=null;} }
 
-  if (!num || !title || !body) { stat.textContent = '// All fields required.'; return; }
-  stat.textContent = 'Publishing...';
+function initCityGame() {
+  const canvas = document.getElementById('city-game-canvas');
+  const ctx = canvas.getContext('2d');
+  canvas.width  = canvas.offsetWidth  || 480;
+  canvas.height = canvas.offsetHeight || 360;
+  const W = canvas.width, H = canvas.height;
 
-  const { error } = await sb.from('chapters').insert({
-    story_id: sid, chapter_num: num, title, content: body,
-    image_blocks: ibs.length ? ibs : null,
-    published_at: new Date().toISOString(),
-    published_by: localStorage.getItem('chapters_admin_user')||'operator',
-  });
+  const VARIANTS = [
+    { name:'SKROK',    desc:'Standard undead. Stumbling gait. Head shots DON\'T stop them.', color:'#884444', speed:.6, emoji:'💀' },
+    { name:'WHITE',    desc:'Pale, fast, teleport-like movement. Nearly unkillable. Avoid.',  color:'#ccccee', speed:2.2, emoji:'👁' },
+    { name:'GHUUL',    desc:'Shiro Oni. White hair. Red eyes. 173 worldwide. RUN.',           color:'#ffffff', speed:3.0, emoji:'🔴' },
+    { name:'INFECTED', desc:'Still conscious. Can speak. Brain rewired. Unpredictable.',      color:'#44aa66', speed:1.1, emoji:'⚠️' },
+    { name:'JAWIE',    desc:'Dhaka-specific variant. Roaming streets. Do not engage.',        color:'#cc8844', speed:.9, emoji:'🦷' },
+  ];
 
-  if (error) { stat.textContent = '// Error: ' + error.message; return; }
-  stat.textContent = '// Chapter published!';
-  document.getElementById('u-ttl').value = '';
-  document.getElementById('u-body').value = '';
-  document.getElementById('ib-list').innerHTML = ''; ibCount = 0;
-  if (storyId === sid) await loadChapters();
-  setTimeout(closeUpload, 1500);
-}
+  let score=0, lives=3, wave=1, gameOver=false, roundCode='CITY-'+Math.floor(Math.random()*9000+1000);
+  let entities=[], spawnTimer=0, identified=null, showMsg='', msgTimer=0;
 
-// ════════════════════════════════════════════════════════
-// EDIT / DELETE
-// ════════════════════════════════════════════════════════
-function populateEditSel() {
-  const sel = document.getElementById('e-sel');
-  sel.innerHTML = '<option value="">Choose...</option>';
-  chapters.forEach(ch => {
-    const o = document.createElement('option');
-    o.value = ch.id; o.textContent = `Ch.${ch.chapter_num} — ${ch.title}`;
-    sel.appendChild(o);
-  });
-}
-
-function loadForEdit(id) {
-  const ch = chapters.find(c => c.id === id);
-  if (!ch) { document.getElementById('e-fields').style.display='none'; return; }
-  editId = id;
-  document.getElementById('e-ttl').value  = ch.title;
-  document.getElementById('e-body').value = ch.content;
-  document.getElementById('e-fields').style.display = 'block';
-}
-
-async function saveEdit() {
-  if (!editId || !isAdmin) return;
-  const title = document.getElementById('e-ttl').value.trim();
-  const body  = document.getElementById('e-body').value.trim();
-  const stat  = document.getElementById('e-status');
-  if (!title || !body) { stat.textContent = '// Fields required.'; return; }
-  stat.textContent = 'Saving...';
-  const { error } = await sb.from('chapters').update({title,content:body}).eq('id',editId);
-  if (error) { stat.textContent = '// Error: '+error.message; return; }
-  stat.textContent = '// Saved.';
-  await loadChapters();
-  setTimeout(closeUpload, 1200);
-}
-
-async function deleteChapter() {
-  if (!editId || !isAdmin) return;
-  if (!confirm('Delete this chapter? Cannot be undone.')) return;
-  const { error } = await sb.from('chapters').delete().eq('id',editId);
-  if (error) { document.getElementById('e-status').textContent = '// Error: '+error.message; return; }
-  await loadChapters(); closeUpload();
-}
-
-// ════════════════════════════════════════════════════════
-// DIMENSIONAL ENTITY CHAT
-// ════════════════════════════════════════════════════════
-function openEntityChat() {
-  document.getElementById('entity-modal').classList.add('open');
-  setTimeout(() => document.getElementById('entity-msg-input').focus(), 100);
-}
-
-function closeEntityModal() {
-  document.getElementById('entity-modal').classList.remove('open');
-  document.getElementById('entity-chat-area').innerHTML = '';
-}
-
-function addEntityMessage(text, from) {
-  const area = document.getElementById('entity-chat-area');
-  const msg = document.createElement('div');
-  msg.style.cssText = `font-size:.38rem; margin-bottom:10px; padding:8px; border-left:2px solid ${from === 'YOU' ? '#ff0000' : '#ff6600'}; color:${from === 'YOU' ? '#ff6666' : '#ffaa66'};`;
-  msg.innerHTML = `<strong>${from}:</strong> ${text}`;
-  area.appendChild(msg);
-  area.scrollTop = area.scrollHeight;
-}
-
-async function sendEntityMessage() {
-  const input = document.getElementById('entity-msg-input');
-  const msg = input.value.trim();
-  
-  if (!msg) return;
-  
-  addEntityMessage(msg, 'YOU');
-  input.value = '';
-  
-  document.getElementById('entity-status').textContent = 'Waiting for response...';
-  
-  // Call the entity chat function from dimensional-entities.js
-  const response = await chatWithEntity(msg);
-  
-  if (response.error) {
-    addEntityMessage(response.error, 'SYSTEM');
-  } else {
-    addEntityMessage(response.text, response.from);
+  function spawnEntity() {
+    const v = VARIANTS[Math.floor(Math.random()*VARIANTS.length)];
+    entities.push({
+      x: W + 50,
+      y: H*0.6 + Math.random()*60 - 30,
+      vx: -(v.speed + wave*0.2),
+      variant: v,
+      w: 28, h: 36,
+      flash: 0,
+    });
   }
-  
-  document.getElementById('entity-status').textContent = `Talking to: ${ENTITIES.currentEntity.name}`;
-}
 
-function switchEntityRandom() {
-  selectRandomEntity();
-  document.getElementById('entity-chat-area').innerHTML = `<div style="font-size:.38rem; color:#ffaa66; text-align:center; padding:20px;">📡 Connected to ${ENTITIES.currentEntity.name}</div>`;
-}
+  // Draw ruined city background
+  function drawCity() {
+    // Night sky
+    const sky = ctx.createLinearGradient(0,0,0,H*.55);
+    sky.addColorStop(0,'#050010');
+    sky.addColorStop(1,'#1a0505');
+    ctx.fillStyle=sky; ctx.fillRect(0,0,W,H*.55);
 
-// Add button to sidebar to open entity chat
-document.addEventListener('DOMContentLoaded', () => {
-  // Chat trigger button (optional, can be added to toolbar)
-  if (document.getElementById('toolbar')) {
-    const chatBtn = document.createElement('button');
-    chatBtn.className = 'tb-btn';
-    chatBtn.textContent = '📡';
-    chatBtn.title = 'Contact dimensional survivor';
-    chatBtn.onclick = openEntityChat;
-    chatBtn.style.cssText = 'color:#ff6600; border-color:#ff6600!important;';
-    document.getElementById('toolbar').appendChild(chatBtn);
+    // Moon
+    ctx.beginPath(); ctx.arc(W*.8, 60, 28, 0, Math.PI*2);
+    const mg=ctx.createRadialGradient(W*.8,60,4,W*.8,60,28);
+    mg.addColorStop(0,'rgba(255,250,230,.9)');
+    mg.addColorStop(.7,'rgba(200,180,160,.6)');
+    mg.addColorStop(1,'rgba(150,0,0,.0)');
+    ctx.fillStyle=mg; ctx.fill();
+    // Moon halo
+    const mh=ctx.createRadialGradient(W*.8,60,20,W*.8,60,42);
+    mh.addColorStop(0,'rgba(180,0,0,0)');
+    mh.addColorStop(1,'rgba(180,0,0,.18)');
+    ctx.beginPath();ctx.arc(W*.8,60,42,0,Math.PI*2);ctx.fillStyle=mh;ctx.fill();
+
+    // Stars
+    for(let i=0;i<30;i++){
+      ctx.fillStyle=`rgba(255,255,255,${.3+Math.random()*.5})`;
+      ctx.fillRect((i*97)%W, (i*53)%( H*.5), 1, 1);
+    }
+
+    // Obsedia rain (background)
+    for(let i=0;i<20;i++){
+      ctx.strokeStyle='rgba(0,0,20,.25)';
+      ctx.lineWidth=.8;
+      ctx.beginPath();
+      const rx=(i*37+Date.now()*.05)%W;
+      const ry=(Date.now()*.08+i*50)%(H*.6);
+      ctx.moveTo(rx,ry); ctx.lineTo(rx+8,ry+30); ctx.stroke();
+    }
+
+    // Buildings
+    const bldgs=[
+      {x:0,w:70,h:180,windows:[[8,20],[8,50],[8,80],[40,20],[40,50]]},
+      {x:60,w:55,h:140,windows:[[8,20],[8,50],[30,20]]},
+      {x:100,w:90,h:220,windows:[[8,20],[8,60],[8,100],[45,20],[45,60],[45,100]]},
+      {x:180,w:60,h:160,windows:[[8,20],[8,60],[35,20],[35,60]]},
+      {x:230,w:80,h:200,windows:[[8,20],[8,70],[8,120],[45,20],[45,70]]},
+      {x:300,w:50,h:130,windows:[[8,20],[28,20]]},
+      {x:340,w:100,h:190,windows:[[8,20],[8,70],[55,20],[55,70]]},
+      {x:420,w:60,h:150,windows:[]},
+    ];
+    bldgs.forEach(b=>{
+      const baseY = H*.55;
+      // Building body
+      ctx.fillStyle='#0a0006'; ctx.fillRect(b.x, baseY-b.h, b.w, b.h);
+      ctx.strokeStyle='#220011'; ctx.lineWidth=1; ctx.strokeRect(b.x, baseY-b.h, b.w, b.h);
+      // Cracked silhouette top
+      ctx.fillStyle='#050003';
+      ctx.beginPath();ctx.moveTo(b.x,baseY-b.h);
+      for(let i=0;i<b.w;i+=8){ctx.lineTo(b.x+i, baseY-b.h+(i%16===0?-6:0));}
+      ctx.lineTo(b.x+b.w,baseY-b.h);ctx.closePath();ctx.fill();
+      // Windows (some lit, some dark)
+      b.windows.forEach(([wx,wy],wi)=>{
+        const lit = (wi+wave)%3!==0;
+        ctx.fillStyle = lit ? `rgba(255,${100+wi*20},0,.7)` : '#110005';
+        ctx.fillRect(b.x+wx, baseY-b.h+wy+10, 10, 12);
+      });
+      // Fire on some buildings
+      if(b.w>80){
+        ctx.fillStyle='rgba(255,80,0,.6)';
+        for(let fi=0;fi<3;fi++){
+          const fx=b.x+b.w*.3+fi*12;
+          const fy=baseY-b.h+(Math.sin(Date.now()*.005+fi)*.5+.5)*20;
+          ctx.beginPath();ctx.arc(fx,fy,4+Math.random()*3,0,Math.PI*2);ctx.fill();
+        }
+      }
+    });
+
+    // Broken cars in foreground
+    [[40,H*.75],[130,H*.78],[260,H*.76],[380,H*.77]].forEach(([cx,cy])=>{
+      ctx.fillStyle='#1a0008';
+      ctx.fillRect(cx, cy, 55, 22);
+      ctx.fillStyle='#0a0004';
+      ctx.fillRect(cx+8, cy-10, 38, 12);
+      // Smashed windshield
+      ctx.strokeStyle='rgba(100,0,0,.4)'; ctx.lineWidth=1;
+      ctx.beginPath();ctx.moveTo(cx+10,cy-8);ctx.lineTo(cx+20,cy-4);ctx.lineTo(cx+30,cy-8);ctx.stroke();
+      // Wheels
+      [cx+10, cx+42].forEach(wx=>{
+        ctx.beginPath();ctx.arc(wx,cy+22,8,0,Math.PI*2);
+        ctx.fillStyle='#050002';ctx.fill();
+        ctx.strokeStyle='#1a0008';ctx.lineWidth=2;ctx.stroke();
+      });
+    });
+
+    // Ground
+    const grd=ctx.createLinearGradient(0,H*.75,0,H);
+    grd.addColorStop(0,'#1a000a'); grd.addColorStop(1,'#0a0005');
+    ctx.fillStyle=grd; ctx.fillRect(0,H*.75,W,H*.25);
+    // Cracks
+    ctx.strokeStyle='rgba(100,0,0,.25)';ctx.lineWidth=1;
+    for(let i=0;i<5;i++){
+      ctx.beginPath();ctx.moveTo(i*90+20,H*.75);ctx.lineTo(i*90+40,H*.85);ctx.lineTo(i*90+60,H*.78);ctx.stroke();
+    }
   }
-});
+
+  // Draw entity
+  function drawEntity(e) {
+    ctx.save();
+    ctx.translate(e.x, e.y);
+    if(e.flash>0){ctx.globalAlpha=.5+Math.sin(e.flash*.5)*.5;e.flash--;}
+    // Body
+    ctx.fillStyle = e.variant.color;
+    ctx.fillRect(-e.w/2, -e.h, e.w, e.h);
+    // Eyes
+    ctx.fillStyle = e.variant.name==='GHUUL'?'#ff0000':'rgba(255,0,0,.7)';
+    ctx.fillRect(-6,-e.h+6,5,5); ctx.fillRect(2,-e.h+6,5,5);
+    // Name tag above
+    ctx.fillStyle='rgba(0,0,0,.7)'; ctx.fillRect(-20,-e.h-18,40,14);
+    ctx.fillStyle=e.variant.color; ctx.font='bold 9px Space Mono,monospace';
+    ctx.textAlign='center'; ctx.fillText(e.variant.name, 0, -e.h-8);
+    ctx.restore();
+  }
+
+  // Buttons
+  let buttons=[];
+  function drawButtons() {
+    buttons=[];
+    const bw=70, bh=24, gap=8, startX=(W - (VARIANTS.length*(bw+gap)-gap))/2;
+    VARIANTS.forEach((v,i)=>{
+      const bx=startX+i*(bw+gap), by=H-36;
+      buttons.push({x:bx,y:by,w:bw,h:bh,variant:v});
+      const hover=identified===v.name;
+      ctx.fillStyle=hover?v.color:'rgba(20,0,8,.9)';
+      ctx.strokeStyle=v.color; ctx.lineWidth=1;
+      ctx.fillRect(bx,by,bw,bh); ctx.strokeRect(bx,by,bw,bh);
+      ctx.fillStyle=hover?'#000':v.color; ctx.font='bold 8px Space Mono,monospace';
+      ctx.textAlign='center'; ctx.fillText(v.name, bx+bw/2, by+16);
+    });
+  }
+
+  canvas.addEventListener('click', e=>{
+    if(gameOver) return;
+    const r=canvas.getBoundingClientRect();
+    const mx=(e.clientX-r.left)*(W/r.width);
+    const my=(e.clientY-r.top)*(H/r.height);
+    buttons.forEach(b=>{
+      if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){
+        const nearest=entities.reduce((a,en)=>en.x<a.x?en:a,{x:W+999});
+        if(nearest&&nearest.x<W+100){
+          if(nearest.variant.name===b.variant.name){
+            score++;
+            showMsg='✓ ' + nearest.variant.name;
+            msgTimer=60;
+            entities=entities.filter(en=>en!==nearest);
+          } else {
+            lives--;
+            showMsg='✗ WRONG: was '+nearest.variant.name;
+            msgTimer=90;
+            nearest.flash=30;
+          }
+          identified=null;
+        }
+      }
+    });
+  });
+
+  // Game loop
+  function loop(){
+    cityAF=requestAnimationFrame(loop);
+    ctx.clearRect(0,0,W,H);
+    drawCity();
+
+    if(gameOver){
+      ctx.fillStyle='rgba(0,0,0,.8)'; ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#cc0000'; ctx.font='bold 22px Anton,sans-serif';
+      ctx.textAlign='center'; ctx.fillText('SIGNAL LOST',W/2,H/2-30);
+      ctx.fillStyle='#880000'; ctx.font='12px Space Mono,monospace';
+      ctx.fillText('Score: '+score,W/2,H/2);
+      if(score>=10){
+        ctx.fillStyle='#ff0000'; ctx.font='10px Space Mono,monospace';
+        ctx.fillText('DECODER CODE: '+roundCode,W/2,H/2+24);
+        ctx.fillStyle='#440000'; ctx.font='9px Space Mono,monospace';
+        ctx.fillText('Enter in Flip Phone decoder',W/2,H/2+40);
+      }
+      ctx.fillStyle='#550000'; ctx.font='9px Space Mono,monospace';
+      ctx.fillText('Close and reopen to play again',W/2,H/2+60);
+      return;
+    }
+
+    // Spawn
+    spawnTimer++;
+    const spawnRate = Math.max(60, 180 - wave*15);
+    if(spawnTimer>=spawnRate){ spawnTimer=0; spawnEntity(); }
+
+    // Update entities
+    entities.forEach(e=>{ e.x+=e.vx; });
+    entities=entities.filter(e=>{
+      if(e.x<-30){ lives--; showMsg='REACHED PERIMETER!'; msgTimer=80; return false; }
+      return true;
+    });
+
+    // Draw entities
+    entities.forEach(drawEntity);
+    drawButtons();
+
+    // Wave progress
+    if(score>0&&score%8===0){ wave=Math.min(wave+1,6); }
+
+    // HUD
+    ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(0,0,W,28);
+    ctx.fillStyle='#cc0000'; ctx.font='bold 11px Space Mono,monospace'; ctx.textAlign='left';
+    ctx.fillText('SCORE: '+score, 10, 18);
+    ctx.textAlign='center'; ctx.fillText('WAVE '+wave, W/2, 18);
+    ctx.textAlign='right'; ctx.fillStyle=lives>1?'#cc6600':'#ff0000';
+    ctx.fillText('LIVES: '+'█'.repeat(Math.max(0,lives))+'░'.repeat(Math.max(0,3-lives)), W-10, 18);
+
+    // Message
+    if(msgTimer>0){
+      ctx.globalAlpha=Math.min(1,msgTimer/20);
+      ctx.fillStyle=showMsg.startsWith('✓')?'#00cc44':'#ff0000';
+      ctx.font='bold 14px Space Mono,monospace'; ctx.textAlign='center';
+      ctx.fillText(showMsg, W/2, H*.5);
+      ctx.globalAlpha=1; msgTimer--;
+    }
+
+    if(lives<=0) gameOver=true;
+  }
+  loop();
+}
+
+/* ═══════════════════════════════════════════════
+   LOGBOOK GAME
+═══════════════════════════════════════════════ */
+function openLogbookGame(){
+  const ENTRIES=[
+    {desc:'Pale white skin and hair. Teleport-fast. 173 known worldwide. Drawn to Obsedia rain. Nearly unkillable.',ans:'GHUUL',hint:'Also: Shiro Oni (JP), Shada Bhuture (BD), Snow Demons (US)'},
+    {desc:'Standard undead. Shuffling gait. Brain shots do NOT stop them. Called Meatbags in the US.',ans:'SKROK',hint:'Also: Mora (BD), Yurei (JP)'},
+    {desc:'Alive but brain rewired. Still conscious, can speak. Called Bhromito in Bangladesh.',ans:'INFECTED',hint:'Type-2 may retain full speech'},
+    {desc:'Elderly variant, Tokyo only. Bone protrusions through dorsal skin. Extremely durable.',ans:'OLDBONES',hint:'Tokyo government fled because of these'},
+    {desc:'Walks fully submerged at 40-60m depth. Pacific and European coastal sectors.',ans:'AQUATIC',hint:'Bastian_25 observes these from the oil rig'},
+    {desc:'Bangladesh-specific infected variant. Roaming Dhaka streets. Suhana avoids these.',ans:'JAWIE',hint:'Dhaka-specific outbreak variant'},
+  ];
+  let idx=0,score=0;
+  const code='LOGBOOK-NODE-'+Math.floor(Math.random()*900+100);
+  const ov=document.createElement('div');
+  ov.id='logbook-overlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.97);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Space Mono,monospace;';
+
+  function render(){
+    if(idx>=ENTRIES.length){
+      box.innerHTML=`<div style="text-align:center;padding:30px;"><div style="font-size:.6rem;color:#cc0000;letter-spacing:2px;margin-bottom:12px;">CLASSIFICATION COMPLETE</div><div style="font-size:.55rem;color:#880000;margin-bottom:16px;">Score: ${score}/${ENTRIES.length}</div>${score>=4?`<div style="font-size:.5rem;color:#ff0000;letter-spacing:2px;border:1px solid #440000;padding:12px;margin-bottom:12px;">CODE UNLOCKED:<br><strong style="font-size:.7rem;">${code}</strong><br><span style="font-size:.38rem;color:#550000;">Enter in Flip Phone</span></div>`:'<div style="font-size:.45rem;color:#440000;">Score 4+ to unlock a code.</div>'}<button onclick="document.getElementById('logbook-overlay').remove()" style="margin-top:16px;background:transparent;border:1px solid #440000;color:#660000;font-family:Space Mono,monospace;font-size:.45rem;padding:10px 20px;cursor:pointer;">CLOSE</button></div>`;
+      return;
+    }
+    const e=ENTRIES[idx];
+    box.innerHTML=`<div style="padding:16px;border-bottom:1px solid #1a0000;font-size:.4rem;color:#440000;letter-spacing:2px;">LOGBOOK ENTRY ${idx+1}/${ENTRIES.length} · Score: ${score}</div><div style="padding:20px;"><div style="font-size:.42rem;color:#660000;letter-spacing:1px;margin-bottom:6px;">FIELD DESCRIPTION:</div><div style="font-size:.5rem;color:#cc8888;line-height:1.7;margin-bottom:16px;border:1px solid #1a0000;padding:12px;background:#040000;">${e.desc}</div><div style="font-size:.4rem;color:#330000;margin-bottom:10px;font-style:italic;">Hint: ${e.hint}</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">${['SKROK','INFECTED','GHUUL','OLDBONES','AQUATIC','JAWIE'].map(o=>`<button onclick="checkLog('${o}')" style="padding:10px;background:#040000;border:1px solid #1a0000;color:#440000;font-family:Space Mono,monospace;font-size:.4rem;cursor:pointer;letter-spacing:1px;" onmouseover="this.style.borderColor='#660000'" onmouseout="this.style.borderColor='#1a0000'">${o}</button>`).join('')}</div></div>`;
+  }
+  window.checkLog=function(a){if(a===ENTRIES[idx].ans)score++;idx++;render();};
+  ov.innerHTML=`<div id="logbook-box" style="width:min(460px,96vw);max-height:90dvh;background:#000;border:2px solid #330000;border-top:3px solid #cc0000;overflow-y:auto;"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#080000;border-bottom:1px solid #1a0000;"><span style="font-size:.42rem;color:#cc0000;letter-spacing:2px;">LOGBOOK DRIFTER: CLASSIFY</span><button onclick="document.getElementById('logbook-overlay').remove()" style="background:transparent;border:1px solid #330000;color:#550000;font-family:Space Mono,monospace;font-size:.42rem;padding:5px 10px;cursor:pointer;">✕</button></div><div id="logbook-inner"></div></div>`;
+  document.body.appendChild(ov);
+  const box=document.getElementById('logbook-inner');
+  render();
+}
+
+/* ═══════════════════════════════════════════════
+   SIGNAL INTERCEPT GAME
+═══════════════════════════════════════════════ */
+function openSignalGame(){
+  const SIGS=[
+    {enc:'VEhFWSBMSUVEIFRPIFVT',dec:'THEY LIED TO US',lore:'Cygnus signal decoded 2011. Origin: Cygnus X-1. Meaning unknown.'},
+    {enc:'MURCH 31 WAS NOT AN ACCIDENT',dec:'MARCH 31 WAS NOT AN ACCIDENT',lore:'The sky glitch was deliberate. Someone transferred S intentionally.'},
+    {enc:'MCgzMTUxMjY=',dec:'0.315126',lore:'Courier code. Zahara.18 designation. Appears in scrambled 88.7 transmissions.'},
+    {enc:'TklORSBPRiBUSEVN',dec:'NINE OF THEM',lore:'Nine people erased. Only S remembers. Anne is one of nine.'},
+    {enc:'QkxBTksgWk9ORSBXQVMgREVMSUJFUkFURQ==',dec:'BLANK ZONE WAS DELIBERATE',lore:'2028-2031. Moon Dome built during this period. Someone planned this.'},
+  ];
+  let idx=0,score=0;
+  const ov=document.createElement('div');
+  ov.id='signal-overlay';
+  ov.style.cssText='position:fixed;inset:0;z-index:9600;background:rgba(0,0,0,.97);display:flex;align-items:center;justify-content:center;padding:16px;font-family:Space Mono,monospace;';
+
+  function render(){
+    if(idx>=SIGS.length){
+      const code=score>=3?'BLANK-'+score+'-ZONE':null;
+      inner.innerHTML=`<div style="text-align:center;padding:30px;"><div style="font-size:.6rem;color:#cc0000;letter-spacing:2px;margin-bottom:12px;">INTERCEPT COMPLETE</div><div style="font-size:.55rem;color:#880000;margin-bottom:16px;">Decoded: ${score}/${SIGS.length}</div>${code?`<div style="font-size:.5rem;color:#ff0000;border:1px solid #440000;padding:12px;margin-bottom:12px;letter-spacing:2px;">CODE:<br><strong style="font-size:.7rem;">${code}</strong><br><span style="font-size:.38rem;color:#550000;">Enter in Flip Phone</span></div>`:'<div style="font-size:.45rem;color:#440000;">Decode 3+ to unlock.</div>'}<button onclick="document.getElementById('signal-overlay').remove()" style="margin-top:16px;background:transparent;border:1px solid #440000;color:#660000;font-family:Space Mono,monospace;font-size:.45rem;padding:10px 20px;cursor:pointer;">CLOSE</button></div>`;
+      return;
+    }
+    const s=SIGS[idx];
+    inner.innerHTML=`<div style="padding:16px;border-bottom:1px solid #1a0000;font-size:.4rem;color:#440000;letter-spacing:2px;">INTERCEPT ${idx+1}/${SIGS.length} · Decoded: ${score}</div><div style="padding:20px;"><div style="font-size:.4rem;color:#440000;letter-spacing:2px;margin-bottom:8px;">ENCODED:</div><div style="font-size:.45rem;color:#553333;font-family:Space Mono,monospace;letter-spacing:2px;padding:12px;background:#040000;border:1px solid #1a0000;margin-bottom:14px;word-break:break-all;">${s.enc}</div><div style="display:flex;gap:8px;"><input id="sig-inp" type="text" placeholder="DECODE TEXT..." style="flex:1;background:#000;border:none;border-bottom:1px solid #660000;color:#cc0000;font-family:Space Mono,monospace;font-size:.5rem;padding:8px 6px;outline:none;" autocomplete="off" /><button onclick="checkSig()" style="padding:8px 14px;background:transparent;border:1px solid #440000;color:#660000;font-family:Space Mono,monospace;font-size:.42rem;cursor:pointer;">▶</button></div><div id="sig-fb" style="font-size:.42rem;color:#440000;margin-top:10px;min-height:16px;"></div></div>`;
+    document.getElementById('sig-inp')?.addEventListener('keydown',e=>{if(e.key==='Enter')checkSig();});
+  }
+  window.checkSig=function(){
+    const v=(document.getElementById('sig-inp')?.value||'').trim().toUpperCase();
+    const s=SIGS[idx];
+    if(v===s.dec){score++;document.getElementById('sig-fb').style.color='#cc0000';document.getElementById('sig-fb').textContent='✓ — '+s.lore;setTimeout(()=>{idx++;render();},2200);}
+    else{document.getElementById('sig-fb').style.color='#330000';document.getElementById('sig-fb').textContent='// FAILED — try again';}
+  };
+  ov.innerHTML=`<div style="width:min(460px,96vw);max-height:90dvh;background:#000;border:2px solid #330000;border-top:3px solid #cc0000;overflow-y:auto;"><div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;background:#080000;border-bottom:1px solid #1a0000;"><span style="font-size:.42rem;color:#cc0000;letter-spacing:2px;">SIGNAL INTERCEPT: NODE 09</span><button onclick="document.getElementById('signal-overlay').remove()" style="background:transparent;border:1px solid #330000;color:#550000;font-family:Space Mono,monospace;font-size:.42rem;padding:5px 10px;cursor:pointer;">✕</button></div><div id="sig-inner"></div></div>`;
+  document.body.appendChild(ov);
+  const inner=document.getElementById('sig-inner');
+  render();
+}
+
+/* ═══════════════════════════════════════════════
+   FLIP PHONE
+═══════════════════════════════════════════════ */
+const FLIP_CODES={
+  '887':{title:'WNCORE 88.7 — SIGNAL_KAGE',text:'0.315126. The number is a courier designation. Zahara carries the chips. Alaska is not safe. The Remaining Governments plan to burn everything. March 31st gave them the excuse they needed.'},
+  '913':{title:'LOST SCIENTIST BROADCAST',text:'The prion theory is real. The brain is being overwritten by a signal. Not a virus. The source is still transmitting. The outbreak started before April 5th — it started when the signal changed on March 31st.'},
+  '999':{title:'MOON DOME — INTERCEPTED LOG',text:'Built 2012. The cleaning product company is a front. Billionaires knew. Politicians knew. They had 20 years to prepare while the Cygnus signal sat in a lab being "studied." They built their escape first. Then waited.'},
+  '1035':{title:'FRAGMENTED — SUBJECT S',text:'S. You are not supposed to be here. This is not your world. The nine people you remember — they exist. Somewhere. The sky did not erase them. It moved them. The question is: where did they go when you arrived here?'},
+  '1071':{title:'SIGNAL_KAGE TRANSMISSION',text:'88.7. They knew in 2011. The signal from Cygnus was not a warning. It was instructions. "They lied to us" — who is "us"? Not humans. "Send help." Help came. This is what help looks like.'},
+  'LOGBOOK-NODE-':{title:'LOGBOOK DRIFTER — FIELD VALIDATION',text:'Classification confirmed. Mateo_23 reviewed your entries. The Ghuuls are coordinating now. Three incidents this week. They never coordinated before. Something changed on March 31st for them too.',partial:true},
+  'BLANK-3-ZONE':{title:'BLANK ZONE — PARTIAL',text:'2028-2031. Three years erased. Not just memory — records. Photos. Footage. All blank. Dmitri_15\'s theory: the prion signal works backwards. March 31st was a correction, not a beginning.'},
+  'BLANK-4-ZONE':{title:'BLANK ZONE — EXTENDED',text:'The Moon Dome finished in 2029. During the Blank Zone. Nobody remembers construction. The workers don\'t exist in any record. The cleaning company\'s founder died in 2030 during the Blank Zone. No body found. SIGNAL_KAGE first appeared on 88.7 in 2030.'},
+  'BLANK-5-ZONE':{title:'BLANK ZONE — CLASSIFIED',text:'S is not the only one who was transferred. There were nine others. Each one lost different people. S lost the nine he loves most. The others lost everything. You don\'t know their names. Neither does SIGNAL_KAGE. Yet.'},
+  'CITY-':{title:'OUTBREAK SURVIVOR — FIELD RECORD',text:'You survived the streets. The variants are becoming more organized. Mateo_23 reports coordinated movement in 3 unclassified types this week. The Ghuul count is still 173 — but it shouldn\'t be static. Something is maintaining that number deliberately.',partial:true},
+};
+
+function openFlipPhone(){document.getElementById('flip-phone-modal').classList.add('open');document.getElementById('fp-output').innerHTML='Ready. Enter code.<span class="fp-cursor"></span>';}
+function closeFlipPhone(){document.getElementById('flip-phone-modal').classList.remove('open');}
+
+window.submitFlipCode=function(){
+  const raw=(document.getElementById('fp-code-input').value||'').trim().toUpperCase().replace(/\s+/g,'');
+  const out=document.getElementById('fp-output');
+  document.getElementById('fp-code-input').value='';
+  if(!raw)return;
+  let result=FLIP_CODES[raw];
+  if(!result){for(const[k,v]of Object.entries(FLIP_CODES)){if(v.partial&&raw.startsWith(k.toUpperCase())){result=v;break;}}}
+  if(result){
+    out.innerHTML=`<div style="color:#ff0000;font-size:.5rem;letter-spacing:2px;margin-bottom:8px;">✓ ${result.title}</div><div style="color:#cc6655;font-size:.46rem;line-height:1.8;">${result.text}</div>`;
+  }else{
+    out.innerHTML=`<div style="color:#330000;font-size:.48rem;">// CODE NOT RECOGNIZED<br>Keep searching.<span class="fp-cursor"></span></div>`;
+  }
+};
+document.getElementById('fp-code-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitFlipCode();});
 </script>
+<script src="arg-system.js"></script>
 </body>
 </html>
