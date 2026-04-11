@@ -1,0 +1,882 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="juicyads-site-verification" content="670e2054fb86ea17bffbb9110a45e75a">
+<title>THE SIGNAL CHRONICLE — Field Transmissions</title>
+<link rel="stylesheet" href="style.css">
+<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script src="performance.js"></script>
+<script src="accessibility.js"></script>
+<style>
+:root {
+  --ink:      #0a0005;
+  --paper:    #f5edd8;
+  --aged:     #e8dfc0;
+  --redink:   #8b0000;
+  --redglow:  #cc0000;
+  --col-rule: rgba(10,0,5,0.25);
+  --mono:     'Space Mono', monospace;
+  --serif:    'Playfair Display', Georgia, serif;
+  --type:     'Courier Prime', 'Courier New', monospace;
+  --blackletter: 'UnifrakturMaguntia', cursive;
+  --dark-paper: #0d0008;
+  --dark-text:  #c8a8a8;
+}
+
+/* ── BASE ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  background: var(--dark-paper);
+  color: var(--dark-text);
+  font-family: var(--mono);
+  overflow-x: hidden;
+  min-height: 100vh;
+}
+
+/* ── Scanlines ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(200,0,0,0.018) 2px, rgba(200,0,0,0.018) 4px);
+  pointer-events: none; z-index: 9999;
+}
+
+/* ── HEADER ── */
+header {
+  display: flex; flex-direction: column;
+  padding: 0;
+  background: rgba(0,0,0,0.97);
+  border-bottom: 1px solid #ff0000;
+  position: sticky; top: 0; z-index: 1000;
+}
+.header-container {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 36px;
+  border-bottom: 1px solid #ff0000;
+  min-height: 54px;
+}
+.logo-siharu {
+  font-family: var(--mono); letter-spacing: 6px; font-size: 1.4rem;
+  color: #fff; font-weight: 700; text-decoration: none; display: block;
+}
+#news-ticker-wrap {
+  width: 100%; height: 22px; background: #050000;
+  border-bottom: 1px solid #2a0000;
+  display: flex; align-items: center; overflow: hidden;
+}
+.ticker-track { flex: 1; overflow: hidden; height: 100%; }
+.ticker-inner {
+  display: inline-flex; align-items: center; height: 100%;
+  white-space: nowrap;
+  animation: tickerScrollFull 160s linear infinite;
+}
+.ticker-item {
+  font-family: var(--mono); font-size: 0.52rem; color: #bb2222;
+  padding: 0 28px; letter-spacing: 0.3px; display: inline-block;
+}
+.ticker-sep { color: #440000; font-size: 0.5rem; display: inline-block; }
+@keyframes tickerScrollFull {
+  0% { transform: translate3d(0,0,0); }
+  100% { transform: translate3d(-33.3333%,0,0); }
+}
+
+/* ── NEWSPAPER MASTHEAD ── */
+.masthead {
+  background: var(--paper);
+  border-bottom: 4px double #0a0005;
+  position: relative; overflow: hidden;
+  padding: 28px 40px 20px;
+}
+
+/* Aged paper texture */
+.masthead::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.08'/%3E%3C/svg%3E"),
+    linear-gradient(160deg, #fdf8ed 0%, #f0e8cc 100%);
+  pointer-events: none;
+}
+
+.masthead-top {
+  display: flex; justify-content: space-between; align-items: flex-start;
+  margin-bottom: 4px; position: relative; z-index: 1;
+}
+
+.masthead-meta {
+  font-family: var(--type); font-size: 0.55rem; color: var(--ink);
+  line-height: 1.5; opacity: 0.7;
+}
+
+.masthead-title {
+  font-family: var(--blackletter);
+  font-size: clamp(2.4rem, 7vw, 5rem);
+  color: var(--ink);
+  text-align: center; flex: 1;
+  line-height: 1; letter-spacing: 2px;
+  position: relative; z-index: 1;
+  text-shadow: 2px 2px 0 rgba(139,0,0,0.2);
+}
+
+.masthead-tagline {
+  font-family: var(--type); font-size: 0.52rem; color: var(--redink);
+  text-align: center; letter-spacing: 3px; text-transform: uppercase;
+  padding: 5px 0; position: relative; z-index: 1;
+  border-top: 1px solid var(--ink);
+  border-bottom: 1px solid var(--ink);
+  margin: 8px 0;
+}
+
+.masthead-rule {
+  height: 3px;
+  background: linear-gradient(90deg, var(--ink), var(--redink) 30%, var(--ink) 70%, var(--redink), var(--ink));
+  position: relative; z-index: 1; margin-top: 4px;
+}
+
+/* ── SECTION TABS ── */
+.section-nav {
+  background: var(--ink);
+  display: flex; gap: 0; border-bottom: 2px solid var(--redink);
+  overflow-x: auto; scrollbar-width: none;
+}
+.section-nav::-webkit-scrollbar { display: none; }
+
+.section-tab {
+  padding: 10px 22px;
+  background: transparent; border: none;
+  border-right: 1px solid rgba(200,0,0,0.2);
+  color: rgba(200,160,160,0.6);
+  font-family: var(--mono); font-size: 0.48rem; letter-spacing: 2px;
+  cursor: pointer; white-space: nowrap;
+  transition: all 0.2s; text-transform: uppercase;
+  position: relative;
+}
+.section-tab::after {
+  content: '';
+  position: absolute; bottom: 0; left: 0; right: 0; height: 2px;
+  background: var(--redglow); transform: scaleX(0);
+  transition: transform 0.2s; transform-origin: center;
+}
+.section-tab:hover { color: var(--dark-text); background: rgba(200,0,0,0.08); }
+.section-tab.active {
+  color: #fff; background: rgba(200,0,0,0.15);
+}
+.section-tab.active::after { transform: scaleX(1); }
+.section-tab.restricted {
+  color: rgba(200,50,50,0.5); border-left: 1px solid rgba(200,0,0,0.3);
+  margin-left: auto;
+}
+.section-tab.restricted.active { color: #ff4444; }
+
+/* ── LOADING STATE ── */
+.loading-state {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 400px; gap: 16px;
+  font-family: var(--type); color: rgba(200,100,100,0.5);
+  letter-spacing: 2px; font-size: 0.6rem;
+}
+
+@keyframes typeOn {
+  0% { opacity: 0; } 50% { opacity: 1; } 100% { opacity: 0; }
+}
+
+.loading-cursor {
+  display: inline-block; width: 8px; height: 16px;
+  background: var(--redglow); animation: typeOn 0.8s step-end infinite;
+}
+
+/* ── NEWSPAPER BODY ── */
+.newspaper-body {
+  background: var(--paper);
+  position: relative; min-height: 80vh;
+}
+.newspaper-body::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+/* ── SECTION HEADER ── */
+.section-header {
+  display: none; padding: 16px 40px 12px;
+  border-bottom: 2px solid var(--ink);
+  background: rgba(0,0,0,0.04);
+  position: relative; z-index: 1;
+}
+.section-header.active { display: flex; align-items: center; justify-content: space-between; }
+
+.section-title-bar {
+  font-family: var(--blackletter); font-size: 1.8rem; color: var(--ink);
+}
+.section-date {
+  font-family: var(--type); font-size: 0.5rem; color: rgba(10,0,5,0.5); letter-spacing: 1px;
+}
+.section-rule {
+  width: 100%; height: 1px;
+  background: linear-gradient(90deg, var(--ink), var(--redink) 50%, var(--ink));
+  margin: 8px 0 0;
+}
+
+/* ── ARTICLES GRID ── */
+.articles-section { display: none; }
+.articles-section.active { display: block; }
+
+.articles-grid {
+  padding: 24px 40px;
+  column-count: 3; column-gap: 24px;
+  position: relative; z-index: 1;
+}
+
+.article-col-rule {
+  column-rule: 1px solid var(--col-rule);
+}
+
+@media(max-width: 900px) { .articles-grid { column-count: 2; } }
+@media(max-width: 600px) { .articles-grid { column-count: 1; padding: 16px 20px; } }
+
+/* ── ARTICLE CARD ── */
+.article {
+  break-inside: avoid;
+  margin-bottom: 28px;
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--col-rule);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+.article:hover .article-headline { color: var(--redink); }
+
+.article-category {
+  font-family: var(--mono); font-size: 0.38rem; letter-spacing: 3px;
+  color: var(--redink); text-transform: uppercase; margin-bottom: 5px;
+  border-bottom: 1px solid var(--redink); display: inline-block; padding-bottom: 2px;
+}
+
+.article-headline {
+  font-family: var(--serif); font-size: 1.15rem;
+  color: var(--ink); font-weight: 900; line-height: 1.2;
+  margin-bottom: 8px; transition: color 0.15s;
+}
+
+.article-body {
+  font-family: var(--type); font-size: 0.72rem; color: rgba(10,0,5,0.75);
+  line-height: 1.7; margin-bottom: 8px;
+}
+
+.article-byline {
+  font-family: var(--type); font-size: 0.48rem; color: rgba(10,0,5,0.45);
+  letter-spacing: 1px; font-style: italic;
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.article-source {
+  font-size: 0.4rem; color: var(--redink); text-transform: uppercase; letter-spacing: 1px;
+}
+
+/* ── FEATURED ARTICLE (first one, full-width) ── */
+.article.featured {
+  column-span: all; margin-bottom: 20px;
+  padding-bottom: 16px;
+  display: grid; grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  border-bottom: 3px double var(--ink);
+}
+
+.article.featured .article-headline {
+  font-size: clamp(1.4rem, 3vw, 2.2rem); grid-column: 1 / -1;
+}
+
+/* ── AD STRIP ── */
+.ad-strip {
+  padding: 8px 40px;
+  background: rgba(0,0,0,0.06);
+  border-top: 1px solid var(--col-rule);
+  border-bottom: 1px solid var(--col-rule);
+  display: flex; align-items: center; gap: 12px;
+  font-family: var(--type); font-size: 0.45rem; color: rgba(10,0,5,0.4);
+  letter-spacing: 1px;
+}
+.ad-strip-label {
+  background: rgba(10,0,5,0.08); padding: 2px 6px;
+  border: 1px solid rgba(10,0,5,0.15); font-size: 0.38rem;
+}
+
+/* ── 18+ RESTRICTED SECTION ── */
+.restricted-section { display: none; }
+.restricted-section.active { display: block; }
+
+.age-gate {
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  min-height: 500px; gap: 20px;
+  background: var(--paper); position: relative;
+}
+.age-gate::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.age-gate-box {
+  position: relative; z-index: 1;
+  background: var(--ink); border: 2px solid var(--redink);
+  padding: 40px 48px; text-align: center;
+  max-width: 440px;
+}
+
+.age-gate-seal {
+  font-family: var(--blackletter); font-size: 3rem; color: var(--redink);
+  margin-bottom: 8px; display: block;
+  text-shadow: 0 0 20px rgba(200,0,0,0.4);
+}
+
+.age-gate-title {
+  font-family: var(--serif); font-size: 1rem; color: var(--paper);
+  letter-spacing: 3px; text-transform: uppercase; margin-bottom: 12px;
+}
+
+.age-gate-text {
+  font-family: var(--type); font-size: 0.6rem; color: rgba(245,237,216,0.6);
+  line-height: 1.7; margin-bottom: 24px;
+}
+
+.age-gate-btns { display: flex; gap: 12px; justify-content: center; }
+
+.age-gate-yes, .age-gate-no {
+  padding: 10px 22px;
+  font-family: var(--mono); font-size: 0.55rem; letter-spacing: 2px;
+  cursor: pointer; border: 1px solid; transition: all 0.15s;
+  text-transform: uppercase;
+}
+
+.age-gate-yes {
+  background: var(--redink); border-color: var(--redglow); color: var(--paper);
+}
+.age-gate-yes:hover { background: var(--redglow); box-shadow: 0 0 16px rgba(200,0,0,0.4); }
+
+.age-gate-no {
+  background: transparent; border-color: rgba(245,237,216,0.2); color: rgba(245,237,216,0.4);
+}
+.age-gate-no:hover { border-color: rgba(245,237,216,0.4); color: rgba(245,237,216,0.6); }
+
+/* ── RESTRICTED CONTENT AREA ── */
+.restricted-content {
+  display: none; padding: 0 40px 40px;
+  background: var(--paper); position: relative;
+}
+.restricted-content::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+.restricted-content.unlocked { display: block; }
+
+.restricted-banner {
+  padding: 16px 0;
+  border-bottom: 3px double var(--ink);
+  margin-bottom: 24px; position: relative; z-index: 1;
+  display: flex; align-items: center; justify-content: space-between;
+}
+.restricted-banner-title {
+  font-family: var(--blackletter); font-size: 1.6rem; color: var(--ink);
+}
+.restricted-tag {
+  background: var(--redink); color: var(--paper);
+  font-family: var(--mono); font-size: 0.4rem; letter-spacing: 2px;
+  padding: 3px 10px; text-transform: uppercase;
+}
+
+.juicyads-wrapper {
+  position: relative; z-index: 1;
+  background: rgba(0,0,0,0.05); border: 1px solid var(--col-rule);
+  padding: 20px; margin-bottom: 20px;
+  min-height: 250px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--type); color: rgba(10,0,5,0.3); font-size: 0.5rem;
+  letter-spacing: 1px;
+}
+
+/* ── ARTICLE MODAL ── */
+.article-modal-overlay {
+  display: none; position: fixed; inset: 0; z-index: 8000;
+  background: rgba(0,0,0,0.85); backdrop-filter: blur(3px);
+  align-items: center; justify-content: center; padding: 20px;
+}
+.article-modal-overlay.open { display: flex; }
+
+.article-modal {
+  background: var(--paper); width: min(700px, 96vw); max-height: 90vh;
+  overflow-y: auto; position: relative;
+  box-shadow: 0 0 80px rgba(0,0,0,0.8);
+}
+.article-modal::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+  pointer-events: none;
+}
+
+.modal-top-bar {
+  height: 4px;
+  background: linear-gradient(90deg, var(--ink), var(--redink) 30%, var(--ink) 70%, var(--redink), var(--ink));
+}
+
+.modal-body { padding: 32px 36px; position: relative; z-index: 1; }
+
+.modal-category {
+  font-family: var(--mono); font-size: 0.4rem; letter-spacing: 3px;
+  color: var(--redink); margin-bottom: 10px; text-transform: uppercase;
+  display: flex; align-items: center; gap: 8px;
+}
+.modal-category::after { content: ''; flex: 1; height: 1px; background: var(--redink); }
+
+.modal-headline {
+  font-family: var(--serif); font-size: clamp(1.4rem, 4vw, 2rem);
+  color: var(--ink); font-weight: 900; line-height: 1.2; margin-bottom: 12px;
+}
+
+.modal-meta {
+  font-family: var(--type); font-size: 0.48rem; color: rgba(10,0,5,0.4);
+  margin-bottom: 20px; padding-bottom: 16px;
+  border-bottom: 1px solid var(--col-rule);
+  display: flex; gap: 16px;
+}
+
+.modal-text {
+  font-family: var(--type); font-size: 0.85rem; color: rgba(10,0,5,0.8);
+  line-height: 1.9; column-count: 2; column-gap: 24px;
+  column-rule: 1px solid var(--col-rule);
+}
+@media(max-width: 600px) { .modal-text { column-count: 1; } }
+
+.modal-source-link {
+  display: block; margin-top: 20px; padding-top: 16px;
+  border-top: 1px solid var(--col-rule);
+  font-family: var(--mono); font-size: 0.42rem; color: var(--redink);
+  text-decoration: none; letter-spacing: 1px;
+}
+.modal-source-link:hover { color: var(--redglow); }
+
+.modal-close {
+  position: absolute; top: 16px; right: 16px; z-index: 2;
+  background: var(--ink); border: none; color: var(--paper);
+  font-family: var(--mono); font-size: 0.55rem;
+  width: 32px; height: 32px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: 0.15s;
+}
+.modal-close:hover { background: var(--redink); }
+
+/* ── REFRESH BUTTON ── */
+.refresh-btn {
+  background: transparent; border: 1px solid var(--redink);
+  color: var(--redink); font-family: var(--mono); font-size: 0.42rem;
+  padding: 5px 12px; cursor: pointer; letter-spacing: 1px;
+  transition: 0.15s;
+}
+.refresh-btn:hover { background: rgba(139,0,0,0.1); }
+
+/* ── PAGE FOOTER ── */
+.newspaper-footer {
+  background: var(--ink); padding: 20px 40px;
+  display: flex; justify-content: space-between; align-items: center;
+  flex-wrap: wrap; gap: 12px;
+}
+.footer-masthead {
+  font-family: var(--blackletter); font-size: 1.2rem; color: rgba(245,237,216,0.3);
+}
+.footer-copy {
+  font-family: var(--type); font-size: 0.42rem; color: rgba(245,237,216,0.2);
+  letter-spacing: 1px;
+}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <a href="index.html" class="logo-siharu">← SIHARU</a>
+  </div>
+  <div id="news-ticker-wrap">
+    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
+  </div>
+</header>
+
+<!-- ═══ MASTHEAD ═══ -->
+<div class="masthead">
+  <div class="masthead-top">
+    <div class="masthead-meta" id="masthead-left">
+      VOL. CLXXXVII · NO. <span id="issue-num">—</span><br>
+      EST. IN THE BLANK ZONE
+    </div>
+    <div class="masthead-title">The Signal Chronicle</div>
+    <div class="masthead-meta" style="text-align:right;" id="masthead-right">
+      <span id="current-date">LOADING...</span><br>
+      PRICE: ONE TRANSMISSION
+    </div>
+  </div>
+  <div class="masthead-tagline">
+    "THEY LIED TO US · SEND HELP · ANY WAY POSSIBLE · NO MATTER WHO IS OUT THERE"
+  </div>
+  <div class="masthead-rule"></div>
+</div>
+
+<!-- ═══ SECTION TABS ═══ -->
+<div class="section-nav">
+  <button class="section-tab active" data-section="mystery" onclick="switchSection('mystery')">
+    🔍 World Mysteries
+  </button>
+  <button class="section-tab" data-section="crime" onclick="switchSection('crime')">
+    🩸 True Crime
+  </button>
+  <button class="section-tab" data-section="conspiracy" onclick="switchSection('conspiracy')">
+    📡 Transmissions
+  </button>
+  <button class="section-tab restricted" data-section="restricted" onclick="switchSection('restricted')">
+    🔞 RESTRICTED
+  </button>
+</div>
+
+<!-- ═══ NEWSPAPER BODY ═══ -->
+<div class="newspaper-body">
+
+  <!-- MYSTERY SECTION -->
+  <div class="articles-section active" id="sec-mystery">
+    <div class="section-header active">
+      <div>
+        <div class="section-title-bar">World Mysteries & Unexplained</div>
+        <div class="section-rule"></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div class="section-date" id="mystery-date">Loading...</div>
+        <button class="refresh-btn" onclick="fetchSection('mystery')">↻ REFRESH</button>
+      </div>
+    </div>
+    <div class="articles-grid article-col-rule" id="articles-mystery">
+      <div class="loading-state">
+        <div>CONNECTING TO TRANSMISSION NETWORK...</div>
+        <div><span class="loading-cursor"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CRIME SECTION -->
+  <div class="articles-section" id="sec-crime">
+    <div class="section-header">
+      <div>
+        <div class="section-title-bar">True Crime & Dark Cases</div>
+        <div class="section-rule"></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div class="section-date" id="crime-date">Loading...</div>
+        <button class="refresh-btn" onclick="fetchSection('crime')">↻ REFRESH</button>
+      </div>
+    </div>
+    <div class="articles-grid article-col-rule" id="articles-crime">
+      <div class="loading-state">
+        <div>DECRYPTING CASE FILES...</div>
+        <div><span class="loading-cursor"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CONSPIRACY SECTION -->
+  <div class="articles-section" id="sec-conspiracy">
+    <div class="section-header">
+      <div>
+        <div class="section-title-bar">Signal Transmissions & Hidden Truths</div>
+        <div class="section-rule"></div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center;">
+        <div class="section-date" id="conspiracy-date">Loading...</div>
+        <button class="refresh-btn" onclick="fetchSection('conspiracy')">↻ REFRESH</button>
+      </div>
+    </div>
+    <div class="articles-grid article-col-rule" id="articles-conspiracy">
+      <div class="loading-state">
+        <div>INTERCEPTING SIGNAL...</div>
+        <div><span class="loading-cursor"></span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESTRICTED SECTION -->
+  <div class="restricted-section" id="sec-restricted">
+    <div class="age-gate" id="age-gate">
+      <div class="age-gate-box">
+        <span class="age-gate-seal">⚠</span>
+        <div class="age-gate-title">Restricted Content</div>
+        <div class="age-gate-text">
+          This section contains adult content and explicit material.<br>
+          You must be 18 years of age or older to proceed.<br><br>
+          By entering, you confirm you are of legal age in your jurisdiction.
+        </div>
+        <div class="age-gate-btns">
+          <button class="age-gate-yes" onclick="unlockRestricted()">I AM 18+ · ENTER</button>
+          <button class="age-gate-no" onclick="switchSection('mystery')">← GO BACK</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="restricted-content" id="restricted-content">
+      <div class="restricted-banner">
+        <div class="restricted-title" style="font-family:'UnifrakturMaguntia',cursive;font-size:1.6rem;color:#0a0005;">
+          The Signal Chronicle — Restricted Edition
+        </div>
+        <div class="restricted-tag">18+ · VERIFIED</div>
+      </div>
+
+      <!-- JuicyAds zone -->
+      <div class="juicyads-wrapper" id="juicyads-zone">
+        <!-- JuicyAds ad code goes here -->
+        <div>[ ADVERTISEMENT ZONE — Configure JuicyAds publisher code here ]</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AD STRIP -->
+  <div class="ad-strip">
+    <span class="ad-strip-label">CLASSIFIED</span>
+    <span>Signal lost? Tune to 88.7 FM — WNCORE Coalition broadcasts daily at 0315.</span>
+    <span style="margin-left:auto;">0.315126</span>
+  </div>
+
+</div>
+
+<!-- ═══ ARTICLE MODAL ═══ -->
+<div class="article-modal-overlay" id="article-modal">
+  <div class="article-modal">
+    <div class="modal-top-bar"></div>
+    <button class="modal-close" onclick="closeArticle()">✕</button>
+    <div class="modal-body">
+      <div class="modal-category" id="modal-category">UNKNOWN</div>
+      <div class="modal-headline" id="modal-headline">—</div>
+      <div class="modal-meta">
+        <span id="modal-byline"></span>
+        <span id="modal-date"></span>
+        <span id="modal-source"></span>
+      </div>
+      <div class="modal-text" id="modal-text"></div>
+      <a class="modal-source-link" id="modal-link" href="#" target="_blank" rel="noopener noreferrer">
+        ↗ READ ORIGINAL TRANSMISSION
+      </a>
+    </div>
+  </div>
+</div>
+
+<!-- ═══ NEWSPAPER FOOTER ═══ -->
+<div class="newspaper-footer">
+  <div class="footer-masthead">The Signal Chronicle</div>
+  <div class="footer-copy">ALL TRANSMISSIONS UNVERIFIED · READ AT YOUR OWN RISK · 88.7 FM · NODE 09</div>
+</div>
+
+<script src="ticker.js"></script>
+<script>
+// ═══════════════════════════════════════════════════════
+//  THE SIGNAL CHRONICLE — NEWS SYSTEM
+// ═══════════════════════════════════════════════════════
+
+// Masthead dynamic date
+const now = new Date();
+document.getElementById('current-date').textContent =
+  now.toLocaleDateString('en-US', { weekday:'long', year:'numeric', month:'long', day:'numeric' }).toUpperCase();
+document.getElementById('issue-num').textContent =
+  Math.floor((Date.now() - new Date('2032-04-05').getTime()) / 86400000).toString().replace('-','');
+
+// Set section dates
+['mystery','crime','conspiracy'].forEach(s => {
+  const el = document.getElementById(s+'-date');
+  if (el) el.textContent = now.toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric' }).toUpperCase();
+});
+
+// ── SECTION SWITCHING ──────────────────────────────────
+let currentSection = 'mystery';
+const loadedSections = {};
+
+function switchSection(name) {
+  currentSection = name;
+
+  // Update tabs
+  document.querySelectorAll('.section-tab').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.section === name);
+  });
+
+  // Update article sections
+  document.querySelectorAll('.articles-section').forEach(sec => {
+    sec.classList.remove('active');
+  });
+  document.querySelectorAll('.section-header').forEach(hdr => {
+    hdr.classList.remove('active');
+  });
+
+  // Show/hide restricted
+  document.getElementById('sec-restricted').classList.remove('active');
+
+  if (name === 'restricted') {
+    document.getElementById('sec-restricted').classList.add('active');
+    return;
+  }
+
+  const secEl = document.getElementById(`sec-${name}`);
+  if (secEl) {
+    secEl.classList.add('active');
+    const hdr = secEl.querySelector('.section-header');
+    if (hdr) hdr.classList.add('active');
+  }
+
+  // Auto-load if not yet loaded
+  if (!loadedSections[name]) {
+    fetchSection(name);
+  }
+}
+
+// ── FETCH NEWS ─────────────────────────────────────────
+async function fetchSection(section) {
+  const container = document.getElementById(`articles-${section}`);
+  if (!container) return;
+
+  container.innerHTML = `<div class="loading-state">
+    <div>INTERCEPTING SIGNAL — ${section.toUpperCase()}...</div>
+    <div><span class="loading-cursor"></span></div>
+  </div>`;
+
+  try {
+    const res = await fetch(`/api/news-crawler?section=${section}`, {
+      signal: AbortSignal.timeout(15000)
+    });
+
+    if (!res.ok) throw new Error('Network error');
+    const data = await res.json();
+
+    if (data.articles && data.articles.length > 0) {
+      renderArticles(section, data.articles);
+      loadedSections[section] = true;
+    } else {
+      throw new Error('No articles returned');
+    }
+  } catch (e) {
+    console.warn('Fetch failed, using fallback:', e.message);
+    // Use embedded fallback
+    renderArticles(section, getFallback(section));
+    loadedSections[section] = true;
+  }
+}
+
+// ── RENDER ARTICLES ────────────────────────────────────
+function renderArticles(section, articles) {
+  const container = document.getElementById(`articles-${section}`);
+  if (!container) return;
+
+  container.innerHTML = '';
+
+  articles.forEach((art, i) => {
+    const card = document.createElement('div');
+    card.className = 'article' + (i === 0 ? ' featured' : '');
+    card.innerHTML = `
+      <div class="article-category">${esc(art.category || section.toUpperCase())}</div>
+      <div class="article-headline">${esc(art.headline || art.title || 'UNTITLED')}</div>
+      <div class="article-body">${esc(art.body || art.description || '')}</div>
+      <div class="article-byline">
+        <span>${esc(art.byline || 'Staff Reporter')}</span>
+        <span class="article-source">${esc(art.source || 'THE SIGNAL CHRONICLE')}</span>
+      </div>
+    `;
+    card.onclick = () => openArticle(art);
+    container.appendChild(card);
+  });
+}
+
+// ── OPEN ARTICLE MODAL ─────────────────────────────────
+function openArticle(art) {
+  document.getElementById('modal-category').textContent = art.category || 'UNKNOWN';
+  document.getElementById('modal-headline').textContent = art.headline || art.title || '';
+  document.getElementById('modal-byline').textContent = `By ${art.byline || 'Staff Reporter'}`;
+  document.getElementById('modal-date').textContent = art.date ? new Date(art.date).toDateString().toUpperCase() : '';
+  document.getElementById('modal-source').textContent = art.source || '';
+  document.getElementById('modal-text').textContent = art.body || art.description || '';
+  const link = document.getElementById('modal-link');
+  link.href = art.url || '#';
+  link.style.display = (!art.url || art.url === '#') ? 'none' : 'block';
+  document.getElementById('article-modal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+function closeArticle() {
+  document.getElementById('article-modal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+document.getElementById('article-modal').addEventListener('click', e => {
+  if (e.target === document.getElementById('article-modal')) closeArticle();
+});
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeArticle();
+});
+
+// ── 18+ GATE ───────────────────────────────────────────
+function unlockRestricted() {
+  sessionStorage.setItem('chronicle_restricted', '1');
+  document.getElementById('age-gate').style.display = 'none';
+  document.getElementById('restricted-content').classList.add('unlocked');
+  // Load JuicyAds script dynamically
+  const script = document.createElement('script');
+  script.src = 'https://js.juicyads.com/jp.php?c=670e2054fb86ea17bffbb9110a45e75a&u=https%3A%2F%2Fjuicyads.com';
+  script.async = true;
+  document.getElementById('juicyads-zone').appendChild(script);
+}
+
+// Auto-unlock if already verified this session
+if (sessionStorage.getItem('chronicle_restricted') === '1') {
+  document.getElementById('age-gate').style.display = 'none';
+  document.getElementById('restricted-content').classList.add('unlocked');
+}
+
+// ── FALLBACK ARTICLES ──────────────────────────────────
+function getFallback(section) {
+  const fallbacks = {
+    mystery: [
+      { headline: 'UNEXPLAINED SIGNALS DETECTED FROM PACIFIC OCEAN FLOOR', body: 'Scientists monitoring deep-sea hydrophones have recorded rhythmic pulses that match no known natural phenomena. The signals repeat every 31 minutes. Emergency geological teams have been dispatched but no source has been identified.', byline: 'Pacific Desk', category: 'UNKNOWN PHENOMENA', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'THREE HUNDRED MIGRATORY BIRDS FALL FROM SKY IN ENGLAND', body: 'No cause of death determined. Necropsies reveal internal structures completely intact. Local authorities urge calm but have cordoned off a one-mile radius around the impact zone.', byline: 'Field Correspondent', category: 'MASS EVENT', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'LAKE DISAPPEARS OVERNIGHT IN CHILE', body: 'A five-acre lake in Patagonia vanished completely between midnight and dawn. Emergency geologists dispatched. Local indigenous tribes say this happened once before — in 1931, the year before the anomalous radio signal appeared.', byline: 'South America Desk', category: 'GEOLOGICAL', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'HIKER MISSING FOR 9 DAYS FOUND — REMEMBERS NOTHING', body: 'A 34-year-old hiker missing for over a week was found in perfect health 200 miles from her starting point. Medical examination revealed zero dehydration, zero starvation. She has no memory of the intervening days.', byline: 'Alpine Correspondent', category: 'UNEXPLAINED', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'ANCIENT STRUCTURE FOUND BENEATH ANTARCTIC ICE — DETAILS SUPPRESSED', body: 'Seismic imaging from a recent scientific expedition has revealed geometric anomalies beneath 3km of Antarctic ice. The research team\'s report was classified within 48 hours of submission.', byline: 'Investigation Unit', category: 'SUPPRESSED', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+    ],
+    crime: [
+      { headline: 'COLD CASE FROM 1987 REOPENED AFTER ANONYMOUS LETTER', body: 'A 37-year-old murder case has been handed to a new task force after an unsigned envelope arrived at police headquarters. The letter contained evidence that could only have come from the original crime scene — which was sealed in 1988.', byline: 'Crime Desk', category: 'COLD CASE', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'TOWN GOES SILENT FOR SIX HOURS — OFFICIAL EXPLANATION: NONE', body: 'Emergency services responding to 340 simultaneous welfare calls found residents awake but completely unresponsive. All returned to normal simultaneously at 3:15 AM. None recall anything. Local water supply has been sealed pending analysis.', byline: 'National Desk', category: 'INCIDENT', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'SERIAL CASE LINKED ACROSS FOUR COUNTRIES — POLICE DENY CONNECTION', body: 'Independent analysts have identified seventeen cases across Finland, Brazil, South Korea and Egypt sharing an identical signature. Official statements from each country\'s law enforcement deny any connection. The pattern began in March 2032.', byline: 'International Desk', category: 'CONNECTED CRIMES', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'WITNESS DISAPPEARS HOURS BEFORE TESTIFYING', body: 'A key witness in a high-profile corruption case failed to appear at the courthouse this morning. Security footage from her apartment building shows her leaving at 2:47 AM carrying nothing. Her car, phone, and identification were found in her apartment, undisturbed.', byline: 'Court Reporter', category: 'MISSING', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+    ],
+    conspiracy: [
+      { headline: 'DECLASSIFIED: GOVERNMENT TESTED COMPOUNDS IN CIVILIAN WATER — 1960s', body: 'Newly released FOIA documents confirm a decade-long program testing experimental neurological compounds on civilian water supplies in 14 states. Participants were never informed. The program ended in 1971. No further documentation exists.', byline: 'Investigation Unit', category: 'DECLASSIFIED', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'ASTRONOMER FIRED AFTER REPORTING ANOMALY NEAR CYGNUS', body: 'A senior researcher at a European observatory was terminated hours after filing an official observation report regarding an anomalous signal from Cygnus X-1. The report has been deleted from institutional archives. The researcher cannot be located.', byline: 'Science Desk', category: 'SUPPRESSED', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'MOON DOME CONSTRUCTION TIMELINE DOES NOT ADD UP', body: 'Architectural engineers analyzing publicly available satellite imagery have calculated that the lunar structure could not have been built in the timeline the company claims. The math requires the structure to have begun construction in 2012 — before the company was founded.', byline: 'Technical Correspondent', category: 'LUNAR', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: '0.315126 — THE NUMBER THAT APPEARS IN TOO MANY PLACES', body: 'Our analysts have now documented 47 separate instances of this specific numeric sequence appearing in declassified documents, radio intercepts, geological survey data, and biological research from the past two decades. No official explanation has been offered.', byline: 'Data Desk', category: 'ARG SIGNAL', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+      { headline: 'THREE YEARS NOBODY REMEMBERS — THE BLANK ZONE', body: 'The period from 2028 to 2031 is uniquely impoverished in public records. Security camera footage, social media archives, and even personal journals show a statistically impossible gap. Memory researchers call it unprecedented. Government officials call it unsubstantiated.', byline: 'Archive Desk', category: 'BLANK ZONE', url: '#', date: new Date().toISOString(), source: 'SIGNAL CHRONICLE' },
+    ],
+  };
+  return fallbacks[section] || fallbacks.mystery;
+}
+
+function esc(s) {
+  return (s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ── BOOT ──────────────────────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  // Auto-load mystery section on page load
+  fetchSection('mystery');
+});
+</script>
+<script src="settings.js"></script>
+</body>
+</html>
