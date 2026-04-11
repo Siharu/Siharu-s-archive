@@ -141,7 +141,7 @@ function saveAndApply() {
 // ══════════════════════════════════════════════════════════════
 
 const LOGS_ADMIN_USER = 'theMainauthor345';
-const LOGS_ADMIN_PASS = 'illgetoutofthisworld2757453978';
+const LOGS_ADMIN_PASS = 'illgetoutofthisworld275745397';
 let logsAdminMode = sessionStorage.getItem('logs_admin') === '1';
 
 function loadLogs() {
@@ -172,15 +172,32 @@ function injectSettingsCSS() {
   style.id = 'siharu-sett-v3-css';
   style.textContent = `
 /* ══ SETTINGS BUTTON ══ */
+#header-right-controls {
+  display: flex !important;
+  align-items: center !important;
+  gap: 8px;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
 #siharu-sett-btn {
-  display:flex;align-items:center;gap:6px;
-  padding:5px 14px;
+  display:flex !important;
+  align-items:center;
+  gap:6px;
+  padding:8px 14px;
   background:transparent;
-  border:1px solid rgba(180,0,0,0.45);
-  color:rgba(200,100,100,0.85);
+  border:1px solid rgba(180,0,0,0.65);
+  color:rgba(200,100,100,0.95);
   font-family:'Share Tech Mono','Space Mono',monospace;
-  font-size:0.48rem;letter-spacing:2px;cursor:pointer;
-  transition:all 0.2s;text-transform:uppercase;position:relative;overflow:hidden;
+  font-size:0.75rem;
+  letter-spacing:1px;
+  cursor:pointer;
+  transition:all 0.2s;
+  text-transform:uppercase;
+  position:relative;
+  overflow:hidden;
+  white-space:nowrap;
+  flex-shrink: 0;
 }
 #siharu-sett-btn::before{
   content:'';position:absolute;inset:0;
@@ -500,29 +517,51 @@ function injectSettingsCSS() {
 
 function buildHeaderControls() {
   const container = document.querySelector('.header-container');
-  if (!container) return;
+  if (!container) {
+    console.warn('[Settings] header-container not found!');
+    return;
+  }
+
+  console.log('[Settings] Building header controls, found container:', container);
+
+  // FIRST: Hide the old theme button immediately
+  const oldThemeBtn = document.getElementById('site-theme-btn');
+  if (oldThemeBtn) {
+    console.log('[Settings] Found and hiding old theme btn');
+    oldThemeBtn.style.cssText = 'display:none !important;visibility:hidden !important;';
+  }
 
   // Remove old separate controls
   ['settings-btn','hdr-settings-btn','hdr-logs-btn','hdr-online-btn',
    'site-logs-tab','online-counter','header-right-controls','siharu-online-pill'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.remove();
+    if (el) {
+      console.log('[Settings] Removing old control:', id);
+      el.remove();
+    }
   });
 
   const wrap = document.createElement('div');
   wrap.id = 'header-right-controls';
-  wrap.style.cssText = 'display:flex;align-items:center;gap:8px;margin-left:auto;';
+  wrap.style.cssText = 'display:flex !important;align-items:center !important;gap:8px;margin-left:auto;';
   wrap.innerHTML = `
-    <button id="siharu-sett-btn" onclick="openSettingsPanel()">
+    <button id="siharu-sett-btn" onclick="openSettingsPanel()" style="display:flex !important;">
       <span class="sett-btn-icon">⚙</span>
       SETTINGS
     </button>
   `;
   container.appendChild(wrap);
+  console.log('[Settings] Header button created:', document.getElementById('siharu-sett-btn'));
 
-  // Hide old theme btn
-  const oldThemeBtn = document.getElementById('site-theme-btn');
-  if (oldThemeBtn) oldThemeBtn.style.display = 'none';
+  const newBtn = document.getElementById('siharu-sett-btn');
+  if (newBtn) {
+    // Verify button is visible
+    console.log('[Settings] Button computed style:', {
+      display: window.getComputedStyle(newBtn).display,
+      visibility: window.getComputedStyle(newBtn).visibility,
+      opacity: window.getComputedStyle(newBtn).opacity
+    });
+  }
 }
 
 // ══════════════════════════════════════════════════════════════
@@ -1006,12 +1045,18 @@ window.switchSettPane     = switchSettPane;
 // ══════════════════════════════════════════════════════════════
 
 function initSettings() {
+  console.log('[Settings] Initializing settings system...');
   injectSettingsCSS();
+  console.log('[Settings] CSS injected');
   applyAllSettings();
+  console.log('[Settings] All settings applied');
   hideGoogleBranding();
   injectGoogleTranslate();
+  console.log('[Settings] Google Translate injected');
   buildHeaderControls();
+  console.log('[Settings] Header controls built');
   if (SS.lang && SS.lang !== 'en') setTimeout(() => translatePage(SS.lang), 2000);
+  console.log('[Settings] Init complete!');
 }
 
 if (document.readyState === 'loading') {
