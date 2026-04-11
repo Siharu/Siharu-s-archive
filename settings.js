@@ -141,7 +141,7 @@ function saveAndApply() {
 // ══════════════════════════════════════════════════════════════
 
 const LOGS_ADMIN_USER = 'theMainauthor345';
-const LOGS_ADMIN_PASS = 'illgetoutofthisworld275745397';
+const LOGS_ADMIN_PASS = 'illgetoutofthisworld2757453978';
 let logsAdminMode = sessionStorage.getItem('logs_admin') === '1';
 
 function loadLogs() {
