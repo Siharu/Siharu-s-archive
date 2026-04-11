@@ -12,21 +12,12 @@
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <style>
-/* ── Override: show globe/chat EVERYWHERE (including welcome) ── */
-#chat-toggle-btn,
-#chat-panel,
-#retro-tv,
-#online-counter {
-  /* Always visible — no hiding based on page state */
-}
-
-/* ── Archive select section: clean layout ── */
 #archive-select {
   position: relative;
   overflow: hidden;
   padding: 80px 20px;
   min-height: 70vh;
-  display: none; /* shown by JS */
+  display: none;
 }
 
 #archive-content {
@@ -75,7 +66,6 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   margin: 10px 0;
 }
 
-/* ── site-logs-tab mobile fix ── */
 @media(max-width:600px){
   #site-logs-tab { left:10px; }
 }
@@ -83,18 +73,17 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
 </head>
 <body>
 
-<!-- ═══ CRAWLER SECTION ═══ -->
+<!-- SEO -->
 <div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;top:0;left:0;" tabindex="-1">
-  <h1>Siharu's Archive — Another Sky</h1>
-  <p>Welcome to Siharu's Archive, a creative portfolio featuring original digital artwork created in Krita, post-apocalyptic fiction set in the Another Sky universe, and an interactive survivor chat network called WNCORE.</p>
-  <h2>Original Digital Art Gallery</h2>
-  <p>Browse original hand-drawn digital artworks including: Dawning Sunset, Death in the Morning, Dream, Ever Lasting Paradise, Hard Life, Her View, Mindspace, Murmuration, Nibius, Primo, Scorching, Seraphic Bloom, Strangers, and The Strange Dreams.</p>
-  <a href="gallery.html">View Full Art Gallery</a>
-  <h2>Another Sky — Original Fiction</h2>
-  <p>Another Sky is an original post-apocalyptic sci-fi story set in 2032.</p>
-  <a href="stories.html">Read Another Sky and Simulunas</a>
+  <h1>WNCORE</h1>
+  <p>Welcome to Siharu's Archive, a creative portfolio featuring original digital artwork, post-apocalyptic fiction set in the Another Sky universe, and an interactive survivor chat network called WNCORE.</p>
+  <h2>WNCORE MEDIA FILES</h2>
+  <a href="gallery.html">MEDIA AND FILES</a>
+  <h2>WNCORE NEWS AND ENCRPTIONS</h2>
+  <a href="stories.html">NEWS</a>
   <h2>WNCORE Survivor Network</h2>
-  <p>An interactive real-time chat system where survivors of the Another Sky world exchange intelligence.</p>
+  <h2>The Signal Chronicle — News</h2>
+  <a href="newspaper.html">Read The Signal Chronicle</a>
 </div>
 
 <!-- Connecting Overlay -->
@@ -117,6 +106,11 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
+    <nav style="display:flex;align-items:center;gap:20px;">
+      <a href="stories.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#550000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">STORIES</a>
+      <a href="gallery.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#550000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;transition:color 0.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">GALLERY</a>
+      <a href="newspaper.html" style="font-family:'Space Mono',monospace;font-size:0.6rem;color:#cc0000;letter-spacing:2px;text-decoration:none;text-transform:uppercase;border:1px solid #330000;padding:4px 10px;transition:all 0.2s;" onmouseover="this.style.borderColor='#cc0000';this.style.background='rgba(200,0,0,0.1)'" onmouseout="this.style.borderColor='#330000';this.style.background='transparent'">📰 CHRONICLE</a>
+    </nav>
     <button id="site-theme-btn" title="Toggle light/dark mode">◐</button>
   </div>
   <div id="news-ticker-wrap">
@@ -124,9 +118,10 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   </div>
 </header>
 
-<!-- Hero — shown on initial load, chat/globe still visible -->
+<!-- Hero -->
 <section id="hero">
-  <div class="terminal-text" id="welcome-text">Welcome</div>
+  <!-- FIX 1: "TRANSMISSION CONNECTED" in white -->
+  <div class="terminal-text" id="welcome-text" style="color:#ffffff;text-shadow:0 0 30px rgba(255,255,255,0.15),0 0 60px rgba(200,0,0,0.1);">TRANSMISSION CONNECTED</div>
   <div class="sub-text">Explore the archives</div>
   <a href="#" class="btn-access" id="enter-archive">Enter Archives</a>
   <div class="hidden-signal" id="hidden-signal">
@@ -155,7 +150,7 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   </div>
 </section>
 
-<!-- Archive Selection — RENAMED SECTIONS -->
+<!-- Archive Selection -->
 <section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
   <div id="archive-content">
@@ -163,6 +158,14 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
       <div class="archive-section-label">// BROADCAST NETWORK</div>
       <div class="archive-section-title">WNCORE Media &amp; News</div>
       <a href="stories.html" class="btn-access">Enter WNCORE &rarr;</a>
+    </div>
+
+    <div class="archive-divider"></div>
+
+    <div class="archive-section-block">
+      <div class="archive-section-label">// FIELD TRANSMISSIONS</div>
+      <div class="archive-section-title">The Signal Chronicle</div>
+      <a href="newspaper.html" class="btn-access">Read the Chronicle &rarr;</a>
     </div>
 
     <div class="archive-divider"></div>
@@ -214,24 +217,15 @@ body.site-light .archive-section-title { color: #1a0000; text-shadow: none; }
   siteThemeBtn.textContent = savedSiteTheme === 'light' ? '●' : '◐';
 </script>
 
-<!-- Supabase + Chat (credentials loaded from config.js) -->
 <script src="chat.js"></script>
 <script src="survivors.js"></script>
 <script src="webllm-chat.js"></script>
 <script src="ticker.js"></script>
 <script src="arg-system.js"></script>
 <script src="site-logs.js"></script>
-
-<!-- SINGLE globe — only currentnews-globe.js, no duplicates -->
 <script src="currentnews-globe.js"></script>
-
-<!-- Disclaimer popup -->
 <script src="disclaimer.js"></script>
-
-<!-- Retro TV YouTube playlist (managed from admin panel) -->
 <script src="retro-tv-admin.js"></script>
-
-<!-- AI lorebook bridge (injects admin lore into chat API) -->
 <script src="lore-bridge.js"></script>
 </body>
 </html>
