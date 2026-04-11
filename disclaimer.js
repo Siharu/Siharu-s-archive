@@ -276,7 +276,7 @@
           </div>
 
           <div class="disc-text">
-            This is a <strong> currently a survivors network</strong> for mankind's last active archive
+            This server is <strong> currently being used as the last remaining Global survivors network</strong>as vercel is the last active hosting service as of 3rd Oct,2032
             <strong>WNCORE</strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
             0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
           </div>
