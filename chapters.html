@@ -446,6 +446,42 @@
     .ticker-label { font-size:.36rem; color:var(--dred); letter-spacing:2px; transition:color .5s; }
     .ticker-track { background:var(--sb); border:1px solid var(--brd); transition:background .5s, border-color .5s; }
     .ticker-inner { color:var(--text); transition:color .5s; }
+
+    /* ── SEPIA BODY/MAJOR ELEMENTS ── */
+    :root[data-theme="sepia"] body {
+      background: var(--bg);
+      color: var(--text);
+      transition: background 0.5s, color 0.5s;
+    }
+
+    :root[data-theme="sepia"] #sidebar {
+      background: var(--sb);
+      border-right-color: var(--brd);
+    }
+
+    :root[data-theme="sepia"] #main {
+      background: var(--bg);
+    }
+
+    :root[data-theme="sepia"] header {
+      background: rgba(253,246,227,0.97);
+      border-bottom-color: var(--red);
+    }
+
+    /* Ticker bar sepia */
+    :root[data-theme="sepia"] #news-ticker-wrap {
+      background: #e8dfc0;
+      border-bottom-color: #c0a870;
+    }
+
+    :root[data-theme="sepia"] .ticker-item {
+      color: #8b4444;
+    }
+
+    :root[data-theme="sepia"] .ticker-label {
+      background: var(--red);
+      color: var(--bg);
+    }
   </style>
 </head>
 <body>
@@ -1010,7 +1046,17 @@ function setLampState(on) {
 
 function toggleSepia() {
   sepiaOn = !sepiaOn;
+  // Apply to BOTH documentElement (for CSS :root selectors) AND body
   document.documentElement.dataset.theme = sepiaOn ? 'sepia' : 'dark';
+  document.body.classList.toggle('sepia-mode', sepiaOn);
+  // Force body background directly as fallback
+  if (sepiaOn) {
+    document.body.style.background = '#fdf6e3';
+    document.body.style.color = '#2a1a0a';
+  } else {
+    document.body.style.background = '';
+    document.body.style.color = '';
+  }
   setLampState(sepiaOn);
   savePrefs();
 }
