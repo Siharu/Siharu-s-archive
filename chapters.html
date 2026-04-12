@@ -1306,6 +1306,216 @@ function syncGlobalTheme() {
 window.addEventListener('DOMContentLoaded', syncGlobalTheme);
 const observer = new MutationObserver(syncGlobalTheme);
 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+  // chapters-lamp-fix.js
+// Fixes the lamp in chapters.html to actually toggle dark/light mode
+// Also reads theme from localStorage (set by index.html)
+// Drop this into chapters.html before the closing </body> tag
+
+(function() {
+  'use strict';
+
+  // ─── Theme colors for lamp icon per global theme ───────────
+  const LAMP_SHADE_COLORS = {
+    1: { off: '#7a1a1a', on: '#b83025' },
+    2: { off: '#e8e4dc', on: '#d0ccc4' },
+    3: { off: '#4a3020', on: '#c8902a' },
+    4: { off: '#0a2030', on: '#00f5ff' },
+  };
+
+  // ─── Light mode CSS overrides for chapters.html ────────────
+  const LIGHT_MODE_CSS = `
+    :root[data-theme="1"].sepia-on, body.sepia-on {
+      background: #fdf6e3 !important;
+      color: #2a1a0a !important;
+    }
+    body.sepia-on #ch-body {
+      color: #2a1a0a !important;
+    }
+    body.sepia-on .ch-title {
+      color: #1a0000 !important;
+      text-shadow: none !important;
+    }
+    body.sepia-on .ch-meta, body.sepia-on .ch-date {
+      color: #6b4c2a !important;
+    }
+    body.sepia-on .nav-btn {
+      color: #6b4c2a !important;
+      border-color: #c0a870 !important;
+    }
+    body.sepia-on #sidebar {
+      background: #f5edd5 !important;
+      border-right-color: #ddd0b8 !important;
+    }
+    body.sepia-on .ch-btn {
+      color: #553333 !important;
+    }
+    body.sepia-on .ch-btn.active {
+      color: #8b0000 !important;
+      border-left-color: #8b0000 !important;
+    }
+    body.sepia-on header {
+      background: rgba(253,246,227,0.97) !important;
+    }
+    body.sepia-on #main {
+      background: #fdf6e3 !important;
+    }
+    body.sepia-on .ch-header {
+      border-bottom-color: #ddd0b8 !important;
+    }
+    body.sepia-on #ch-body p:first-of-type::first-letter {
+      color: #8b0000 !important;
+      text-shadow: none !important;
+    }
+    body.sepia-on #progress-bar {
+      background: #8b0000 !important;
+    }
+    body.sepia-on .sb-title {
+      color: #8b0000 !important;
+    }
+  `;
+
+  // ─── Inject light mode CSS ─────────────────────────────────
+  function injectLightCSS() {
+    if (document.getElementById('chapters-light-css')) return;
+    const style = document.createElement('style');
+    style.id = 'chapters-light-css';
+    style.textContent = LIGHT_MODE_CSS;
+    document.head.appendChild(style);
+  }
+
+  // ─── Apply the saved lamp/sepia state ──────────────────────
+  function applySepiaState(on) {
+    document.body.classList.toggle('sepia-on', on);
+    document.documentElement.dataset.theme = on ? 'sepia' : (localStorage.getItem('wncore_theme') || '1');
+    
+    // Update lamp SVG appearance
+    updateLampSVG(on);
+    
+    // Force body background
+    if (on) {
+      document.body.style.background = '#fdf6e3';
+      document.body.style.color = '#2a1a0a';
+    } else {
+      document.body.style.background = '';
+      document.body.style.color = '';
+      // Re-apply theme
+      const t = parseInt(localStorage.getItem('wncore_theme') || '1');
+      document.documentElement.setAttribute('data-theme', t);
+    }
+    
+    // Persist
+    localStorage.setItem('chapters_sepia', on ? '1' : '0');
+  }
+
+  // ─── Update the lamp SVG in chapters.html ──────────────────
+  function updateLampSVG(on) {
+    const bulb = document.getElementById('lw-bulb');
+    const innerLight = document.getElementById('lw-inner-light');
+    const cone = document.getElementById('lw-cone');
+    const shade = document.getElementById('lw-shade');
+    const tip = document.getElementById('lamp-tip');
+    const globalTheme = parseInt(localStorage.getItem('wncore_theme') || '1');
+    const colors = LAMP_SHADE_COLORS[globalTheme] || LAMP_SHADE_COLORS[1];
+
+    if (on) {
+      if (bulb) { bulb.setAttribute('fill', '#ffe566'); bulb.classList.add('lw-lit'); }
+      if (innerLight) innerLight.style.opacity = '1';
+      if (cone) cone.style.opacity = '1';
+      if (shade) shade.setAttribute('fill', colors.on);
+      if (tip) tip.textContent = 'DARK MODE';
+    } else {
+      if (bulb) { bulb.setAttribute('fill', '#2a2a2a'); bulb.classList.remove('lw-lit'); }
+      if (innerLight) innerLight.style.opacity = '0';
+      if (cone) cone.style.opacity = '0';
+      if (shade) shade.setAttribute('fill', colors.off);
+      if (tip) tip.textContent = 'LIGHT MODE';
+    }
+  }
+
+  // ─── Hook into the existing toggleSepia function ───────────
+  // Override the existing toggleSepia in chapters.html
+  function patchToggleSepia() {
+    const originalToggle = window.toggleSepia;
+    window.toggleSepia = function() {
+      // Toggle state
+      const newState = !document.body.classList.contains('sepia-on');
+      applySepiaState(newState);
+      
+      // Also call original if it exists and does extra stuff
+      // (but we've replaced its core logic above)
+    };
+  }
+
+  // ─── Read global theme and apply to chapters ───────────────
+  function applyGlobalTheme() {
+    const saved = parseInt(localStorage.getItem('wncore_theme') || '1');
+    const sepiaOn = localStorage.getItem('chapters_sepia') === '1';
+    
+    if (!sepiaOn) {
+      // Apply chapter-compatible version of the global theme
+      document.documentElement.setAttribute('data-theme', saved);
+      
+      // Theme-specific chapter styles
+      if (saved === 2) {
+        // News outlet: sepia-light paper feel
+        document.documentElement.style.setProperty('--red', '#c8001e');
+        document.body.style.background = '#f4f1eb';
+        document.body.style.color = '#1a1a1a';
+      } else if (saved === 3) {
+        // Library: warm parchment
+        document.documentElement.style.setProperty('--red', '#c8902a');
+        document.body.style.background = '#1c1410';
+        document.body.style.color = '#e8dcc8';
+      } else if (saved === 4) {
+        // Gamer: neon dark
+        document.documentElement.style.setProperty('--red', '#00f5ff');
+        document.body.style.background = '#020408';
+        document.body.style.color = '#e0f4ff';
+      } else {
+        // Theme 1: default dark red
+        document.body.style.background = '';
+        document.body.style.color = '';
+      }
+    }
+
+    // Update lamp for the theme
+    updateLampSVG(sepiaOn);
+  }
+
+  // ─── Init ──────────────────────────────────────────────────
+  function init() {
+    injectLightCSS();
+    applyGlobalTheme();
+    
+    // Apply saved sepia state
+    const sepiaOn = localStorage.getItem('chapters_sepia') === '1';
+    if (sepiaOn) {
+      applySepiaState(true);
+    }
+
+    // Patch the toggle function once DOM is ready
+    setTimeout(patchToggleSepia, 100);
+
+    // Re-patch after chapters.html's own script runs
+    setTimeout(() => {
+      // Override the lamp click handler in chapters.html
+      const widget = document.getElementById('lamp-widget');
+      if (widget) {
+        widget.removeAttribute('onclick');
+        widget.onclick = function() {
+          const newState = !document.body.classList.contains('sepia-on');
+          applySepiaState(newState);
+        };
+      }
+    }, 500);
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
 </script>
 
 </body>
