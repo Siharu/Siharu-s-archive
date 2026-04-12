@@ -198,6 +198,11 @@
     body.fs2 #ch-body { font-size: 1.32rem; }
     body.fs3 #ch-body { font-size: 1.55rem; }
 
+    /* ── KILL LEGACY LAMP from style.css ── */
+    #lamp-container, .lamp-fixture, .lamp, .lamp-shade,
+    .lamp .string, .lamp .bulb, .lamp .light,
+    .lamp-container--on { display: none !important; }
+
     /* ── LAMP WIDGET ── */
     #lamp-widget {
       position: fixed;
@@ -211,45 +216,45 @@
     #lamp-svg-el {
       overflow: visible;
       display: block;
-      filter: drop-shadow(0 2px 8px rgba(0,0,0,0.5));
+      filter: drop-shadow(0 2px 6px rgba(0,0,0,0.6));
     }
 
-    .lw-cord  { stroke: #555; stroke-width: 1.5; fill: none; stroke-linecap: round; }
-    .lw-arm   { stroke: #777; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
-    .lw-base  { fill: #555; }
-    .lw-shade { transition: fill 0.4s; }
+    .lw-cord { stroke: #555; stroke-width: 1.5; fill: none; stroke-linecap: round; }
+    .lw-arm  { stroke: #777; stroke-width: 2.5; fill: none; stroke-linecap: round; stroke-linejoin: round; }
+    .lw-base { fill: #555; }
 
-    #lw-bulb  { transition: fill 0.35s; }
-    #lw-halo  { transition: opacity 0.5s; }
-    #lw-cone  { transition: opacity 0.5s; }
+    #lw-shade      { transition: fill 0.4s; }
+    #lw-bulb       { transition: fill 0.35s; }
+    #lw-inner-light { transition: opacity 0.5s; }
+    #lw-cone       { transition: opacity 0.5s; }
 
     @keyframes lw-flicker {
       0%,100% { opacity: 1; }
       48%     { opacity: 1; }
-      50%     { opacity: 0.82; }
+      50%     { opacity: 0.8; }
       52%     { opacity: 1; }
-      85%     { opacity: 1; }
-      87%     { opacity: 0.88; }
-      89%     { opacity: 1; }
+      84%     { opacity: 1; }
+      87%     { opacity: 0.86; }
+      90%     { opacity: 1; }
     }
-    .lw-lit { animation: lw-flicker 4s ease-in-out infinite; }
+    .lw-lit { animation: lw-flicker 4.5s ease-in-out infinite; }
 
-    @keyframes lw-glow-pulse {
-      0%,100% { opacity: 0.15; }
-      50%     { opacity: 0.28; }
+    @keyframes lw-pool-pulse {
+      0%,100% { opacity: 0.16; }
+      50%     { opacity: 0.30; }
     }
-    .lw-glow-pulse { animation: lw-glow-pulse 2.5s ease-in-out infinite; }
+    .lw-pool-pulse { animation: lw-pool-pulse 2.8s ease-in-out infinite; }
 
     /* lamp tooltip */
     #lamp-tip {
       position: absolute;
-      right: 70px;
+      right: 68px;
       top: 50%;
       transform: translateY(-50%);
-      background: rgba(0,0,0,0.85);
+      background: rgba(0,0,0,0.88);
       color: #aa4444;
       font-family: 'Space Mono', monospace;
-      font-size: .36rem;
+      font-size: .34rem;
       letter-spacing: 1px;
       padding: 4px 8px;
       border: 1px solid #330000;
@@ -402,22 +407,29 @@
 <!-- Lamp widget (fixed top-right) -->
 <div id="lamp-widget" onclick="toggleSepia()" title="">
   <div id="lamp-tip">LIGHT MODE</div>
-  <svg id="lamp-svg-el" width="60" height="90" viewBox="0 0 60 90">
+  <svg id="lamp-svg-el" width="60" height="92" viewBox="0 0 60 92">
     <defs>
-      <radialGradient id="lw-glow-grad" cx="50%" cy="50%" r="50%">
-        <stop offset="0%"  stop-color="#ffe066" stop-opacity="0.8"/>
-        <stop offset="100%" stop-color="#ffe066" stop-opacity="0"/>
+      <!-- inner shade glow: radial from bulb, clipped to shade shape -->
+      <radialGradient id="lw-inner-grad" cx="50%" cy="88%" r="65%">
+        <stop offset="0%"   stop-color="#ffe066" stop-opacity="0.95"/>
+        <stop offset="100%" stop-color="#ffaa00" stop-opacity="0"/>
       </radialGradient>
-      <radialGradient id="lw-cone-grad" cx="50%" cy="0%" r="90%">
-        <stop offset="0%"  stop-color="#ffe8a0" stop-opacity="0.6"/>
+      <!-- cone: linear top-to-bottom, bright at shade opening -->
+      <linearGradient id="lw-cone-grad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%"   stop-color="#ffe8a0" stop-opacity="0.55"/>
+        <stop offset="65%"  stop-color="#ffcc55" stop-opacity="0.14"/>
         <stop offset="100%" stop-color="#ffcc55" stop-opacity="0"/>
-      </radialGradient>
+      </linearGradient>
+      <!-- clip glow strictly inside the shade trapezoid -->
+      <clipPath id="lw-shade-clip">
+        <polygon points="20,28 17,44 43,44 40,28"/>
+      </clipPath>
     </defs>
 
-    <!-- light cone (only visible when on) -->
-    <g id="lw-cone" opacity="0">
-      <polygon points="30,46 4,90 56,90" fill="url(#lw-cone-grad)"/>
-      <ellipse class="lw-glow-pulse" cx="30" cy="89" rx="26" ry="4" fill="#ffcc55" opacity="0.2"/>
+    <!-- light cone below shade opening, fans downward -->
+    <g id="lw-cone" opacity="0" style="transition:opacity 0.5s;">
+      <polygon points="30,44 2,92 58,92" fill="url(#lw-cone-grad)"/>
+      <ellipse class="lw-pool-pulse" cx="30" cy="91" rx="28" ry="4" fill="#ffcc55" opacity="0.18"/>
     </g>
 
     <!-- lamp arm -->
@@ -428,20 +440,29 @@
     <ellipse class="lw-base" cx="28" cy="77" rx="16" ry="5"/>
     <rect class="lw-base" x="22" y="66" width="12" height="13" rx="3"/>
 
-    <!-- shade trapezoid -->
-    <polygon id="lw-shade" class="lw-shade" fill="#7a1a1a" points="20,28 17,44 43,44 40,28"/>
-    <line x1="17" y1="44" x2="43" y2="44" stroke="#4a0000" stroke-width="1.5"/>
-    <line x1="20" y1="28" x2="40" y2="28" stroke="#4a0000" stroke-width="1"/>
+    <!-- shade fill -->
+    <polygon id="lw-shade" fill="#7a1a1a" points="20,28 17,44 43,44 40,28" style="transition:fill 0.4s;"/>
+
+    <!-- inner glow clipped to shade — only shows when on -->
+    <g id="lw-inner-light" opacity="0" style="transition:opacity 0.5s;">
+      <rect x="17" y="28" width="26" height="16"
+            fill="url(#lw-inner-grad)"
+            clip-path="url(#lw-shade-clip)"/>
+    </g>
+
+    <!-- shade rims drawn on top of glow -->
+    <line x1="17" y1="44" x2="43" y2="44" stroke="#3a0000" stroke-width="2"/>
+    <line x1="20" y1="28" x2="40" y2="28" stroke="#3a0000" stroke-width="1.2"/>
+    <!-- subtle side shading -->
+    <polygon points="20,28 17,44 21,44 24,28" fill="#000" opacity="0.13"/>
+    <polygon points="40,28 43,44 39,44 36,28" fill="#000" opacity="0.09"/>
 
     <!-- cord -->
     <path class="lw-cord" d="M30,28 Q31,22 30,16"/>
 
-    <!-- halo glow -->
-    <ellipse id="lw-halo" cx="30" cy="42" rx="14" ry="14" fill="url(#lw-glow-grad)" opacity="0"/>
-
-    <!-- bulb -->
-    <ellipse id="lw-bulb" cx="30" cy="43" rx="6" ry="7" fill="#333"/>
-    <rect fill="#666" x="27" y="48" width="6" height="4" rx="1"/>
+    <!-- bulb sits near shade bottom opening -->
+    <ellipse id="lw-bulb" cx="30" cy="41" rx="5" ry="6" fill="#2a2a2a" style="transition:fill 0.35s;"/>
+    <rect fill="#555" x="27.5" y="46" width="5" height="3" rx="1"/>
   </svg>
 </div>
 
@@ -889,23 +910,23 @@ function initReadingProgress() {
 let sepiaOn = false;
 
 function setLampState(on) {
-  const bulb  = document.getElementById('lw-bulb');
-  const halo  = document.getElementById('lw-halo');
-  const cone  = document.getElementById('lw-cone');
-  const shade = document.getElementById('lw-shade');
-  const tip   = document.getElementById('lamp-tip');
+  const bulb       = document.getElementById('lw-bulb');
+  const innerLight = document.getElementById('lw-inner-light');
+  const cone       = document.getElementById('lw-cone');
+  const shade      = document.getElementById('lw-shade');
+  const tip        = document.getElementById('lamp-tip');
 
   if (on) {
-    bulb.setAttribute('fill', '#ffe066');
+    bulb.setAttribute('fill', '#ffe566');
     bulb.classList.add('lw-lit');
-    halo.style.opacity = '1';
+    if (innerLight) innerLight.style.opacity = '1';
     cone.style.opacity = '1';
-    shade.setAttribute('fill', '#c0392b');
+    shade.setAttribute('fill', '#b83025');
     tip.textContent = 'DARK MODE';
   } else {
-    bulb.setAttribute('fill', '#333');
+    bulb.setAttribute('fill', '#2a2a2a');
     bulb.classList.remove('lw-lit');
-    halo.style.opacity = '0';
+    if (innerLight) innerLight.style.opacity = '0';
     cone.style.opacity = '0';
     shade.setAttribute('fill', '#7a1a1a');
     tip.textContent = 'LIGHT MODE';
