@@ -247,13 +247,27 @@ function startTVStatic(canvasId) {
   draw();
 }
 
-// ── Themes ────────────────────────────────────────────────────
+// ── Themes — Maps legacy chat themes to main theme system ────────────────────────────────────────────────────
 const THEMES = {
   wncore: { '--c-accent':'#ff0000','--c-accent-dim':'#440000','--c-glow':'rgba(255,0,0,0.15)','--c-bg':'#080808','--c-bg-head':'#0d0000','--c-bg-input':'#050000','--c-border':'#2a0000','--c-text':'#ddbbbb','--c-text-dim':'#662222','--c-bubble-own':'#1a0000','--c-bubble-other':'#0a0000','--c-bubble-ai':'#110000','--c-sender':'#cc0000','--c-dot':'rgba(255,0,0,0.5)','--c-tab-active':'#ff0000','--c-system':'#440000' },
   classic:{ '--c-accent':'#00cc44','--c-accent-dim':'#003311','--c-glow':'rgba(0,200,68,0.1)','--c-bg':'#0a0f0a','--c-bg-head':'#0d120d','--c-bg-input':'#060a06','--c-border':'#1a2e1a','--c-text':'#aaccaa','--c-text-dim':'#336633','--c-bubble-own':'#001a00','--c-bubble-other':'#0a0f0a','--c-bubble-ai':'#001100','--c-sender':'#00aa33','--c-dot':'rgba(0,200,68,0.5)','--c-tab-active':'#00cc44','--c-system':'#003311' },
   bunker: { '--c-accent':'#ff8800','--c-accent-dim':'#3a1a00','--c-glow':'rgba(255,136,0,0.1)','--c-bg':'#0a0800','--c-bg-head':'#100d00','--c-bg-input':'#060500','--c-border':'#2a1a00','--c-text':'#ddcc88','--c-text-dim':'#664400','--c-bubble-own':'#1a0e00','--c-bubble-other':'#0a0800','--c-bubble-ai':'#110b00','--c-sender':'#cc6600','--c-dot':'rgba(255,136,0,0.5)','--c-tab-active':'#ff8800','--c-system':'#3a1a00' },
   signal: { '--c-accent':'#00ccff','--c-accent-dim':'#001a2a','--c-glow':'rgba(0,200,255,0.08)','--c-bg':'#000a10','--c-bg-head':'#000d15','--c-bg-input':'#000508','--c-border':'#001a2a','--c-text':'#88ccdd','--c-text-dim':'#225566','--c-bubble-own':'#001a2a','--c-bubble-other':'#000a10','--c-bubble-ai':'#001015','--c-sender':'#0099cc','--c-dot':'rgba(0,200,255,0.5)','--c-tab-active':'#00ccff','--c-system':'#001a2a' },
 };
+
+// ── AUTO-SYNC: Track main theme changes and apply to chat ──
+function syncMainThemeToChat() {
+  const mainTheme = document.documentElement.getAttribute('data-theme') || '1';
+  const themeMap = { '1':'wncore', '2':'classic', '3':'bunker', '4':'signal' };
+  const chatTheme = themeMap[mainTheme];
+  if (chatTheme) applyTheme(chatTheme);
+}
+
+// Listen for theme changes on the main document
+const observer = new MutationObserver(() => syncMainThemeToChat());
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+// Sync on init
+window.addEventListener('load', () => setTimeout(syncMainThemeToChat, 100));
 
 function applyTheme(theme, customHex) {
   const wrap = document.getElementById('chat-wrapper');
