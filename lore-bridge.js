@@ -55,7 +55,10 @@
         if (assignments) body._assignments = assignments;
         if (worldState) body._worldState = worldState;
         init = { ...init, body: JSON.stringify(body) };
-      } catch(e) { /* leave original */ }
+      } catch(e) {
+        console.warn('[lore-bridge] body parse failed, leaving unchanged:', e.message);
+        // init is unchanged — original request still goes through
+      }
     }
 
     return _originalFetch.call(this, input, init);
