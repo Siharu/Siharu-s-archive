@@ -70,6 +70,38 @@
   top: 82px !important;
 }
 
+/* ── THEME-SPECIFIC LAMP COLORS ── */
+[data-theme="2"] .lamp .lamp-shade {
+  border-top-color: #e8e4dc !important;
+}
+[data-theme="2"] .lamp-container--on .lamp .lamp-shade {
+  border-top-color: #d0ccc4 !important;
+}
+[data-theme="2"] .lamp .string {
+  background: #999 !important;
+}
+
+[data-theme="3"] .lamp .lamp-shade {
+  border-top-color: #4a3020 !important;
+}
+[data-theme="3"] .lamp-container--on .lamp .lamp-shade {
+  border-top-color: #c8902a !important;
+}
+[data-theme="3"] .lamp .string {
+  background: #5a4030 !important;
+}
+
+[data-theme="4"] .lamp .lamp-shade {
+  border-top-color: #0a2030 !important;
+}
+[data-theme="4"] .lamp-container--on .lamp .lamp-shade {
+  border-top-color: #00f5ff !important;
+  box-shadow: 0 0 12px rgba(0,245,255,0.5) !important;
+}
+[data-theme="4"] .lamp .string {
+  background: #1a3040 !important;
+}
+
 /* Remove any dead space/gap the lamp was causing */
 /* The lamp is now fixed positioned so it won't affect layout */
 
