@@ -337,6 +337,7 @@
     :root[data-theme="sepia"] .lsh-inp:focus { border-bottom-color: #8b0000; }
     .lsh-err { font-size: .4rem; color: #ff0000; min-height: 16px; margin-top: 8px; letter-spacing: 1px; }
     :root[data-theme="sepia"] .lsh-err { color: #8b0000; }
+    .lsh-row { display: flex; gap: 10px; margin-top: 16px; }
     .btn-red { flex: 1; padding: 10px; background: transparent; border: 1px solid #cc0000; color: #cc0000; font-family: 'Space Mono', monospace; font-size: .5rem; cursor: pointer; letter-spacing: 2px; transition: .2s; }
     :root[data-theme="sepia"] .btn-red { border-color: #8b0000; color: #8b0000; }
     .btn-red:hover { background: rgba(200,0,0,.1); }
@@ -345,6 +346,18 @@
     :root[data-theme="sepia"] .btn-dim { border-color: #c0a870; color: #8b6f47; }
     .btn-dim:hover { color: #660000; }
     :root[data-theme="sepia"] .btn-dim:hover { color: #8b0000; }
+    .btn-delete { color: #ff0000; border-color: #660000; }
+    :root[data-theme="sepia"] .btn-delete { color: #8b0000; border-color: #8b0000; }
+    .btn-delete:hover { color: #ff3333; border-color: #ff0000; }
+    :root[data-theme="sepia"] .btn-delete:hover { color: #cc5555; border-color: #8b0000; }
+
+    /* ── form fields ── */
+    .lsh-field { margin-bottom: 14px; }
+    :root[data-theme="sepia"] .lsh-field { color: var(--text); }
+    .up-sec { display: none; }
+    .up-sec.vis { display: block; }
+    .up-field { margin-bottom: 14px; }
+    .up-actions { display: flex; gap: 10px; margin-top: 14px; }
 
     /* ── upload modal ── */
     .up-shell { width: min(580px,96vw); max-height: 94dvh; overflow-y: auto; background: #030000; border: 1px solid #440000; border-top: 2px solid #cc0000; padding: 24px; font-family: 'Space Mono', monospace; scrollbar-width: thin; scrollbar-color: #330000 transparent; }
@@ -374,6 +387,8 @@
 
     .ib-row { border: 1px solid #1a0000; padding: 12px; margin-bottom: 10px; background: #040000; position: relative; }
     :root[data-theme="sepia"] .ib-row { border: 1px solid #ddd0b8; background: #f5edd5; }
+    .ib-label { font-size:.38rem; color:#440000; letter-spacing:1px; }
+    :root[data-theme="sepia"] .ib-label { color: #8b6f47; }
     .ib-fields { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
     .ib-rm { position: absolute; top: 6px; right: 6px; background: transparent; border: 1px solid #330000; color: #440000; font-family: 'Space Mono', monospace; font-size: .34rem; padding: 2px 7px; cursor: pointer; }
     :root[data-theme="sepia"] .ib-rm { border: 1px solid #c0a870; color: #8b6f47; }
@@ -386,6 +401,23 @@
 
     /* ── Dimensional entity modal ── */
     #entity-modal .login-shell { width: min(500px,96vw); max-height: 80vh; display: flex; flex-direction: column; }
+    .entity-banner { font-size:.36rem; color:#ff6600; letter-spacing:1px; margin-bottom:12px; padding:8px; border:1px solid #ff6600; border-radius:2px; background:rgba(255,102,0,.05); }
+    :root[data-theme="sepia"] .entity-banner { color:#8b6600; border-color:#8b6600; background:rgba(139,102,0,.08); }
+    .entity-chat-area { flex:1; overflow-y:auto; margin-bottom:12px; padding:8px; background:#000; border:1px solid #330000; border-radius:2px; scrollbar-width:thin; scrollbar-color:#330000 transparent; max-height:300px; }
+    :root[data-theme="sepia"] .entity-chat-area { background:#fdf6e3; border-color:#ddd0b8; scrollbar-color:#ddd0b8 transparent; }
+    .entity-placeholder { font-size:.38rem; color:#666; text-align:center; padding:20px; }
+    :root[data-theme="sepia"] .entity-placeholder { color:#8b7355; }
+    .entity-actions { display:flex; gap:8px; margin-bottom:12px; }
+    .entity-actions .btn-red, .entity-actions .btn-dim { flex:1; }
+    .entity-status { font-size:.36rem; color:#999; text-align:center; letter-spacing:.5px; }
+    :root[data-theme="sepia"] .entity-status { color:#8b7355; }
+    .entity-message { font-size:.38rem; margin-bottom:10px; padding:8px; border-left:2px solid; }
+    .entity-message-you { border-left-color:#ff0000; color:#ff6666; }
+    :root[data-theme="sepia"] .entity-message-you { border-left-color:#8b0000; color:#8b5555; }
+    .entity-message-entity { border-left-color:#ff6600; color:#ffaa66; }
+    :root[data-theme="sepia"] .entity-message-entity { border-left-color:#8b6600; color:#8b7755; }
+    .entity-connection-msg { font-size:.38rem; color:#ffaa66; text-align:center; padding:20px; }
+    :root[data-theme="sepia"] .entity-connection-msg { color:#8b7755; }
 
     /* hidden trigger */
     #htrig { position: fixed; bottom: 8px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #1a0000; cursor: pointer; z-index: 100; transition: .3s; }
@@ -405,6 +437,15 @@
       transition: width 0.1s linear, background .5s;
       pointer-events: none;
     }
+
+    /* story label */
+    .story-label { font-size:.42rem; color:var(--dred); letter-spacing:2px; transition:color .5s; }
+
+    /* news ticker */
+    .news-ticker-wrap { transition: background .5s, color .5s; }
+    .ticker-label { font-size:.36rem; color:var(--dred); letter-spacing:2px; transition:color .5s; }
+    .ticker-track { background:var(--sb); border:1px solid var(--brd); transition:background .5s, border-color .5s; }
+    .ticker-inner { color:var(--text); transition:color .5s; }
   </style>
 </head>
 <body>
@@ -414,9 +455,9 @@
 <header>
   <div class="header-container">
     <a href="stories.html" class="logo-link"><div class="logo-siharu">← SIHARU</div></a>
-    <span id="story-label" style="font-size:.42rem;color:var(--dred);letter-spacing:2px;transition:color .5s;"></span>
+    <span id="story-label" class="story-label"></span>
   </div>
-  <div id="news-ticker-wrap">
+  <div id="news-ticker-wrap" class="news-ticker-wrap">
     <div class="ticker-label">WNCORE</div>
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
@@ -586,19 +627,19 @@
 <div id="entity-modal" class="modal">
   <div class="login-shell" style="width:min(500px,96vw);max-height:80vh;display:flex;flex-direction:column;">
     <div class="lsh-title">📡 DIMENSIONAL CONTACT</div>
-    <div id="entity-connect-banner" style="font-size:.36rem;color:#ff6600;letter-spacing:1px;margin-bottom:12px;padding:8px;border:1px solid #ff6600;border-radius:2px;background:rgba(255,102,0,.05);">Connecting...</div>
-    <div id="entity-chat-area" style="flex:1;overflow-y:auto;margin-bottom:12px;padding:8px;background:#000;border:1px solid #330000;border-radius:2px;scrollbar-width:thin;scrollbar-color:#330000 transparent;max-height:300px;">
-      <div style="font-size:.38rem;color:#666;text-align:center;padding:20px;">Waiting for connection...</div>
+    <div id="entity-connect-banner" class="entity-banner">Connecting...</div>
+    <div id="entity-chat-area" class="entity-chat-area">
+      <div class="entity-placeholder">Waiting for connection...</div>
     </div>
-    <div class="lsh-field" style="margin:0;">
-      <input type="text" class="lsh-inp" id="entity-msg-input" placeholder="Send message..." style="margin-bottom:8px;" />
+    <div class="lsh-field">
+      <input type="text" class="lsh-inp" id="entity-msg-input" placeholder="Send message..." />
     </div>
-    <div style="display:flex;gap:8px;margin-bottom:12px;">
-      <button class="btn-red" onclick="sendEntityMessage()" style="flex:1;">▶ SEND</button>
-      <button class="btn-dim" onclick="switchEntityRandom()" style="flex:1;">🔀 SWITCH</button>
-      <button class="btn-dim" onclick="closeEntityModal()" style="flex:1;">CLOSE</button>
+    <div class="entity-actions">
+      <button class="btn-red" onclick="sendEntityMessage()">▶ SEND</button>
+      <button class="btn-dim" onclick="switchEntityRandom()">🔀 SWITCH</button>
+      <button class="btn-dim" onclick="closeEntityModal()">CLOSE</button>
     </div>
-    <div id="entity-status" style="font-size:.36rem;color:#999;text-align:center;letter-spacing:.5px;">Ready</div>
+    <div id="entity-status" class="entity-status">Ready</div>
   </div>
 </div>
 
@@ -669,7 +710,7 @@ The image will appear exactly where you place the tag."></textarea>
         </div>
         <div class="up-actions">
           <button class="btn-red" onclick="saveEdit()">▶ SAVE</button>
-          <button class="btn-dim" onclick="deleteChapter()" style="color:#ff0000;border-color:#660000;">🗑 DELETE</button>
+          <button class="btn-dim btn-delete" onclick="deleteChapter()">🗑 DELETE</button>
           <button class="btn-dim" onclick="closeUpload()">CANCEL</button>
         </div>
         <div class="up-status" id="e-status"></div>
@@ -1056,7 +1097,7 @@ function addIB() {
   d.className = 'ib-row'; d.id = id;
   d.innerHTML = `
     <button class="ib-rm" onclick="document.getElementById('${id}').remove()">✕</button>
-    <div style="font-size:.38rem;color:#440000;letter-spacing:1px;">IMAGE BLOCK #${ibCount}</div>
+    <div class="ib-label">IMAGE BLOCK #${ibCount}</div>
     <div class="ib-fields">
       <div class="up-field"><label class="up-lbl">IMAGE URL:</label><input type="text" class="up-inp" name="ib-url" placeholder="https://..." /></div>
       <div class="up-field"><label class="up-lbl">AFTER PARAGRAPH #:</label><input type="number" class="up-inp" name="ib-para" min="0" value="1" /></div>
@@ -1162,7 +1203,7 @@ function closeEntityModal() {
 function addEntityMessage(text, from) {
   const area = document.getElementById('entity-chat-area');
   const msg = document.createElement('div');
-  msg.style.cssText = `font-size:.38rem;margin-bottom:10px;padding:8px;border-left:2px solid ${from==='YOU'?'#ff0000':'#ff6600'};color:${from==='YOU'?'#ff6666':'#ffaa66'};`;
+  msg.className = `entity-message entity-message-${from === 'YOU' ? 'you' : 'entity'}`;
   msg.innerHTML = `<strong>${from}:</strong> ${text}`;
   area.appendChild(msg);
   area.scrollTop = area.scrollHeight;
@@ -1181,7 +1222,11 @@ async function sendEntityMessage() {
 }
 function switchEntityRandom() {
   selectRandomEntity();
-  document.getElementById('entity-chat-area').innerHTML = `<div style="font-size:.38rem;color:#ffaa66;text-align:center;padding:20px;">📡 Connected to ${ENTITIES.currentEntity.name}</div>`;
+  const connectDiv = document.createElement('div');
+  connectDiv.className = 'entity-connection-msg';
+  connectDiv.textContent = `📡 Connected to ${ENTITIES.currentEntity.name}`;
+  document.getElementById('entity-chat-area').innerHTML = '';
+  document.getElementById('entity-chat-area').appendChild(connectDiv);
 }
 
 // entity chat button in toolbar
