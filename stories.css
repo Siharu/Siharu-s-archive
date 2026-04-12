@@ -1,10 +1,40 @@
-:root {
+:root, [data-theme="1"] {
   --red: #ff0000;
   --dark-red: #440000;
   --black: #050505;
   --text-color: #ccc;
   --bg-color: #080808;
   --border-color: #1a1a1a;
+}
+
+/* THEME 2: NEWS OUTLET */
+[data-theme="2"] {
+  --red: #c8001e;
+  --dark-red: #7d000f;
+  --black: #f4f1eb;
+  --text-color: #0d0d0d;
+  --bg-color: #ffffff;
+  --border-color: #d0ccc4;
+}
+
+/* THEME 3: LIBRARY */
+[data-theme="3"] {
+  --red: #c8902a;
+  --dark-red: #6b4c2a;
+  --black: #1c1410;
+  --text-color: #e8dcc8;
+  --bg-color: #231a12;
+  --border-color: #4a3020;
+}
+
+/* THEME 4: GAMER HUB */
+[data-theme="4"] {
+  --red: #00f5ff;
+  --dark-red: #0a4050;
+  --black: #020408;
+  --text-color: #e0f4ff;
+  --bg-color: #050a10;
+  --border-color: #0a2030;
 }
 
 body.light-mode {
