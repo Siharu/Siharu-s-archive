@@ -775,8 +775,9 @@ header {
 /* body */
 body { 
   padding-top: 0 !important;
-  background-color: #000 !important;
-  color: #fff;
+  background-color: var(--bg) !important;
+  color: var(--text, #fff);
+  transition: background-color 0.5s, color 0.5s;
 }
 #hero        { padding-top: 80px !important; }
 #login-screen{ padding-top: 0 !important; }
