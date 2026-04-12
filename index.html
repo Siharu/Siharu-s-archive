@@ -9,258 +9,784 @@
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="chat.css">
 <link rel="stylesheet" href="ticker-fix.css">
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Press+Start+2P&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=Bebas+Neue&family=Rajdhani:wght@300;400;500;600;700&family=Orbitron:wght@400;600;700;900&family=Share+Tech+Mono&family=Inter:wght@300;400;500;600;700&family=IBM+Plex+Mono:wght@300;400;500&family=Crimson+Pro:ital,wght@0,300;0,400;0,600;1,300;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+
 <style>
-/* ══ RESET / BASE ══ */
+/* ══════════════════════════════════════════════════════════════
+   THEME SYSTEM — 4 aesthetics, all using CSS custom properties
+   Theme 1: WNCORE (default dark red terminal)
+   Theme 2: NEWS OUTLET (clean editorial broadsheet)
+   Theme 3: LIBRARY (warm sepia antiquarian)
+   Theme 4: GAMER HUB (neon cyberpunk arcade)
+══════════════════════════════════════════════════════════════ */
+
+/* ── SHARED RESET ── */
 *,*::before,*::after{margin:0;padding:0;box-sizing:border-box;}
-body{background:#000;color:#fff;font-family:'Space Mono',monospace;overflow-x:hidden;cursor:crosshair;}
 
-/* ══ SCANLINES ══ */
-body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.07) 2px,rgba(0,0,0,0.07) 4px);pointer-events:none;z-index:9995;}
-
-/* ══ HEADER ══ */
-header{
-  display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;
-  background:rgba(0,0,0,0.97);
-}
-.header-container{
-  display:flex;justify-content:space-between;align-items:center;
-  padding:12px 36px;border-bottom:1px solid #ff0000;min-height:54px;
-}
-
-/* Logo — glitches between SIHARU and WNCORE */
-.logo-siharu{
-  font-family:'Space Mono',monospace;letter-spacing:6px;font-size:1.4rem;
-  color:#fff;font-weight:700;text-transform:uppercase;
-  position:relative;display:inline-block;
-}
-.logo-siharu::before{
-  content:'WNCORE';
-  position:absolute;inset:0;
-  color:#cc0000;letter-spacing:6px;font-size:1.4rem;
-  opacity:0;
-  clip-path:polygon(0 0,100% 0,100% 100%,0 100%);
-}
-/* Glitch animation cycles */
-@keyframes logoGlitch{
-  0%,88%{opacity:0;transform:translate(0);}
-  89%{opacity:.9;transform:translate(-3px,1px);filter:hue-rotate(20deg);}
-  91%{opacity:0;}
-  92%{opacity:.8;transform:translate(3px,-1px);filter:hue-rotate(-15deg);}
-  94%{opacity:0;}
-  95%{opacity:.95;transform:translate(-2px,0);}
-  97%{opacity:0;}
-  98%{opacity:.7;transform:translate(2px,1px);}
-  100%{opacity:0;}
-}
-.logo-siharu::before{animation:logoGlitch 6s steps(1) infinite;}
-.logo-link{text-decoration:none;}
-/* Static red glitch stripes on the logo text itself */
-@keyframes logoStaticGlitch{
-  0%,95%,100%{text-shadow:none;}
-  96%{text-shadow:-2px 0 #cc0000, 2px 0 #00cccc;}
-  97%{text-shadow:2px 0 #cc0000, -2px 0 #00cccc;}
-  98%{text-shadow:none;filter:brightness(2);}
-  99%{text-shadow:-3px 0 #ff0000;}
-}
-.logo-siharu{animation:logoStaticGlitch 6s steps(1) infinite;}
-
-/* ══ TICKER ══ */
-#news-ticker-wrap{
-  width:100%;height:22px;background:#050000;
-  border-bottom:1px solid #2a0000;
-  display:flex;align-items:center;overflow:hidden;flex-shrink:0;
-}
-.ticker-label{
-  flex-shrink:0;background:#cc0000;color:#000;
-  font-family:'Space Mono',monospace;font-size:0.48rem;font-weight:bold;
-  padding:0 9px;letter-spacing:1.5px;height:100%;display:flex;align-items:center;white-space:nowrap;
-}
-.ticker-track{flex:1;overflow:hidden;height:100%;}
-.ticker-inner{
-  display:inline-flex;align-items:center;height:100%;white-space:nowrap;
-  animation:tickerScrollFull 160s linear infinite;will-change:transform;
-}
-.ticker-item{font-family:'Space Mono',monospace;font-size:0.52rem;color:#bb2222;padding:0 28px;letter-spacing:0.3px;display:inline-block;white-space:nowrap;}
-.ticker-sep{color:#440000;font-size:0.5rem;display:inline-block;}
-@keyframes tickerScrollFull{0%{transform:translate3d(0,0,0);}100%{transform:translate3d(-33.3333%,0,0);}}
-@media(max-width:600px){
-  .ticker-item{font-size:0.42rem;padding:0 14px;}
-  .ticker-label{font-size:0.38rem;padding:0 6px;}
+/* ══════════════════════════════════════════════════════════════
+   THEME 1: WNCORE — current default red/black terminal
+══════════════════════════════════════════════════════════════ */
+:root, [data-theme="1"] {
+  --bg:            #000000;
+  --bg2:           #050505;
+  --surface:       #080808;
+  --accent:        #cc0000;
+  --accent2:       #ff0000;
+  --accent3:       #440000;
+  --text:          #ffffff;
+  --text2:         #ccbbbb;
+  --text3:         #664444;
+  --text4:         #331111;
+  --border:        #330000;
+  --border2:       #1a0000;
+  --header-bg:     rgba(0,0,0,0.97);
+  --ticker-bg:     #050000;
+  --ticker-label:  #cc0000;
+  --ticker-label-c:#000;
+  --ticker-text:   #bb2222;
+  --ticker-sep:    #440000;
+  --ticker-border: #2a0000;
+  --btn-border:    #cc0000;
+  --btn-text:      #cc0000;
+  --btn-hover-bg:  rgba(200,0,0,0.1);
+  --logo-color:    #ffffff;
+  --logo-font:     'Space Mono', monospace;
+  --logo-size:     1.4rem;
+  --logo-spacing:  6px;
+  --hero-bg:       #000000;
+  --hero-title:    #cc0000;
+  --hero-sub:      #664444;
+  --card-bg:       #050000;
+  --card-border:   #1a0000;
+  --card-border-t: #cc0000;
+  --card-text:     #550000;
+  --card-title:    #ffffff;
+  --card-title-shadow: 0 0 18px rgba(200,0,0,0.3);
+  --card-desc:     #552222;
+  --card-label:    #440000;
+  --overlay-bg:    rgba(0,0,0,0.85);
+  --login-bg:      #050505;
+  --login-border:  #cc0000;
+  --login-title:   #00ff9c;
+  --login-label:   #cc0000;
+  --input-bg:      #000000;
+  --input-color:   #ffffff;
+  --input-border:  #cc0000;
+  --scanline-color:rgba(0,0,0,0.08);
+  --glow-color:    rgba(200,0,0,0.15);
+  --cursor:        crosshair;
+  --body-font:     'Space Mono', monospace;
+  --heading-font:  'Anton', sans-serif;
+  --mono-font:     'Space Mono', monospace;
+  --theme-id:      "1";
 }
 
-/* ══ BOOT OVERLAY ══ */
-#boot{
-  position:fixed;inset:0;background:#000;
-  display:flex;align-items:center;justify-content:center;
-  z-index:9999;transition:opacity .5s;padding:20px;flex-direction:column;gap:24px;
+/* ══════════════════════════════════════════════════════════════
+   THEME 2: NEWS OUTLET — clean broadsheet editorial
+══════════════════════════════════════════════════════════════ */
+[data-theme="2"] {
+  --bg:            #f4f1eb;
+  --bg2:           #ece8e0;
+  --surface:       #ffffff;
+  --accent:        #1a1a1a;
+  --accent2:       #c8001e;
+  --accent3:       #888888;
+  --text:          #0d0d0d;
+  --text2:         #2a2a2a;
+  --text3:         #666666;
+  --text4:         #999999;
+  --border:        #d0ccc4;
+  --border2:       #e8e4dc;
+  --header-bg:     #ffffff;
+  --ticker-bg:     #0d0d0d;
+  --ticker-label:  #c8001e;
+  --ticker-label-c:#ffffff;
+  --ticker-text:   #dddddd;
+  --ticker-sep:    #555555;
+  --ticker-border: #333333;
+  --btn-border:    #0d0d0d;
+  --btn-text:      #0d0d0d;
+  --btn-hover-bg:  rgba(0,0,0,0.08);
+  --logo-color:    #0d0d0d;
+  --logo-font:     'Playfair Display', Georgia, serif;
+  --logo-size:     1.6rem;
+  --logo-spacing:  2px;
+  --hero-bg:       #f4f1eb;
+  --hero-title:    #0d0d0d;
+  --hero-sub:      #666666;
+  --card-bg:       #ffffff;
+  --card-border:   #d0ccc4;
+  --card-border-t: #c8001e;
+  --card-text:     #666666;
+  --card-title:    #0d0d0d;
+  --card-title-shadow: none;
+  --card-desc:     #555555;
+  --card-label:    #888888;
+  --overlay-bg:    rgba(244,241,235,0.9);
+  --login-bg:      #ffffff;
+  --login-border:  #0d0d0d;
+  --login-title:   #c8001e;
+  --login-label:   #0d0d0d;
+  --input-bg:      #f4f1eb;
+  --input-color:   #0d0d0d;
+  --input-border:  #0d0d0d;
+  --scanline-color:rgba(0,0,0,0);
+  --glow-color:    rgba(200,0,30,0.06);
+  --cursor:        default;
+  --body-font:     'Inter', sans-serif;
+  --heading-font:  'Playfair Display', Georgia, serif;
+  --mono-font:     'IBM Plex Mono', monospace;
+  --theme-id:      "2";
 }
-.boot-title{color:#880000;font-family:'Space Mono',monospace;font-size:11px;letter-spacing:3px;text-align:center;}
-.loader{font-family:'Space Mono',monospace;color:#ff0044;display:flex;flex-direction:column;align-items:center;gap:12px;width:100%;}
-.loader-text{font-size:11px;color:#ff0044;letter-spacing:2px;}
-.loader-bar-row{display:flex;flex-direction:row;align-items:center;white-space:nowrap;max-width:100%;overflow:hidden;}
-.loader-bracket{font-size:10px;color:#ff0044;flex-shrink:0;}
-.loader-increment{font-size:10px;color:#fff;display:inline-block;width:9px;text-align:center;}
-.loader-percent{font-size:11px;color:#ff0044;letter-spacing:2px;}
-@keyframes bootGlitchOut{0%{transform:translate(0);filter:none;opacity:1;}30%{transform:translate(-4px,2px);filter:hue-rotate(90deg) brightness(2);}60%{transform:translate(4px,-2px);filter:invert(1);}100%{transform:translate(0);filter:none;opacity:0;}}
-#boot.glitch-out{animation:bootGlitchOut 0.5s steps(1,end) forwards;}
 
-/* ══ HERO ══ */
-#hero{
-  min-height:80vh;display:flex;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;
-  padding:80px 20px;position:relative;overflow:hidden;
-  background:radial-gradient(ellipse at 20% 50%,rgba(100,0,0,.12) 0%,transparent 60%),radial-gradient(ellipse at 80% 20%,rgba(80,0,0,.08) 0%,transparent 50%),#000;
+/* ══════════════════════════════════════════════════════════════
+   THEME 3: LIBRARY — warm sepia antiquarian bookshop
+══════════════════════════════════════════════════════════════ */
+[data-theme="3"] {
+  --bg:            #1c1410;
+  --bg2:           #231a12;
+  --surface:       #2a1f14;
+  --accent:        #c8902a;
+  --accent2:       #e8a840;
+  --accent3:       #6b4c2a;
+  --text:          #e8dcc8;
+  --text2:         #c8b898;
+  --text3:         #8a7060;
+  --text4:         #5a4030;
+  --border:        #4a3020;
+  --border2:       #3a2010;
+  --header-bg:     rgba(28,20,16,0.98);
+  --ticker-bg:     #100c08;
+  --ticker-label:  #c8902a;
+  --ticker-label-c:#100c08;
+  --ticker-text:   #8a7060;
+  --ticker-sep:    #4a3020;
+  --ticker-border: #3a2010;
+  --btn-border:    #c8902a;
+  --btn-text:      #c8902a;
+  --btn-hover-bg:  rgba(200,144,42,0.1);
+  --logo-color:    #e8dcc8;
+  --logo-font:     'Crimson Pro', Georgia, serif;
+  --logo-size:     2rem;
+  --logo-spacing:  4px;
+  --hero-bg:       #1c1410;
+  --hero-title:    #c8902a;
+  --hero-sub:      #8a7060;
+  --card-bg:       #231a12;
+  --card-border:   #4a3020;
+  --card-border-t: #c8902a;
+  --card-text:     #8a7060;
+  --card-title:    #e8dcc8;
+  --card-title-shadow: 0 0 20px rgba(200,144,42,0.2);
+  --card-desc:     #7a6050;
+  --card-label:    #6a5040;
+  --overlay-bg:    rgba(28,20,16,0.92);
+  --login-bg:      #231a12;
+  --login-border:  #c8902a;
+  --login-title:   #c8902a;
+  --login-label:   #c8902a;
+  --input-bg:      #1c1410;
+  --input-color:   #e8dcc8;
+  --input-border:  #c8902a;
+  --scanline-color:rgba(200,144,42,0.02);
+  --glow-color:    rgba(200,144,42,0.08);
+  --cursor:        default;
+  --body-font:     'Crimson Pro', Georgia, serif;
+  --heading-font:  'Playfair Display', Georgia, serif;
+  --mono-font:     'IBM Plex Mono', monospace;
+  --theme-id:      "3";
 }
-#hero::before{content:'';position:absolute;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");pointer-events:none;opacity:.6;mix-blend-mode:screen;}
 
-/* Horizontal scan beam */
-@keyframes scanBeam{0%{transform:translateY(-100vh);}100%{transform:translateY(100vh);}}
-#hero-beam{position:absolute;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,rgba(255,0,0,.08),rgba(255,0,0,.15),rgba(255,0,0,.08),transparent);animation:scanBeam 10s linear infinite;pointer-events:none;z-index:2;}
+/* ══════════════════════════════════════════════════════════════
+   THEME 4: GAMER HUB — neon cyberpunk arcade
+══════════════════════════════════════════════════════════════ */
+[data-theme="4"] {
+  --bg:            #020408;
+  --bg2:           #050a10;
+  --surface:       #080f18;
+  --accent:        #00f5ff;
+  --accent2:       #ff00a8;
+  --accent3:       #7b00ff;
+  --text:          #e0f4ff;
+  --text2:         #80c8e0;
+  --text3:         #3a6878;
+  --text4:         #1a3040;
+  --border:        #0a2030;
+  --border2:       #050f18;
+  --header-bg:     rgba(2,4,8,0.98);
+  --ticker-bg:     #020408;
+  --ticker-label:  #ff00a8;
+  --ticker-label-c:#020408;
+  --ticker-text:   #00f5ff;
+  --ticker-sep:    #0a2030;
+  --ticker-border: #0a2030;
+  --btn-border:    #00f5ff;
+  --btn-text:      #00f5ff;
+  --btn-hover-bg:  rgba(0,245,255,0.08);
+  --logo-color:    #00f5ff;
+  --logo-font:     'Orbitron', sans-serif;
+  --logo-size:     1.2rem;
+  --logo-spacing:  4px;
+  --hero-bg:       #020408;
+  --hero-title:    #00f5ff;
+  --hero-sub:      #3a6878;
+  --card-bg:       #050a10;
+  --card-border:   #0a2030;
+  --card-border-t: #00f5ff;
+  --card-text:     #3a6878;
+  --card-title:    #e0f4ff;
+  --card-title-shadow: 0 0 20px rgba(0,245,255,0.4);
+  --card-desc:     #2a5060;
+  --card-label:    #1a3040;
+  --overlay-bg:    rgba(2,4,8,0.9);
+  --login-bg:      #050a10;
+  --login-border:  #00f5ff;
+  --login-title:   #00f5ff;
+  --login-label:   #00f5ff;
+  --input-bg:      #020408;
+  --input-color:   #e0f4ff;
+  --input-border:  #00f5ff;
+  --scanline-color:rgba(0,245,255,0.025);
+  --glow-color:    rgba(0,245,255,0.1);
+  --cursor:        crosshair;
+  --body-font:     'Share Tech Mono', monospace;
+  --heading-font:  'Orbitron', sans-serif;
+  --mono-font:     'Share Tech Mono', monospace;
+  --theme-id:      "4";
+}
 
-.terminal-text{
-  font-family:'Space Mono',monospace;font-size:clamp(2.2rem,7vw,4.5rem);
-  font-weight:700;letter-spacing:8px;color:#cc0000;text-transform:uppercase;
-  position:relative;line-height:1.2;margin-bottom:14px;
-  text-shadow:0 0 30px rgba(200,0,0,.4),0 0 60px rgba(150,0,0,.2);
-}
-.sub-text{font-family:'Space Mono',monospace;font-size:clamp(.6rem,1.8vw,.9rem);color:#664444;letter-spacing:4px;text-transform:uppercase;margin-bottom:40px;}
+/* ══════════════════════════════════════════════════════════════
+   GLOBAL STYLES — all use CSS vars, theme-agnostic
+══════════════════════════════════════════════════════════════ */
 
-/* Hidden RNG credentials (hover bottom-right) */
-.hidden-signal{
-  position:fixed;bottom:18px;right:18px;opacity:0;transition:opacity .4s;
-  display:flex;flex-direction:column;align-items:flex-end;gap:4px;cursor:default;z-index:500;
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--body-font);
+  cursor: var(--cursor) !important;
+  overflow-x: hidden;
+  transition: background 0.6s ease, color 0.4s ease;
 }
-.hidden-signal:hover{opacity:1;}
-.signal-label{font-family:'Space Mono',monospace;font-size:7px;color:#00ff9c;letter-spacing:1px;}
-.signal-cred{font-family:'Space Mono',monospace;font-size:8px;color:#ff0044;letter-spacing:1px;background:#000;padding:3px 6px;border:1px solid #ff004430;}
-/* Mobile: tap the bottom-right corner to reveal */
-@media(hover:none){.hidden-signal{opacity:0;}.hidden-signal:active{opacity:1;}}
 
-/* ══ ACCESS CHOICE SCREEN ══ */
-#access-choice{
-  display:none;min-height:80vh;flex-direction:column;
-  align-items:center;justify-content:center;text-align:center;padding:60px 20px;
-  background:radial-gradient(ellipse at center,rgba(60,0,0,.15) 0%,transparent 70%),#000;
+/* Scanlines — only shows on dark themes */
+body::after {
+  content: '';
+  position: fixed; inset: 0;
+  background: repeating-linear-gradient(0deg, transparent, transparent 2px, var(--scanline-color) 2px, var(--scanline-color) 4px);
+  pointer-events: none; z-index: 9995;
 }
-.ac-title{font-family:'Anton',sans-serif;font-size:clamp(1.6rem,5vw,3rem);color:#fff;letter-spacing:4px;text-transform:uppercase;margin-bottom:8px;text-shadow:0 0 20px rgba(200,0,0,.3);}
-.ac-sub{font-size:.5rem;color:#440000;letter-spacing:3px;margin-bottom:48px;}
-.ac-cards{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;}
-.ac-card{
-  width:clamp(200px,40vw,280px);padding:32px 24px;
-  background:#050000;border:1px solid #330000;border-top:2px solid #cc0000;
-  cursor:pointer;transition:.2s;position:relative;overflow:hidden;
-}
-.ac-card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent,rgba(200,0,0,.06),transparent);transform:translateX(-100%);transition:transform .3s;}
-.ac-card:hover::before{transform:translateX(100%);}
-.ac-card:hover{border-color:#880000;border-top-color:#ff0000;box-shadow:0 0 24px rgba(200,0,0,.2);}
-.ac-card-icon{font-size:2rem;display:block;margin-bottom:14px;}
-.ac-card-title{font-family:'Anton',sans-serif;font-size:1.2rem;color:#cc0000;letter-spacing:3px;text-transform:uppercase;margin-bottom:8px;}
-.ac-card-desc{font-size:.38rem;color:#442222;letter-spacing:1px;line-height:1.8;}
-.ac-card-hint{font-size:.32rem;color:#221111;letter-spacing:1px;margin-top:10px;font-style:italic;}
 
-/* ══ LOGIN SCREEN ══ */
-#login-screen{
-  display:none;min-height:70vh;align-items:center;justify-content:center;
-  flex-direction:column;padding:40px 20px;
+/* ── HEADER ── */
+header {
+  display: flex; flex-direction: column;
+  position: sticky; top: 0; z-index: 1000;
+  background: var(--header-bg);
+  border-bottom: none;
+  backdrop-filter: blur(4px);
+  transition: background 0.5s;
 }
-.login-box{
-  display:flex;flex-direction:column;gap:20px;
-  width:100%;max-width:500px;border:1px solid #cc0000;padding:40px;
-  background:#050505;position:relative;overflow:hidden;
+.header-container {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 12px 36px;
+  border-bottom: 1px solid var(--accent);
+  min-height: 54px;
+  transition: border-color 0.5s;
 }
-#login-static-canvas{position:absolute;top:0;left:0;width:100%;height:80px;pointer-events:none;opacity:0;transition:opacity .5s;z-index:2;}
-#login-static-canvas.active{opacity:1;}
-.login-title{font-family:'Space Mono',monospace;font-size:11px;color:#880000;letter-spacing:3px;position:relative;z-index:3;}
-.login-title.hidden{opacity:0;}
-.login-subtitle{font-family:'Space Mono',monospace;font-size:8px;color:#555;letter-spacing:2px;margin-top:-8px;}
-.login-field{display:flex;flex-direction:column;gap:8px;}
-.login-label{font-family:'Space Mono',monospace;font-size:8px;color:#cc0000;letter-spacing:1px;}
-.login-input{background:#000;border:1px solid #333;border-bottom:1px solid #cc0000;color:#fff;font-family:'Space Mono',monospace;font-size:10px;padding:10px 8px;outline:none;letter-spacing:2px;width:100%;transition:border-color .3s;}
-.login-input:focus{border-bottom-color:#ff0000;box-shadow:0 0 8px rgba(255,0,0,.2);}
-.login-error{font-family:'Space Mono',monospace;font-size:7px;color:#ff0000;min-height:14px;letter-spacing:1px;}
-.login-hint{font-family:'Space Mono',monospace;font-size:7px;color:#331111;letter-spacing:1px;line-height:1.7;}
-.btn-access{
-  display:inline-block;font-family:'Space Mono',monospace;font-size:.8rem;
-  letter-spacing:3px;text-transform:uppercase;color:#cc0000;
-  border:1px solid #cc0000;padding:13px 28px;text-decoration:none;
-  background:transparent;cursor:crosshair;transition:.2s;
-}
-.btn-access:hover{color:#fff;border-color:#ff0000;box-shadow:0 0 20px rgba(255,0,0,.3);}
-.login-btn{width:100%;text-align:center;margin-top:8px;}
 
-/* ══ ARCHIVE SELECT ══ */
-#archive-select{
-  display:none;min-height:70vh;padding:60px 20px 80px;
-  background:radial-gradient(ellipse at center,rgba(50,0,0,.12) 0%,transparent 70%),#000;
+/* ── LOGO ── */
+.logo-siharu {
+  font-family: var(--logo-font) !important;
+  font-size: var(--logo-size) !important;
+  letter-spacing: var(--logo-spacing) !important;
+  color: var(--logo-color) !important;
+  font-weight: 700;
+  text-transform: uppercase;
+  position: relative;
+  display: inline-block;
+  transition: all 0.5s;
+  animation: none !important;
 }
-#stripe-canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:10;display:none;}
-.archive-grid{
-  display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
-  gap:20px;max-width:900px;margin:0 auto;padding-top:24px;
+/* Theme-specific logo treatments */
+[data-theme="1"] .logo-siharu { animation: logoGlitch1 8s steps(1) infinite !important; }
+[data-theme="2"] .logo-siharu { font-style: italic; font-weight: 900; letter-spacing: 1px !important; text-transform: none !important; }
+[data-theme="3"] .logo-siharu { font-style: italic; font-weight: 600; text-shadow: 0 0 20px rgba(200,144,42,0.4); }
+[data-theme="4"] .logo-siharu { animation: logoGlitch4 4s steps(1) infinite !important; text-shadow: 0 0 20px var(--accent), 0 0 40px var(--accent2); }
+
+@keyframes logoGlitch1 {
+  0%,92%,100%{ text-shadow:none; filter:none; }
+  93%{ text-shadow:-2px 0 #00cccc,2px 0 #cc0066; filter:brightness(1.2); }
+  95%{ text-shadow:2px 0 #00cccc,-2px 0 #cc0066; }
+  97%{ text-shadow:none; filter:brightness(2); }
+  99%{ text-shadow:-1px 0 #ff0000; }
 }
-.archive-card{
-  padding:28px 24px;background:#050000;
-  border:1px solid #1a0000;border-top:2px solid #cc0000;
-  cursor:pointer;text-decoration:none;display:block;
-  transition:.2s;position:relative;overflow:hidden;
+@keyframes logoGlitch4 {
+  0%,88%,100%{ text-shadow:0 0 20px var(--accent), 0 0 40px var(--accent2); filter:none; }
+  89%{ text-shadow:-3px 0 #ff00a8, 3px 0 #00f5ff; filter:hue-rotate(20deg); }
+  91%{ text-shadow:3px 0 #ff00a8,-3px 0 #00f5ff; }
+  93%{ text-shadow:none; filter:brightness(3); }
+  95%{ text-shadow:0 0 20px var(--accent); }
 }
-.archive-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,#000,#cc0000,#ff3300,#cc0000,#000);background-size:200%;animation:none;}
-.archive-card:hover{border-color:#550000;border-top-color:#ff0000;box-shadow:0 0 20px rgba(200,0,0,.15);transform:translateY(-2px);}
-.archive-card:hover::before{animation:archiveBorder 1.5s linear infinite;}
-@keyframes archiveBorder{to{background-position:200%;}}
-.archive-card-label{font-size:.36rem;color:#440000;letter-spacing:3px;margin-bottom:8px;display:block;}
-.archive-card-title{font-family:'Anton',sans-serif;font-size:1.6rem;color:#fff;letter-spacing:3px;text-transform:uppercase;margin-bottom:6px;}
-.archive-card-desc{font-size:.4rem;color:#552222;letter-spacing:1px;line-height:1.7;}
-.archive-head{text-align:center;margin-bottom:32px;}
-.archive-head-title{font-family:'Anton',sans-serif;font-size:clamp(1.8rem,5vw,3rem);color:#fff;letter-spacing:4px;text-transform:uppercase;text-shadow:0 0 20px rgba(200,0,0,.3);}
-.archive-head-sub{font-size:.42rem;color:#440000;letter-spacing:3px;margin-top:6px;}
 
-/* ══ FAILURE FX ══ */
-.fx-overlay{position:fixed;inset:0;z-index:8000;display:flex;flex-direction:column;justify-content:center;align-items:center;background:#000;overflow:hidden;padding:20px;}
-.fx-msg{font-family:'Space Mono',monospace;font-size:clamp(8px,2.5vw,15px);color:#ff0000;text-align:center;z-index:10;position:relative;line-height:2;padding:20px;animation:glitchText .5s infinite;}
-@keyframes glitchText{0%{text-shadow:2px 0 red,-2px 0 cyan}50%{text-shadow:-2px 0 red,2px 0 cyan}100%{text-shadow:2px 0 red,-2px 0 cyan}}
-#fx-countdown{background:#000;gap:20px;}
-.countdown-clock{font-family:'Space Mono',monospace;font-size:clamp(50px,18vw,110px);color:#ff0000;animation:glitchText 1s infinite;}
-.countdown-label{font-family:'Space Mono',monospace;font-size:clamp(6px,2vw,9px);color:#555;letter-spacing:2px;text-align:center;}
+/* ── TICKER ── */
+#news-ticker-wrap {
+  width: 100%; height: 22px;
+  background: var(--ticker-bg) !important;
+  border-bottom: 1px solid var(--ticker-border) !important;
+  display: flex; align-items: center; overflow: hidden; flex-shrink: 0;
+  transition: background 0.5s;
+}
+.ticker-label {
+  flex-shrink: 0;
+  background: var(--ticker-label) !important;
+  color: var(--ticker-label-c) !important;
+  font-family: var(--mono-font) !important;
+  font-size: 0.44rem !important;
+  font-weight: bold !important;
+  padding: 0 8px !important;
+  letter-spacing: 1.5px !important;
+  height: 100% !important;
+  display: flex !important;
+  align-items: center !important;
+  white-space: nowrap !important;
+  transition: all 0.5s;
+}
+.ticker-track { flex: 1 !important; overflow: hidden !important; height: 100% !important; }
+.ticker-inner {
+  display: inline-flex !important; align-items: center !important;
+  height: 100% !important; white-space: nowrap !important;
+  animation: tickerScrollFull 160s linear infinite !important;
+  will-change: transform !important;
+}
+.ticker-item {
+  font-family: var(--mono-font) !important;
+  font-size: 0.48rem !important;
+  color: var(--ticker-text) !important;
+  padding: 0 20px !important;
+  letter-spacing: 0.3px !important;
+  display: inline-block !important;
+  white-space: nowrap !important;
+  transition: color 0.5s;
+}
+.ticker-sep { color: var(--ticker-sep) !important; display: inline-block !important; }
+@keyframes tickerScrollFull {
+  0%   { transform:translate3d(0,0,0); }
+  100% { transform:translate3d(-33.3333%,0,0); }
+}
 
-/* ══ FALCON ══ */
-@keyframes falconPop{0%{transform:scale(.5);opacity:0;}20%{transform:scale(1.3);opacity:1;}80%{transform:scale(1);opacity:1;}100%{transform:scale(.5);opacity:0;}}
-.logo-falcon{display:inline-block;animation:falconPop 1s ease-in-out forwards;filter:drop-shadow(0 0 8px #ff0000);}
+/* ── THEME SWITCHER BADGE ── */
+#theme-badge {
+  display: none !important; align-items: center; gap: 8px;
+  font-family: var(--mono-font);
+  font-size: 0.38rem;
+  letter-spacing: 2px;
+  color: var(--text3);
+  user-select: none;
+}
+#theme-badge button {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1px solid var(--accent);
+  background: transparent; cursor: pointer;
+  transition: all 0.2s;
+  padding: 0;
+}
+#theme-badge button.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+#theme-badge button:nth-child(2) { border-color: #c8001e; }
+#theme-badge button.active:nth-child(2) { background: #c8001e; box-shadow: 0 0 6px #c8001e; }
+#theme-badge button:nth-child(3) { border-color: #c8902a; }
+#theme-badge button.active:nth-child(3) { background: #c8902a; box-shadow: 0 0 6px #c8902a; }
+#theme-badge button:nth-child(4) { border-color: #00f5ff; }
+#theme-badge button.active:nth-child(4) { background: #00f5ff; box-shadow: 0 0 6px #00f5ff; }
 
-/* ══ MOBILE ══ */
+/* ── BOOT OVERLAY ── */
+#boot {
+  position: fixed; inset: 0;
+  background: var(--bg);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 9999; transition: opacity .5s;
+  padding: 20px; flex-direction: column; gap: 24px;
+}
+.boot-title { color: var(--accent); font-family: var(--mono-font); font-size: 11px; letter-spacing: 3px; text-align: center; }
+.loader { font-family: var(--mono-font); color: var(--accent); display:flex; flex-direction:column; align-items:center; gap:12px; width:100%; }
+.loader-text { font-size: 11px; letter-spacing: 2px; }
+.loader-bar-row { display:flex; flex-direction:row; align-items:center; white-space:nowrap; overflow:hidden; max-width:100%; }
+.loader-bracket { font-size: 10px; color: var(--accent); flex-shrink:0; }
+.loader-increment { font-size:10px; color:var(--text); display:inline-block; width:9px; text-align:center; }
+.loader-percent { font-size: 11px; letter-spacing: 2px; }
+@keyframes bootGlitchOut {
+  0%  { transform:translate(0); filter:none; opacity:1; }
+  30% { transform:translate(-4px,2px); filter:hue-rotate(90deg) brightness(2); }
+  60% { transform:translate(4px,-2px); filter:invert(1); }
+  100%{ transform:translate(0); filter:none; opacity:0; }
+}
+#boot.glitch-out { animation:bootGlitchOut 0.5s steps(1,end) forwards; }
+
+/* ── HERO ── */
+#hero {
+  min-height: 80vh;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  text-align: center;
+  padding: 80px 20px;
+  position: relative; overflow: hidden;
+  background: var(--hero-bg);
+  transition: background 0.6s;
+}
+
+/* Theme-specific hero backgrounds */
+[data-theme="1"] #hero {
+  background: radial-gradient(ellipse at 20% 50%, rgba(100,0,0,0.12) 0%, transparent 60%),
+    radial-gradient(ellipse at 80% 20%, rgba(80,0,0,0.08) 0%, transparent 50%), #000;
+}
+[data-theme="2"] #hero {
+  background: #f4f1eb;
+}
+[data-theme="2"] #hero::before {
+  content:'';position:absolute;inset:0;
+  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.03) 0px,rgba(0,0,0,0.03) 1px,transparent 1px,transparent 20px),
+    repeating-linear-gradient(90deg,rgba(0,0,0,0.03) 0px,rgba(0,0,0,0.03) 1px,transparent 1px,transparent 80px);
+  pointer-events:none;
+}
+[data-theme="3"] #hero {
+  background: radial-gradient(ellipse at center, rgba(200,144,42,0.06) 0%, transparent 70%), #1c1410;
+}
+[data-theme="3"] #hero::before {
+  content:'';position:absolute;inset:0;
+  background: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.06'/%3E%3C/svg%3E");
+  pointer-events:none;opacity:0.6;mix-blend-mode:multiply;
+}
+[data-theme="4"] #hero {
+  background: #020408;
+}
+[data-theme="4"] #hero::before {
+  content:'';position:absolute;inset:0;
+  background: radial-gradient(ellipse at 30% 40%, rgba(0,245,255,0.08) 0%, transparent 50%),
+    radial-gradient(ellipse at 70% 60%, rgba(255,0,168,0.06) 0%, transparent 50%);
+  pointer-events:none;
+}
+/* Grid scanlines for theme 4 */
+[data-theme="4"] #hero::after {
+  content:'';position:absolute;inset:0;
+  background: repeating-linear-gradient(0deg,rgba(0,245,255,0.025) 0px,rgba(0,245,255,0.025) 1px,transparent 1px,transparent 4px);
+  pointer-events:none;
+}
+
+/* ── HERO SCAN BEAM ── */
+#hero-beam {
+  position:absolute; left:0; right:0; height:2px;
+  pointer-events:none; z-index:2;
+}
+[data-theme="1"] #hero-beam {
+  background:linear-gradient(90deg,transparent,rgba(255,0,0,0.08),rgba(255,0,0,0.15),rgba(255,0,0,0.08),transparent);
+  animation: scanBeam 10s linear infinite;
+}
+[data-theme="4"] #hero-beam {
+  background:linear-gradient(90deg,transparent,rgba(0,245,255,0.15),rgba(0,245,255,0.3),rgba(0,245,255,0.15),transparent);
+  animation: scanBeam 6s linear infinite;
+}
+[data-theme="2"] #hero-beam, [data-theme="3"] #hero-beam { display:none; }
+@keyframes scanBeam{ 0%{transform:translateY(-100vh)} 100%{transform:translateY(100vh)} }
+
+/* ── TERMINAL TEXT (hero heading) ── */
+.terminal-text {
+  font-family: var(--heading-font);
+  font-size: clamp(2.2rem,7vw,4.5rem);
+  font-weight: 700;
+  color: var(--hero-title);
+  text-transform: uppercase;
+  letter-spacing: 6px;
+  position: relative; line-height: 1.2; margin-bottom: 14px;
+  transition: all 0.5s;
+}
+[data-theme="1"] .terminal-text {
+  text-shadow: 0 0 30px rgba(200,0,0,0.4), 0 0 60px rgba(150,0,0,0.2);
+}
+[data-theme="2"] .terminal-text {
+  font-style: italic; letter-spacing: 2px;
+  text-shadow: none;
+  border-bottom: 3px solid #c8001e;
+  padding-bottom: 12px;
+}
+[data-theme="3"] .terminal-text {
+  font-style: italic; letter-spacing: 3px;
+  text-shadow: 0 0 40px rgba(200,144,42,0.3);
+}
+[data-theme="4"] .terminal-text {
+  letter-spacing: 8px;
+  text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,255,0.3);
+  animation: glitch4txt 6s steps(1) infinite;
+}
+@keyframes glitch4txt {
+  0%,90%,100%{ text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,255,0.3); }
+  91%{ text-shadow:-3px 0 #ff00a8, 3px 0 #00f5ff; transform:translateX(-2px); }
+  93%{ text-shadow:3px 0 #ff00a8,-3px 0 #00f5ff; transform:translateX(2px); }
+  95%{ text-shadow:0 0 20px var(--accent); transform:translateX(0); }
+}
+
+/* ── SUBTITLE ── */
+.sub-text {
+  font-family: var(--mono-font);
+  font-size: clamp(0.55rem,1.8vw,0.85rem);
+  color: var(--hero-sub);
+  letter-spacing: 4px;
+  text-transform: uppercase;
+  margin-bottom: 40px;
+  transition: all 0.5s;
+}
+[data-theme="2"] .sub-text { letter-spacing: 2px; font-style: normal; font-size: 0.8rem; }
+[data-theme="3"] .sub-text { letter-spacing: 3px; font-style: italic; }
+
+/* ── ACCESS BUTTON ── */
+.btn-access {
+  display: inline-block;
+  font-family: var(--mono-font);
+  font-size: 0.8rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--btn-text);
+  border: 1px solid var(--btn-border);
+  padding: 14px 32px;
+  text-decoration: none;
+  background: transparent;
+  cursor: var(--cursor);
+  transition: all 0.2s;
+  position: relative; overflow: hidden;
+}
+.btn-access:hover { color: var(--bg); background: var(--accent); border-color: var(--accent); }
+[data-theme="2"] .btn-access { border-width: 2px; font-style: normal; }
+[data-theme="3"] .btn-access:hover { background: var(--accent); color: #1c1410; }
+[data-theme="4"] .btn-access {
+  border-color: var(--accent);
+  box-shadow: 0 0 12px rgba(0,245,255,0.2), inset 0 0 12px rgba(0,245,255,0.05);
+}
+[data-theme="4"] .btn-access:hover {
+  box-shadow: 0 0 24px rgba(0,245,255,0.5), inset 0 0 20px rgba(0,245,255,0.1);
+  color: var(--bg); background: var(--accent);
+}
+
+/* ── ACCESS CHOICE SECTION ── */
+#access-choice {
+  display: none; min-height: 80vh;
+  flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 60px 20px;
+  background: var(--bg);
+}
+.ac-title {
+  font-family: var(--heading-font);
+  font-size: clamp(1.4rem,5vw,2.8rem);
+  color: var(--text);
+  letter-spacing: 4px; text-transform: uppercase; margin-bottom: 8px;
+  transition: all 0.5s;
+}
+[data-theme="2"] .ac-title { font-style: italic; letter-spacing: 1px; }
+[data-theme="3"] .ac-title { font-style: italic; color: var(--accent); }
+[data-theme="4"] .ac-title { text-shadow: 0 0 20px var(--accent); }
+.ac-sub { font-size: .46rem; color: var(--text3); letter-spacing: 3px; margin-bottom: 40px; font-family: var(--mono-font); }
+.ac-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
+.ac-card {
+  width: clamp(200px,40vw,280px); padding: 32px 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 2px solid var(--accent);
+  cursor: pointer; transition: all .2s; position: relative; overflow: hidden;
+}
+.ac-card:hover { box-shadow: 0 0 24px var(--glow-color); transform: translateY(-2px); }
+[data-theme="2"] .ac-card:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.1); }
+[data-theme="4"] .ac-card { border-color: var(--border); }
+[data-theme="4"] .ac-card:hover { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,245,255,0.15); }
+.ac-card-icon { font-size: 1.8rem; display: block; margin-bottom: 14px; }
+.ac-card-title {
+  font-family: var(--heading-font); font-size: 1.1rem;
+  color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px;
+  transition: all 0.5s;
+}
+[data-theme="2"] .ac-card-title { color: var(--text); font-style: italic; letter-spacing: 1px; }
+[data-theme="4"] .ac-card-title { text-shadow: 0 0 10px var(--accent); }
+.ac-card-desc { font-size: .38rem; color: var(--card-desc); letter-spacing: 1px; line-height: 1.8; font-family: var(--mono-font); }
+.ac-card-hint { font-size: .32rem; color: var(--card-label); letter-spacing: 1px; margin-top: 10px; font-style: italic; font-family: var(--mono-font); }
+
+/* ── LOGIN SCREEN ── */
+#login-screen {
+  display: none; min-height: 70vh;
+  align-items: center; justify-content: center;
+  flex-direction: column; padding: 40px 20px;
+}
+.login-box {
+  display: flex; flex-direction: column; gap: 20px;
+  width: 100%; max-width: 500px;
+  border: 1px solid var(--login-border);
+  padding: 40px;
+  background: var(--login-bg);
+  position: relative; overflow: hidden;
+  transition: all 0.5s;
+}
+[data-theme="2"] .login-box { border-width: 2px; border-top-width: 4px; box-shadow: 0 8px 40px rgba(0,0,0,0.1); }
+[data-theme="3"] .login-box { border-left: 4px solid var(--accent); }
+[data-theme="4"] .login-box { box-shadow: 0 0 40px rgba(0,245,255,0.1), inset 0 0 20px rgba(0,245,255,0.03); }
+#login-static-canvas {
+  position:absolute; top:0; left:0; width:100%; height:80px;
+  pointer-events:none; opacity:0; transition:opacity .5s; z-index:2;
+}
+#login-static-canvas.active { opacity:1; }
+.login-title {
+  font-family: var(--mono-font); font-size: 14px;
+  color: var(--login-title); letter-spacing: 2px; position: relative; z-index: 3;
+  transition: color 0.5s;
+}
+.login-title.hidden { opacity: 0; }
+.login-subtitle { font-family: var(--mono-font); font-size: 9px; color: var(--text3); letter-spacing: 2px; margin-top: -8px; }
+.login-field { display: flex; flex-direction: column; gap: 8px; }
+.login-label { font-family: var(--mono-font); font-size: 9px; color: var(--login-label); letter-spacing: 1px; }
+.login-input {
+  background: var(--input-bg); border: 1px solid var(--border);
+  border-bottom: 1px solid var(--input-border);
+  color: var(--input-color); font-family: var(--mono-font);
+  font-size: 11px; padding: 10px 8px; outline: none; letter-spacing: 2px; width: 100%;
+  transition: all 0.3s;
+}
+.login-input:focus { border-bottom-color: var(--accent); box-shadow: 0 4px 12px var(--glow-color); }
+.login-error { font-family: var(--mono-font); font-size: 8px; color: var(--accent); min-height: 14px; letter-spacing: 1px; }
+.login-hint { font-family: var(--mono-font); font-size: 8px; color: var(--text3); letter-spacing: 1px; line-height: 1.7; }
+.btn-access.login-btn { width: 100%; text-align: center; margin-top: 8px; }
+
+/* ── ARCHIVE SELECT ── */
+#archive-select {
+  display: none; min-height: 70vh;
+  padding: 60px 20px 80px;
+  background: var(--bg);
+  position: relative;
+  transition: background 0.6s;
+}
+#stripe-canvas { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:10; display:none; }
+.archive-grid {
+  display: grid; grid-template-columns: repeat(auto-fit,minmax(240px,1fr));
+  gap: 20px; max-width: 900px; margin: 0 auto; padding-top: 24px;
+}
+.archive-card {
+  padding: 28px 24px;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-top: 2px solid var(--accent);
+  cursor: pointer; text-decoration: none; display: block;
+  transition: all .2s; position: relative; overflow: hidden;
+  color: var(--text);
+}
+.archive-card:hover { transform: translateY(-2px); box-shadow: 0 0 20px var(--glow-color); }
+[data-theme="2"] .archive-card:hover { box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
+[data-theme="4"] .archive-card:hover { border-top-color: var(--accent2); box-shadow: 0 0 20px rgba(0,245,255,0.2); }
+.archive-card-label {
+  font-size: .36rem; color: var(--card-label); letter-spacing: 3px;
+  margin-bottom: 8px; display: block; font-family: var(--mono-font);
+  transition: all 0.5s;
+}
+.archive-card-title {
+  font-family: var(--heading-font); font-size: 1.5rem;
+  color: var(--card-title); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 6px;
+  text-shadow: var(--card-title-shadow);
+  transition: all 0.5s;
+}
+[data-theme="2"] .archive-card-title { font-style: italic; letter-spacing: 1px; }
+.archive-card-desc { font-size: .38rem; color: var(--card-desc); letter-spacing: 1px; line-height: 1.7; font-family: var(--mono-font); }
+.archive-head { text-align: center; margin-bottom: 32px; }
+.archive-head-title {
+  font-family: var(--heading-font);
+  font-size: clamp(1.6rem,5vw,2.8rem);
+  color: var(--text);
+  letter-spacing: 4px; text-transform: uppercase;
+  text-shadow: var(--card-title-shadow);
+  transition: all 0.5s;
+}
+[data-theme="2"] .archive-head-title { font-style: italic; letter-spacing: 2px; }
+.archive-head-sub { font-size: .4rem; color: var(--text3); letter-spacing: 3px; margin-top: 6px; font-family: var(--mono-font); }
+
+/* ── HIDDEN SIGNAL ── */
+.hidden-signal {
+  position: fixed; bottom: 18px; right: 18px;
+  opacity: 0; transition: opacity 0.4s;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
+  cursor: default; z-index: 500;
+}
+.hidden-signal:hover { opacity: 1; }
+.signal-label { font-family: var(--mono-font); font-size: 7px; color: var(--accent); letter-spacing: 1px; }
+.signal-cred { font-family: var(--mono-font); font-size: 8px; color: var(--accent); letter-spacing: 1px; background: var(--bg); padding: 3px 6px; border: 1px solid var(--accent); opacity: 0.5; }
+
+/* ── FAILURE FX OVERLAYS ── */
+.fx-overlay {
+  position: fixed; inset: 0; z-index: 8000;
+  display: flex; flex-direction: column; justify-content: center;
+  align-items: center; background: #000; overflow: hidden; padding: 20px;
+}
+.fx-msg { font-family: var(--mono-font); font-size: clamp(8px,2.5vw,15px); color: #ff0000; text-align: center; z-index: 10; position: relative; line-height: 2; padding: 20px; animation: glitchText .5s infinite; }
+#fx-countdown { background: #000; gap: 20px; }
+.countdown-clock { font-family: var(--mono-font); font-size: clamp(50px,18vw,110px); color: #ff0000; animation: glitchText 1s infinite; }
+.countdown-label { font-family: var(--mono-font); font-size: clamp(6px,2vw,9px); color: #555; letter-spacing: 2px; text-align: center; }
+@keyframes glitchText {
+  0%{text-shadow:2px 0 red,-2px 0 cyan} 50%{text-shadow:-2px 0 red,2px 0 cyan} 100%{text-shadow:2px 0 red,-2px 0 cyan}
+}
+
+/* ── FALCON LOGO ── */
+@keyframes falconPop{ 0%{transform:scale(.5);opacity:0} 20%{transform:scale(1.3);opacity:1} 80%{transform:scale(1);opacity:1} 100%{transform:scale(.5);opacity:0} }
+.logo-falcon { display:inline-block; animation:falconPop 1s ease-in-out forwards; filter:drop-shadow(0 0 8px var(--accent)); }
+
+/* ── NEWS THEME SPECIFIC ── */
+[data-theme="2"] {
+  font-variant-ligatures: common-ligatures;
+}
+[data-theme="2"] .archive-head {
+  border-bottom: 3px double #0d0d0d;
+  padding-bottom: 16px;
+}
+[data-theme="2"] .archive-card-title { border-bottom: 1px solid var(--card-border); padding-bottom: 8px; margin-bottom: 10px; }
+
+/* ── LIBRARY THEME ── */
+[data-theme="3"] .archive-card { border-left: 3px solid var(--accent); border-top: none; }
+[data-theme="3"] .archive-card-title { letter-spacing: 2px; }
+
+/* ── GAMER THEME ── */
+[data-theme="4"] .archive-card-label { text-shadow: 0 0 8px var(--accent); }
+[data-theme="4"] .archive-card { border-bottom: 1px solid var(--accent3); }
+
+/* ── GLITCH FX (misc) ── */
+@keyframes glitch{
+  0%{transform:translate(0);filter:hue-rotate(0)} 10%{transform:translate(-2px,2px);filter:hue-rotate(90deg)}
+  20%{transform:translate(2px,-2px)} 30%{transform:translate(-4px,0)} 40%{transform:translate(4px,2px)}
+  50%{transform:translate(-2px,-2px);filter:contrast(200%)} 60%{transform:translate(2px,2px)}
+  70%{transform:translate(-1px,1px)} 80%{transform:translate(1px,-1px)} 90%{transform:translate(-1px,2px)} 100%{transform:translate(0);filter:none}
+}
+
+/* ── MOBILE ── */
 @media(max-width:600px){
   .header-container{padding:10px 14px;}
-  .logo-siharu{font-size:1.1rem;letter-spacing:3px;}
   #hero{padding:40px 16px;min-height:60vh;}
-  .terminal-text{font-size:clamp(1.8rem,11vw,2.8rem);letter-spacing:4px;}
-  .sub-text{font-size:.58rem;letter-spacing:2px;}
+  .terminal-text{font-size:clamp(1.8rem,11vw,2.8rem);}
   .ac-cards{flex-direction:column;align-items:center;}
   .ac-card{width:100%;max-width:320px;}
   .login-box{padding:24px 16px;}
   .archive-grid{grid-template-columns:1fr;}
-  .archive-head-title{font-size:1.6rem;}
-  #news-ticker-wrap .ticker-item{font-size:.4rem;padding:0 12px;}
+  #theme-badge{display:none;}
 }
+
+/* ── SEO HIDDEN ── */
+.seo-hidden{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;}
 </style>
 </head>
 <body>
 
-<!-- SEO hidden -->
-<div aria-hidden="true" style="position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;">
+<!-- SEO -->
+<div class="seo-hidden" aria-hidden="true">
   <h1>WNCORE Survivor Network — SIHARU Archive</h1>
   <a href="stories.html">Stories</a>
   <a href="gallery.html">Gallery</a>
   <a href="newspaper.html">The Signal Chronicle</a>
 </div>
 
-<!-- Boot overlay -->
+<!-- ═══ BOOT OVERLAY ═══ -->
 <div id="boot">
-  <div class="boot-title">CONNECTING TO ARCHIVES...</div>
+  <div class="boot-title" id="boot-label">CONNECTING TO ARCHIVES...</div>
   <div class="loader">
-    <div class="loader-text">Loading...</div>
+    <div class="loader-text" id="loader-text-el">Loading...</div>
     <div class="loader-bar-row">
       <span class="loader-bracket">[</span>
       <span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span><span class="loader-increment">&nbsp;</span>
@@ -270,95 +796,103 @@ header{
   </div>
 </div>
 
-<!-- HEADER — no nav links except SIHARU logo -->
+<!-- ═══ HEADER ═══ -->
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-link">
       <div class="logo-siharu" id="logo-siharu">SIHARU</div>
     </a>
+
+    <!-- THEME SWITCHER -->
+    <div id="theme-badge">
+      <span id="theme-label-text">MODE 1</span>
+      <button onclick="setTheme(1)" title="WNCORE" aria-label="Theme 1: WNCORE"></button>
+      <button onclick="setTheme(2)" title="NEWS" aria-label="Theme 2: News Outlet"></button>
+      <button onclick="setTheme(3)" title="LIBRARY" aria-label="Theme 3: Library"></button>
+      <button onclick="setTheme(4)" title="GAMER" aria-label="Theme 4: Gamer Hub"></button>
+    </div>
   </div>
+
+  <!-- TICKER -->
   <div id="news-ticker-wrap">
-    <div class="ticker-label">WNCORE</div>
+    <div class="ticker-label" id="ticker-label-el">WNCORE</div>
     <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
 </header>
 
-<!-- HERO -->
+<!-- ═══ HERO ═══ -->
 <section id="hero">
   <div id="hero-beam"></div>
   <div class="terminal-text" id="welcome-text">TRANSMISSION CONNECTED</div>
-  <div class="sub-text">Explore the archives</div>
+  <div class="sub-text" id="hero-sub">Explore the archives</div>
   <button class="btn-access" id="enter-archive">Enter Archives</button>
 </section>
 
-<!-- Hidden RNG credentials (hover bottom-right corner) -->
+<!-- Hidden RNG credentials -->
 <div class="hidden-signal" id="hidden-signal">
-  <span class="signal-label">// SIGNAL DETECTED</span>
+  <span class="signal-label" id="signal-label-el">// SIGNAL DETECTED</span>
   <span class="signal-cred" id="signal-user"></span>
   <span class="signal-cred" id="signal-pass"></span>
 </div>
 
-<!-- ACCESS CHOICE — are you network or visitor? -->
+<!-- ═══ ACCESS CHOICE ═══ -->
 <section id="access-choice">
-  <div class="ac-title"> IDENTIFY YOURSELF</div>
-  <div class="ac-sub">// SELECT YOUR ACCESS LEVEL</div>
+  <div class="ac-title" id="ac-title-el">IDENTIFY YOURSELF</div>
+  <div class="ac-sub" id="ac-sub-el">// SELECT YOUR ACCESS LEVEL</div>
   <div class="ac-cards">
     <div class="ac-card" onclick="chooseNetwork()">
       <span class="ac-card-icon">📡</span>
-      <div class="ac-card-title">Part of the Network</div>
+      <div class="ac-card-title" id="ac-card1-title">Part of the Network</div>
       <div class="ac-card-desc">WNCORE members, operators, and survivors with prior access credentials.</div>
       <div class="ac-card-hint">If you have visited and authenticated before, your session will be recognized.</div>
     </div>
     <div class="ac-card" onclick="chooseVisitor()">
       <span class="ac-card-icon">👁</span>
-      <div class="ac-card-title">External Visitor</div>
+      <div class="ac-card-title" id="ac-card2-title">External Visitor</div>
       <div class="ac-card-desc">New to the archive. No prior credentials. Must authenticate to proceed.</div>
       <div class="ac-card-hint">Credentials are hidden somewhere on this page. Look carefully.</div>
     </div>
   </div>
 </section>
 
-<!-- LOGIN SCREEN -->
+<!-- ═══ LOGIN SCREEN ═══ -->
 <section id="login-screen">
   <div class="login-box">
     <canvas id="login-static-canvas"></canvas>
     <div class="login-title" id="login-title">&gt; ARCHIVE_ACCESS</div>
-    <div class="login-subtitle">VISITOR AUTHENTICATION REQUIRED</div>
+    <div class="login-subtitle" id="login-subtitle-el">VISITOR AUTHENTICATION REQUIRED</div>
     <div class="login-field">
       <label class="login-label">&gt; USER_ID:</label>
-      <input type="text" id="login-user" class="login-input" autocomplete="off" spellcheck="false" />
+      <input type="text" id="login-user" class="login-input" autocomplete="off" spellcheck="false"/>
     </div>
     <div class="login-field">
       <label class="login-label">&gt; PASS_KEY:</label>
-      <input type="password" id="login-pass" class="login-input" autocomplete="off" />
+      <input type="password" id="login-pass" class="login-input" autocomplete="off"/>
     </div>
     <div class="login-error" id="login-error"></div>
-    <div class="login-hint">
-      Credentials are hidden in plain sight on the main page.<br>
-      Known operators: Siharu847 · kat24
-    </div>
+    <div class="login-hint" id="login-hint-el">Credentials are hidden in plain sight on the main page.<br>Known operators: Siharu847 · kat24</div>
     <button class="btn-access login-btn" id="login-submit">&gt; AUTHENTICATE</button>
   </div>
 </section>
 
-<!-- ARCHIVE SELECT -->
+<!-- ═══ ARCHIVE SELECT ═══ -->
 <section id="archive-select">
   <canvas id="stripe-canvas"></canvas>
   <div style="max-width:900px;margin:0 auto;padding:0 16px;">
     <div class="archive-head">
-      <div class="archive-head-title">WNCORE ARCHIVE</div>
-      <div class="archive-head-sub">// SELECT TRANSMISSION TYPE</div>
+      <div class="archive-head-title" id="archive-head-title">WNCORE ARCHIVE</div>
+      <div class="archive-head-sub" id="archive-head-sub">// SELECT TRANSMISSION TYPE</div>
     </div>
     <div class="archive-grid">
       <a href="stories.html" class="archive-card">
         <span class="archive-card-label">// BROADCAST NETWORK</span>
         <div class="archive-card-title">WNCORE Media &amp; Stories</div>
-        <div class="archive-card-desc">Survivor transmissions.The full archive.</div>
+        <div class="archive-card-desc">Survivor transmissions. The full archive.</div>
       </a>
       <a href="newspaper.html" class="archive-card">
         <span class="archive-card-label">// FIELD TRANSMISSIONS</span>
         <div class="archive-card-title">Signal Chronicle</div>
-        <div class="archive-card-desc">Real-time news decoded into post-apocalyptic dispatches. Updated continuously.</div>
+        <div class="archive-card-desc">Real-time news decoded into post-apocalyptic dispatches.</div>
       </a>
       <a href="gallery.html" class="archive-card">
         <span class="archive-card-label">// VISUAL ARCHIVE</span>
@@ -369,7 +903,7 @@ header{
   </div>
 </section>
 
-<!-- Failure FX overlays -->
+<!-- ═══ FAILURE FX ═══ -->
 <div id="fx-blood"    class="fx-overlay" style="display:none;"><div class="fx-msg">YOU ARE NOT SUPPOSED TO BE HERE</div><canvas id="blood-canvas"></canvas></div>
 <div id="fx-malware"  class="fx-overlay" style="display:none;"><div class="fx-msg" style="color:#00ff00;">MALWARE DETECTED</div><canvas id="matrix-canvas"></canvas></div>
 <div id="fx-rain"     class="fx-overlay" style="display:none;background:#000;"><div class="fx-msg" id="fx-rain-msg" style="color:#fff;">I WISH I WAS HELPFUL TO YOU</div><canvas id="rain-canvas"></canvas></div>
@@ -377,34 +911,256 @@ header{
 <div id="fx-countdown" class="fx-overlay" style="display:none;"><div class="fx-msg">INVALID USERNAME AND PASSWORD</div><div class="countdown-clock" id="countdown-num">10</div><div class="countdown-label">RETURNING TO HOME...</div></div>
 
 <script>
-// ═══════════════════════════════════════════
-// RNG CREDENTIALS
-// ═══════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════
+   THEME ENGINE
+══════════════════════════════════════════════════════════════ */
+
+const THEME_COPY = {
+  1: {
+    bootLabel:    'CONNECTING TO ARCHIVES...',
+    tickerLabel:  'WNCORE',
+    heroTitle:    'TRANSMISSION CONNECTED',
+    heroSub:      'Explore the archives',
+    enterBtn:     'Enter Archives',
+    acTitle:      'IDENTIFY YOURSELF',
+    acSub:        '// SELECT YOUR ACCESS LEVEL',
+    card1:        'Part of the Network',
+    card2:        'External Visitor',
+    loginTitle:   '> ARCHIVE_ACCESS',
+    loginSub:     'VISITOR AUTHENTICATION REQUIRED',
+    loginHint:    'Credentials are hidden in plain sight on the main page.<br>Known operators: Siharu847 · kat24',
+    loginBtn:     '> AUTHENTICATE',
+    archHead:     'WNCORE ARCHIVE',
+    archSub:      '// SELECT TRANSMISSION TYPE',
+    signalLabel:  '// SIGNAL DETECTED',
+    themeLabel:   'MODE 1',
+    logoText:     'SIHARU',
+    headerTitle:  'WNCORE RADIO',
+  },
+  2: {
+    bootLabel:    'ACCESSING THE PALE NODE...',
+    tickerLabel:  'CONVERGENCE',
+    heroTitle:    'The Pale Node',
+    heroSub:      'WHERE WORLDS INTERSECT AND REALITIES BLUR',
+    enterBtn:     'Enter the Node',
+    acTitle:      'Identify Access Level',
+    acSub:        'NODE AUTHENTICATION PROTOCOL',
+    card1:        'Established Network',
+    card2:        'New Arrival',
+    loginTitle:   'NODE ACCESS VERIFICATION',
+    loginSub:     'Verified nodes only. Cross-dimensional credentials required.',
+    loginHint:    'Access tokens verified across dimensional boundaries.<br>Known nodes: Siharu847 · kat24',
+    loginBtn:     'Verify Access',
+    archHead:     'World Chronicles',
+    archSub:      'CROSS-DIMENSIONAL RECORDS',
+    signalLabel:  '// DIMENSIONAL BREACH DETECTED',
+    themeLabel:   'NODE',
+    logoText:     'SIHARU',
+    headerTitle:  'World Chronicles',
+  },
+  3: {
+    bootLabel:    'Opening the Archives...',
+    tickerLabel:  'MANIFEST',
+    heroTitle:    'Archive of Enders',
+    heroSub:      'Records of civilizations lost and worlds forgotten',
+    enterBtn:     'Consult the Archives',
+    acTitle:      'Who Seeks this Knowledge?',
+    acSub:        'restricted access — credentials required',
+    card1:        'Keeper',
+    card2:        'Seeker',
+    loginTitle:   'Archive Access Control',
+    loginSub:     'Only verified keepers may proceed.',
+    loginHint:    'Credentials issued to preserve the records.<br>Known keepers: Siharu847 · kat24',
+    loginBtn:     'Present Credentials',
+    archHead:     'Archive of Enders',
+    archSub:      'select your transmission',
+    signalLabel:  '// ARCHIVE SEALED',
+    themeLabel:   'ARCHIVE',
+    logoText:     'SIHARU',
+    headerTitle:  'Archive of Enders',
+  },
+  4: {
+    bootLabel:    '> INITIALIZING NETWORK...',
+    tickerLabel:  'WNCORE.EXE',
+    heroTitle:    'Beyonders_Hub',
+    heroSub:      '[ SURVIVOR NETWORK ONLINE ] [ UPTIME: 99.3% ] [ NODES: 173 ]',
+    enterBtn:     '> LAUNCH HUB',
+    acTitle:      'SELECT USER TYPE',
+    acSub:        'AUTHENTICATION PROTOCOL v2.1',
+    card1:        'RETURNING OPERATIVE',
+    card2:        'NEW RECRUIT',
+    loginTitle:   '> ACCESS_REQUEST.exe',
+    loginSub:     'ENTER OPERATOR CREDENTIALS TO CONTINUE',
+    loginHint:    '> Credentials embedded in PAGE_SOURCE. Search carefully.<br>> Known operatives: Siharu847 ██ kat24',
+    loginBtn:     '> RUN AUTH.exe',
+    archHead:     'HUB_DIRECTORY',
+    archSub:      '> SELECT SECTOR',
+    signalLabel:  '> HIDDEN_DATA',
+    themeLabel:   'GAMER',
+    logoText:     'SIHARU',
+    headerTitle:  '█████████TEST█████',
+  }
+};
+
+let currentTheme = 1;
+let autoGlitchTimer = null;
+let isGlitching = false;
+
+// ── Per-theme glitch probabilities (chance of switching away per interval) ──
+// Theme 1 = home, glitches rarely to others
+// We do weighted random so 2,3,4 are rarer and theme 1 is dominant
+const GLITCH_WEIGHTS = [
+  { theme: 1, weight: 60 },   // 60% chance to be/return to theme 1
+  { theme: 2, weight: 14 },   // 14% chance
+  { theme: 3, weight: 14 },   // 14%
+  { theme: 4, weight: 12 },   // 12%
+];
+
+function weightedRandom(exclude) {
+  const pool = GLITCH_WEIGHTS.filter(w => w.theme !== exclude);
+  const total = pool.reduce((s, w) => s + w.weight, 0);
+  let r = Math.random() * total;
+  for (const w of pool) {
+    r -= w.weight;
+    if (r <= 0) return w.theme;
+  }
+  return pool[pool.length-1].theme;
+}
+
+function applyThemeCopy(t) {
+  const c = THEME_COPY[t];
+  const safe = (id, val) => { const el=document.getElementById(id); if(el) el.innerHTML=val; };
+  safe('boot-label',      c.bootLabel);
+  safe('loader-text-el',  t===4 ? '> LOADING MODULES...' : 'Loading...');
+  safe('ticker-label-el', c.tickerLabel);
+  safe('welcome-text',    c.heroTitle);
+  safe('hero-sub',        c.heroSub);
+  const enterBtn = document.getElementById('enter-archive');
+  if(enterBtn) enterBtn.textContent = c.enterBtn;
+  safe('ac-title-el',     c.acTitle);
+  safe('ac-sub-el',       c.acSub);
+  safe('ac-card1-title',  c.card1);
+  safe('ac-card2-title',  c.card2);
+  safe('login-title',     c.loginTitle);
+  safe('login-subtitle-el', c.loginSub);
+  safe('login-hint-el',   c.loginHint);
+  const loginBtn = document.getElementById('login-submit');
+  if(loginBtn) loginBtn.textContent = c.loginBtn;
+  safe('archive-head-title', c.archHead);
+  safe('archive-head-sub',   c.archSub);
+  safe('signal-label-el',    c.signalLabel);
+  safe('theme-label-text',   c.themeLabel);
+  const logo = document.getElementById('logo-siharu');
+  if(logo) logo.textContent = c.logoText;
+}
+
+function setTheme(t, fromAuto = false) {
+  currentTheme = t;
+  document.documentElement.setAttribute('data-theme', t);
+  applyThemeCopy(t);
+
+  // Update theme badge dots
+  document.querySelectorAll('#theme-badge button').forEach((btn, i) => {
+    btn.classList.toggle('active', i+1 === t);
+  });
+
+  // Reset auto-glitch timer (unless called from auto-glitch itself)
+  if (!fromAuto) scheduleNextGlitch();
+}
+
+// ── AUTO GLITCH SYSTEM ── 
+// All themes cycle every 20 seconds
+function scheduleNextGlitch() {
+  if (autoGlitchTimer) clearTimeout(autoGlitchTimer);
+
+  // Auto-cycle through all themes every 20 seconds
+  const baseDelay = 20 * 1000;  // 20 seconds cycle time
+
+  autoGlitchTimer = setTimeout(() => {
+    triggerAutoGlitch();
+  }, baseDelay);
+}
+
+function triggerAutoGlitch() {
+  if (isGlitching) return;
+  isGlitching = true;
+
+  let nextTheme;
+  // Cycle to next theme: 1→2→3→4→1
+  nextTheme = currentTheme < 4 ? currentTheme + 1 : 1;
+
+  // Visual glitch flash
+  const body = document.body;
+  body.style.filter = 'hue-rotate(30deg) brightness(1.4) contrast(1.2)';
+  body.style.transform = `translate(${Math.random()*6-3}px, ${Math.random()*4-2}px)`;
+
+  setTimeout(() => {
+    body.style.filter = '';
+    body.style.transform = '';
+    setTheme(nextTheme, true);
+    isGlitching = false;
+    scheduleNextGlitch();
+  }, 120);
+}
+
+// ── INIT ──
+window.addEventListener('load', () => {
+  // Random starting theme: mostly 1, occasionally others
+  const startRoll = Math.random();
+  const startTheme = startRoll < 0.72 ? 1 : startRoll < 0.84 ? 2 : startRoll < 0.92 ? 3 : 4;
+  setTheme(startTheme);
+  scheduleNextGlitch();
+
+  // Make "TRANSMISSION CONNECTED" clickable to cycle through themes
+  const welcomeText = document.getElementById('welcome-text');
+  if (welcomeText) {
+    welcomeText.style.cursor = 'pointer';
+    welcomeText.addEventListener('click', () => {
+      let nextTheme = currentTheme + 1;
+      if (nextTheme > 4) nextTheme = 1;
+      setTheme(nextTheme);
+    });
+  }
+
+  // After 5 seconds, change logo from "SIHARU" to theme-specific header
+  setTimeout(() => {
+    const logo = document.getElementById('logo-siharu');
+    if (logo && logo.textContent === 'SIHARU') {
+      logo.style.transition = 'opacity 0.5s ease-in-out';
+      logo.style.opacity = '0';
+      setTimeout(() => {
+        const headerName = THEME_COPY[currentTheme].headerTitle;
+        logo.textContent = headerName;
+        logo.style.opacity = '1';
+      }, 500);
+    }
+  }, 5000);
+});
+
+/* ══════════════════════════════════════════════════════════════
+   RNG CREDENTIALS + BOOT LOADER (unchanged from original)
+══════════════════════════════════════════════════════════════ */
 const RNG_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function randStr(len) { let s=''; for(let i=0;i<len;i++) s+=RNG_CHARS[Math.floor(Math.random()*RNG_CHARS.length)]; return s; }
 const RNG_USER = randStr(8+Math.floor(Math.random()*5));
 const RNG_PASS = randStr(10+Math.floor(Math.random()*6));
 
-// Known valid credentials
 const VALID_CREDS = [
-  { user:'Siharu847', pass:'illgetoutofthisworld275745397' },
-  { user:'kat24',     pass:'jackiejackerjackingoffto991' },
+  { user:'Siharu847', pass:'illgetoutofthisworld2757' },
+  { user:'kat24',     pass:'godlovesuallandsodoyou1111' },
 ];
 
 document.getElementById('signal-user').textContent = 'USER: ' + RNG_USER;
 document.getElementById('signal-pass').textContent = 'PASS: ' + RNG_PASS;
 
-// ═══════════════════════════════════════════
-// BOOT LOADER
-// ═══════════════════════════════════════════
 window.addEventListener('load', () => {
   const boot = document.getElementById('boot');
   const increments = Array.from(document.querySelectorAll('.loader-increment'));
   const percentEl  = document.querySelector('.loader-percent');
-  const loaderText = document.querySelector('.loader-text');
+  const loaderText = document.getElementById('loader-text-el');
 
   if (!increments.length) {
-    setTimeout(() => { boot.style.opacity='0'; setTimeout(()=>boot.style.display='none',500); }, 1500);
+    setTimeout(() => { boot.style.opacity='0'; setTimeout(()=>boot.style.display='none',500); }, 1800);
     return;
   }
 
@@ -419,10 +1175,31 @@ window.addEventListener('load', () => {
     return str+'%';
   }
 
+  const LOADER_FONTS = [
+    "'Space Mono', monospace",
+    "'Press Start 2P', monospace",
+    "'Orbitron', monospace",
+    "'IBM Plex Mono', monospace",
+    "'Rajdhani', monospace",
+    "'Share Tech Mono', monospace",
+  ];
+
   const loading = setInterval(() => {
     if (loaded < 99.9) {
       loaded += 0.1;
       percentEl.textContent = formatPercent(loaded);
+      
+      // Random font glitch on percentage
+      if (Math.random() < 0.15) {
+        const randomFont = LOADER_FONTS[Math.floor(Math.random() * LOADER_FONTS.length)];
+        percentEl.style.fontFamily = randomFont;
+        percentEl.style.filter = 'hue-rotate(' + (Math.random() * 60 - 30) + 'deg)';
+        setTimeout(() => {
+          percentEl.style.fontFamily = "'Space Mono', monospace";
+          percentEl.style.filter = 'none';
+        }, 40 + Math.random() * 80);
+      }
+      
       const newInc = Math.round(loaded/ratio);
       if (newInc !== currentInc && newInc < loaderLength) {
         currentInc = newInc;
@@ -430,8 +1207,8 @@ window.addEventListener('load', () => {
       }
     } else {
       clearInterval(loading);
-      loaderText.textContent = 'Loaded';
-      percentEl.textContent  = '100.0%';
+      if(loaderText) loaderText.textContent = currentTheme===4 ? '> COMPLETE' : currentTheme===2 ? 'Ready' : currentTheme===3 ? 'Prepared...' : 'Loaded';
+      percentEl.textContent = '100.0%';
       increments.forEach(inc => { if(inc.textContent.trim()==='') inc.textContent='█ '; });
       setTimeout(() => {
         boot.classList.add('glitch-out');
@@ -441,127 +1218,93 @@ window.addEventListener('load', () => {
   }, 10);
 });
 
-// ═══════════════════════════════════════════
-// SESSION CHECK
-// ═══════════════════════════════════════════
-function hasValidSession() {
-  return localStorage.getItem('wncore_authenticated') === 'true';
-}
+/* ══════════════════════════════════════════════════════════════
+   NAVIGATION + LOGIN (unchanged logic)
+══════════════════════════════════════════════════════════════ */
+function hasValidSession() { return localStorage.getItem('wncore_authenticated') === 'true'; }
+function setSession() { localStorage.setItem('wncore_authenticated','true'); localStorage.setItem('wncore_auth_time',Date.now().toString()); }
 
-function setSession() {
-  localStorage.setItem('wncore_authenticated', 'true');
-  localStorage.setItem('wncore_auth_time', Date.now().toString());
-}
-
-// ═══════════════════════════════════════════
-// NAVIGATION
-// ═══════════════════════════════════════════
 function show(sectionId) {
   ['hero','access-choice','login-screen','archive-select'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el) el.style.display = 'none';
+    const el=document.getElementById(id);
+    if(el) el.style.display='none';
   });
-  const target = document.getElementById(sectionId);
-  if (target) target.style.display = sectionId === 'archive-select' ? 'block' : (sectionId === 'login-screen' ? 'flex' : 'flex');
+  const target=document.getElementById(sectionId);
+  if(target) target.style.display = sectionId==='archive-select'?'block':sectionId==='login-screen'?'flex':'flex';
 }
 
-// Enter Archives button
 document.getElementById('enter-archive').addEventListener('click', e => {
   e.preventDefault();
-  // If already authenticated (returning network member) — go straight to archive
-  if (hasValidSession()) {
-    loginSuccess();
-    return;
-  }
-  // Otherwise show the choice screen
-  show('access-choice');
+  // Directly show archive without login screen appearing
+  loginSuccess();
   triggerFalcon();
 });
 
-// User chooses "Part of the Network"
 function chooseNetwork() {
-  if (hasValidSession()) {
-    loginSuccess();
-  } else {
-    // Not authenticated before — show login with network hint
-    show('login-screen');
-    document.getElementById('login-title').textContent = '> NETWORK_AUTH';
-    startLoginStaticTimer();
-  }
+  if (hasValidSession()) { loginSuccess(); }
+  else { show('login-screen'); document.getElementById('login-title').textContent = THEME_COPY[currentTheme].loginTitle.replace('ARCHIVE_ACCESS','NETWORK_AUTH'); startLoginStaticTimer(); }
 }
-
-// User chooses "External Visitor"
 function chooseVisitor() {
   show('login-screen');
-  document.getElementById('login-title').textContent = '> VISITOR_AUTH';
   startLoginStaticTimer();
 }
 
-// ═══════════════════════════════════════════
-// LOGIN
-// ═══════════════════════════════════════════
-let loginStaticTimer = null, loginStaticFrame = null, loginStaticActive = false;
-
-function startLoginStaticTimer() {
-  loginStaticTimer = setTimeout(activateLoginStatic, 10000);
-}
+let loginStaticTimer=null, loginStaticFrame=null, loginStaticActive=false;
+function startLoginStaticTimer() { loginStaticTimer=setTimeout(activateLoginStatic,10000); }
 function activateLoginStatic() {
-  loginStaticActive = true;
-  const canvas = document.getElementById('login-static-canvas');
-  const title  = document.getElementById('login-title');
-  if (!canvas || !title) return;
+  loginStaticActive=true;
+  const canvas=document.getElementById('login-static-canvas');
+  const title=document.getElementById('login-title');
+  if(!canvas||!title) return;
   canvas.classList.add('active');
   title.classList.add('hidden');
-  const ctx = canvas.getContext('2d');
+  const ctx=canvas.getContext('2d');
   function drawStatic() {
-    if (!loginStaticActive) return;
-    canvas.width = canvas.offsetWidth; canvas.height = canvas.offsetHeight;
-    const imgData = ctx.createImageData(canvas.width, canvas.height);
-    const d = imgData.data;
-    for (let i=0;i<d.length;i+=4) {
-      const v = Math.random()>.5?255:0;
-      d[i]=v>0?180+Math.random()*75:0; d[i+1]=0; d[i+2]=0; d[i+3]=200;
+    if(!loginStaticActive) return;
+    canvas.width=canvas.offsetWidth; canvas.height=canvas.offsetHeight;
+    const imgData=ctx.createImageData(canvas.width,canvas.height);
+    const d=imgData.data;
+    const accentRGB = currentTheme===4?[0,245,255]:currentTheme===3?[200,144,42]:currentTheme===2?[200,0,30]:[180,0,0];
+    for(let i=0;i<d.length;i+=4){
+      const v=Math.random()>.5?255:0;
+      d[i]=v?Math.min(accentRGB[0]+Math.random()*75,255):0;
+      d[i+1]=v?accentRGB[1]*0.5:0;
+      d[i+2]=v?accentRGB[2]*0.5:0;
+      d[i+3]=200;
     }
     ctx.putImageData(imgData,0,0);
-    loginStaticFrame = requestAnimationFrame(drawStatic);
+    loginStaticFrame=requestAnimationFrame(drawStatic);
   }
   drawStatic();
 }
 function stopLoginStatic() {
-  loginStaticActive = false;
-  if (loginStaticTimer) { clearTimeout(loginStaticTimer); loginStaticTimer=null; }
-  if (loginStaticFrame) { cancelAnimationFrame(loginStaticFrame); loginStaticFrame=null; }
-  const canvas = document.getElementById('login-static-canvas');
-  const title  = document.getElementById('login-title');
-  if (canvas) canvas.classList.remove('active');
-  if (title)  title.classList.remove('hidden');
+  loginStaticActive=false;
+  if(loginStaticTimer){clearTimeout(loginStaticTimer);loginStaticTimer=null;}
+  if(loginStaticFrame){cancelAnimationFrame(loginStaticFrame);loginStaticFrame=null;}
+  const canvas=document.getElementById('login-static-canvas');
+  const title=document.getElementById('login-title');
+  if(canvas) canvas.classList.remove('active');
+  if(title) title.classList.remove('hidden');
 }
 
 document.getElementById('login-submit').addEventListener('click', handleLogin);
 document.addEventListener('keydown', e => {
-  if (document.getElementById('login-screen').style.display !== 'none' && e.key==='Enter') handleLogin();
+  if(document.getElementById('login-screen').style.display!=='none' && e.key==='Enter') handleLogin();
 });
 
 function handleLogin() {
-  const user = document.getElementById('login-user').value.trim();
-  const pass = document.getElementById('login-pass').value.trim();
-  const err  = document.getElementById('login-error');
-
-  // Check RNG credentials (random chance success like original)
-  if (user === RNG_USER && pass === RNG_PASS) {
-    if (Math.random() < 0.47) { loginSuccess(); return; }
-    triggerFailEffect(); return;
-  }
-
-  // Check known valid credentials
-  const matched = VALID_CREDS.some(c => c.user === user && c.pass === pass);
-  if (matched) { loginSuccess(); return; }
-
-  // 2% random success (original easter egg)
-  if (Math.random() < 0.02) { loginSuccess(); return; }
-
-  err.textContent = '// ACCESS DENIED';
-  setTimeout(() => err.textContent='', 2000);
+  const user=document.getElementById('login-user').value.trim();
+  const pass=document.getElementById('login-pass').value.trim();
+  const err=document.getElementById('login-error');
+  if(user===RNG_USER&&pass===RNG_PASS){ if(Math.random()<0.47){loginSuccess();return;} triggerFailEffect();return; }
+  const matched=VALID_CREDS.some(c=>c.user===user&&c.pass===pass);
+  if(matched){loginSuccess();return;}
+  if(Math.random()<0.02){loginSuccess();return;}
+  err.textContent = currentTheme===2?'Access denied. Credentials not recognised.'
+    :currentTheme===3?'// CREDENTIALS NOT VERIFIED'
+    :currentTheme===4?'> ERROR: AUTH FAILED [0x403]'
+    :'// ACCESS DENIED';
+  setTimeout(()=>err.textContent='',2500);
   triggerFailEffect();
 }
 
@@ -570,21 +1313,20 @@ function loginSuccess() {
   setSession();
   show('archive-select');
   stripeReveal();
-  const falconDelay = Math.random()*4000+500;
-  setTimeout(triggerFalcon, falconDelay);
+  setTimeout(triggerFalcon, Math.random()*4000+500);
 }
 
-// ═══════════════════════════════════════════
-// STRIPE REVEAL
-// ═══════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════
+   STRIPE REVEAL (unchanged)
+══════════════════════════════════════════════════════════════ */
 function stripeReveal() {
-  const canvas = document.getElementById('stripe-canvas');
-  if (!canvas) return;
+  const canvas=document.getElementById('stripe-canvas');
+  if(!canvas) return;
   canvas.style.display='block';
-  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
-  const ctx = canvas.getContext('2d');
-  const stripes = [];
-  for (let i=0;i<80;i++) {
+  canvas.width=window.innerWidth; canvas.height=window.innerHeight;
+  const ctx=canvas.getContext('2d');
+  const stripes=[];
+  for(let i=0;i<80;i++){
     const hue=Math.round(Math.random()*360);
     const color=`hsl(${hue},80%,65%)`;
     const height=Math.round(Math.random()*12+2);
@@ -611,99 +1353,58 @@ function stripeReveal() {
     }
     ctx.globalAlpha=1;
     if(!allDead) requestAnimationFrame(drawStripes);
-    else { ctx.clearRect(0,0,canvas.width,canvas.height); canvas.style.display='none'; }
+    else{ctx.clearRect(0,0,canvas.width,canvas.height);canvas.style.display='none';}
   }
   requestAnimationFrame(drawStripes);
 }
 
-// ═══════════════════════════════════════════
-// FALCON EASTER EGG
-// ═══════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════
+   FALCON (unchanged)
+══════════════════════════════════════════════════════════════ */
 function triggerFalcon() {
-  const logoEl = document.getElementById('logo-siharu');
-  if (!logoEl) return;
-  const original = logoEl.textContent;
-  logoEl.innerHTML = `<span class="logo-falcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30"><defs><filter id="falcon-glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/><circle cx="51" cy="21" r="1.2" fill="#ff0000" opacity="0.8"/></svg></span>`;
-  setTimeout(() => logoEl.textContent = original, 1200);
+  const logoEl=document.getElementById('logo-siharu');
+  if(!logoEl) return;
+  const originalHTML=logoEl.innerHTML;
+  logoEl.innerHTML=`<span class="logo-falcon"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30"><defs><filter id="falcon-glow"><feGaussianBlur stdDeviation="3" result="blur"/><feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/><circle cx="51" cy="21" r="1.2" fill="var(--accent)" opacity="0.8"/></svg></span>`;
+  setTimeout(()=>logoEl.innerHTML=originalHTML,1200);
 }
 
-// ═══════════════════════════════════════════
-// FAILURE EFFECTS
-// ═══════════════════════════════════════════
+/* ══════════════════════════════════════════════════════════════
+   FAILURE EFFECTS (unchanged)
+══════════════════════════════════════════════════════════════ */
 function hideAllFx() {
-  ['fx-blood','fx-malware','fx-rain','fx-static','fx-countdown'].forEach(id => {
-    const el=document.getElementById(id);
-    if(el){el.style.display='none';el.style.opacity='1';}
-  });
+  ['fx-blood','fx-malware','fx-rain','fx-static','fx-countdown'].forEach(id=>{const el=document.getElementById(id);if(el){el.style.display='none';el.style.opacity='1';}});
 }
+function showHome(){hideAllFx();stopLoginStatic();['login-screen','archive-select'].forEach(id=>{const el=document.getElementById(id);if(el)el.style.display='none';});const h=document.getElementById('hero');if(h)h.style.display='flex';}
+function triggerFailEffect(){ const effect=Math.floor(Math.random()*5)+1; switch(effect){case 1:fxBlood();break;case 2:fxMalware();break;case 3:fxWhiteRain();break;case 4:fxStatic();break;case 5:fxCountdown();break;} }
 
-function triggerFailEffect() {
-  const effect = Math.floor(Math.random()*5)+1;
-  switch(effect){
-    case 1: fxBlood();break;
-    case 2: fxMalware();break;
-    case 3: fxWhiteRain();break;
-    case 4: fxStatic();break;
-    case 5: fxCountdown();break;
-  }
-}
+function fxBlood(){const overlay=document.getElementById('fx-blood');overlay.style.display='flex';const canvas=document.getElementById('blood-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;const ctx=canvas.getContext('2d');const drops=Array.from({length:80},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:4+Math.random()*6,len:15+Math.random()*30,width:1+Math.random()*3}));let frame;function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=`rgba(${180+Math.floor(Math.random()*75)},0,0,.85)`;ctx.lineWidth=d.width;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}draw();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';showHome();},1000);},4000);}
+function fxMalware(){const overlay=document.getElementById('fx-malware');overlay.style.display='flex';const canvas=document.getElementById('matrix-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;const ctx=canvas.getContext('2d');const cols=Math.floor(canvas.width/16);const drops=Array(cols).fill(1);let frame;function drawMatrix(){ctx.fillStyle='rgba(0,0,0,.05)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff00';ctx.font='14px monospace';drops.forEach((y,i)=>{ctx.fillText(String.fromCharCode(0x30A0+Math.random()*96),i*16,y*16);if(y*16>canvas.height&&Math.random()>.975)drops[i]=0;drops[i]++;});frame=requestAnimationFrame(drawMatrix);}drawMatrix();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';window.location.href='https://www.google.com';},3000);}
+function fxWhiteRain(){const overlay=document.getElementById('fx-rain');overlay.style.display='flex';overlay.style.background='#000';const canvas=document.getElementById('rain-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;const ctx=canvas.getContext('2d');let phase='white',bgWhiteness=0,elapsed=0;const drops=Array.from({length:120},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:5+Math.random()*7,len:12+Math.random()*20}));let frame;function draw(){elapsed+=16;if(elapsed>2000&&phase==='white')phase='black';if(phase==='white'){bgWhiteness=Math.min(bgWhiteness+2,255);overlay.style.background=`rgb(${bgWhiteness},${bgWhiteness},${bgWhiteness})`;}ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=phase==='white'?'rgba(255,255,255,.8)':'rgba(0,0,0,.85)';ctx.lineWidth=1.5;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}draw();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';overlay.style.background='#000';showHome();},1000);},6000);}
+function fxStatic(){const overlay=document.getElementById('fx-static');overlay.style.display='flex';const canvas=document.getElementById('static-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;const ctx=canvas.getContext('2d');let frame;function drawStatic(){const imgData=ctx.createImageData(canvas.width,canvas.height);const d=imgData.data;for(let i=0;i<d.length;i+=4){const v=Math.random()>.5?255:0;d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=180;}ctx.putImageData(imgData,0,0);frame=requestAnimationFrame(drawStatic);}drawStatic();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';showHome();},3000);}
+function fxCountdown(){const overlay=document.getElementById('fx-countdown');overlay.style.display='flex';const numEl=document.getElementById('countdown-num');let count=10;if(numEl)numEl.textContent=count;const interval=setInterval(()=>{count--;if(numEl)numEl.textContent=count;if(count<=0){clearInterval(interval);overlay.style.display='none';showHome();}},1000);}
 
-function fxBlood() {
-  const overlay=document.getElementById('fx-blood');overlay.style.display='flex';
-  const canvas=document.getElementById('blood-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-  const ctx=canvas.getContext('2d');
-  const drops=Array.from({length:80},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:4+Math.random()*6,len:15+Math.random()*30,width:1+Math.random()*3}));
-  let frame;
-  function draw(){ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=`rgba(${180+Math.floor(Math.random()*75)},0,0,.85)`;ctx.lineWidth=d.width;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}
-  draw();
-  setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';show('hero');},1000);},4000);
-}
-function fxMalware() {
-  const overlay=document.getElementById('fx-malware');overlay.style.display='flex';
-  const canvas=document.getElementById('matrix-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-  const ctx=canvas.getContext('2d');const cols=Math.floor(canvas.width/16);const drops=Array(cols).fill(1);let frame;
-  function drawMatrix(){ctx.fillStyle='rgba(0,0,0,.05)';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle='#00ff00';ctx.font='14px monospace';drops.forEach((y,i)=>{ctx.fillText(String.fromCharCode(0x30A0+Math.random()*96),i*16,y*16);if(y*16>canvas.height&&Math.random()>.975)drops[i]=0;drops[i]++;});frame=requestAnimationFrame(drawMatrix);}
-  drawMatrix();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';window.location.href='https://www.google.com';},3000);
-}
-function fxWhiteRain() {
-  const overlay=document.getElementById('fx-rain');overlay.style.display='flex';overlay.style.background='#000';
-  const canvas=document.getElementById('rain-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-  const ctx=canvas.getContext('2d');let phase='white',bgWhiteness=0,elapsed=0;
-  const drops=Array.from({length:120},()=>({x:Math.random()*canvas.width,y:Math.random()*-canvas.height,speed:5+Math.random()*7,len:12+Math.random()*20}));
-  let frame;
-  function draw(){elapsed+=16;if(elapsed>2000&&phase==='white')phase='black';if(phase==='white'){bgWhiteness=Math.min(bgWhiteness+2,255);overlay.style.background=`rgb(${bgWhiteness},${bgWhiteness},${bgWhiteness})`;}ctx.clearRect(0,0,canvas.width,canvas.height);drops.forEach(d=>{ctx.beginPath();ctx.strokeStyle=phase==='white'?'rgba(255,255,255,.8)':'rgba(0,0,0,.85)';ctx.lineWidth=1.5;ctx.moveTo(d.x,d.y);ctx.lineTo(d.x,d.y+d.len);ctx.stroke();d.y+=d.speed;if(d.y>canvas.height){d.y=-d.len;d.x=Math.random()*canvas.width;}});frame=requestAnimationFrame(draw);}
-  draw();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.transition='opacity 1s';overlay.style.opacity='0';setTimeout(()=>{overlay.style.display='none';overlay.style.opacity='1';overlay.style.background='#000';show('hero');},1000);},6000);
-}
-function fxStatic() {
-  const overlay=document.getElementById('fx-static');overlay.style.display='flex';
-  const canvas=document.getElementById('static-canvas');canvas.width=window.innerWidth;canvas.height=window.innerHeight;
-  const ctx=canvas.getContext('2d');let frame;
-  function drawStatic(){const imgData=ctx.createImageData(canvas.width,canvas.height);const d=imgData.data;for(let i=0;i<d.length;i+=4){const v=Math.random()>.5?255:0;d[i]=v;d[i+1]=v;d[i+2]=v;d[i+3]=180;}ctx.putImageData(imgData,0,0);frame=requestAnimationFrame(drawStatic);}
-  drawStatic();setTimeout(()=>{cancelAnimationFrame(frame);overlay.style.display='none';show('hero');},3000);
-}
-function fxCountdown() {
-  const overlay=document.getElementById('fx-countdown');overlay.style.display='flex';
-  const numEl=document.getElementById('countdown-num');let count=10;if(numEl)numEl.textContent=count;
-  const interval=setInterval(()=>{count--;if(numEl)numEl.textContent=count;if(count<=0){clearInterval(interval);overlay.style.display='none';show('hero');}},1000);
-}
+/* ══════════════════════════════════════════════════════════════
+   MISC (body glitch, mobile admin, keyboard shortcut)
+══════════════════════════════════════════════════════════════ */
+setInterval(()=>{document.body.style.transform=`translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;setTimeout(()=>document.body.style.transform='',120);},7000);
 
-// ═══════════════════════════════════════════
-// MISC — random body glitch
-// ═══════════════════════════════════════════
-setInterval(()=>{
-  document.body.style.transform=`translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;
-  setTimeout(()=>document.body.style.transform='',120);
-},7000);
-
-// Mobile: triple-tap logo opens admin
 let logoTapCount=0,logoTapTimer=null;
 document.getElementById('logo-siharu')?.addEventListener('touchend',e=>{
   logoTapCount++;
   if(logoTapCount===1){logoTapTimer=setTimeout(()=>{logoTapCount=0;},600);}
   if(logoTapCount===3){e.preventDefault();clearTimeout(logoTapTimer);logoTapCount=0;window.open('admin.html','_blank');}
 });
-// Desktop: Ctrl+Shift+A → admin
-document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.shiftKey&&e.key==='A'){e.preventDefault();window.open('admin.html','_blank');}});
+document.addEventListener('keydown',e=>{
+  if(e.ctrlKey&&e.shiftKey&&e.key==='A'){e.preventDefault();window.open('admin.html','_blank');}
+  // Number keys 1-4 to switch themes (for fun)
+  if(!e.ctrlKey&&!e.shiftKey&&!e.altKey&&['1','2','3','4'].includes(e.key)&&document.activeElement.tagName!=='INPUT'){
+    setTheme(parseInt(e.key));
+  }
+});
+
+// Keyboard shortcut hint
+console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch active.', 'color:#cc0000;font-family:monospace');
 </script>
 
 <script src="chat.js"></script>
