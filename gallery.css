@@ -1,8 +1,32 @@
-:root { 
+:root, [data-theme="1"] { 
   --bg: #000000;
   --red: #ff0000;
   --text: #ffffff;
   --gray: #121212;
+}
+
+/* THEME 2: NEWS OUTLET */
+[data-theme="2"] {
+  --bg: #f4f1eb;
+  --red: #c8001e;
+  --text: #0d0d0d;
+  --gray: #ece8e0;
+}
+
+/* THEME 3: LIBRARY */
+[data-theme="3"] {
+  --bg: #1c1410;
+  --red: #c8902a;
+  --text: #e8dcc8;
+  --gray: #231a12;
+}
+
+/* THEME 4: GAMER HUB */
+[data-theme="4"] {
+  --bg: #020408;
+  --red: #00f5ff;
+  --text: #e0f4ff;
+  --gray: #050a10;
 }
 
 * { box-sizing: border-box; margin:0; padding:0; }
