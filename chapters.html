@@ -1288,5 +1288,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+
+<!-- UNIVERSAL THEME SYNC -->
+<script>
+function syncGlobalTheme() {
+  const theme = parseInt(document.documentElement.getAttribute('data-theme')) || 1;
+  // Toggle sepia mode (theme 3) for chapters.html
+  if (theme === 3) {
+    document.documentElement.setAttribute('data-theme', 'sepia');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+    if (theme > 1) {
+      document.documentElement.setAttribute('data-theme', theme);
+    }
+  }
+}
+window.addEventListener('DOMContentLoaded', syncGlobalTheme);
+const observer = new MutationObserver(syncGlobalTheme);
+observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+</script>
+
 </body>
 </html>
