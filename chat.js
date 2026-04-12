@@ -422,8 +422,14 @@ async function joinRoom(rid, rtype) {
   if (!sb) { systemMsg('⚠ Signal lost — reconnecting...'); return; }
 
   const { data } = await sb.from('messages').select('*').eq('room_id', rid)
-    .order('created_at', { ascending: true }).limit(500);
-  if (data) { data.forEach(renderMsg); history = data; scrollBottom(); }
+    .order('created_at', { ascending: false })
+    .limit(50);
+  if (data) {
+    const ordered = [...data].reverse();
+    ordered.forEach(renderMsg);
+    history = ordered;
+    scrollBottom();
+  }
 
   rtChannel = sb.channel('room:'+rid)
     .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages', filter:`room_id=eq.${rid}` }, p => {
@@ -517,9 +523,16 @@ async function triggerAI(msg) {
         senderUsername: me
       })
     });
-    if (!res.ok) { console.warn('[chat] AI returned', res.status); return; }
+    if (!res.ok) {
+      console.warn('[chat] AI returned', res.status, await res.text());
+      return;
+    }
     const data = await res.json();
-    if (data.error || data.seen || !data.segments?.length) return;
+    console.log('[chat] AI response:', data);
+    if (data.error || data.seen || !data.segments?.length) {
+      console.warn('[chat] AI no-op:', data.error || data.seen || 'no segments');
+      return;
+    }
 
     const { charData, segments, delay } = data;
     setTimeout(() => showTyping(charData.name), Math.min(delay * 0.3, 8000));
