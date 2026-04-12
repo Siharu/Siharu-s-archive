@@ -29,6 +29,29 @@ header {
   box-sizing: border-box !important;
 }
 
+/* THEME OVERRIDES */
+[data-theme="2"] header {
+  background: rgba(244,241,235,0.95) !important;
+}
+[data-theme="2"] .header-container {
+  border-bottom-color: #c8001e !important;
+}
+
+[data-theme="3"] header {
+  background: rgba(28,20,16,0.97) !important;
+}
+[data-theme="3"] .header-container {
+  border-bottom-color: #c8902a !important;
+}
+
+[data-theme="4"] header {
+  background: rgba(2,4,8,0.98) !important;
+  box-shadow: 0 0 20px rgba(0,245,255,0.1) !important;
+}
+[data-theme="4"] .header-container {
+  border-bottom-color: #00f5ff !important;
+}
+
 #news-ticker-wrap {
   position: static !important;
   width: 100% !important;
@@ -87,6 +110,54 @@ header {
   font-size: 0.48rem !important;
   display: inline-block !important;
   flex-shrink: 0 !important;
+}
+
+/* ── THEME OVERRIDES ── */
+[data-theme="2"] #news-ticker-wrap {
+  background: #0d0d0d !important;
+  border-bottom-color: #d0ccc4 !important;
+}
+[data-theme="2"] .ticker-label {
+  background: #c8001e !important;
+  color: #fff !important;
+}
+[data-theme="2"] .ticker-item {
+  color: #666666 !important;
+}
+[data-theme="2"] .ticker-sep {
+  color: #999999 !important;
+}
+
+[data-theme="3"] #news-ticker-wrap {
+  background: #100c08 !important;
+  border-bottom-color: #4a3020 !important;
+}
+[data-theme="3"] .ticker-label {
+  background: #c8902a !important;
+  color: #100c08 !important;
+}
+[data-theme="3"] .ticker-item {
+  color: #8a7060 !important;
+}
+[data-theme="3"] .ticker-sep {
+  color: #4a3020 !important;
+}
+
+[data-theme="4"] #news-ticker-wrap {
+  background: #020408 !important;
+  border-bottom-color: #0a2030 !important;
+  box-shadow: 0 0 15px rgba(0,245,255,0.05) !important;
+}
+[data-theme="4"] .ticker-label {
+  background: #00f5ff !important;
+  color: #020408 !important;
+  box-shadow: 0 0 12px rgba(0,245,255,0.3) !important;
+}
+[data-theme="4"] .ticker-item {
+  color: #3a6878 !important;
+}
+[data-theme="4"] .ticker-sep {
+  color: #0a2030 !important;
 }
 
 @keyframes tickerScrollFull {
