@@ -44,7 +44,73 @@ function getUser() {
 function inject() {
   const html = `
   <div id="chat-toggle-btn" title="WNCORE Signal Chat">
-    <img src="images/wncorelogo.png" alt="W" onerror="this.style.display='none'" />
+    <svg id="antenna-svg" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 44 52" width="44" height="52" style="overflow:visible;">
+      <defs>
+        <style>
+          #antenna-svg #dish-group {
+            transform-origin: 22px 38px;
+            animation: antennaSpin 6s linear infinite;
+          }
+          #antenna-svg #blink-dot {
+            animation: redBlink 0.9s step-end infinite;
+          }
+          #antenna-svg #arc1 {
+            animation: arcPulse 1.8s ease-in-out infinite;
+          }
+          #antenna-svg #arc2 {
+            animation: arcPulse 1.8s ease-in-out infinite 0.35s;
+          }
+          #antenna-svg #arc3 {
+            animation: arcPulse 1.8s ease-in-out infinite 0.7s;
+          }
+          @keyframes antennaSpin {
+            from { transform: rotate(0deg); }
+            to   { transform: rotate(360deg); }
+          }
+          @keyframes redBlink {
+            0%,49%   { opacity: 1; }
+            50%,100% { opacity: 0.1; }
+          }
+          @keyframes arcPulse {
+            0%,100% { opacity: 0.2; }
+            50%     { opacity: 1; }
+          }
+        </style>
+      </defs>
+
+      <!-- Base platform -->
+      <rect x="16" y="44" width="12" height="4" rx="1" fill="#220000"/>
+      <rect x="13" y="47" width="18" height="3" rx="1" fill="#180000"/>
+
+      <!-- Vertical pole -->
+      <rect x="21" y="24" width="2" height="20" fill="#3a0000"/>
+
+      <!-- Rotating dish group — pivot at 22,38 (top of pole) -->
+      <g id="dish-group">
+        <!-- Main dish arc -->
+        <path d="M9 36 Q22 17 35 36" stroke="#770000" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+        <!-- Inner dish arc -->
+        <path d="M13 36 Q22 21 31 36" stroke="#440000" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+        <!-- Center support arm -->
+        <line x1="22" y1="38" x2="22" y2="25" stroke="#550000" stroke-width="1.8"/>
+        <!-- Left brace -->
+        <line x1="22" y1="38" x2="10" y2="33" stroke="#330000" stroke-width="1.1"/>
+        <!-- Right brace -->
+        <line x1="22" y1="38" x2="34" y2="33" stroke="#330000" stroke-width="1.1"/>
+        <!-- Dish center hub -->
+        <circle cx="22" cy="38" r="2.2" fill="#660000"/>
+      </g>
+
+      <!-- Signal arcs emanating upward (static, not rotating) -->
+      <path id="arc3" d="M12 13 Q22 3 32 13" stroke="#cc0000" stroke-width="1" fill="none" stroke-linecap="round"/>
+      <path id="arc2" d="M15 16 Q22 8 29 16" stroke="#dd1100" stroke-width="1.2" fill="none" stroke-linecap="round"/>
+      <path id="arc1" d="M18 19 Q22 14 26 19" stroke="#ff2200" stroke-width="1.4" fill="none" stroke-linecap="round"/>
+
+      <!-- Blinking red tip light -->
+      <circle id="blink-dot" cx="22" cy="8" r="3.5" fill="#ff0000"/>
+      <!-- Tip glow ring -->
+      <circle cx="22" cy="8" r="5.5" fill="none" stroke="#ff0000" stroke-width="0.8" opacity="0.3" id="blink-dot"/>
+    </svg>
     <div id="chat-unread-badge"></div>
   </div>
 
@@ -289,15 +355,16 @@ function bindEvents() {
 // ── Panel ─────────────────────────────────────────────────────
 function togglePanel() {
   panelOpen = !panelOpen;
-  const panel = document.getElementById('chat-panel');
-  const badge = document.getElementById('chat-unread-badge');
-  const btn   = document.getElementById('chat-toggle-btn');
+  const panel  = document.getElementById('chat-panel');
+  const badge  = document.getElementById('chat-unread-badge');
+  const btn    = document.getElementById('chat-toggle-btn');
   if (panelOpen) {
     panel.classList.remove('chat-hidden');
     panel.classList.add('chat-visible');
     if (btn) btn.classList.add('chat-open');
     if (!room) joinRoom('global', 'global');
-    unread = 0; badge.classList.remove('visible');
+    unread = 0;
+    badge.classList.remove('visible');
   } else {
     panel.classList.add('chat-hidden');
     panel.classList.remove('chat-visible');
