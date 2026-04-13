@@ -59,7 +59,7 @@ window.addEventListener("load", () => {
 
   const loading = setInterval(() => {
     if (loaded < 99.9) {
-      loaded += 4.0;
+      loaded += 7.0;
       updateDisplay();
     } else {
       clearInterval(loading);
