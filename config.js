@@ -1,4 +1,4 @@
-// config.js — SECURE VERSION (v5 — never hangs)
+// config.js — SECURE VERSION (v6 — fixes Supabase key name mismatch)
 // Loads Supabase credentials from backend with hard timeout fallback
 
 window.CONFIG = {
@@ -7,7 +7,7 @@ window.CONFIG = {
 };
 
 (function loadConfig() {
-  const TIMEOUT_MS = 5000; // 5s hard timeout — pages never hang
+  const TIMEOUT_MS = 5000;
 
   const controller = new AbortController();
   const timer = setTimeout(() => {
@@ -24,18 +24,26 @@ window.CONFIG = {
     .then(cfg => {
       clearTimeout(timer);
       if (cfg && cfg.supabase && cfg.supabase.url) {
-        window.CONFIG.supabase = cfg.supabase;
-        window.SB_URL          = cfg.supabase.url;
-        window.SB_KEY          = cfg.supabase.key;
-        window.SUPABASE_URL    = cfg.supabase.url;
-        window.SUPABASE_ANON   = cfg.supabase.key;
-        // Create sb client immediately
+        const url  = cfg.supabase.url;
+        const anon = cfg.supabase.key || cfg.supabase.anon || '';
+
+        window.CONFIG.supabase = { url, key: anon };
+
+        // Set ALL the name variants chat.js + other scripts check for
+        window.SB_URL        = url;
+        window.SB_KEY        = anon;
+        window.SUPABASE_URL  = url;
+        window.SUPABASE_ANON = anon;           // what chat.js uses
+        window.SUPABASE_ANON_KEY = anon;       // what api/ai.js uses
+
+        // Create sb client immediately so any script that checks window.sb right away gets it
         if (window.supabase && !window.sb) {
-          window.sb = window.supabase.createClient(cfg.supabase.url, cfg.supabase.key);
+          window.sb = window.supabase.createClient(url, anon);
         }
+
         window.dispatchEvent(new CustomEvent('supabase-config-ready'));
       } else {
-        console.warn('[config] Empty supabase block');
+        console.warn('[config] Empty supabase block from /api/public-config');
         window.dispatchEvent(new CustomEvent('supabase-config-failed'));
       }
     })
@@ -46,7 +54,7 @@ window.CONFIG = {
     });
 })();
 
-// Safety: if neither event fires in 7s, fire failed
+// Safety fallback — if neither event fires in 7s fire failed
 setTimeout(() => {
   if (!window.SUPABASE_URL) {
     window.dispatchEvent(new CustomEvent('supabase-config-failed'));
