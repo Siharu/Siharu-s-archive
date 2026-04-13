@@ -1,9 +1,10 @@
-// chat.js — WNCORE Signal Chat v7
+// chat.js — WNCORE Signal Chat v7 FIXED
 // FIXES:
-//   - room no longer resets to null when panel is toggled closed/open
-//   - roomId is now sent to /api/ai so AI saves messages under the right room
-//   - send() guard changed: only block if room is null AND we've never joined
-//   - triggerAI passes roomId so Supabase insert uses correct room_id
+//   - room defaults to 'global' — never null
+//   - joinRoom called on boot so messages load immediately
+//   - panel toggle no longer resets room
+//   - triggerAI always fires when it should
+//   - roomId always sent to /api/ai
 
 let WNCORE_SESSION_TOKEN = null;
 
@@ -54,7 +55,7 @@ let sb             = null;
 let me             = null;
 let isAdmin        = false;
 let wncoreUnlocked = false;
-let room           = null;   // current room id — persists across panel toggles
+let room           = 'global';   // FIX: never null — always has a default
 let roomType       = 'global';
 let rtChannel      = null;
 let panelOpen      = false;
@@ -63,7 +64,7 @@ let history        = [];
 let unread         = 0;
 let tvAnimFrame    = null;
 let currentThemeKey = 'wncore';
-let hasJoinedOnce  = false;  // ← NEW: track if we've ever joined a room this session
+let hasJoinedOnce  = false;
 
 function initSB() {
   const url  = window.SUPABASE_URL  || window.SB_URL  || '';
@@ -260,7 +261,7 @@ function initTicker() {
   if (window.buildTickerHTML) inner.innerHTML = window.buildTickerHTML();
 }
 
-// ── Styles injection (unchanged from v6) ──────────────────────
+// ── Styles injection ──────────────────────────────────────────
 function injectChatStyles() {
   if (document.getElementById('chat-injected-styles')) return;
   const style = document.createElement('style');
@@ -490,7 +491,7 @@ function bindEvents() {
     panel.classList.add('chat-hidden'); panel.classList.remove('chat-visible');
     document.getElementById('chat-toggle-btn').classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
-    // NOTE: we do NOT reset room here — that was the bug
+    // room intentionally NOT reset here — persists across toggle
   });
   document.getElementById('chat-fs-btn').addEventListener('click', toggleFullscreen);
   document.getElementById('chat-theme-cycle').addEventListener('click', () => {
@@ -545,7 +546,6 @@ function bindEvents() {
 
   setInterval(() => {
     const t = parseInt(document.documentElement.getAttribute('data-theme') || '1');
-    // randomly animate a few freq bars
     document.querySelectorAll('.freq-bar').forEach(b => {
       const colors = {1:'#660000',2:'#c8001e',3:'#c8902a',4:'#00f5ff'};
       b.style.background = Math.random() > 0.6 ? colors[t] : (THEME_MAP[t]||THEME_MAP[1])['--ca2'];
@@ -562,20 +562,18 @@ function togglePanel() {
   if (panelOpen) {
     panel.classList.remove('chat-hidden'); panel.classList.add('chat-visible');
     if (btn) btn.classList.add('chat-open');
-    // Only auto-join global on FIRST open — subsequent opens reuse current room
-    if (!hasJoinedOnce) {
-      joinRoom('global', 'global');
-      hasJoinedOnce = true;
-    }
+    // FIX: room is already set and joined from bootChat — just clear unread
     unread = 0;
     badge.classList.remove('visible');
     startPlaceholderRotation();
+    // Scroll to bottom when reopening
+    setTimeout(scrollBottom, 100);
   } else {
     panel.classList.add('chat-hidden'); panel.classList.remove('chat-visible');
     if (btn) btn.classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
     if (placeholderInterval) { clearInterval(placeholderInterval); placeholderInterval = null; }
-    // room stays set — that's the fix
+    // room and roomType intentionally preserved
   }
 }
 
@@ -714,13 +712,17 @@ async function send() {
   const inp     = document.getElementById('chat-input');
   const content = inp.value.trim();
   if (!content) return;
-  // If room is somehow null (shouldn't happen after the fix but be safe)
+
+  // FIX: room is always set (defaults to 'global') — this should never trigger
+  // but kept as a safety net
   if (!room) {
-    joinRoom('global', 'global');
-    hasJoinedOnce = true;
-    return;
+    room = 'global';
+    roomType = 'global';
+    await joinRoom('global', 'global');
   }
+
   if (roomType === 'wncore' && !wncoreUnlocked) return;
+
   inp.value = '';
   const counter = document.getElementById('chat-input-char-count');
   if (counter) counter.textContent = '';
@@ -737,14 +739,24 @@ async function send() {
   if (sb) {
     const gone = document.getElementById('gone-toggle')?.checked;
     if (!gone || roomType !== 'private') {
-      await sb.from('messages').insert(msg).catch(e => console.warn('Message insert:', e));
+      await sb.from('messages').insert(msg).catch(e => console.warn('[chat] Message insert:', e));
     }
   }
 
-  if (roomType !== 'wncore') triggerAI(content);
+  // FIX: Always trigger AI for global and private rooms
+  // wncore AI is handled by the cron bots, not the chat endpoint
+  if (roomType !== 'wncore') {
+    triggerAI(content);
+  }
 }
 
 async function triggerAI(msg) {
+  // Safety check — should never be null but guard anyway
+  const currentRoom = room || 'global';
+  const currentRoomType = roomType || 'global';
+
+  console.log('[AI] triggerAI called — room:', currentRoom, 'type:', currentRoomType);
+
   try {
     const res = await fetch('/api/ai?action=chat', {
       method:'POST',
@@ -752,32 +764,46 @@ async function triggerAI(msg) {
       body: JSON.stringify({
         action:'chat',
         message: msg,
-        roomId: room,          // ← NEW: send room so API saves to correct table row
-        roomType,
+        roomId: currentRoom,
+        roomType: currentRoomType,
         recentMessages: history.slice(-15),
         senderUsername: me
       })
     });
-    if (!res.ok) return;
+
+    if (!res.ok) {
+      console.warn('[AI] API returned', res.status);
+      return;
+    }
+
     const data = await res.json();
+    console.log('[AI] Response:', data);
+
     if (data.error || data.seen || !data.segments?.length) return;
 
     const { charData, segments, delay } = data;
-    // Show typing indicator early
+
+    // Show typing indicator
     setTimeout(() => showTyping(charData.name), Math.min(delay * 0.3, 8000));
-    // Render segments locally (DB insert is now done server-side)
+
+    // Render segments — DB insert is done server-side in api/ai.js
     segments.forEach((seg, i) => {
       setTimeout(() => {
         if (i === segments.length - 1) hideTyping();
         const aiMsg = {
-          room_id: room, username: charData.name, content: seg,
-          is_ai: true, flag: charData.flag || null,
+          room_id: currentRoom,
+          username: charData.name,
+          content: seg,
+          is_ai: true,
+          flag: charData.flag || null,
           created_at: new Date().toISOString()
         };
         renderMsg(aiMsg); history.push(aiMsg); scrollBottom();
       }, delay + i * (800 + Math.random() * 1200));
     });
-  } catch (e) { console.error('[chat] AI error:', e); }
+  } catch (e) {
+    console.error('[AI] triggerAI error:', e);
+  }
 }
 
 function renderMsg(msg) {
@@ -834,6 +860,19 @@ function bootChat() {
   me = getUser();
   initSB();
   inject();
+
+  // FIX: Join global immediately on boot so room is never null
+  // and messages are ready before the user opens the panel
+  const doJoin = () => {
+    if (sb) {
+      joinRoom('global', 'global');
+      hasJoinedOnce = true;
+    } else {
+      // sb not ready yet, retry in 500ms
+      setTimeout(doJoin, 500);
+    }
+  };
+  setTimeout(doJoin, 600);
 }
 
 document.addEventListener('DOMContentLoaded', () => {
