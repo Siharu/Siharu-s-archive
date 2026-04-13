@@ -586,7 +586,7 @@
       <canvas id="moon-canvas" width="80" height="80"></canvas>
       <div class="synopsis-content">
         <p><strong>Another Sky — The Sky Knows. They Know. He Does Not.</strong></p>
-        <p>Som lives an ordinary life in Dhaka — long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
+        <p>Som lives an ordinary life in █ ▓ ▒ ░ — long workdays, a fragile mother at home, and memories of someone he once loved. But one night, the sky glitches.</p>
         <p>The moon flickers unnaturally. Shadows twist where they shouldn't. Reality feels… broken.</p>
         <p>Nine people closest to him — including his lover — vanish. Not missing. Not dead. <strong>Erased.</strong> No photos. No records. No memory. Except his.</p>
         <p>As the world grows stranger and colder, a horrifying truth becomes clear: This may not be his world.</p>
@@ -1100,10 +1100,10 @@ function openLogbookGame(){
   const ENTRIES=[
     {desc:'Pale white skin and hair. Teleport-fast. 173 known worldwide. Drawn to Obsedia rain. Nearly unkillable.',ans:'GHUUL',hint:'Also: Shiro Oni (JP), Shada Bhuture (BD), Snow Demons (US)'},
     {desc:'Standard undead. Shuffling gait. Brain shots do NOT stop them. Called Meatbags in the US.',ans:'SKROK',hint:'Also: Mora (BD), Yurei (JP)'},
-    {desc:'Alive but brain rewired. Still conscious, can speak. Called Bhromito in Bangladesh.',ans:'INFECTED',hint:'Type-2 may retain full speech'},
+    {desc:'Alive but brain rewired. Still conscious, can speak. Called Bhromito.',ans:'INFECTED',hint:'Type-2 may retain full speech'},
     {desc:'Elderly variant, Tokyo only. Bone protrusions through dorsal skin. Extremely durable.',ans:'OLDBONES',hint:'Tokyo government fled because of these'},
     {desc:'Walks fully submerged at 40-60m depth. Pacific and European coastal sectors.',ans:'AQUATIC',hint:'Bastian_25 observes these from the oil rig'},
-    {desc:'Bangladesh-specific infected variant. Roaming Dhaka streets. Suhana avoids these.',ans:'JAWIE',hint:'Dhaka-specific outbreak variant'},
+    {desc:'Asia-specific infected variant. Roaming the streets. Suhana avoids these.',ans:'JAWIE',hint:'Asia-specific outbreak variant'},
   ];
   let idx=0,score=0;
   const code='LOGBOOK-NODE-'+Math.floor(Math.random()*900+100);
@@ -1228,6 +1228,7 @@ document.addEventListener('DOMContentLoaded', () => {
 const _tickerObs = new MutationObserver(() => applyStoredTheme());
 const _tickerEl = document.getElementById('ticker-inner');
 if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
+<script src="wrongness.js"></script>
 </script>
 </body>
 </html>
