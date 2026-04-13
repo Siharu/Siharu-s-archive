@@ -276,13 +276,13 @@
           </div>
 
           <div class="disc-text">
-            This website is <strong> currently being used as the last known remaining Global Survivors Network</strong>as Vercel is the last active hosting service as of 3rd Oct,2032
-            <strong>WNCORE is </strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
+            This website is <strong> currently being used as the last known remaining Global Survivors Network</strong> as Vercel is the last active hosting service as of 3rd Oct,2032.
+            <strong> WNCORE is </strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
             0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
           </div>
 
           <div class="disc-text">
-            The survivors who active in this network will try their best to help you to survive and overcome this situation. 
+            The survivors who are active in this network will try their best to help you to survive and overcome this situation. 
             <strong>They are people whom you can trust and should trust.</strong> The WNCORE network trying their best to help you
           </div>
 
