@@ -276,25 +276,25 @@
           </div>
 
           <div class="disc-text">
-            This server is <strong> currently being used as the last remaining Global survivors network</strong>as vercel is the last active hosting service as of 3rd Oct,2032
-            <strong>WNCORE</strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
+            This website is <strong> currently being used as the last known remaining Global Survivors Network</strong>as Vercel is the last active hosting service as of 3rd Oct,2032
+            <strong>WNCORE is </strong>. Fbjqxv lv fdoolqj brx. [CRITICAL_ERROR_LOG_2032]: 
             0xAF42 88%1_!kZ9*vR#5mP(2nL^7sX$3qB&9tW<y1C>b0Z|u7I[k4O]m2P{n9R}q3S(f8H)g5J_x1K=z4M?v6N!w2B&y0T^x7U*p5L$m3Q+n8R-q4S/v9W.y1C44A90901_CYG_NULL.
           </div>
 
           <div class="disc-text">
-            The survivors characters in this network will try their best to help you as you should do for them as well
+            The survivors who active in this network will try their best to help you to survive and overcome this situation. 
             <strong>They are people whom you can trust and should trust.</strong> The WNCORE network trying their best to help you
           </div>
 
           <div class="disc-separator"></div>
 
           <div class="disc-text">
-            This site contains <strong>news</strong> about survival info, existential
-            threat, and latest Ghuul and Mass news.
+            This site contains <strong>news and informations</strong> about survival info, existential
+            threat, and latest Ghuul location and old world news.
           </div>
 
           <div class="disc-meta">
-            // Created by @WNCORENETWORK2016 · MANAGED BY SIHARU,LARS,YUKI · WNCORE Archive <br>
+            // Created by @WNCORENETWORK-2016 · MANAGED BY SIHARU437,LARS33,YUKI021 · WNCORE Archive <br>
             // All original content — all rights reserved
           </div>
         </div>
