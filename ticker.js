@@ -1,6 +1,7 @@
-// ticker.js — WNCORE News Ticker v4
+// ticker.js — WNCORE News Ticker v5
 // Pure CSS animation — runs forever without JS intervention
 // Triple-loop so it never gaps out
+// Slightly slower: 220s per loop (was 160s)
 
 const TICKER_ITEMS = [
   '⚠ WNCORE BROADCAST — Rain of ████████ reported over Japan, UK, Russia, Bangladesh, Nepal, Bhutan, Australia, Singapore, India, UAE — 3rd consecutive day. Signal loss in non-WNCORE sectors; global blackout in effect.',
@@ -50,7 +51,6 @@ function buildTickerHTML() {
 }
 
 function initTicker() {
-  // Find all ticker inner elements on the page
   const targets = [
     document.getElementById('ticker-inner'),
     document.getElementById('ticker-inner-stories'),
@@ -62,7 +62,6 @@ function initTicker() {
     }
   });
 
-  // Also handle any .ticker-inner that hasn't been populated
   document.querySelectorAll('.ticker-inner').forEach(el => {
     if (el.children.length === 0) {
       el.innerHTML = buildTickerHTML();
@@ -73,7 +72,6 @@ function initTicker() {
 // Expose for chat.js
 window.buildTickerHTML = buildTickerHTML;
 
-// Run on DOM ready
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', initTicker);
 } else {
