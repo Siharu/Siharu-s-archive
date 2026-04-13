@@ -255,12 +255,6 @@ header {
   transition: all 0.2s; padding: 0;
 }
 #theme-badge button.active { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
-#theme-badge button:nth-child(2) { border-color: #c8001e; }
-#theme-badge button.active:nth-child(2) { background: #c8001e; box-shadow: 0 0 6px #c8001e; }
-#theme-badge button:nth-child(3) { border-color: #c8902a; }
-#theme-badge button.active:nth-child(3) { background: #c8902a; box-shadow: 0 0 6px #c8902a; }
-#theme-badge button:nth-child(4) { border-color: #00f5ff; }
-#theme-badge button.active:nth-child(4) { background: #00f5ff; box-shadow: 0 0 6px #00f5ff; }
 
 /* ── BOOT OVERLAY ── */
 #boot {
@@ -302,12 +296,6 @@ header {
     radial-gradient(ellipse at 80% 20%, rgba(80,0,0,0.08) 0%, transparent 50%), #000;
 }
 [data-theme="2"] #hero { background: #f4f1eb; }
-[data-theme="2"] #hero::before {
-  content:'';position:absolute;inset:0;
-  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.03) 0px,rgba(0,0,0,0.03) 1px,transparent 1px,transparent 20px),
-    repeating-linear-gradient(90deg,rgba(0,0,0,0.03) 0px,rgba(0,0,0,0.03) 1px,transparent 1px,transparent 80px);
-  pointer-events:none;
-}
 [data-theme="3"] #hero { background: radial-gradient(ellipse at center, rgba(200,144,42,0.06) 0%, transparent 70%), #1c1410; }
 [data-theme="4"] #hero { background: #020408; }
 [data-theme="4"] #hero::before {
@@ -316,13 +304,7 @@ header {
     radial-gradient(ellipse at 70% 60%, rgba(255,0,168,0.06) 0%, transparent 50%);
   pointer-events:none;
 }
-[data-theme="4"] #hero::after {
-  content:'';position:absolute;inset:0;
-  background: repeating-linear-gradient(0deg,rgba(0,245,255,0.025) 0px,rgba(0,245,255,0.025) 1px,transparent 1px,transparent 4px);
-  pointer-events:none;
-}
 
-/* ── HERO BEAM ── */
 #hero-beam {
   position:absolute; left:0; right:0; height:2px;
   pointer-events:none; z-index:2;
@@ -335,10 +317,8 @@ header {
   background:linear-gradient(90deg,transparent,rgba(0,245,255,0.15),rgba(0,245,255,0.3),rgba(0,245,255,0.15),transparent);
   animation: scanBeam 6s linear infinite;
 }
-[data-theme="2"] #hero-beam, [data-theme="3"] #hero-beam { display:none; }
 @keyframes scanBeam{ 0%{transform:translateY(-100vh)} 100%{transform:translateY(100vh)} }
 
-/* ── TERMINAL TEXT ── */
 .terminal-text {
   font-family: var(--heading-font);
   font-size: clamp(2.2rem,7vw,4.5rem);
@@ -354,15 +334,8 @@ header {
 [data-theme="1"] .terminal-text { text-shadow: 0 0 30px rgba(200,0,0,0.4), 0 0 60px rgba(150,0,0,0.2); }
 [data-theme="2"] .terminal-text { font-style: italic; letter-spacing: 2px; text-shadow: none; border-bottom: 3px solid #c8001e; padding-bottom: 12px; }
 [data-theme="3"] .terminal-text { font-style: italic; letter-spacing: 3px; text-shadow: 0 0 40px rgba(200,144,42,0.3); }
-[data-theme="4"] .terminal-text { letter-spacing: 8px; text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,255,0.3); animation: glitch4txt 6s steps(1) infinite; }
-@keyframes glitch4txt {
-  0%,90%,100%{ text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,255,0.3); }
-  91%{ text-shadow:-3px 0 #ff00a8, 3px 0 #00f5ff; transform:translateX(-2px); }
-  93%{ text-shadow:3px 0 #ff00a8,-3px 0 #00f5ff; transform:translateX(2px); }
-  95%{ text-shadow:0 0 20px var(--accent); transform:translateX(0); }
-}
+[data-theme="4"] .terminal-text { letter-spacing: 8px; text-shadow: 0 0 20px var(--accent), 0 0 60px rgba(0,245,255,0.3); }
 
-/* ── SUBTITLE ── */
 .sub-text {
   font-family: var(--mono-font);
   font-size: clamp(0.55rem,1.8vw,0.85rem);
@@ -372,10 +345,7 @@ header {
   margin-bottom: 40px;
   transition: all 0.5s;
 }
-[data-theme="2"] .sub-text { letter-spacing: 2px; font-size: 0.8rem; }
-[data-theme="3"] .sub-text { letter-spacing: 3px; font-style: italic; }
 
-/* ── ACCESS BUTTON ── */
 .btn-access {
   display: inline-block;
   font-family: var(--mono-font);
@@ -393,16 +363,6 @@ header {
   -webkit-tap-highlight-color: transparent;
 }
 .btn-access:hover, .btn-access:active { color: var(--bg); background: var(--accent); border-color: var(--accent); }
-[data-theme="2"] .btn-access { border-width: 2px; }
-[data-theme="3"] .btn-access:hover { background: var(--accent); color: #1c1410; }
-[data-theme="4"] .btn-access {
-  border-color: var(--accent);
-  box-shadow: 0 0 12px rgba(0,245,255,0.2), inset 0 0 12px rgba(0,245,255,0.05);
-}
-[data-theme="4"] .btn-access:hover {
-  box-shadow: 0 0 24px rgba(0,245,255,0.5), inset 0 0 20px rgba(0,245,255,0.1);
-  color: var(--bg); background: var(--accent);
-}
 
 /* ── ACCESS CHOICE ── */
 #access-choice {
@@ -418,9 +378,6 @@ header {
   letter-spacing: 4px; text-transform: uppercase; margin-bottom: 8px;
   transition: all 0.5s;
 }
-[data-theme="2"] .ac-title { font-style: italic; letter-spacing: 1px; }
-[data-theme="3"] .ac-title { font-style: italic; color: var(--accent); }
-[data-theme="4"] .ac-title { text-shadow: 0 0 20px var(--accent); }
 .ac-sub { font-size: .46rem; color: var(--text3); letter-spacing: 3px; margin-bottom: 40px; font-family: var(--mono-font); }
 .ac-cards { display: flex; gap: 24px; flex-wrap: wrap; justify-content: center; }
 .ac-card {
@@ -432,16 +389,12 @@ header {
   -webkit-tap-highlight-color: transparent;
 }
 .ac-card:hover { box-shadow: 0 0 24px var(--glow-color); transform: translateY(-2px); }
-[data-theme="4"] .ac-card { border-color: var(--border); }
-[data-theme="4"] .ac-card:hover { border-color: var(--accent); box-shadow: 0 0 20px rgba(0,245,255,0.15); }
 .ac-card-icon { font-size: 1.8rem; display: block; margin-bottom: 14px; }
 .ac-card-title {
   font-family: var(--heading-font); font-size: 1.1rem;
   color: var(--accent); letter-spacing: 3px; text-transform: uppercase; margin-bottom: 8px;
   transition: all 0.5s;
 }
-[data-theme="2"] .ac-card-title { color: var(--text); font-style: italic; letter-spacing: 1px; }
-[data-theme="4"] .ac-card-title { text-shadow: 0 0 10px var(--accent); }
 .ac-card-desc { font-size: .38rem; color: var(--card-desc); letter-spacing: 1px; line-height: 1.8; font-family: var(--mono-font); }
 .ac-card-hint { font-size: .32rem; color: var(--card-label); letter-spacing: 1px; margin-top: 10px; font-style: italic; font-family: var(--mono-font); }
 
@@ -460,9 +413,6 @@ header {
   position: relative; overflow: hidden;
   transition: all 0.5s;
 }
-[data-theme="2"] .login-box { border-width: 2px; border-top-width: 4px; box-shadow: 0 8px 40px rgba(0,0,0,0.1); }
-[data-theme="3"] .login-box { border-left: 4px solid var(--accent); }
-[data-theme="4"] .login-box { box-shadow: 0 0 40px rgba(0,245,255,0.1), inset 0 0 20px rgba(0,245,255,0.03); }
 #login-static-canvas {
   position:absolute; top:0; left:0; width:100%; height:80px;
   pointer-events:none; opacity:0; transition:opacity .5s; z-index:2;
@@ -514,8 +464,6 @@ header {
   -webkit-tap-highlight-color: transparent;
 }
 .archive-card:hover { transform: translateY(-2px); box-shadow: 0 0 20px var(--glow-color); }
-[data-theme="2"] .archive-card:hover { box-shadow: 0 8px 30px rgba(0,0,0,0.12); }
-[data-theme="4"] .archive-card:hover { border-top-color: var(--accent2); box-shadow: 0 0 20px rgba(0,245,255,0.2); }
 .archive-card-label {
   font-size: .36rem; color: var(--card-label); letter-spacing: 3px;
   margin-bottom: 8px; display: block; font-family: var(--mono-font);
@@ -527,7 +475,6 @@ header {
   text-shadow: var(--card-title-shadow);
   transition: all 0.5s;
 }
-[data-theme="2"] .archive-card-title { font-style: italic; letter-spacing: 1px; }
 .archive-card-desc { font-size: .38rem; color: var(--card-desc); letter-spacing: 1px; line-height: 1.7; font-family: var(--mono-font); }
 .archive-head { text-align: center; margin-bottom: 32px; }
 .archive-head-title {
@@ -538,17 +485,36 @@ header {
   text-shadow: var(--card-title-shadow);
   transition: all 0.5s;
 }
-[data-theme="2"] .archive-head-title { font-style: italic; letter-spacing: 2px; }
 .archive-head-sub { font-size: .4rem; color: var(--text3); letter-spacing: 3px; margin-top: 6px; font-family: var(--mono-font); }
 
-/* ── HIDDEN SIGNAL ── */
+/* ═══════════════════════════════════════════════════════════
+   HIDDEN SIGNAL — FIX: COMPLETELY INVISIBLE ON ALL DEVICES
+   Only reveals on deliberate hover (desktop) — never on mobile
+══════════════════════════════════════════════════════════════ */
 .hidden-signal {
-  position: fixed; bottom: 18px; right: 18px;
-  opacity: 0; transition: opacity 0.4s;
-  display: flex; flex-direction: column; align-items: flex-end; gap: 4px;
-  cursor: default; z-index: 500;
+  position: fixed;
+  bottom: 18px;
+  right: 18px;
+  /* CRITICAL FIX: always invisible by default */
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.4s;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
+  z-index: 500;
+  /* Only allow interaction on true hover-capable devices */
 }
-.hidden-signal:hover { opacity: 1; }
+/* Only show on true desktop hover — NOT on touch/mobile */
+@media (hover: hover) and (pointer: fine) {
+  .hidden-signal {
+    pointer-events: auto;
+  }
+  .hidden-signal:hover {
+    opacity: 1 !important;
+  }
+}
 .signal-label { font-family: var(--mono-font); font-size: 7px; color: var(--accent); letter-spacing: 1px; }
 .signal-cred { font-family: var(--mono-font); font-size: 8px; color: var(--accent); letter-spacing: 1px; background: var(--bg); padding: 3px 6px; border: 1px solid var(--accent); opacity: 0.5; }
 
@@ -573,246 +539,74 @@ header {
 /* ── SEO ── */
 .seo-hidden{position:absolute;opacity:0;pointer-events:none;width:1px;height:1px;overflow:hidden;}
 
-/* ══════════════════════════════════════════════════════════════
-   MOBILE — COMPREHENSIVE FIXES
-══════════════════════════════════════════════════════════════ */
-
-/* ── Mobile base ── */
+/* ════════════════════════════════════════════════════════════
+   MOBILE — COMPREHENSIVE
+════════════════════════════════════════════════════════════ */
 @media (max-width: 600px) {
-
-  /* Header */
-  .header-container {
-    padding: 10px 16px !important;
-    min-height: 46px !important;
-  }
-
-  .logo-siharu {
-    font-size: clamp(1rem, 5vw, 1.3rem) !important;
-    letter-spacing: 2px !important;
-  }
-
-  /* Theme badge hidden on mobile */
+  .header-container { padding: 10px 16px !important; min-height: 46px !important; }
+  .logo-siharu { font-size: clamp(1rem, 5vw, 1.3rem) !important; letter-spacing: 2px !important; }
   #theme-badge { display: none !important; }
-
-  /* Ticker smaller on mobile */
   #news-ticker-wrap { height: 20px !important; }
-  .ticker-label { font-size: 0.3rem !important; padding: 0 5px !important; letter-spacing: 1px !important; }
+  .ticker-label { font-size: 0.3rem !important; padding: 0 5px !important; }
   .ticker-item { font-size: 0.35rem !important; padding: 0 12px !important; }
   .ticker-inner { animation-duration: 90s !important; }
-
-  /* Boot */
-  .boot-title { font-size: 9px !important; letter-spacing: 2px !important; }
+  .boot-title { font-size: 9px !important; }
   .loader-text { font-size: 9px !important; }
   .loader-percent { font-size: 9px !important; }
   .loader-bracket { font-size: 8px !important; }
   .loader-increment { width: 5px !important; font-size: 7px !important; }
-
-  /* Hero — key fix: proper min-height and padding */
-  #hero {
-    min-height: 100dvh;
-    padding: 80px 20px 40px !important;
-    gap: 16px;
-    justify-content: center;
-  }
-
-  .terminal-text {
-    font-size: clamp(1.6rem, 10vw, 2.4rem) !important;
-    letter-spacing: 3px !important;
-    margin-bottom: 10px !important;
-  }
-
-  [data-theme="4"] .terminal-text {
-    letter-spacing: 2px !important;
-  }
-
-  .sub-text {
-    font-size: 0.52rem !important;
-    letter-spacing: 2px !important;
-    margin-bottom: 28px !important;
-    padding: 0 8px;
-  }
-
-  .btn-access {
-    padding: 12px 24px !important;
-    font-size: 0.6rem !important;
-    letter-spacing: 2px !important;
-    width: 100%;
-    max-width: 280px;
-    text-align: center;
-  }
-
-  /* Access choice */
-  #access-choice {
-    padding: 40px 16px !important;
-    min-height: auto !important;
-  }
-
-  .ac-title {
-    font-size: clamp(1.2rem, 6vw, 1.8rem) !important;
-    letter-spacing: 2px !important;
-  }
-
-  .ac-sub {
-    font-size: 0.38rem !important;
-    letter-spacing: 1px !important;
-    margin-bottom: 24px !important;
-  }
-
-  .ac-cards {
-    flex-direction: column !important;
-    align-items: center !important;
-    gap: 16px !important;
-    width: 100%;
-  }
-
-  .ac-card {
-    width: 100% !important;
-    max-width: 340px !important;
-    padding: 20px 18px !important;
-  }
-
+  #hero { min-height: 100dvh; padding: 80px 20px 40px !important; justify-content: center; }
+  .terminal-text { font-size: clamp(1.6rem, 10vw, 2.4rem) !important; letter-spacing: 3px !important; margin-bottom: 10px !important; }
+  [data-theme="4"] .terminal-text { letter-spacing: 2px !important; }
+  .sub-text { font-size: 0.52rem !important; letter-spacing: 2px !important; margin-bottom: 28px !important; padding: 0 8px; }
+  .btn-access { padding: 12px 24px !important; font-size: 0.6rem !important; letter-spacing: 2px !important; width: 100%; max-width: 280px; text-align: center; }
+  #access-choice { padding: 40px 16px !important; min-height: auto !important; }
+  .ac-title { font-size: clamp(1.2rem, 6vw, 1.8rem) !important; letter-spacing: 2px !important; }
+  .ac-sub { font-size: 0.38rem !important; letter-spacing: 1px !important; margin-bottom: 24px !important; }
+  .ac-cards { flex-direction: column !important; align-items: center !important; gap: 16px !important; width: 100%; }
+  .ac-card { width: 100% !important; max-width: 340px !important; padding: 20px 18px !important; }
   .ac-card-icon { font-size: 1.5rem !important; margin-bottom: 10px !important; }
   .ac-card-title { font-size: 0.9rem !important; letter-spacing: 2px !important; }
   .ac-card-desc { font-size: 0.35rem !important; }
   .ac-card-hint { font-size: 0.3rem !important; }
-
-  /* Login */
-  #login-screen {
-    padding: 20px 16px !important;
-    align-items: stretch !important;
-    min-height: auto !important;
-  }
-
-  .login-box {
-    padding: 24px 18px !important;
-    gap: 14px !important;
-    max-width: 100% !important;
-  }
-
+  #login-screen { padding: 20px 16px !important; align-items: stretch !important; min-height: auto !important; }
+  .login-box { padding: 24px 18px !important; gap: 14px !important; max-width: 100% !important; }
   .login-title { font-size: 11px !important; letter-spacing: 1px !important; }
   .login-subtitle { font-size: 7px !important; }
   .login-label { font-size: 8px !important; }
-  .login-input {
-    font-size: 14px !important; /* Prevent iOS zoom on focus */
-    padding: 12px 8px !important;
-  }
+  .login-input { font-size: 16px !important; padding: 12px 8px !important; }
   .login-error { font-size: 7px !important; }
   .login-hint { font-size: 7px !important; line-height: 1.6 !important; }
   .btn-access.login-btn { font-size: 0.55rem !important; letter-spacing: 1px !important; padding: 12px !important; }
-
-  /* Archive select */
-  #archive-select {
-    padding: 40px 16px 60px !important;
-    min-height: auto !important;
-  }
-
-  .archive-head-title {
-    font-size: clamp(1.4rem, 7vw, 2rem) !important;
-    letter-spacing: 2px !important;
-  }
-
+  #archive-select { padding: 40px 16px 60px !important; min-height: auto !important; }
+  .archive-head-title { font-size: clamp(1.4rem, 7vw, 2rem) !important; letter-spacing: 2px !important; }
   .archive-head-sub { font-size: 0.35rem !important; letter-spacing: 2px !important; }
-
-  .archive-grid {
-    grid-template-columns: 1fr !important;
-    gap: 14px !important;
-    padding-top: 16px !important;
-  }
-
-  .archive-card {
-    padding: 20px 18px !important;
-  }
-
+  .archive-grid { grid-template-columns: 1fr !important; gap: 14px !important; padding-top: 16px !important; }
+  .archive-card { padding: 20px 18px !important; }
   .archive-card-label { font-size: 0.3rem !important; letter-spacing: 2px !important; }
   .archive-card-title { font-size: 1.2rem !important; letter-spacing: 2px !important; }
   .archive-card-desc { font-size: 0.34rem !important; }
-
-  /* Hidden signal — tap to reveal on mobile */
-  .hidden-signal {
-    bottom: 10px !important;
-    right: 10px !important;
-    opacity: 0.6 !important;
-  }
-  .signal-cred { font-size: 7px !important; }
-
-  /* Failure effects */
+  /* hidden-signal: NEVER show on mobile — override everything */
+  .hidden-signal { display: none !important; }
   .fx-msg { font-size: clamp(7px, 3vw, 11px) !important; padding: 12px !important; }
   .countdown-clock { font-size: clamp(40px, 20vw, 80px) !important; }
   .countdown-label { font-size: clamp(5px, 2.5vw, 7px) !important; }
-
-  /* Chat panel and antenna — full width on mobile */
-  #chat-toggle-btn {
-    left: 12px !important;
-    top: auto !important;
-    bottom: 16px !important;
-    transform: none !important;
-    width: 38px !important;
-    height: 44px !important;
-  }
-
-  #chat-panel {
-    left: 0 !important;
-    top: auto !important;
-    bottom: 0 !important;
-    transform: none !important;
-    width: 100vw !important;
-    height: 85dvh !important;
-    max-height: 85dvh !important;
-    border-radius: 14px 14px 0 0 !important;
-  }
-
+  #chat-toggle-btn { left: 12px !important; top: auto !important; bottom: 16px !important; transform: none !important; width: 38px !important; height: 44px !important; }
+  #chat-panel { left: 0 !important; top: auto !important; bottom: 0 !important; transform: none !important; width: 100vw !important; height: 85dvh !important; max-height: 85dvh !important; border-radius: 10px 10px 0 0 !important; }
   #chat-panel.chat-hidden { transform: translateY(100%) !important; opacity: 1 !important; }
   #chat-panel.chat-visible { transform: translateY(0) !important; opacity: 1 !important; }
-
-  /* Globe trigger — move away from chat antenna */
-  #globe-trigger {
-    top: auto !important;
-    bottom: 70px !important;
-    left: 50% !important;
-    transform: translateX(-50%) !important;
-  }
-
-  /* Retro TV — smaller on mobile, top right */
-  #retro-tv {
-    right: 10px !important;
-    top: calc(var(--header-h, 66px) + 8px) !important;
-    transform: none !important;
-  }
+  #globe-trigger { top: auto !important; bottom: 70px !important; left: 50% !important; transform: translateX(-50%) !important; }
+  #retro-tv { right: 10px !important; top: calc(var(--header-h, 66px) + 8px) !important; transform: none !important; }
   #retro-tv:hover { transform: scale(1.04) !important; }
   #retro-tv .tv-body { width: 56px !important; }
-
-  /* Online counter */
-  #online-counter {
-    left: 10px !important;
-    top: calc(var(--header-h, 66px) + 6px) !important;
-    font-size: 0.28rem !important;
-    padding: 2px 5px !important;
-  }
-
-  /* Site logs tab */
-  #site-logs-tab {
-    left: 10px !important;
-    bottom: 12px !important;
-    font-size: 0.26rem !important;
-    padding: 3px 6px !important;
-  }
-
-  /* Retro TV player fullscreen */
-  #tv-fullscreen-canvas {
-    width: 96vw !important;
-    height: auto !important;
-    max-height: 55vh !important;
-  }
 }
 
-/* ── Small phones ── */
 @media (max-width: 380px) {
   .terminal-text { font-size: clamp(1.3rem, 9vw, 1.8rem) !important; }
   .btn-access { font-size: 0.52rem !important; padding: 10px 18px !important; }
   .archive-card-title { font-size: 1rem !important; }
 }
 
-/* ── Tablet ── */
 @media (min-width: 601px) and (max-width: 900px) {
   .header-container { padding: 10px 20px !important; }
   .logo-siharu { font-size: 1.3rem !important; }
@@ -820,24 +614,11 @@ header {
   .terminal-text { font-size: clamp(2rem, 6vw, 3rem) !important; }
   .login-box { padding: 30px 24px !important; }
   .archive-grid { grid-template-columns: 1fr 1fr !important; }
-
   #chat-toggle-btn { left: 14px !important; }
   #retro-tv .tv-body { width: 72px !important; }
   #retro-tv { right: 12px !important; }
 }
 
-/* ── Touch: reveal hidden signal on tap ── */
-@media (hover: none) {
-  .hidden-signal { opacity: 0.4 !important; }
-  .hidden-signal:active { opacity: 1 !important; }
-}
-
-/* ── Prevent iOS text size adjustment ── */
-@media (-webkit-min-device-pixel-ratio: 2) {
-  .login-input { font-size: 16px !important; }
-}
-
-/* ── Orientation: landscape mobile ── */
 @media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
   #hero { min-height: auto !important; padding: 20px 20px 20px !important; }
   .terminal-text { font-size: clamp(1.4rem, 5vw, 2rem) !important; }
@@ -900,7 +681,7 @@ header {
   <button class="btn-access" id="enter-archive">Enter Archives</button>
 </section>
 
-<!-- Hidden RNG credentials -->
+<!-- Hidden RNG credentials — DESKTOP HOVER ONLY, hidden on mobile -->
 <div class="hidden-signal" id="hidden-signal">
   <span class="signal-label" id="signal-label-el">// SIGNAL DETECTED</span>
   <span class="signal-cred" id="signal-user"></span>
@@ -1042,21 +823,6 @@ let currentTheme = 1;
 let autoGlitchTimer = null;
 let isGlitching = false;
 
-const GLITCH_WEIGHTS = [
-  { theme: 1, weight: 60 },
-  { theme: 2, weight: 14 },
-  { theme: 3, weight: 14 },
-  { theme: 4, weight: 12 },
-];
-
-function weightedRandom(exclude) {
-  const pool = GLITCH_WEIGHTS.filter(w => w.theme !== exclude);
-  const total = pool.reduce((s, w) => s + w.weight, 0);
-  let r = Math.random() * total;
-  for (const w of pool) { r -= w.weight; if (r <= 0) return w.theme; }
-  return pool[pool.length-1].theme;
-}
-
 function applyThemeCopy(t) {
   const c = THEME_COPY[t];
   const safe = (id, val) => { const el=document.getElementById(id); if(el) el.innerHTML=val; };
@@ -1148,7 +914,7 @@ window.addEventListener('load', () => {
 });
 
 /* ══════════════════════════════════════════════════════════════
-   RNG CREDENTIALS + BOOT LOADER
+   RNG CREDENTIALS
 ══════════════════════════════════════════════════════════════ */
 const RNG_CHARS = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
 function randStr(len) { let s=''; for(let i=0;i<len;i++) s+=RNG_CHARS[Math.floor(Math.random()*RNG_CHARS.length)]; return s; }
@@ -1160,6 +926,7 @@ const VALID_CREDS = [
   { user:'kat24',     pass:'godlovesuallandsodoyou1111' },
 ];
 
+// Populate hidden signal — will only show on desktop hover due to CSS
 document.getElementById('signal-user').textContent = 'USER: ' + RNG_USER;
 document.getElementById('signal-pass').textContent = 'PASS: ' + RNG_PASS;
 
@@ -1385,6 +1152,7 @@ function fxCountdown(){const overlay=document.getElementById('fx-countdown');ove
 ══════════════════════════════════════════════════════════════ */
 setInterval(()=>{document.body.style.transform=`translate(${Math.random()*4-2}px,${Math.random()*4-2}px)`;setTimeout(()=>document.body.style.transform='',120);},7000);
 
+// Mobile: triple-tap logo for admin
 let logoTapCount=0,logoTapTimer=null;
 document.getElementById('logo-siharu')?.addEventListener('touchend',e=>{
   logoTapCount++;
@@ -1409,7 +1177,107 @@ console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch act
 <script src="index-theme-fix.js"></script>
 <script src="currentnews-globe.js"></script>
 <script src="disclaimer.js"></script>
+<!-- FIXED retro TV: shows static, not instructions -->
 <script src="retro-tv-admin.js"></script>
 <script src="lore-bridge.js"></script>
+
+<!-- Inline retro TV fix: always show static, never show "add videos" message -->
+<script>
+(function patchRetroTV() {
+  // Override openRetroTV to always show static canvas when no videos exist
+  // instead of the "NO SIGNAL — Add videos via Admin Panel" message
+  window._originalOpenRetroTV = window.openRetroTV;
+
+  function buildRetroTVIfNeeded() {
+    if (!document.getElementById('retro-tv')) return;
+    if (!document.getElementById('retro-tv-player')) {
+      // Will be built by retro-tv-admin.js on click
+      return;
+    }
+  }
+
+  // Patch after scripts load
+  document.addEventListener('DOMContentLoaded', function() {
+    setTimeout(function() {
+      // Find the retro TV element and ensure it shows static on the mini TV
+      const tvCanvas = document.getElementById('tv-canvas');
+      if (tvCanvas) {
+        startRetroTVStatic(tvCanvas);
+      }
+
+      // Patch the openRetroTV function to handle no-videos gracefully
+      if (typeof window.openRetroTV === 'function') {
+        const orig = window.openRetroTV;
+        window.openRetroTV = async function() {
+          const player = document.getElementById('retro-tv-player');
+          if (!player) {
+            // Build the player if it doesn't exist
+            await orig();
+            return;
+          }
+          await orig();
+          // After opening, if showing the "no videos" message, replace with static
+          setTimeout(function() {
+            const emptyEl = document.getElementById('retv-empty');
+            const shell = document.getElementById('retv-shell');
+            if (emptyEl && emptyEl.style.display !== 'none') {
+              // Hide the "add videos" message, show static screen instead
+              emptyEl.style.display = 'none';
+              if (shell) {
+                shell.style.display = 'block';
+                const iframe = document.getElementById('retv-iframe');
+                if (iframe) {
+                  iframe.style.display = 'none';
+                }
+                // Create a static canvas in the shell
+                let staticCanvas = document.getElementById('retv-static-canvas');
+                if (!staticCanvas) {
+                  staticCanvas = document.createElement('canvas');
+                  staticCanvas.id = 'retv-static-canvas';
+                  staticCanvas.style.cssText = 'width:100%;height:100%;display:block;position:absolute;top:0;left:0;';
+                  shell.style.position = 'relative';
+                  shell.style.minHeight = '200px';
+                  shell.appendChild(staticCanvas);
+                  startRetroTVStatic(staticCanvas);
+                }
+              }
+            }
+          }, 300);
+        };
+      }
+    }, 500);
+  });
+
+  function startRetroTVStatic(canvas) {
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    let animId;
+    function draw() {
+      const w = canvas.offsetWidth || canvas.width || 100;
+      const h = canvas.offsetHeight || canvas.height || 75;
+      if (canvas.width !== w) canvas.width = w;
+      if (canvas.height !== h) canvas.height = h;
+      const imgData = ctx.createImageData(w, h);
+      const d = imgData.data;
+      const t = parseInt(document.documentElement.getAttribute('data-theme') || '1');
+      const colors = {1:[180,0,0],2:[200,0,30],3:[200,144,42],4:[0,245,255]};
+      const rgb = colors[t] || colors[1];
+      for (let i = 0; i < d.length; i += 4) {
+        const v = Math.random() > 0.5 ? Math.floor(Math.random() * 75) : 0;
+        d[i]   = v ? Math.min(v + 50, rgb[0]) : 0;
+        d[i+1] = v ? Math.min(v * 0.3, rgb[1] * 0.3) : 0;
+        d[i+2] = v ? Math.min(v * 0.3, rgb[2] * 0.3) : 0;
+        d[i+3] = 220;
+      }
+      ctx.putImageData(imgData, 0, 0);
+      animId = requestAnimationFrame(draw);
+    }
+    draw();
+    return animId;
+  }
+  window._startRetroTVStatic = startRetroTVStatic;
+})();
+</script>
+
 </body>
 </html>
