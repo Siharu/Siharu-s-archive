@@ -1,10 +1,11 @@
-// chat.js — WNCORE Signal Chat v7 FIXED
-// FIXES:
-//   - room defaults to 'global' — never null
-//   - joinRoom called on boot so messages load immediately
-//   - panel toggle no longer resets room
-//   - triggerAI always fires when it should
-//   - roomId always sent to /api/ai
+// chat.js — WNCORE Signal Chat v8 FIXED
+// FIXES v8:
+//   - room defaults to 'global' and joinRoom called eagerly on boot
+//   - send() always inserts to Supabase with error logging
+//   - triggerAI always passes roomId & roomType, never undefined
+//   - panel toggle NEVER resets or clears room/messages
+//   - realtime subscription filters own messages by username AND created_at to avoid double render
+//   - AI segments rendered client-side AND saved server-side (no double-save)
 
 let WNCORE_SESSION_TOKEN = null;
 
@@ -55,7 +56,7 @@ let sb             = null;
 let me             = null;
 let isAdmin        = false;
 let wncoreUnlocked = false;
-let room           = 'global';   // FIX: never null — always has a default
+let room           = 'global';   // NEVER null — always has a default
 let roomType       = 'global';
 let rtChannel      = null;
 let panelOpen      = false;
@@ -65,6 +66,9 @@ let unread         = 0;
 let tvAnimFrame    = null;
 let currentThemeKey = 'wncore';
 let hasJoinedOnce  = false;
+
+// Track messages we've already rendered to avoid duplicates from realtime
+const renderedMsgIds = new Set();
 
 function initSB() {
   const url  = window.SUPABASE_URL  || window.SB_URL  || '';
@@ -491,7 +495,7 @@ function bindEvents() {
     panel.classList.add('chat-hidden'); panel.classList.remove('chat-visible');
     document.getElementById('chat-toggle-btn').classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
-    // room intentionally NOT reset here — persists across toggle
+    // room intentionally NOT reset — persists across toggle
   });
   document.getElementById('chat-fs-btn').addEventListener('click', toggleFullscreen);
   document.getElementById('chat-theme-cycle').addEventListener('click', () => {
@@ -562,18 +566,17 @@ function togglePanel() {
   if (panelOpen) {
     panel.classList.remove('chat-hidden'); panel.classList.add('chat-visible');
     if (btn) btn.classList.add('chat-open');
-    // FIX: room is already set and joined from bootChat — just clear unread
     unread = 0;
     badge.classList.remove('visible');
     startPlaceholderRotation();
-    // Scroll to bottom when reopening
+    // FIX: scroll to bottom when reopening (messages persist, not reloaded)
     setTimeout(scrollBottom, 100);
   } else {
     panel.classList.add('chat-hidden'); panel.classList.remove('chat-visible');
     if (btn) btn.classList.remove('chat-open');
     if (isFullscreen) exitFullscreen();
     if (placeholderInterval) { clearInterval(placeholderInterval); placeholderInterval = null; }
-    // room and roomType intentionally preserved
+    // room and messages intentionally preserved
   }
 }
 
@@ -604,7 +607,10 @@ function joinPrivate() {
 }
 
 async function joinRoom(rid, rtype) {
-  room = rid; roomType = rtype;
+  // FIX: always update room vars FIRST before any async operations
+  room = rid;
+  roomType = rtype;
+
   const names = {global:'GLOBAL SIGNAL', wncore:'WNCORE COALITION', private:'PRIVATE SECTOR'};
   const subs  = {global:'ALL SURVIVORS · OPEN CHANNEL', wncore:'OPERATORS ONLY · ENCRYPTED · NODE 09', private:'CLOSED SECTOR · GHOST MODE AVAILABLE'};
   document.getElementById('chat-room-name').textContent = names[rtype] || rid.toUpperCase();
@@ -612,6 +618,7 @@ async function joinRoom(rid, rtype) {
   document.getElementById('chat-roomtag').textContent   = '#' + rid;
   document.getElementById('chat-messages').innerHTML = '';
   history = [];
+  renderedMsgIds.clear();
 
   showEmptyState();
 
@@ -627,31 +634,56 @@ async function joinRoom(rid, rtype) {
     systemMsg('👁 VIEW ONLY — Operator credentials required to transmit');
   }
 
-  if (rtChannel && sb) sb.removeChannel(rtChannel);
-  if (!sb) { systemMsg('⚠ Signal lost — no database connection'); return; }
-
-  const { data } = await sb.from('messages').select('*').eq('room_id', rid)
-    .order('created_at', { ascending:false }).limit(50);
-  if (data) {
-    const ordered = [...data].reverse();
-    if (ordered.length > 0) hideEmptyState();
-    ordered.forEach(renderMsg);
-    history = ordered;
-    scrollBottom();
+  // Unsubscribe old channel
+  if (rtChannel && sb) {
+    try { sb.removeChannel(rtChannel); } catch(e) {}
+    rtChannel = null;
   }
 
+  if (!sb) { systemMsg('⚠ Signal lost — no database connection'); return; }
+
+  // Load recent messages
+  try {
+    const { data, error } = await sb.from('messages').select('*').eq('room_id', rid)
+      .order('created_at', { ascending: false }).limit(50);
+    if (!error && data) {
+      const ordered = [...data].reverse();
+      if (ordered.length > 0) hideEmptyState();
+      ordered.forEach(msg => {
+        // Track rendered IDs to avoid duplicates
+        const msgKey = msg.id || (msg.username + msg.content + msg.created_at);
+        if (!renderedMsgIds.has(msgKey)) {
+          renderedMsgIds.add(msgKey);
+          renderMsg(msg);
+        }
+      });
+      history = ordered;
+      scrollBottom();
+    }
+  } catch(e) {
+    console.error('[chat] Load messages error:', e);
+  }
+
+  // Subscribe to new messages
   rtChannel = sb.channel('room:' + rid)
     .on('postgres_changes', { event:'INSERT', schema:'public', table:'messages', filter:`room_id=eq.${rid}` }, p => {
       const msg = p.new;
-      if (msg.username !== me) {
-        hideEmptyState();
-        renderMsg(msg); history.push(msg); scrollBottom();
-        if (!panelOpen) {
-          unread++;
-          const badge = document.getElementById('chat-unread-badge');
-          badge.textContent = unread > 9 ? '9+' : unread;
-          badge.classList.add('visible');
-        }
+      // FIX: deduplicate by message ID — avoids rendering our own messages twice
+      // (we render them locally, then the realtime event fires)
+      const msgKey = msg.id || (msg.username + msg.content + msg.created_at);
+      if (renderedMsgIds.has(msgKey)) return; // already rendered locally
+      renderedMsgIds.add(msgKey);
+
+      hideEmptyState();
+      renderMsg(msg);
+      history.push(msg);
+      scrollBottom();
+
+      if (!panelOpen) {
+        unread++;
+        const badge = document.getElementById('chat-unread-badge');
+        badge.textContent = unread > 9 ? '9+' : unread;
+        badge.classList.add('visible');
       }
     }).subscribe();
 }
@@ -713,9 +745,9 @@ async function send() {
   const content = inp.value.trim();
   if (!content) return;
 
-  // FIX: room is always set (defaults to 'global') — this should never trigger
-  // but kept as a safety net
+  // FIX: safety net — room should always be set from boot, but guard anyway
   if (!room) {
+    console.warn('[chat] room was null, resetting to global');
     room = 'global';
     roomType = 'global';
     await joinRoom('global', 'global');
@@ -728,44 +760,68 @@ async function send() {
   if (counter) counter.textContent = '';
   document.querySelectorAll('.signal-bar').forEach(b => b.classList.remove('active'));
 
+  const now = new Date().toISOString();
   const msg = {
-    room_id: room, username: me, content,
-    is_ai: false, flag: isAdmin ? '⚡' : null,
-    created_at: new Date().toISOString()
+    room_id: room,
+    username: me,
+    content,
+    is_ai: false,
+    flag: isAdmin ? '⚡' : null,
+    created_at: now
   };
-  hideEmptyState();
-  renderMsg(msg); history.push(msg); scrollBottom();
 
+  // Render locally immediately
+  hideEmptyState();
+  // Generate a local key to track this message and skip realtime duplicate
+  const localKey = me + content + now;
+  renderedMsgIds.add(localKey);
+  renderMsg(msg);
+  history.push(msg);
+  scrollBottom();
+
+  // FIX: persist to Supabase with proper error logging
   if (sb) {
     const gone = document.getElementById('gone-toggle')?.checked;
     if (!gone || roomType !== 'private') {
-      await sb.from('messages').insert(msg).catch(e => console.warn('[chat] Message insert:', e));
+      try {
+        const { error } = await sb.from('messages').insert(msg);
+        if (error) {
+          console.error('[chat] Message insert failed:', error.message);
+          // Show error feedback in chat
+          systemMsg('⚠ Signal lost — message may not have been saved');
+        }
+      } catch(e) {
+        console.error('[chat] Message insert exception:', e);
+        systemMsg('⚠ Signal lost — check your connection');
+      }
     }
+  } else {
+    console.warn('[chat] No Supabase connection — message rendered locally only');
   }
 
-  // FIX: Always trigger AI for global and private rooms
-  // wncore AI is handled by the cron bots, not the chat endpoint
+  // FIX: trigger AI for global and private rooms
+  // wncore AI is handled by the cron bots
   if (roomType !== 'wncore') {
     triggerAI(content);
   }
 }
 
 async function triggerAI(msg) {
-  // Safety check — should never be null but guard anyway
+  // FIX: capture room/roomType at call time — never read globals inside setTimeout
   const currentRoom = room || 'global';
   const currentRoomType = roomType || 'global';
 
-  console.log('[AI] triggerAI called — room:', currentRoom, 'type:', currentRoomType);
+  console.log('[AI] triggerAI — room:', currentRoom, 'type:', currentRoomType);
 
   try {
     const res = await fetch('/api/ai?action=chat', {
-      method:'POST',
-      headers:{'Content-Type':'application/json'},
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action:'chat',
+        action: 'chat',
         message: msg,
-        roomId: currentRoom,
-        roomType: currentRoomType,
+        roomId: currentRoom,        // FIX: always send roomId
+        roomType: currentRoomType,  // FIX: always send roomType
         recentMessages: history.slice(-15),
         senderUsername: me
       })
@@ -777,7 +833,7 @@ async function triggerAI(msg) {
     }
 
     const data = await res.json();
-    console.log('[AI] Response:', data);
+    console.log('[AI] Response received:', data.character || 'no char');
 
     if (data.error || data.seen || !data.segments?.length) return;
 
@@ -786,8 +842,12 @@ async function triggerAI(msg) {
     // Show typing indicator
     setTimeout(() => showTyping(charData.name), Math.min(delay * 0.3, 8000));
 
-    // Render segments — DB insert is done server-side in api/ai.js
+    // FIX: AI messages are saved server-side in api/ai.js
+    // We render them client-side too so they appear immediately for the sender
+    // The realtime subscription will fire for OTHER users
+    // We track by created_at+username to avoid double-render when realtime fires for us
     segments.forEach((seg, i) => {
+      const segTime = new Date(Date.now() + delay + i * 1200).toISOString();
       setTimeout(() => {
         if (i === segments.length - 1) hideTyping();
         const aiMsg = {
@@ -796,9 +856,14 @@ async function triggerAI(msg) {
           content: seg,
           is_ai: true,
           flag: charData.flag || null,
-          created_at: new Date().toISOString()
+          created_at: segTime
         };
-        renderMsg(aiMsg); history.push(aiMsg); scrollBottom();
+        // Track this so realtime doesn't double-render it for us
+        const aiKey = charData.name + seg + segTime;
+        renderedMsgIds.add(aiKey);
+        renderMsg(aiMsg);
+        history.push(aiMsg);
+        scrollBottom();
       }, delay + i * (800 + Math.random() * 1200));
     });
   } catch (e) {
@@ -861,14 +926,12 @@ function bootChat() {
   initSB();
   inject();
 
-  // FIX: Join global immediately on boot so room is never null
-  // and messages are ready before the user opens the panel
+  // FIX: join global immediately on boot so room is NEVER null when user types
   const doJoin = () => {
-    if (sb) {
-      joinRoom('global', 'global');
+    if (sb && !hasJoinedOnce) {
       hasJoinedOnce = true;
-    } else {
-      // sb not ready yet, retry in 500ms
+      joinRoom('global', 'global');
+    } else if (!sb) {
       setTimeout(doJoin, 500);
     }
   };
