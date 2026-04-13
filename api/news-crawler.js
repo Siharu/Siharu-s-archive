@@ -1,5 +1,5 @@
 // api/news-crawler.js
-// Fetches RSS feeds from mystery/crime/conspiracy sources
+// Fetches from NewsData.io first, falls back to RSS feeds
 // Summarizes via Gemini, returns structured articles for newspaper.html
 
 export default async function handler(req, res) {
@@ -7,8 +7,24 @@ export default async function handler(req, res) {
 
   const { section = 'mystery' } = req.query;
 
-  // RSS feeds by section (CORS-friendly proxy approach)
-  const FEEDS = {
+  const NEWSDATA_KEY = process.env.NEWSDATAIO_API_KEY;
+
+  // NewsData.io category mapping
+  const NEWSDATA_CATEGORIES = {
+    mystery:     'science',
+    crime:       'crime',
+    conspiracy:  'world',
+  };
+
+  // NewsData.io keywords for more targeted results
+  const NEWSDATA_KEYWORDS = {
+    mystery:    'unexplained OR mystery OR anomaly OR phenomenon',
+    crime:      'crime OR murder OR missing OR investigation',
+    conspiracy: 'classified OR secret OR cover-up OR conspiracy OR declassified',
+  };
+
+  // RSS feeds fallback
+  const RSS_FEEDS = {
     mystery: [
       'https://www.livescience.com/feeds/all',
       'https://rss.sciencealert.com/',
@@ -26,15 +42,44 @@ export default async function handler(req, res) {
     ],
   };
 
-  const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
-  const urls = FEEDS[section] || FEEDS.mystery;
+  let articles = [];
 
-  try {
-    // Fetch first working feed
-    let articles = [];
-    for (const url of urls) {
+  // ── 1. Try NewsData.io ────────────────────────────────────────
+  if (NEWSDATA_KEY) {
+    try {
+      const category = NEWSDATA_CATEGORIES[section] || 'science';
+      const q = encodeURIComponent(NEWSDATA_KEYWORDS[section] || 'mystery');
+      const url = `https://newsdata.io/api/1/news?apikey=${NEWSDATA_KEY}&language=en&category=${category}&q=${q}&size=8`;
+
+      const r = await fetch(url, { signal: AbortSignal.timeout(8000) });
+      if (r.ok) {
+        const data = await r.json();
+        if (data.results && data.results.length > 0) {
+          articles = data.results
+            .filter(item => item.title && item.description)
+            .slice(0, 6)
+            .map(item => ({
+              title:       item.title || '',
+              description: (item.description || item.content || '').replace(/<[^>]*>/g, '').slice(0, 400),
+              url:         item.link || '',
+              date:        item.pubDate || new Date().toISOString(),
+              source:      item.source_id || item.source_name || 'NEWSDATA',
+              imageUrl:    item.image_url || null,
+            }));
+        }
+      }
+    } catch (e) {
+      console.warn('[news-crawler] NewsData.io failed:', e.message);
+    }
+  }
+
+  // ── 2. Fallback to RSS if NewsData gave nothing ───────────────
+  if (!articles.length) {
+    const RSS_PROXY = 'https://api.rss2json.com/v1/api.json?rss_url=';
+    const urls = RSS_FEEDS[section] || RSS_FEEDS.mystery;
+    for (const feedUrl of urls) {
       try {
-        const r = await fetch(`${RSS_PROXY}${encodeURIComponent(url)}&api_key=&count=8`, {
+        const r = await fetch(`${RSS_PROXY}${encodeURIComponent(feedUrl)}&count=8`, {
           signal: AbortSignal.timeout(5000)
         });
         if (!r.ok) continue;
@@ -53,23 +98,24 @@ export default async function handler(req, res) {
         continue;
       }
     }
+  }
 
-    // If we got articles and have Gemini key, summarize them
-    if (articles.length > 0 && process.env.GEMINI_API_KEY) {
-      try {
-        const articleList = articles.slice(0, 5).map((a, i) =>
-          `${i + 1}. TITLE: ${a.title}\nSUMMARY: ${a.description}`
-        ).join('\n\n');
+  // ── 3. Rewrite with Gemini ────────────────────────────────────
+  if (articles.length > 0 && process.env.GEMINI_API_KEY) {
+    try {
+      const articleList = articles.slice(0, 5).map((a, i) =>
+        `${i + 1}. TITLE: ${a.title}\nSUMMARY: ${a.description}`
+      ).join('\n\n');
 
-        const geminiRes = await fetch(
-          `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              contents: [{
-                parts: [{
-                  text: `You are a sensationalist newspaper editor for a dark, mysterious publication called THE SIGNAL CHRONICLE. 
+      const geminiRes = await fetch(
+        `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${process.env.GEMINI_API_KEY}`,
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            contents: [{
+              parts: [{
+                text: `You are a sensationalist newspaper editor for a dark, mysterious publication called THE SIGNAL CHRONICLE.
 Rewrite these real news summaries as dramatic newspaper headlines and short articles (2-3 sentences each) in the style of a 1940s noir newspaper.
 Make them mysterious, unsettling, engaging. Keep the core facts but add drama.
 Return ONLY a JSON array with objects: { "headline": string, "body": string, "byline": string, "category": string }
@@ -78,44 +124,44 @@ ${section.toUpperCase()} SECTION ARTICLES:
 ${articleList}
 
 Return ONLY valid JSON, no markdown.`
-                }]
-              }],
-              generationConfig: { temperature: 0.88, maxOutputTokens: 1000 }
-            })
-          }
-        );
-
-        if (geminiRes.ok) {
-          const geminiData = await geminiRes.json();
-          const raw = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
-          const clean = raw.replace(/```json|```/g, '').trim();
-          const rewritten = JSON.parse(clean);
-          // Merge with original URLs
-          const merged = rewritten.map((r, i) => ({
-            ...r,
-            url:    articles[i]?.url || '',
-            date:   articles[i]?.date || new Date().toISOString(),
-            source: articles[i]?.source || 'THE SIGNAL CHRONICLE',
-          }));
-          return res.status(200).json({ ok: true, section, articles: merged });
+              }]
+            }],
+            generationConfig: { temperature: 0.88, maxOutputTokens: 1000 }
+          })
         }
-      } catch (geminiErr) {
-        console.error('Gemini rewrite failed:', geminiErr.message);
+      );
+
+      if (geminiRes.ok) {
+        const geminiData = await geminiRes.json();
+        const raw = geminiData.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        const clean = raw.replace(/```json|```/g, '').trim();
+        const rewritten = JSON.parse(clean);
+        const merged = rewritten.map((r, i) => ({
+          ...r,
+          url:      articles[i]?.url || '',
+          date:     articles[i]?.date || new Date().toISOString(),
+          source:   articles[i]?.source || 'THE SIGNAL CHRONICLE',
+          imageUrl: articles[i]?.imageUrl || null,
+        }));
+        return res.status(200).json({ ok: true, section, articles: merged, source: 'newsdata+gemini' });
       }
+    } catch (geminiErr) {
+      console.error('[news-crawler] Gemini rewrite failed:', geminiErr.message);
     }
-
-    // Fallback: return raw articles
-    return res.status(200).json({ ok: true, section, articles: articles.slice(0, 5) });
-
-  } catch (e) {
-    console.error('News crawler error:', e.message);
-    // Return fallback articles so newspaper never shows empty
-    return res.status(200).json({
-      ok: true,
-      section,
-      articles: getFallbackArticles(section),
-    });
   }
+
+  // ── 4. Return raw articles if Gemini failed ───────────────────
+  if (articles.length > 0) {
+    return res.status(200).json({ ok: true, section, articles: articles.slice(0, 5), source: 'raw' });
+  }
+
+  // ── 5. Final fallback ─────────────────────────────────────────
+  return res.status(200).json({
+    ok: true,
+    section,
+    articles: getFallbackArticles(section),
+    source: 'fallback',
+  });
 }
 
 function getFallbackArticles(section) {
