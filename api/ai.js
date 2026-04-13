@@ -2,7 +2,7 @@
 // FIXES:
 //   - Supabase now uses SUPABASE_ANON_KEY (matches Vercel env var name)
 //   - DeepSeek integrated for lore/reasoning tasks
-//   - Gemini key rotation (GEMINI_API_KEY + GEMINI_API_KEY_2) to avoid rate limits
+//   - Gemini key rotation (GEMINI_API_KEY + GEMINI_API_KEY_2 + GEMINI_API_KEY_3) to avoid rate limits
 //   - Chat handler saves AI response to Supabase so realtime push works
 //   - Firebase API key noted (not used in server-side; client-only if ever needed)
 
@@ -18,6 +18,7 @@ let _geminiKeyIdx = 0;
 const GEMINI_KEYS = [
   process.env.GEMINI_API_KEY,
   process.env.GEMINI_API_KEY_2,
+  process.env.GEMINI_API_KEY_3,
 ].filter(Boolean);
 
 function nextGeminiKey() {
@@ -52,6 +53,30 @@ async function callGemini(prompt, key, maxTokens = 300, temp = 0.93) {
   }
   const d = await r.json();
   return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+}
+
+// callGeminiWithFallback — tries key rotation on 429
+async function callGeminiWithFallback(prompt, preferredKey, maxTokens = 300, temp = 0.93) {
+  // Build a key list: preferred first, then the rest
+  const keyList = preferredKey
+    ? [preferredKey, ...GEMINI_KEYS.filter(k => k !== preferredKey)]
+    : [...GEMINI_KEYS];
+
+  let lastErr = null;
+  for (const key of keyList) {
+    try {
+      return await callGemini(prompt, key, maxTokens, temp);
+    } catch (e) {
+      lastErr = e;
+      // Only continue to next key on quota/rate-limit errors
+      if (e.message.includes('429') || e.message.includes('quota')) {
+        console.warn(`[Gemini] Key quota hit, trying next key...`);
+        continue;
+      }
+      throw e; // Non-quota error — rethrow immediately
+    }
+  }
+  throw lastErr || new Error('All Gemini keys exhausted');
 }
 
 async function callGroq(systemPrompt, messages, maxTokens = 120) {
@@ -211,7 +236,8 @@ Use ||| between segments. If your character wouldn't reply, respond with [SEEN].
   const delay = Math.floor(3000 + Math.random() * 35000);
 
   try {
-    const raw = await callGemini(prompt, null, 280, 0.93);
+    // Use fallback rotation so a 429 on one key tries the next
+    const raw = await callGeminiWithFallback(prompt, null, 280, 0.93);
     if (!raw || raw.trim() === '[SEEN]') return { seen: true };
 
     const segments = raw.split('|||').map(s => s.trim()).filter(Boolean).slice(0, 3);
@@ -287,7 +313,7 @@ RULES: Real person. Never admit AI. Lowercase, urgent, max 2 sentences. React sp
   const prompt = systemPrompt + '\n\nUser: ' + userMessage + '\nReply as ' + entity.name + ':';
 
   try {
-    const reply = await callGemini(prompt, null, isKage ? 40 : 120, isKage ? 0.7 : 0.92);
+    const reply = await callGeminiWithFallback(prompt, null, isKage ? 40 : 120, isKage ? 0.7 : 0.92);
     if (!reply || reply.trim() === '[STATIC]') return { reply: '[STATIC]', entity: entity.name };
     return { reply, entity: entity.name };
   } catch (e) {
@@ -367,7 +393,7 @@ ${hist || '(channel quiet)'}
 
 Respond as ${char.name}:`;
 
-      const raw  = await callGemini(prompt, null, 220, 0.94);
+      const raw  = await callGeminiWithFallback(prompt, null, 220, 0.94);
       const segs = raw.split('|||').map(s => s.trim()).filter(Boolean).slice(0, 3);
 
       for (const seg of segs) {
@@ -467,7 +493,9 @@ async function handleBots(headers) {
       }
       if (c.includes('@wncore_admin') || c.includes('wncore_admin')) {
         const hist  = msgs.slice(-6).map(m => `${m.username}: ${m.content}`).join('\n');
-        const reply = await callGemini(`${WNCORE_ADMIN_SYSTEM}\n\nRecent:\n${hist}\n\n${msg.username} speaks to you: "${msg.content}"\nRespond as WNCORE_ADMIN. Max 2 sentences.`, process.env.GEMINI_API_KEY_2 || null, 120, 0.82);
+        // Use KEY_3 for admin AI if available, else fallback
+        const adminKey = process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_2 || null;
+        const reply = await callGeminiWithFallback(`${WNCORE_ADMIN_SYSTEM}\n\nRecent:\n${hist}\n\n${msg.username} speaks to you: "${msg.content}"\nRespond as WNCORE_ADMIN. Max 2 sentences.`, adminKey, 120, 0.82);
         if (reply) { await sleep(4000); await sb.from('messages').insert({ room_id:'wncore', username:'WNCORE_ADMIN', content:reply.slice(0,500), is_ai:true, flag:'🖥️', created_at:new Date().toISOString() }); }
       }
     }
@@ -506,8 +534,9 @@ async function handleBots(headers) {
     if (adminAge > 8 * 60 * 1000 && Math.random() < 0.25) {
       const hist    = msgs.slice(-8).map(m => `${m.username}: ${m.content}`).join('\n');
       const lastMsg = msgs[msgs.length - 1];
+      const adminKey = process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_2 || null;
       const prompt  = `${WNCORE_ADMIN_SYSTEM}\n\nRecent:\n${hist}\n\n${lastMsg ? `React to: "${lastMsg.username}: ${lastMsg.content}"` : 'Channel is quiet. Be observational.'}\n\nRespond as WNCORE_ADMIN. Max 2 sentences.`;
-      const reply   = await callGemini(prompt, process.env.GEMINI_API_KEY_2 || null, 120, 0.82);
+      const reply   = await callGeminiWithFallback(prompt, adminKey, 120, 0.82);
       if (reply && reply.length > 5) {
         await sb.from('messages').insert({ room_id:'wncore', username:'WNCORE_ADMIN', content:reply.slice(0,500), is_ai:true, flag:'🖥️', created_at:new Date().toISOString() });
       }
@@ -539,7 +568,8 @@ async function handleAdminAI(headers) {
       const c = msg.content.toLowerCase();
       if (c.includes('@admin') || c.includes('@wncore_admin') || c.includes('wncore_admin')) {
         const hist  = msgs.slice(-6).map(m => `${m.username}: ${m.content}`).join('\n');
-        const reply = await callGemini(`${WNCORE_ADMIN_SYSTEM}\n\n${hist}\n\n${msg.username}: "${msg.content}"\nReply as WNCORE_ADMIN. Max 2 sentences.`, process.env.GEMINI_API_KEY_2 || null, 120, 0.82);
+        const adminKey = process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_2 || null;
+        const reply = await callGeminiWithFallback(`${WNCORE_ADMIN_SYSTEM}\n\n${hist}\n\n${msg.username}: "${msg.content}"\nReply as WNCORE_ADMIN. Max 2 sentences.`, adminKey, 120, 0.82);
         if (reply) { await sleep(4000); await sb.from('messages').insert({ room_id:'wncore', username:'WNCORE_ADMIN', content:reply, is_ai:true, flag:'🖥️', created_at:new Date().toISOString() }); }
         return { success: true, action: 'mention_response' };
       }
@@ -552,7 +582,8 @@ async function handleAdminAI(headers) {
 
     const hist    = msgs.slice(-8).map(m => `${m.username}: ${m.content}`).join('\n');
     const lastMsg = msgs[msgs.length - 1];
-    const reply   = await callGemini(`${WNCORE_ADMIN_SYSTEM}\n\nRecent:\n${hist}\n\n${lastMsg ? `React to: "${lastMsg.username}: ${lastMsg.content}"` : 'Channel quiet. Be observational, wait for Siharu.'}\nMax 2 sentences.`, process.env.GEMINI_API_KEY_2 || null, 120, 0.82);
+    const adminKey = process.env.GEMINI_API_KEY_3 || process.env.GEMINI_API_KEY_2 || null;
+    const reply   = await callGeminiWithFallback(`${WNCORE_ADMIN_SYSTEM}\n\nRecent:\n${hist}\n\n${lastMsg ? `React to: "${lastMsg.username}: ${lastMsg.content}"` : 'Channel quiet. Be observational, wait for Siharu.'}\nMax 2 sentences.`, adminKey, 120, 0.82);
     if (reply && reply.length > 5) {
       await sb.from('messages').insert({ room_id:'wncore', username:'WNCORE_ADMIN', content:reply, is_ai:true, flag:'🖥️', created_at:new Date().toISOString() });
       return { success: true, action: 'posted' };
@@ -565,7 +596,6 @@ async function handleAdminAI(headers) {
 
 // ══════════════════════════════════════════════════════════════
 // ACTION: lore-gen — DeepSeek generates lore sections (ARG drops)
-// Uses DeepSeek R1 for deep reasoning / long-form lore generation
 // ══════════════════════════════════════════════════════════════
 async function handleLoreGen(body, headers) {
   const isCron   = headers['x-vercel-cron'] === '1';
@@ -590,7 +620,6 @@ Output ONLY the lore content — no preamble, no meta-commentary.`;
     const content = await callDeepSeek(systemPrompt, userPrompt, 600);
     if (!content) return { error: 'DeepSeek returned empty' };
 
-    // Save to lore_sections table using service key via admin/db or directly
     const key   = section_key   || `AUTO_${Date.now()}`;
     const title = section_title || (topic ? topic.slice(0, 60) : 'Generated Lore Fragment');
 
