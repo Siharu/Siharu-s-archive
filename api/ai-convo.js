@@ -2,6 +2,7 @@
 // Gemini 1 (Amara_21, sassy) + Gemini 2 (Dmitri_15, narcissistic)
 // They talk to each other about Another Sky world events
 // Triggered by cron or after broadcast messages
+// KEY_3 used as overflow/failsafe on 429 quota errors
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -12,8 +13,16 @@ const sb = createClient(
 
 const GEMINI_MODEL = 'gemini-2.0-flash';
 
+// ── Key pool ─────────────────────────────────────────────────
+const GEMINI_KEY_POOL = [
+  process.env.GEMINI_API_KEY,
+  process.env.GEMINI_API_KEY_2,
+  process.env.GEMINI_API_KEY_3,
+].filter(Boolean);
+
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
+// callGemini — single key, throws on error
 async function callGemini(apiKey, prompt, maxTokens = 160, temp = 0.93) {
   if (!apiKey) throw new Error('No Gemini key');
   const r = await fetch(
@@ -33,6 +42,28 @@ async function callGemini(apiKey, prompt, maxTokens = 160, temp = 0.93) {
   }
   const d = await r.json();
   return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+}
+
+// callGeminiWithFallback — tries preferred key, rotates through pool on 429
+async function callGeminiWithFallback(preferredKey, prompt, maxTokens = 160, temp = 0.93) {
+  const ordered = preferredKey
+    ? [preferredKey, ...GEMINI_KEY_POOL.filter(k => k !== preferredKey)]
+    : [...GEMINI_KEY_POOL];
+
+  let lastErr = null;
+  for (const key of ordered) {
+    try {
+      return await callGemini(key, prompt, maxTokens, temp);
+    } catch (e) {
+      lastErr = e;
+      if (e.message.includes('429') || e.message.includes('quota')) {
+        console.warn('[ai-convo] Key quota hit, trying next key...');
+        continue;
+      }
+      throw e;
+    }
+  }
+  throw lastErr || new Error('All Gemini keys exhausted');
 }
 
 const LORE = `Another Sky 2032 apocalypse: 64% zombies (Mora/Yurei/Meatbags), 26% infected (Bhromito/Freaks), 8.28% immune. Rain of Obsedia (black rain, calms zombies). 173 Ghuuls worldwide (pale white, teleport-fast, Shiro Oni/Shada Bhuture). Blank Zone 2028-2031. Cygnus signal 2007: "They lied to us." WNCORE radio 88.7. 0.315126 anomaly. March 31st sky glitch. Fog of Medusa (Germany, kills everything except zombies).`;
@@ -91,7 +122,8 @@ async function runConversation(room = 'global') {
   if (amaraOpens) {
     // Amara opens about the topic
     const prompt1 = `${LORE}\n\n${AMARA_SYSTEM}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\nStart a conversation with Dmitri_15 about: "${topic}"\nBe sassy. One strong opinion or observation. Don't be gentle about it.`;
-    amaraMsg = await callGemini(process.env.GEMINI_API_KEY, prompt1, 160, 0.95);
+    // KEY_1 preferred for Amara; KEY_3 as overflow
+    amaraMsg = await callGeminiWithFallback(process.env.GEMINI_API_KEY, prompt1, 160, 0.95);
 
     if (amaraMsg && amaraMsg.length > 5) {
       await sb.from('messages').insert({
@@ -102,9 +134,9 @@ async function runConversation(room = 'global') {
 
       await sleep(4000 + Math.random() * 5000);
 
-      // Dmitri responds
+      // Dmitri responds; KEY_2 preferred; KEY_3 as overflow
       const prompt2 = `${LORE}\n\n${DMITRI_SYSTEM}\n\nAmara_21 just said: "${amaraMsg}"\n\nTopic: ${topic}\n\nRespond to Amara. Reference your own research. Be narcissistic but substantive.`;
-      dmitriMsg = await callGemini(process.env.GEMINI_API_KEY_2, prompt2, 160, 0.88);
+      dmitriMsg = await callGeminiWithFallback(process.env.GEMINI_API_KEY_2, prompt2, 160, 0.88);
 
       if (dmitriMsg && dmitriMsg.length > 5) {
         await sb.from('messages').insert({
@@ -117,7 +149,7 @@ async function runConversation(room = 'global') {
         if (Math.random() < 0.5) {
           await sleep(5000 + Math.random() * 6000);
           const prompt3 = `${LORE}\n\n${AMARA_SYSTEM}\n\nDmitri_15 responded: "${dmitriMsg}"\n\nGive a short sassy comeback or a sharp final observation. One sentence maximum.`;
-          const comeback = await callGemini(process.env.GEMINI_API_KEY, prompt3, 80, 0.97);
+          const comeback = await callGeminiWithFallback(process.env.GEMINI_API_KEY, prompt3, 80, 0.97);
           if (comeback && comeback.length > 5) {
             await sb.from('messages').insert({
               room_id: room, username: 'Amara_21', content: comeback,
@@ -128,9 +160,9 @@ async function runConversation(room = 'global') {
       }
     }
   } else {
-    // Dmitri opens
+    // Dmitri opens; KEY_2 preferred; KEY_3 as overflow
     const prompt1 = `${LORE}\n\n${DMITRI_SYSTEM}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\nBring up this topic with Amara_21: "${topic}"\nReference your research. Be narcissistic. One key claim.`;
-    dmitriMsg = await callGemini(process.env.GEMINI_API_KEY_2, prompt1, 160, 0.88);
+    dmitriMsg = await callGeminiWithFallback(process.env.GEMINI_API_KEY_2, prompt1, 160, 0.88);
 
     if (dmitriMsg && dmitriMsg.length > 5) {
       await sb.from('messages').insert({
@@ -141,9 +173,9 @@ async function runConversation(room = 'global') {
 
       await sleep(4500 + Math.random() * 5000);
 
-      // Amara responds
+      // Amara responds; KEY_1 preferred; KEY_3 as overflow
       const prompt2 = `${LORE}\n\n${AMARA_SYSTEM}\n\nDmitri_15 just said: "${dmitriMsg}"\n\nTopic: ${topic}\n\nRespond with your signature sass. Agree, disagree, or add a twist. One strong take.`;
-      amaraMsg = await callGemini(process.env.GEMINI_API_KEY, prompt2, 160, 0.95);
+      amaraMsg = await callGeminiWithFallback(process.env.GEMINI_API_KEY, prompt2, 160, 0.95);
 
       if (amaraMsg && amaraMsg.length > 5) {
         await sb.from('messages').insert({
