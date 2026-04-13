@@ -2,6 +2,7 @@
 // Groq (llama): Helper survivors — reply to every user message
 // Gemini KEY 1: Sassy female survivor (Suhana.28 / Amara_21 persona)
 // Gemini KEY 2: Narcissistic survivor (Dmitri_15 / Lars_09 persona)
+// Gemini KEY 3: Failsafe / overflow key — rotated in on 429
 // All three save to Supabase so realtime fires for ALL users
 
 import { createClient } from '@supabase/supabase-js';
@@ -12,6 +13,13 @@ const sb = createClient(
 );
 
 const GEMINI_MODEL = 'gemini-2.0-flash';
+
+// ── Key pool ─────────────────────────────────────────────────
+const GEMINI_KEY_POOL = [
+  process.env.GEMINI_API_KEY,
+  process.env.GEMINI_API_KEY_2,
+  process.env.GEMINI_API_KEY_3,
+].filter(Boolean);
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
@@ -38,8 +46,9 @@ async function callGroq(systemPrompt, userContent, maxTokens = 150) {
   return d.choices?.[0]?.message?.content?.trim() || '';
 }
 
+// callGemini — single key, throws on failure
 async function callGemini(apiKey, prompt, maxTokens = 180, temp = 0.93) {
-  if (!apiKey) throw new Error('No Gemini key');
+  if (!apiKey) throw new Error('No Gemini key provided');
   const r = await fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
     {
@@ -51,9 +60,35 @@ async function callGemini(apiKey, prompt, maxTokens = 180, temp = 0.93) {
       })
     }
   );
-  if (!r.ok) throw new Error('Gemini HTTP ' + r.status);
+  if (!r.ok) {
+    const body = await r.text().catch(() => '');
+    throw new Error(`Gemini ${r.status}: ${body.slice(0, 120)}`);
+  }
   const d = await r.json();
   return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+}
+
+// callGeminiWithFallback — tries preferred key first, falls back through pool on 429
+async function callGeminiWithFallback(preferredKey, prompt, maxTokens = 180, temp = 0.93) {
+  // Build ordered key list: preferred first, then rest of pool
+  const ordered = preferredKey
+    ? [preferredKey, ...GEMINI_KEY_POOL.filter(k => k !== preferredKey)]
+    : [...GEMINI_KEY_POOL];
+
+  let lastErr = null;
+  for (const key of ordered) {
+    try {
+      return await callGemini(key, prompt, maxTokens, temp);
+    } catch (e) {
+      lastErr = e;
+      if (e.message.includes('429') || e.message.includes('quota')) {
+        console.warn(`[ai-chat-v2] Key quota hit, trying next key in pool...`);
+        continue;
+      }
+      throw e; // Non-quota error — bail immediately
+    }
+  }
+  throw lastErr || new Error('All Gemini keys exhausted');
 }
 
 // ── CHARACTER CONFIGS ────────────────────────────────────────
@@ -122,9 +157,7 @@ const LORE = `Another Sky 2032: Alternate Earth. 64% zombies, 26% infected, 8.28
 
 function pickGroqSurvivor(msg, recentUsernames = []) {
   const m = msg.toLowerCase();
-  let pool = GROQ_SURVIVORS;
 
-  // Weight by topic relevance
   if (m.includes('japan') || m.includes('tokyo') || m.includes('shiro') || m.includes('vibration')) {
     return GROQ_SURVIVORS.find(s => s.name === 'Yuki.12') || GROQ_SURVIVORS[Math.floor(Math.random() * GROQ_SURVIVORS.length)];
   }
@@ -138,10 +171,8 @@ function pickGroqSurvivor(msg, recentUsernames = []) {
     return GROQ_SURVIVORS.find(s => s.name === 'Tariq_13') || GROQ_SURVIVORS[Math.floor(Math.random() * GROQ_SURVIVORS.length)];
   }
 
-  // Filter out recently spoken characters
-  pool = GROQ_SURVIVORS.filter(s => !recentUsernames.includes(s.name));
-  if (!pool.length) pool = GROQ_SURVIVORS;
-  return pool[Math.floor(Math.random() * pool.length)];
+  const pool = GROQ_SURVIVORS.filter(s => !recentUsernames.includes(s.name));
+  return (pool.length ? pool : GROQ_SURVIVORS)[Math.floor(Math.random() * (pool.length || GROQ_SURVIVORS.length))];
 }
 
 // ── SAVE MESSAGE TO SUPABASE ─────────────────────────────────
@@ -219,12 +250,13 @@ export default async function handler(req, res) {
     }
 
     // ── 2. GEMINI 1 — Sassy female (Amara_21) ───────────────
-    // 70% chance, slight delay after Groq
+    // 70% chance; KEY_1 preferred, KEY_3 as overflow
     if (Math.random() < 0.70) {
       const g1Prompt = `${LORE}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\n${senderUsername} just said: "${message}"\n\nRespond as ${GEMINI1_CHAR.name} with your signature sassy personality. Max 2 sentences:`;
 
       try {
-        const g1Reply = await callGemini(process.env.GEMINI_API_KEY, g1Prompt, 150, 0.95);
+        // Preferred: KEY_1; fallback chain: KEY_3 → KEY_2
+        const g1Reply = await callGeminiWithFallback(process.env.GEMINI_API_KEY, g1Prompt, 150, 0.95);
         if (g1Reply && g1Reply.length > 5) {
           const delay2 = 6000 + Math.random() * 8000;
           setTimeout(async () => {
@@ -239,7 +271,6 @@ export default async function handler(req, res) {
 
     // ── 3. GEMINI 2 — Narcissistic Dmitri (60% chance) ──────
     if (Math.random() < 0.60) {
-      // Dmitri responds to what Amara might have said OR the user
       const g2Context = results.gemini1
         ? `${recentContext}\n${senderUsername}: "${message}"`
         : recentContext;
@@ -247,7 +278,8 @@ export default async function handler(req, res) {
       const g2Prompt = `${LORE}\n\nRecent channel:\n${g2Context || '(quiet)'}\n\n${senderUsername} said: "${message}"\n\nRespond as ${GEMINI2_CHAR.name} with your signature narcissistic-academic personality. Reference your own research. Max 2 sentences:`;
 
       try {
-        const g2Reply = await callGemini(process.env.GEMINI_API_KEY_2, g2Prompt, 150, 0.88);
+        // Preferred: KEY_2; fallback chain: KEY_3 → KEY_1
+        const g2Reply = await callGeminiWithFallback(process.env.GEMINI_API_KEY_2, g2Prompt, 150, 0.88);
         if (g2Reply && g2Reply.length > 5) {
           const delay3 = 12000 + Math.random() * 10000;
           setTimeout(async () => {
