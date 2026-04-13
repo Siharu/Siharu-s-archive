@@ -289,8 +289,8 @@
           <div class="disc-separator"></div>
 
           <div class="disc-text">
-            This site contains <strong>news and informations</strong> about survival info, existential
-            threat, and latest Ghuul location and old world news.
+            This site contains <strong>news and information</strong> about survival info, existential
+            threats, and latest Ghuul location and old world news.
           </div>
 
           <div class="disc-meta">
