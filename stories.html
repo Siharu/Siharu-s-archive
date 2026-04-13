@@ -17,7 +17,7 @@
   <script src="world-state-sync.js"></script>
   <script src="lore-sync.js"></script>
   <script src="accessibility.js"></script>
-  
+  <script src="wrongness.js"></script>
   <script>
     (function() {
       var saved = parseInt(localStorage.getItem('wncore_theme') || '1');
@@ -1228,7 +1228,6 @@ document.addEventListener('DOMContentLoaded', () => {
 const _tickerObs = new MutationObserver(() => applyStoredTheme());
 const _tickerEl = document.getElementById('ticker-inner');
 if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
-<script src="wrongness.js"></script>
 </script>
 </body>
 </html>
