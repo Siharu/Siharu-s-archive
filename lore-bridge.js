@@ -1,5 +1,5 @@
 // lore-bridge.js — Injects admin lorebook & assignments into AI calls
-// Works with unified /api/ai endpoint
+// FIXED: safe body parsing that never silently drops the request
 
 (function() {
   'use strict';
@@ -43,24 +43,30 @@
   window.fetch = async function(input, init) {
     const url = typeof input === 'string' ? input : (input?.url) || '';
 
-    // Inject into unified AI endpoint and any legacy chat endpoints
-    const isAI = url.includes('/api/ai') || url.includes('/api/chat') || url.includes('/api/wncore');
-    if (isAI && init?.method === 'POST') {
+    // Only intercept AI endpoints with a POST body
+    const isAI = (url.includes('/api/ai') || url.includes('/api/chat') || url.includes('/api/wncore'))
+                 && init?.method === 'POST'
+                 && typeof init.body === 'string';  // FIX: only intercept string bodies
+
+    if (isAI) {
       try {
-        let body = JSON.parse(init.body || '{}');
+        const body = JSON.parse(init.body);
         const lore = getLorebook();
         const assignments = getAssignments();
         const worldState = getWorldState();
+        // Only add fields if we have something — don't bloat every request
         if (lore) body._adminLorebook = lore;
         if (assignments) body._assignments = assignments;
         if (worldState) body._worldState = worldState;
         init = { ...init, body: JSON.stringify(body) };
       } catch(e) {
-        console.warn('[lore-bridge] body parse failed, leaving unchanged:', e.message);
-        // init is unchanged — original request still goes through
+        // FIX: parsing failed — log it but ALWAYS fall through to original fetch
+        // This ensures the request is never silently dropped
+        console.warn('[lore-bridge] Could not inject lorebook into request:', e.message);
       }
     }
 
+    // Always call original fetch — even if injection failed
     return _originalFetch.call(this, input, init);
   };
 
