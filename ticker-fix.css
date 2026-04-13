@@ -1,5 +1,5 @@
 /* ================================================================
-   TICKER-FIX v7 — Responsive, never gaps, mobile-safe
+   TICKER-FIX v8 — Slower scroll (220s), responsive, never gaps
    ================================================================ */
 
 :root {
@@ -29,28 +29,12 @@ header {
   box-sizing: border-box !important;
 }
 
-/* THEME OVERRIDES */
-[data-theme="2"] header {
-  background: rgba(244,241,235,0.95) !important;
-}
-[data-theme="2"] .header-container {
-  border-bottom-color: #c8001e !important;
-}
-
-[data-theme="3"] header {
-  background: rgba(28,20,16,0.97) !important;
-}
-[data-theme="3"] .header-container {
-  border-bottom-color: #c8902a !important;
-}
-
-[data-theme="4"] header {
-  background: rgba(2,4,8,0.98) !important;
-  box-shadow: 0 0 20px rgba(0,245,255,0.1) !important;
-}
-[data-theme="4"] .header-container {
-  border-bottom-color: #00f5ff !important;
-}
+[data-theme="2"] header { background: rgba(244,241,235,0.95) !important; }
+[data-theme="2"] .header-container { border-bottom-color: #c8001e !important; }
+[data-theme="3"] header { background: rgba(28,20,16,0.97) !important; }
+[data-theme="3"] .header-container { border-bottom-color: #c8902a !important; }
+[data-theme="4"] header { background: rgba(2,4,8,0.98) !important; box-shadow: 0 0 20px rgba(0,245,255,0.1) !important; }
+[data-theme="4"] .header-container { border-bottom-color: #00f5ff !important; }
 
 #news-ticker-wrap {
   position: static !important;
@@ -91,7 +75,8 @@ header {
   align-items: center !important;
   height: 100% !important;
   white-space: nowrap !important;
-  animation: tickerScrollFull 160s linear infinite !important;
+  /* SLOWER: 220s instead of 160s */
+  animation: tickerScrollFull 220s linear infinite !important;
   will-change: transform !important;
 }
 
@@ -113,52 +98,20 @@ header {
 }
 
 /* ── THEME OVERRIDES ── */
-[data-theme="2"] #news-ticker-wrap {
-  background: #0d0d0d !important;
-  border-bottom-color: #d0ccc4 !important;
-}
-[data-theme="2"] .ticker-label {
-  background: #c8001e !important;
-  color: #fff !important;
-}
-[data-theme="2"] .ticker-item {
-  color: #666666 !important;
-}
-[data-theme="2"] .ticker-sep {
-  color: #999999 !important;
-}
+[data-theme="2"] #news-ticker-wrap { background: #0d0d0d !important; border-bottom-color: #d0ccc4 !important; }
+[data-theme="2"] .ticker-label { background: #c8001e !important; color: #fff !important; }
+[data-theme="2"] .ticker-item { color: #666666 !important; }
+[data-theme="2"] .ticker-sep { color: #999999 !important; }
 
-[data-theme="3"] #news-ticker-wrap {
-  background: #100c08 !important;
-  border-bottom-color: #4a3020 !important;
-}
-[data-theme="3"] .ticker-label {
-  background: #c8902a !important;
-  color: #100c08 !important;
-}
-[data-theme="3"] .ticker-item {
-  color: #8a7060 !important;
-}
-[data-theme="3"] .ticker-sep {
-  color: #4a3020 !important;
-}
+[data-theme="3"] #news-ticker-wrap { background: #100c08 !important; border-bottom-color: #4a3020 !important; }
+[data-theme="3"] .ticker-label { background: #c8902a !important; color: #100c08 !important; }
+[data-theme="3"] .ticker-item { color: #8a7060 !important; }
+[data-theme="3"] .ticker-sep { color: #4a3020 !important; }
 
-[data-theme="4"] #news-ticker-wrap {
-  background: #020408 !important;
-  border-bottom-color: #0a2030 !important;
-  box-shadow: 0 0 15px rgba(0,245,255,0.05) !important;
-}
-[data-theme="4"] .ticker-label {
-  background: #00f5ff !important;
-  color: #020408 !important;
-  box-shadow: 0 0 12px rgba(0,245,255,0.3) !important;
-}
-[data-theme="4"] .ticker-item {
-  color: #3a6878 !important;
-}
-[data-theme="4"] .ticker-sep {
-  color: #0a2030 !important;
-}
+[data-theme="4"] #news-ticker-wrap { background: #020408 !important; border-bottom-color: #0a2030 !important; }
+[data-theme="4"] .ticker-label { background: #ff00a8 !important; color: #020408 !important; box-shadow: 0 0 12px rgba(255,0,168,0.3) !important; }
+[data-theme="4"] .ticker-item { color: #3a6878 !important; }
+[data-theme="4"] .ticker-sep { color: #0a2030 !important; }
 
 @keyframes tickerScrollFull {
   0%   { transform: translate3d(0, 0, 0); }
@@ -167,49 +120,19 @@ header {
 
 /* ── MOBILE ── */
 @media (max-width: 600px) {
-  :root {
-    --ticker-h: 20px;
-    --header-inner-h: 46px;
-  }
-
-  .header-container {
-    padding: 8px 14px !important;
-    min-height: var(--header-inner-h) !important;
-  }
-
-  .ticker-label {
-    font-size: 0.34rem !important;
-    padding: 0 5px !important;
-    letter-spacing: 1px !important;
-  }
-
-  /* KEY FIX: ticker items much smaller on mobile */
-  .ticker-item {
-    font-size: 0.38rem !important;
-    padding: 0 12px !important;
-    letter-spacing: 0 !important;
-  }
-
-  .ticker-sep {
-    font-size: 0.36rem !important;
-  }
-
-  /* Faster scroll on mobile so it doesn't feel slow */
-  .ticker-inner {
-    animation-duration: 90s !important;
-  }
+  :root { --ticker-h: 20px; --header-inner-h: 46px; }
+  .header-container { padding: 8px 14px !important; min-height: var(--header-inner-h) !important; }
+  .ticker-label { font-size: 0.34rem !important; padding: 0 5px !important; letter-spacing: 1px !important; }
+  .ticker-item { font-size: 0.38rem !important; padding: 0 12px !important; letter-spacing: 0 !important; }
+  .ticker-sep { font-size: 0.36rem !important; }
+  /* Still slower on mobile */
+  .ticker-inner { animation-duration: 140s !important; }
 }
 
 /* ── TABLET ── */
 @media (min-width: 601px) and (max-width: 900px) {
-  :root {
-    --ticker-h: 21px;
-    --header-inner-h: 50px;
-  }
-  .ticker-item {
-    font-size: 0.44rem !important;
-    padding: 0 18px !important;
-  }
+  :root { --ticker-h: 21px; --header-inner-h: 50px; }
+  .ticker-item { font-size: 0.44rem !important; padding: 0 18px !important; }
 }
 
 /* page offsets */
