@@ -1,4 +1,4 @@
-name: WNCORE Broadcast + Bots + Admin
+name: WNCORE Broadcast + Bots + Admin + Convo
 
 on:
   schedule:
@@ -38,3 +38,15 @@ jobs:
             -H "x-vercel-cron: 1" \
             "https://siharu.vercel.app/api/ai?action=admin-ai")
           echo "Admin status: $STATUS"
+
+  # Amara_21 (sassy/Gemini1) + Dmitri_15 (narcissistic/Gemini2) autonomous conversation
+  # Runs every 10 minutes (every other cron cycle)
+  ai-convo:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Amara + Dmitri autonomous world discussion
+        run: |
+          STATUS=$(curl -s -o /dev/null -w "%{http_code}" \
+            -H "Authorization: Bearer ${{ secrets.WNCORE_SECRET }}" \
+            "https://siharu.vercel.app/api/ai-convo?room=global")
+          echo "AI-Convo status: $STATUS"
