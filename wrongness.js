@@ -436,7 +436,7 @@
 
   // B5. TIME-BASED BEHAVIOR
   function initTimeBehavior() {
-    const NIGHT_TITLES = ['0.315126','NINE','SIHARU','THE SKY KNEW','MARCH 31ST','88.7 FM','BLANK ZONE','NODE 09','...','ARE YOU THERE'];
+    const NIGHT_TITLES = ['0.315126','NINE','HEY....','THE SKY KNEW','MARCH 31ST','88.7 FM','BLANK ZONE','NODE 09','...','ARE YOU THERE'];
     const prob = isLateNight ? 0.25 : isNight ? 0.12 : W.driftLevel >= 2 ? 0.06 : 0;
     if (prob > 0) {
       every(isLateNight ? 25000 : 40000, () => {
@@ -487,12 +487,11 @@
 
     const TOOLTIPS = [
       'you\'ve seen this before',
-      'node 09 active',
+      'node 07 active',
       '0.315126',
       'signal detected',
       'this page remembers you',
-      'nine visitors today. nine.',
-      '88.7 fm',
+      '2 visitors today. nine.',
       'do not click',
       'the blank zone was here',
     ];
@@ -596,10 +595,10 @@
       'nine survivors online',
       'last transmission: 31 minutes ago',
       'signal lost on 88.7',
-      'blank zone: 2028-2031',
+      'blank zone: 20..-20..',
       '0.315126 anomaly detected',
-      'ghuuls: 173 confirmed',
-      'outbreak day 180',
+      'ghuuls: 17- confirmed',
+      'outbreak day 199',
     ];
 
     const heroSub = document.getElementById('hero-sub');
@@ -754,8 +753,8 @@
 
     const MESSAGES = [
       'nine.',
-      'siharu... are you there.',
-      '0.315126',
+      'hey Anne... are you there.',
+      'Mom?',
       'what happened in 2028',
       'the sky glitched.',
     ];
