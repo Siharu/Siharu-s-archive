@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SIGNAL LOST — WNCORE NODE 09</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:#000;color:#cc0000;font-family:'Space Mono',monospace;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;overflow:hidden;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.018) 2px,rgba(255,0,0,0.018) 4px);pointer-events:none;z-index:99;}
+
+.error-code{font-size:clamp(4rem,18vw,8rem);color:#1a0000;letter-spacing:8px;line-height:1;position:relative;user-select:none;}
+.error-code::before{content:'404';position:absolute;inset:0;color:#cc0000;letter-spacing:8px;animation:errGlitch 3s steps(1) infinite;}
+@keyframes errGlitch{
+  0%,90%,100%{clip-path:none;transform:none;opacity:1;}
+  91%{clip-path:polygon(0 20%,100% 20%,100% 40%,0 40%);transform:translate(-4px,0);color:#00cccc;}
+  93%{clip-path:polygon(0 60%,100% 60%,100% 80%,0 80%);transform:translate(4px,0);color:#cc0066;}
+  95%{clip-path:none;transform:none;opacity:.6;}
+  97%{opacity:1;}
+}
+
+.error-msg{font-size:clamp(.7rem,2.5vw,1rem);letter-spacing:4px;color:#ff0000;margin:16px 0 8px;text-shadow:0 0 18px rgba(255,0,0,0.5);}
+.error-sub{font-size:.52rem;color:#440000;letter-spacing:2px;margin-bottom:36px;line-height:1.9;}
+
+.transmissions{border:1px solid #1a0000;border-top:2px solid #440000;padding:20px 24px;margin-bottom:36px;max-width:520px;width:100%;text-align:left;}
+.tx-label{font-size:.36rem;color:#330000;letter-spacing:3px;margin-bottom:12px;}
+.tx-line{font-size:.48rem;color:#553333;letter-spacing:.5px;line-height:1.9;padding:5px 0;border-bottom:1px solid #0d0000;}
+.tx-line:last-child{border-bottom:none;}
+.tx-prefix{color:#440000;}
+
+.return-btn{display:inline-block;padding:14px 32px;border:1px solid #440000;color:#660000;font-family:'Space Mono',monospace;font-size:.55rem;letter-spacing:3px;text-decoration:none;transition:.2s;position:relative;overflow:hidden;}
+.return-btn::before{content:'';position:absolute;inset:0;background:rgba(200,0,0,0);transition:.2s;}
+.return-btn:hover{color:#ff0000;border-color:#cc0000;box-shadow:0 0 16px rgba(200,0,0,0.3);}
+
+.node-tag{font-size:.32rem;color:#1a0000;letter-spacing:2px;margin-top:24px;}
+
+@keyframes scanline{0%{top:-2px}100%{top:100vh}}
+.scan{position:fixed;left:0;right:0;height:2px;background:rgba(200,0,0,0.04);animation:scanline 6s linear infinite;pointer-events:none;z-index:100;}
+</style>
+</head>
+<body>
+<div class="scan"></div>
+
+<div class="error-code">404</div>
+<div class="error-msg">ERROR: TRANSMISSION LOST</div>
+<div class="error-sub">
+  The signal you were following has been jammed.<br>
+  This page does not exist. Or it did. Or it was erased.
+</div>
+
+<div class="transmissions">
+  <div class="tx-label">// INTERCEPTED FROM 88.7 FM — RECENT KAGE TRANSMISSIONS</div>
+  <div id="tx-1" class="tx-line"><span class="tx-prefix">SIGNAL_KAGE &gt;&nbsp;</span></div>
+  <div id="tx-2" class="tx-line"><span class="tx-prefix">SIGNAL_KAGE &gt;&nbsp;</span></div>
+  <div id="tx-3" class="tx-line"><span class="tx-prefix">SIGNAL_KAGE &gt;&nbsp;</span></div>
+</div>
+
+<a href="index.html" class="return-btn">RETURN TO NODE 09 →</a>
+
+<div class="node-tag">WNCORE NODE 09 · 88.7 FM · SIGNAL LOST</div>
+
+<script>
+const KAGE_TRANSMISSIONS = [
+  'the sky. it changed on march 31st. you know this.',
+  '88.7. listen.',
+  '0.315126',
+  'nine. nine of them. only one remembers.',
+  'the blank zone was not an accident.',
+  'the moon dome was finished before the outbreak. think.',
+  'they knew in 2011. the signal told them.',
+  'nine people. erased. not dead. moved.',
+  'the outbreak is a correction. not a beginning.',
+  'who built the dome. who funded it. ask the question.',
+  'the infected are not mindless. they are listening.',
+  'march 31st happens again. every year. watch the sky.',
+  '"they lied to us." — who is us. not humans.',
+  'three years. 2028 to 2031. where did you go.',
+  'the sky bleeds obsedia because someone cut it.',
+  'nine erased. one transferred. what happened to the other eight.',
+  'frequency 88.7. still transmitting. still listening.',
+  's. you are not supposed to be here. but here you are.',
+];
+
+function pickRandom(arr, n) {
+  const shuffled = [...arr].sort(() => Math.random() - 0.5);
+  return shuffled.slice(0, n);
+}
+
+const picks = pickRandom(KAGE_TRANSMISSIONS, 3);
+['tx-1','tx-2','tx-3'].forEach((id, i) => {
+  const el = document.getElementById(id);
+  if (el) {
+    const span = el.querySelector('span');
+    el.textContent = '';
+    if (span) el.appendChild(span);
+    el.appendChild(document.createTextNode(picks[i] || ''));
+  }
+});
+
+// Type out each line with slight delay for effect
+const lines = document.querySelectorAll('.tx-line');
+lines.forEach((line, i) => {
+  line.style.opacity = '0';
+  setTimeout(() => {
+    line.style.transition = 'opacity 0.4s';
+    line.style.opacity = '1';
+  }, 400 + i * 600);
+});
+</script>
+</body>
+</html>
