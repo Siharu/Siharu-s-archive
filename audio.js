@@ -1,7 +1,21 @@
-const trackLament = document.getElementById('track-lament');
-const trackKage = document.getElementById('track-kage');
-const trackEchoes = document.getElementById('track-echoes');
+// Dynamic audio track loading — detects all wncore-audio-track elements
+let AUDIO_TRACKS = [];
 let currentTrack = 0;
+
+function loadAudioTracksFromDOM() {
+    const audioElements = document.querySelectorAll('audio.wncore-audio-track');
+    AUDIO_TRACKS = [];
+    audioElements.forEach((el) => {
+        const filename = el.src.split('/').pop();
+        const displayName = filename
+            .replace(/\.mp3$/i, '')
+            .replace(/_/g, ' ')
+            .replace(/^(\w)/, ch => ch.toUpperCase());
+        AUDIO_TRACKS.push({ el: el, name: displayName });
+        el.volume = 0.6;
+    });
+    return AUDIO_TRACKS;
+}
 
 function updateRadioIndicator(isPlaying) {
     const indicator = document.getElementById('radio-indicator');
@@ -19,19 +33,18 @@ function updateRadioIndicator(isPlaying) {
 }
 
 function updateTrackDisplay() {
-    const trackNames = ['LAMENT', 'KAGE', 'ECHOES'];
     const trackDisplay = document.getElementById('current-track-display');
-    if (trackDisplay) {
-        trackDisplay.innerText = trackNames[currentTrack];
+    if (trackDisplay && AUDIO_TRACKS[currentTrack]) {
+        trackDisplay.innerText = AUDIO_TRACKS[currentTrack].name;
     }
 }
 
 function playAnotherSkyAudio() {
-    if (trackLament && trackKage && trackEchoes) {
-        trackLament.volume = 0.6;
-        trackKage.volume = 0.6;
-        trackEchoes.volume = 0.6;
-        const activeTrack = [trackLament, trackKage, trackEchoes][currentTrack];
+    if (AUDIO_TRACKS.length === 0) {
+        loadAudioTracksFromDOM();
+    }
+    if (AUDIO_TRACKS.length > 0 && AUDIO_TRACKS[currentTrack]) {
+        const activeTrack = AUDIO_TRACKS[currentTrack].el;
         activeTrack.play();
         updateRadioIndicator(true);
         updateTrackDisplay();
@@ -39,7 +52,11 @@ function playAnotherSkyAudio() {
 }
 
 function togglePlayback() {
-    const activeTrack = [trackLament, trackKage, trackEchoes][currentTrack];
+    if (AUDIO_TRACKS.length === 0) {
+        loadAudioTracksFromDOM();
+    }
+    if (AUDIO_TRACKS.length === 0 || !AUDIO_TRACKS[currentTrack]) return;
+    const activeTrack = AUDIO_TRACKS[currentTrack].el;
     if (activeTrack.paused) {
         activeTrack.play();
         updateRadioIndicator(true);
@@ -50,22 +67,29 @@ function togglePlayback() {
 }
 
 function switchTrack() {
-    [trackLament, trackKage, trackEchoes].forEach(t => {
-        t.pause();
-        t.currentTime = 0;
+    if (AUDIO_TRACKS.length === 0) {
+        loadAudioTracksFromDOM();
+    }
+    AUDIO_TRACKS.forEach(t => {
+        t.el.pause();
+        t.el.currentTime = 0;
     });
-    currentTrack = (currentTrack + 1) % 3;
-    const activeTrack = [trackLament, trackKage, trackEchoes][currentTrack];
-    activeTrack.play();
+    currentTrack = (currentTrack + 1) % AUDIO_TRACKS.length;
+    if (AUDIO_TRACKS[currentTrack]) {
+        AUDIO_TRACKS[currentTrack].el.play();
+    }
     
     updateTrackDisplay();
     updateRadioIndicator(true);
 }
 
 function stopAnotherSkyAudio() {
-    [trackLament, trackKage, trackEchoes].forEach(t => {
-        t.pause();
-        t.currentTime = 0;
+    if (AUDIO_TRACKS.length === 0) {
+        loadAudioTracksFromDOM();
+    }
+    AUDIO_TRACKS.forEach(t => {
+        t.el.pause();
+        t.el.currentTime = 0;
     });
     updateRadioIndicator(false);
 }
