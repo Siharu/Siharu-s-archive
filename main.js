@@ -82,8 +82,7 @@ const heroSection   = document.getElementById('hero');
 const loginScreen   = document.getElementById('login-screen');
 const archiveSelect = document.getElementById('archive-select');
 
-// FIX: "Enter Archives" now shows access choice modal
-// Users can choose "Part of Network" or "External Visitor"
+// "Enter Archives" shows the access-choice modal
 if (enterBtn) {
   enterBtn.addEventListener('click', e => {
     e.preventDefault();
@@ -91,13 +90,134 @@ if (enterBtn) {
   });
 }
 
+// ── show / hide helper ─────────────────────────────────────
+function show(id) {
+  hideAllScreens();
+  const el = document.getElementById(id);
+  if (el) el.style.display = 'flex';
+}
+
+function hideAllScreens() {
+  const ids = ['hero', 'login-screen', 'archive-select', 'access-choice'];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = 'none';
+  });
+}
+
 function showHome() {
   hideAllFx();
   stopLoginStatic();
-  if (loginScreen)   loginScreen.style.display   = 'none';
-  if (archiveSelect) archiveSelect.style.display  = 'none';
-  if (heroSection)   heroSection.style.display    = 'flex';
+  hideAllScreens();
+  if (heroSection) heroSection.style.display = 'flex';
 }
+
+// ============================================================
+// ACCESS CHOICE HANDLERS
+// ============================================================
+
+// Called when the access-choice modal buttons are clicked
+window.chooseVisitor = function(type) {
+  if (type === 'network') {
+    // Show login screen for authentication
+    show('login-screen');
+    startLoginStaticTimer();
+    setTimeout(() => {
+      const userInput = document.getElementById('login-user');
+      if (userInput) userInput.focus();
+    }, 150);
+  } else if (type === 'external') {
+    // External visitor — go straight to archive select
+    loginSuccess();
+  }
+};
+
+// ============================================================
+// ACCESS CHOICE MODAL — inject if not present in DOM
+// ============================================================
+(function injectAccessChoiceModal() {
+  if (document.getElementById('access-choice')) return; // already in HTML
+
+  const modal = document.createElement('div');
+  modal.id = 'access-choice';
+  modal.style.cssText = `
+    display: none;
+    position: fixed;
+    inset: 0;
+    z-index: 8000;
+    background: rgba(0,0,0,0.97);
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    font-family: 'Space Mono', monospace;
+  `;
+  modal.innerHTML = `
+    <div style="width:min(480px,96vw);background:#030000;border:1px solid #440000;border-top:3px solid #cc0000;">
+      <!-- Header -->
+      <div style="padding:20px 24px;background:#080000;border-bottom:1px solid #1a0000;">
+        <div style="font-size:.36rem;color:#440000;letter-spacing:4px;margin-bottom:6px;">WNCORE NODE 09 — ACCESS REQUEST</div>
+        <div style="font-family:'Anton',sans-serif;font-size:1.4rem;color:#fff;letter-spacing:4px;text-shadow:0 0 16px rgba(255,0,0,0.3);">IDENTIFY YOURSELF</div>
+      </div>
+
+      <!-- Body -->
+      <div style="padding:24px;">
+        <div style="font-size:.44rem;color:#553333;line-height:1.9;margin-bottom:24px;">
+          Two access tiers are available.<br>
+          Your choice determines what you can see.
+        </div>
+
+        <!-- Option A: Part of network -->
+        <div id="choice-network" onclick="chooseVisitor('network')" style="
+          border:1px solid #220000;border-left:3px solid #440000;
+          padding:18px 20px;margin-bottom:12px;cursor:pointer;
+          background:#040000;transition:.2s;
+        " onmouseover="this.style.borderColor='#880000';this.style.borderLeftColor='#cc0000';"
+           onmouseout="this.style.borderColor='#220000';this.style.borderLeftColor='#440000';">
+          <div style="font-size:.42rem;color:#660000;letter-spacing:3px;margin-bottom:6px;">OPTION A</div>
+          <div style="font-size:.65rem;color:#cc0000;letter-spacing:2px;margin-bottom:8px;">PART OF THE NETWORK</div>
+          <div style="font-size:.4rem;color:#443333;line-height:1.7;">
+            You know the credentials.<br>
+            Full access. Restricted areas unlocked.<br>
+            <span style="color:#330000;font-size:.34rem;">// Requires authentication</span>
+          </div>
+        </div>
+
+        <!-- Option B: External visitor -->
+        <div id="choice-external" onclick="chooseVisitor('external')" style="
+          border:1px solid #1a0000;border-left:3px solid #1a0000;
+          padding:18px 20px;cursor:pointer;
+          background:#020000;transition:.2s;
+        " onmouseover="this.style.borderColor='#330000';this.style.borderLeftColor='#440000';"
+           onmouseout="this.style.borderColor='#1a0000';this.style.borderLeftColor='#1a0000';">
+          <div style="font-size:.42rem;color:#330000;letter-spacing:3px;margin-bottom:6px;">OPTION B</div>
+          <div style="font-size:.65rem;color:#553333;letter-spacing:2px;margin-bottom:8px;">EXTERNAL VISITOR</div>
+          <div style="font-size:.4rem;color:#332222;line-height:1.7;">
+            You found this place by accident.<br>
+            Limited access. Clearance level: 0.<br>
+            <span style="color:#220000;font-size:.34rem;">// No credentials required</span>
+          </div>
+        </div>
+
+        <!-- Cancel -->
+        <div style="text-align:center;margin-top:16px;">
+          <button onclick="showHome()" style="
+            background:transparent;border:none;color:#220000;
+            font-family:'Space Mono',monospace;font-size:.36rem;
+            cursor:pointer;letter-spacing:2px;padding:8px 16px;
+          " onmouseover="this.style.color='#440000'" onmouseout="this.style.color='#220000'">
+            ← GO BACK
+          </button>
+        </div>
+      </div>
+
+      <!-- Footer note -->
+      <div style="padding:10px 24px;background:#040000;border-top:1px solid #0d0000;font-size:.3rem;color:#1a0000;letter-spacing:2px;">
+        WNCORE NODE 09 · 88.7 FM · ALL TRANSMISSIONS MONITORED
+      </div>
+    </div>
+  `;
+  document.body.appendChild(modal);
+})();
 
 // ============================================================
 // LOGIN SCREEN — TV STATIC ON TITLE AFTER 10s
@@ -107,6 +227,7 @@ let loginStaticFrame  = null;
 let loginStaticActive = false;
 
 function startLoginStaticTimer() {
+  clearTimeout(loginStaticTimer);
   loginStaticTimer = setTimeout(() => { activateLoginStatic(); }, 10000);
 }
 
@@ -148,7 +269,7 @@ function stopLoginStatic() {
 }
 
 // ============================================================
-// LOGIN LOGIC (kept for keyboard shortcut / secret access)
+// LOGIN LOGIC
 // ============================================================
 const loginSubmit = document.getElementById('login-submit');
 
@@ -156,6 +277,15 @@ if (loginSubmit) {
   loginSubmit.addEventListener('click', handleLogin);
   document.addEventListener('keydown', e => {
     if (loginScreen && loginScreen.style.display !== 'none' && e.key === 'Enter') handleLogin();
+  });
+}
+
+// Back button from login screen to access choice
+const loginBackBtn = document.getElementById('login-back');
+if (loginBackBtn) {
+  loginBackBtn.addEventListener('click', () => {
+    stopLoginStatic();
+    show('access-choice');
   });
 }
 
@@ -178,18 +308,15 @@ const logoEl = document.getElementById('logo-siharu');
 
 if (logoEl) {
   const logoLink = logoEl.closest('a');
-  
   logoEl.addEventListener('touchend', (e) => {
     logoTapCount++;
-    
     if (logoTapCount === 1) {
       if (logoLink) e.preventDefault();
-      logoTapTimer = setTimeout(() => { 
-        logoTapCount = 0; 
+      logoTapTimer = setTimeout(() => {
+        logoTapCount = 0;
         if (logoLink) logoLink.click();
       }, 600);
     }
-    
     if (logoTapCount === 3) {
       e.preventDefault();
       clearTimeout(logoTapTimer);
@@ -217,11 +344,16 @@ function handleLogin() {
 // ============================================================
 function loginSuccess() {
   stopLoginStatic();
-  if (loginScreen)   loginScreen.style.display   = 'none';
+  hideAllScreens();
   if (archiveSelect) {
     archiveSelect.style.display = 'block';
   }
   stripeReveal();
+
+  // Award login clearance
+  if (typeof window.awardLogin === 'function') window.awardLogin();
+  if (typeof window.awardClearance === 'function') window.awardClearance('found_login_credentials');
+
   const falconDelay = Math.random() * 4000 + 500;
   setTimeout(triggerFalcon, falconDelay);
 }
@@ -272,24 +404,19 @@ function stripeReveal() {
 function triggerFalcon() {
   const logoEl = document.getElementById('logo-siharu');
   if (!logoEl) return;
-
   const originalHTML = logoEl.innerHTML;
-
   const falconSVG = `
     <span class="logo-falcon">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 60" width="60" height="30">
         <defs>
           <filter id="falcon-glow">
             <feGaussianBlur stdDeviation="3" result="blur"/>
-            <feMerge>
-              <feMergeNode in="blur"/>
-              <feMergeNode in="SourceGraphic"/>
-            </feMerge>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
           </filter>
         </defs>
-        <path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z" 
+        <path d="M55 28 C48 22 30 18 10 20 C20 24 35 26 42 30 C30 32 15 36 5 42 C18 38 38 36 50 35 C52 40 54 46 58 50 C60 44 60 38 58 33 C68 30 85 25 100 18 C85 20 70 24 60 28 Z"
               fill="#0a0a0a" filter="url(#falcon-glow)" opacity="0.95"/>
-        <path d="M58 28 C70 18 90 8 115 5 C100 12 80 20 65 28 Z" 
+        <path d="M58 28 C70 18 90 8 115 5 C100 12 80 20 65 28 Z"
               fill="#111" filter="url(#falcon-glow)" opacity="0.9"/>
         <ellipse cx="54" cy="22" rx="7" ry="5" fill="#0d0d0d" filter="url(#falcon-glow)"/>
         <path d="M47 21 C44 22 43 24 45 25 C47 24 49 23 47 21 Z" fill="#1a1a1a"/>
@@ -299,12 +426,8 @@ function triggerFalcon() {
       </svg>
     </span>
   `;
-
   logoEl.innerHTML = falconSVG;
-
-  setTimeout(() => {
-    logoEl.innerHTML = originalHTML;
-  }, 1200);
+  setTimeout(() => { logoEl.innerHTML = originalHTML; }, 1200);
 }
 
 // ============================================================
@@ -319,7 +442,7 @@ function hideAllFx() {
 
 function triggerFailEffect() {
   const effect = Math.floor(Math.random() * 5) + 1;
-  loginScreen.style.display = 'none';
+  hideAllScreens();
   stopLoginStatic();
   switch(effect) {
     case 1: fxBlood();     break;
@@ -332,6 +455,7 @@ function triggerFailEffect() {
 
 function fxBlood() {
   const overlay = document.getElementById('fx-blood');
+  if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   const canvas = document.getElementById('blood-canvas');
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
@@ -369,6 +493,7 @@ function fxBlood() {
 
 function fxMalware() {
   const overlay = document.getElementById('fx-malware');
+  if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   const canvas = document.getElementById('matrix-canvas');
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
@@ -402,6 +527,7 @@ function fxMalware() {
 
 function fxWhiteRain() {
   const overlay = document.getElementById('fx-rain');
+  if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   overlay.style.background = '#000';
   const canvas = document.getElementById('rain-canvas');
@@ -429,9 +555,7 @@ function fxWhiteRain() {
         ctx.beginPath();
         ctx.strokeStyle = phase === 'white' ? 'rgba(255,255,255,0.8)' : 'rgba(0,0,0,0.85)';
         ctx.lineWidth = 1.5;
-        ctx.moveTo(d.x, d.y);
-        ctx.lineTo(d.x, d.y + d.len);
-        ctx.stroke();
+        ctx.moveTo(d.x, d.y); ctx.lineTo(d.x, d.y + d.len); ctx.stroke();
         d.y += d.speed;
         if (d.y > canvas.height) { d.y = -d.len; d.x = Math.random() * canvas.width; }
       });
@@ -439,8 +563,7 @@ function fxWhiteRain() {
     if (phase === 'puddle') {
       puddleHeight = Math.min(puddleHeight + 1.5, canvas.height * 0.4);
       const grad = ctx.createLinearGradient(0, canvas.height - puddleHeight, 0, canvas.height);
-      grad.addColorStop(0, 'rgba(10,0,0,0)');
-      grad.addColorStop(1, 'rgba(5,0,0,0.95)');
+      grad.addColorStop(0, 'rgba(10,0,0,0)'); grad.addColorStop(1, 'rgba(5,0,0,0.95)');
       ctx.fillStyle = grad;
       ctx.fillRect(0, canvas.height - puddleHeight, canvas.width, puddleHeight);
     }
@@ -449,12 +572,9 @@ function fxWhiteRain() {
   draw();
   setTimeout(() => {
     cancelAnimationFrame(frame);
-    overlay.style.transition = 'opacity 1s';
-    overlay.style.opacity = '0';
+    overlay.style.transition = 'opacity 1s'; overlay.style.opacity = '0';
     setTimeout(() => {
-      overlay.style.display = 'none';
-      overlay.style.opacity = '1';
-      overlay.style.background = '#000';
+      overlay.style.display = 'none'; overlay.style.opacity = '1'; overlay.style.background = '#000';
       showHome();
     }, 1000);
   }, 6000);
@@ -462,6 +582,7 @@ function fxWhiteRain() {
 
 function fxStatic() {
   const overlay = document.getElementById('fx-static');
+  if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   const canvas = document.getElementById('static-canvas');
   canvas.width = window.innerWidth; canvas.height = window.innerHeight;
@@ -487,6 +608,7 @@ function fxStatic() {
 
 function fxCountdown() {
   const overlay = document.getElementById('fx-countdown');
+  if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   const numEl = document.getElementById('countdown-num');
   let count = 10;
@@ -494,11 +616,7 @@ function fxCountdown() {
   const interval = setInterval(() => {
     count--;
     if (numEl) numEl.textContent = count;
-    if (count <= 0) {
-      clearInterval(interval);
-      overlay.style.display = 'none';
-      showHome();
-    }
+    if (count <= 0) { clearInterval(interval); overlay.style.display = 'none'; showHome(); }
   }, 1000);
 }
 
