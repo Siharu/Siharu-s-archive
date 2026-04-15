@@ -523,22 +523,36 @@
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
 
   <div id="cassette-player">
-    <div class="cass-label">FM 88.7 · WNCORE SIGNAL</div>
-    <div class="cass-window">
-      <div class="cass-reels">
-        <div class="cass-reel" id="reel-l"></div>
-        <div class="cass-tape-line" style="width:30px;margin-top:12px;"></div>
-        <div class="cass-reel" id="reel-r"></div>
+    <div class="cass-body">
+      <div class="cass-glare"></div>
+      <div class="cass-label">FM 88.7 · WNCORE</div>
+      <div class="cass-window">
+        <div class="cass-reels">
+          <div class="cass-reel-container">
+            <div class="cass-reel" id="reel-l"></div>
+            <div class="cass-tape-line"></div>
+          </div>
+          <div class="cass-status">
+            <div class="cass-dot" id="cass-dot"></div>
+            <div class="cass-track-name" id="cass-track-name">LAMENT</div>
+          </div>
+          <div class="cass-reel-container">
+            <div class="cass-reel" id="reel-r"></div>
+            <div class="cass-tape-line"></div>
+          </div>
+        </div>
       </div>
-      <div class="cass-onair">
-        <div class="cass-dot" id="cass-dot"></div>
-        <div class="cass-track-name" id="cass-track-name">LAMENT</div>
+      <div class="cass-freq">
+        FM 88.7
+        <div class="freq-bar"></div>
+        <div class="freq-bar"></div>
+        <div class="freq-bar"></div>
+        <div class="freq-bar"></div>
       </div>
-    </div>
-    <div class="cass-freq">FM 88.7 ··· ████░░░░</div>
-    <div class="cass-controls">
-      <button class="cass-btn" id="cass-play" onclick="cassToggle()">▶</button>
-      <button class="cass-btn" onclick="cassNext()">⏭</button>
+      <div class="cass-controls">
+        <button class="cass-btn" id="cass-play" onclick="cassToggle()" title="Play/Pause">▶</button>
+        <button class="cass-btn" onclick="cassNext()" title="Next Track">⏭</button>
+      </div>
     </div>
   </div>
 
@@ -746,7 +760,7 @@ function cassUI(){
   [rl,rr].forEach(r=>{if(r)r.classList.toggle('spinning',cassPlaying);});
 }
 function startCass(){if(cassPlaying)return;cassPlaying=true;TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();}
-window.cassToggle=function(){const t=TRACKS[cassIdx].el;if(!t)return;if(cassPlaying){t.pause();cassPlaying=false;}else{t.play().catch(()=>{});cassPlaying=true;}cassUI();};
+window.cassToggle=function(){\n  const t=TRACKS[cassIdx]?.el;\n  if(!t)return;\n  if(t.paused){\n    t.play().catch((e)=>{});\n    cassPlaying=true;\n  }else{\n    t.pause();\n    cassPlaying=false;\n  }\n  cassUI();\n};
 window.cassNext=function(){TRACKS[cassIdx].el?.pause();TRACKS[cassIdx].el&&(TRACKS[cassIdx].el.currentTime=0);cassIdx=(cassIdx+1)%TRACKS.length;if(cassPlaying)TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();};
 
 /* ═══════════════════════════════════════════════
