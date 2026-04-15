@@ -525,7 +525,7 @@
           <div style="font-size:.44rem;color:#880000;letter-spacing:2px;font-weight:bold;">WNCORE SURVIVOR NETWORK</div>
           <div style="font-size:.3rem;color:#330000;letter-spacing:1px;margin-top:2px;">// BROADCAST ON DISCORD</div>
         </div>
-        <a href="https://discord.gg/YOURLINK" target="_blank" rel="noopener" style="font-family:'Space Mono',monospace;font-size:.38rem;color:#550000;border:1px solid #330000;padding:5px 10px;text-decoration:none;letter-spacing:1px;transition:.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">JOIN ↗</a>
+        <a href="https://discord.com/invite/QzUkqwbZ" target="_blank" rel="noopener" style="font-family:'Space Mono',monospace;font-size:.38rem;color:#550000;border:1px solid #330000;padding:5px 10px;text-decoration:none;letter-spacing:1px;transition:.2s;" onmouseover="this.style.color='#cc0000'" onmouseout="this.style.color='#550000'">JOIN ↗</a>
       </div>
       <div id="community-live-msgs" style="padding:10px 14px;">
         <div style="font-size:.32rem;color:#220000;letter-spacing:2px;margin-bottom:8px;">// LIVE GLOBAL SIGNAL</div>
