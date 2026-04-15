@@ -705,20 +705,32 @@
   </div>
 </div>
 
-<audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3"></audio>
-<audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3"></audio>
-<audio id="track-echoes" src="audio/Echoes of a family.mp3"></audio>
+<audio id="track-abo"    src="audio/Abo_ang_Kalibutan.mp3" class="wncore-audio-track"></audio>
+<audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3" class="wncore-audio-track"></audio>
+<audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3" class="wncore-audio-track"></audio>
+<audio id="track-echoes" src="audio/Echoes of a family.mp3" class="wncore-audio-track"></audio>
 
 <script src="ticker.js"></script>
 <script> 
 /* ═══════════════════════════════════════════════
-   CASSETTE PLAYER
+   CASSETTE PLAYER — Dynamic Track Loading
 ═══════════════════════════════════════════════ */
-const TRACKS = [
-  { el: document.getElementById('track-lament'), name:'LAMENT' },
-  { el: document.getElementById('track-kage'),   name:'KAGE'   },
-  { el: document.getElementById('track-echoes'), name:'ECHOES' },
-];
+function loadAudioTracks() {
+  const audioElements = document.querySelectorAll('audio.wncore-audio-track');
+  const TRACKS = [];
+  audioElements.forEach((el) => {
+    const filename = el.src.split('/').pop();
+    const displayName = filename
+      .replace(/\.mp3$/i, '')
+      .replace(/_/g, ' ')
+      .replace(/^(\w)/, ch => ch.toUpperCase());
+    TRACKS.push({ el: el, name: displayName });
+    el.volume = 0.6;
+    el.addEventListener('ended', () => cassNext());
+  });
+  return TRACKS;
+}
+const TRACKS = loadAudioTracks();
 let cassIdx=0, cassPlaying=false;
 TRACKS.forEach((t)=>{ if(t.el){t.el.volume=.6;t.el.addEventListener('ended',()=>cassNext());} });
 
