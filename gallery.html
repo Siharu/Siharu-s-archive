@@ -11,7 +11,6 @@
 <script src="page-loader-fix.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="clearance.js"></script>
 <script src="performance.js"></script>
 <script src="gallery-sync.js"></script>
 <script src="accessibility.js"></script>
@@ -146,6 +145,7 @@ window.addEventListener('DOMContentLoaded', syncGlobalTheme);
 const observer = new MutationObserver(syncGlobalTheme);
 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>
+<script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
 </body>
 </html>
