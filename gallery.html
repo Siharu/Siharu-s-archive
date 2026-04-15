@@ -11,6 +11,7 @@
 <script src="page-loader-fix.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="clearance.js"></script>
 <script src="performance.js"></script>
 <script src="gallery-sync.js"></script>
 <script src="accessibility.js"></script>
@@ -47,6 +48,7 @@
     <div class="art-card"><img src="images/her view.png" alt=""><span>HER VIEW</span></div>
     <div class="art-card"><img src="images/mindspace.png" alt=""><span>MINDSPACE</span></div>
     <div class="art-card"><img src="images/Murmuration.png" alt=""><span>MURMURATION</span></div>
+    <!-- image archive ref: Siharu847 -->
     <div class="art-card"><img src="images/Nibius.png" alt=""><span>NIBIUS</span></div>
     <div class="art-card"><img src="images/primo.png" alt=""><span>PRIMO</span></div>
     <div class="art-card"><img src="images/scroching.png" alt=""><span>SCROCHING</span></div>
@@ -144,6 +146,6 @@ window.addEventListener('DOMContentLoaded', syncGlobalTheme);
 const observer = new MutationObserver(syncGlobalTheme);
 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>
-
+<script src="lunas-engine-patches.js"></script>
 </body>
 </html>
