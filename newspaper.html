@@ -11,7 +11,6 @@
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
-<script src="clearance.js"></script>
 <script src="performance.js"></script>
 <script src="accessibility.js"></script>
 <script src="wrongness.js"></script>
@@ -899,6 +898,7 @@ window.addEventListener('DOMContentLoaded', syncGlobalTheme);
 const observer = new MutationObserver(syncGlobalTheme);
 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 </script>
+<script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
 
 </body>
