@@ -1,32 +1,35 @@
-// .github/survivor-chat.js
+// .github/workflows/survivor-chat.js
 // Runs on schedule via GitHub Actions
 // Generates conversations between two Gemini instances (Survivor 1 & 2)
 // Saves to Supabase for display on the website
-// FIXES:
-//   - Changed gemini-2.5-flash to gemini-2.0-flash (stable model)
+// FIXES v2:
+//   - Updated model priority: gemini-2.5-flash-lite (1000 RPD free) -> gemini-2.0-flash fallback
 //   - Added node-fetch import for Node.js < 18 compatibility
 //   - Fixed Supabase insert to use correct REST API headers
-//   - Added better error handling and fallback
+//   - Better error handling and fallback
 
 const https = require('https');
 
-// Use native fetch if available (Node 18+), otherwise use https module
 const USE_NATIVE_FETCH = typeof fetch !== 'undefined';
 
 const GEMINI_KEY_1 = process.env.GEMINI_API_KEY_1;
 const GEMINI_KEY_2 = process.env.GEMINI_API_KEY_2;
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
-const SUPABASE_ANON = process.env.SUPABASE_ANON || '';
+const SUPABASE_ANON = process.env.SUPABASE_ANON || process.env.SUPABASE_ANON_KEY || '';
 
 if (!GEMINI_KEY_1 || !GEMINI_KEY_2) {
   console.error('Missing GEMINI_API_KEY_1 or GEMINI_API_KEY_2');
   process.exit(1);
 }
 
-const SURVIVORS = ['Lars_09', 'Suhana.28', 'Yuki.12', 'Ingrid.05', 'Dmitri_15', 'Anaya.11'];
+const SURVIVORS = ['Lars_09', 'Suhana.28', 'Yuki.12', 'Ingrid.05', 'Dmitri_15', 'Anaya.11', 'Amara_21', 'Finn_22'];
 
-// Use the stable gemini-2.0-flash model (gemini-2.5-flash may not be available in all regions)
-const GEMINI_MODEL = 'gemini-2.0-flash';
+// Model priority: flash-lite has 1000 RPD free, flash has ~20 RPD free
+// Use flash-lite as primary to conserve quota
+const GEMINI_MODELS = [
+  'gemini-2.5-flash-lite',   // 1000 RPD free — primary
+  'gemini-2.0-flash',         // deprecated June 2026 but still works — fallback
+];
 
 function httpsRequest(hostname, path, method, headers, postData) {
   return new Promise((resolve, reject) => {
@@ -59,7 +62,7 @@ function httpsRequest(hostname, path, method, headers, postData) {
   });
 }
 
-async function callGemini(apiKey, prompt) {
+async function callGeminiWithModel(apiKey, model, prompt) {
   const postData = JSON.stringify({
     contents: [{ parts: [{ text: prompt }] }],
     generationConfig: {
@@ -70,42 +73,62 @@ async function callGemini(apiKey, prompt) {
     }
   });
 
-  try {
-    let response;
-
-    if (USE_NATIVE_FETCH) {
-      // Node 18+ native fetch
-      const r = await fetch(
-        `https://generativelanguage.googleapis.com/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: postData
-        }
-      );
-      if (!r.ok) {
-        const errText = await r.text();
-        throw new Error(`Gemini API error ${r.status}: ${errText.slice(0, 200)}`);
+  if (USE_NATIVE_FETCH) {
+    const r = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: postData
       }
-      const json = await r.json();
-      return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
-    } else {
-      // Node < 18: use https module
-      const r = await httpsRequest(
-        'generativelanguage.googleapis.com',
-        `/v1beta/models/${GEMINI_MODEL}:generateContent?key=${apiKey}`,
-        'POST',
-        { 'Content-Type': 'application/json' },
-        postData
-      );
-      if (!r.ok) throw new Error(`Gemini API error ${r.status}`);
-      const json = r.json();
-      return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+    );
+    if (!r.ok) {
+      const errText = await r.text();
+      throw new Error(`Gemini ${model} API error ${r.status}: ${errText.slice(0, 200)}`);
     }
-  } catch(e) {
-    console.error('[Gemini] Error:', e.message);
-    return '';
+    const json = await r.json();
+    return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
+  } else {
+    const r = await httpsRequest(
+      'generativelanguage.googleapis.com',
+      `/v1beta/models/${model}:generateContent?key=${apiKey}`,
+      'POST',
+      { 'Content-Type': 'application/json' },
+      postData
+    );
+    if (!r.ok) throw new Error(`Gemini ${model} API error ${r.status}`);
+    const json = r.json();
+    return json.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
   }
+}
+
+async function callGemini(apiKey, prompt) {
+  // Try each model in priority order
+  for (const model of GEMINI_MODELS) {
+    try {
+      console.log(`  [Gemini] Trying model: ${model}`);
+      const result = await callGeminiWithModel(apiKey, model, prompt);
+      if (result) {
+        console.log(`  [Gemini] Success with ${model}`);
+        return result;
+      }
+    } catch(e) {
+      console.warn(`  [Gemini] ${model} failed: ${e.message.slice(0, 100)}`);
+      if (e.message.includes('429') || e.message.includes('quota') || e.message.includes('RESOURCE_EXHAUSTED')) {
+        console.log(`  [Gemini] Rate limited on ${model}, trying next...`);
+        continue;
+      }
+      // For model-not-found errors, try next
+      if (e.message.includes('404') || e.message.includes('not found') || e.message.includes('MODEL_NOT_FOUND')) {
+        console.log(`  [Gemini] Model ${model} not available, trying next...`);
+        continue;
+      }
+      // Other errors — still try next model
+      continue;
+    }
+  }
+  console.error('[Gemini] All models exhausted');
+  return '';
 }
 
 async function generateConversation() {
@@ -116,13 +139,12 @@ async function generateConversation() {
 
   console.log(`📡 Generating conversation: ${char1} ↔ ${char2}`);
 
-  // Survivor 1 opens conversation
   const opener = await callGemini(GEMINI_KEY_1, `
-You are ${char1}, a survivor in the Another Sky apocalypse. 
+You are ${char1}, a survivor in the Another Sky apocalypse.
 Another survivor (${char2}) just came online. Start a brief, natural conversation (~1-2 sentences) asking about their location or current situation.
-You can reference: Obsedia rain, zombie variants, your current location, WNCORE coalition news, or survival challenges.
+You can reference: Obsedia rain, zombie variants (Mora/Bhromito/Ghuuls), your current location, WNCORE coalition news, or survival challenges.
 Keep it realistic - you're exhausted, cautious, but trying to stay connected to other survivors.
-Do NOT greet them formally. Just talk like a real person on a survival radio. Be concise.
+Do NOT greet them formally. Just talk like a real person on a survival radio. Be concise. Lowercase.
   `);
 
   if (!opener) {
@@ -132,16 +154,14 @@ Do NOT greet them formally. Just talk like a real person on a survival radio. Be
 
   console.log(`  ${char1}: ${opener}`);
 
-  // Small delay to avoid rate limiting
-  await new Promise(r => setTimeout(r, 1500));
+  await new Promise(r => setTimeout(r, 2000));
 
-  // Survivor 2 responds
   const response = await callGemini(GEMINI_KEY_2, `
 You are ${char2}, a survivor in the Another Sky apocalypse.
 ${char1} just said: "${opener}"
 Respond naturally (~1-2 sentences). Ask a follow-up question or share something about your situation.
-Use regional zombie names, mention the Obsedia rain, anomalies, your location, or WNCORE updates if relevant.
-Stay in character - you're a real person, tired, wary, but grateful for human contact. Be concise.
+Use regional zombie names (Mora/Bhromito/Ghuuls/Jawies/Yurei), mention the Obsedia rain, anomalies, your location, or WNCORE updates if relevant.
+Stay in character - you're a real person, tired, wary, but grateful for human contact. Be concise. Lowercase.
   `);
 
   if (!response) {
@@ -154,13 +174,12 @@ Stay in character - you're a real person, tired, wary, but grateful for human co
 
   console.log(`  ${char2}: ${response}`);
 
-  await new Promise(r => setTimeout(r, 1500));
+  await new Promise(r => setTimeout(r, 2000));
 
-  // Optional: Survivor 1 gets one more message
   const closer = await callGemini(GEMINI_KEY_1, `
 You are ${char1}. ${char2} just replied: "${response}"
 Send ONE final short message (~1 sentence) wrapping up this brief exchange or acknowledging them.
-Keep it realistic and brief - radio signals can cut out, and survival is urgent.
+Keep it realistic and brief - radio signals can cut out.
   `);
 
   if (closer) console.log(`  ${char1}: ${closer}`);
@@ -176,14 +195,11 @@ Keep it realistic and brief - radio signals can cut out, and survival is urgent.
   };
 }
 
-async function saveToSupabase(conversation) {
+async function saveToSupabase(conversation, roomId = 'ai_survivors') {
   if (!SUPABASE_URL || !SUPABASE_ANON) {
     console.log('Skipping Supabase save (no credentials)');
     return;
   }
-
-  const roomId = 'ai_survivors';
-  const timestamp = new Date().toISOString();
 
   const messages = conversation.messages.map(msg => ({
     room_id: roomId,
@@ -191,7 +207,7 @@ async function saveToSupabase(conversation) {
     content: msg.content,
     is_ai: true,
     flag: null,
-    created_at: timestamp
+    created_at: new Date().toISOString()
   }));
 
   const postData = JSON.stringify(messages);
@@ -214,7 +230,6 @@ async function saveToSupabase(conversation) {
         throw new Error(`Supabase ${response.status}: ${errText.slice(0, 200)}`);
       }
     } else {
-      // Parse SUPABASE_URL to get hostname and path
       const url = new URL(`${SUPABASE_URL}/rest/v1/messages`);
       const r = await httpsRequest(
         url.hostname,
@@ -234,22 +249,18 @@ async function saveToSupabase(conversation) {
     console.log(`✅ Saved ${messages.length} messages to Supabase (${roomId})`);
   } catch(e) {
     console.error('Supabase save failed:', e.message);
-    // Don't exit with error — the conversation was generated successfully
   }
 }
 
-// Also save to main global room so users see the conversation in chat
 async function saveToGlobalRoom(conversation) {
   if (!SUPABASE_URL || !SUPABASE_ANON) return;
 
-  const timestamp = new Date().toISOString();
   const messages = conversation.messages.map((msg, i) => ({
     room_id: 'global',
     username: msg.username,
     content: msg.content,
     is_ai: true,
     flag: null,
-    // Stagger timestamps so they appear in order
     created_at: new Date(Date.now() + i * 2000).toISOString()
   }));
 
@@ -282,7 +293,7 @@ async function saveToGlobalRoom(conversation) {
 async function main() {
   try {
     console.log(`🌍 Another Sky Survivor Conversations — ${new Date().toISOString()}`);
-    console.log(`Using model: ${GEMINI_MODEL}`);
+    console.log(`Model priority: ${GEMINI_MODELS.join(' -> ')}`);
     console.log(`Native fetch: ${USE_NATIVE_FETCH}`);
 
     const conversation = await generateConversation();
