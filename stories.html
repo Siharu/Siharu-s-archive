@@ -754,14 +754,35 @@ function cassUI(){
   const pl=document.getElementById('cass-play');
   const rl=document.getElementById('reel-l');
   const rr=document.getElementById('reel-r');
-  if(nm) nm.textContent=TRACKS[cassIdx].name;
+  if(nm && TRACKS[cassIdx]) nm.textContent=TRACKS[cassIdx].name;
   if(pl) pl.textContent=cassPlaying?'⏸':'▶';
   if(dot) dot.className='cass-dot'+(cassPlaying?'':' off');
   [rl,rr].forEach(r=>{if(r)r.classList.toggle('spinning',cassPlaying);});
 }
 function startCass(){if(cassPlaying)return;cassPlaying=true;TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();}
-window.cassToggle=function(){\n  const t=TRACKS[cassIdx]?.el;\n  if(!t)return;\n  if(t.paused){\n    t.play().catch((e)=>{});\n    cassPlaying=true;\n  }else{\n    t.pause();\n    cassPlaying=false;\n  }\n  cassUI();\n};
-window.cassNext=function(){TRACKS[cassIdx].el?.pause();TRACKS[cassIdx].el&&(TRACKS[cassIdx].el.currentTime=0);cassIdx=(cassIdx+1)%TRACKS.length;if(cassPlaying)TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();};
+window.cassToggle=function(){
+  if(!TRACKS || TRACKS.length===0) return;
+  const t=TRACKS[cassIdx]?.el;
+  if(!t) return;
+  try {
+    if(t.paused){
+      t.play().catch(()=>{});
+      cassPlaying=true;
+    }else{
+      t.pause();
+      cassPlaying=false;
+    }
+    cassUI();
+  }catch(e){}
+};
+window.cassNext=function(){
+  if(!TRACKS || TRACKS.length===0) return;
+  TRACKS[cassIdx].el?.pause();
+  if(TRACKS[cassIdx].el) TRACKS[cassIdx].el.currentTime=0;
+  cassIdx=(cassIdx+1)%TRACKS.length;
+  if(cassPlaying) TRACKS[cassIdx].el?.play().catch(()=>{});
+  cassUI();
+};
 
 /* ═══════════════════════════════════════════════
    STATIC CANVASES
@@ -1250,6 +1271,11 @@ window.addEventListener('load', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyStoredTheme();
+  // Ensure cassette buttons are wired up
+  const playBtn=document.getElementById('cass-play');
+  if(playBtn && !playBtn.onclick) playBtn.onclick=()=>cassToggle();
+  const nextBtn=document.querySelector('.cass-controls .cass-btn:nth-child(2)');
+  if(nextBtn && !nextBtn.onclick) nextBtn.onclick=()=>cassNext();
 });
 
 const _tickerObs = new MutationObserver(() => applyStoredTheme());
