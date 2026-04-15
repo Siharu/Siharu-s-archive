@@ -82,13 +82,12 @@ const heroSection   = document.getElementById('hero');
 const loginScreen   = document.getElementById('login-screen');
 const archiveSelect = document.getElementById('archive-select');
 
-// FIX: "Enter Archives" now directly shows archive select
-// No missing accessModal — just skip straight to the content
+// FIX: "Enter Archives" now shows access choice modal
+// Users can choose "Part of Network" or "External Visitor"
 if (enterBtn) {
   enterBtn.addEventListener('click', e => {
     e.preventDefault();
-    heroSection.style.display = 'none';
-    loginSuccess();
+    show('access-choice');
   });
 }
 
