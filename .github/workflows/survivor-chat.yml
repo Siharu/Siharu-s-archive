@@ -21,9 +21,10 @@ jobs:
           GEMINI_API_KEY_1: ${{ secrets.GEMINI_API_KEY_1 }}
           GEMINI_API_KEY_2: ${{ secrets.GEMINI_API_KEY_2 }}
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
-          SUPABASE_ANON: ${{ secrets.SUPABASE_ANON }}
+          SUPABASE_ANON: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          node .github/survivor-chat.js
+          # FIXED: correct path is .github/workflows/survivor-chat.js
+          node .github/workflows/survivor-chat.js
 
       - name: Commit Messages
         run: |
