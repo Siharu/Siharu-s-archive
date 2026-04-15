@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SURVIVOR DOSSIERS — WNCORE NODE 09</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+body{background:#040000;color:#ccbbbb;font-family:'Space Mono',monospace;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.015) 2px,rgba(255,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
+
+header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;background:rgba(0,0,0,0.97);border-bottom:none;}
+.header-container{display:flex;justify-content:space-between;align-items:center;padding:10px 36px;border-bottom:1px solid #ff0000;min-height:54px;}
+.logo-siharu{font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.4rem;color:#fff;font-weight:700;text-decoration:none;display:block;}
+.back-link{font-family:'Space Mono',monospace;font-size:.42rem;color:#440000;letter-spacing:2px;text-decoration:none;transition:.2s;}
+.back-link:hover{color:#cc0000;}
+
+.page-head{padding:32px 36px 20px;border-bottom:1px solid #1a0000;}
+.page-title{font-family:'Anton',sans-serif;font-size:clamp(1.6rem,5vw,2.8rem);color:#fff;letter-spacing:4px;text-shadow:0 0 20px rgba(200,0,0,0.3);}
+.page-sub{font-size:.42rem;color:#440000;letter-spacing:3px;margin-top:6px;}
+
+.dossier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;padding:32px 36px 80px;}
+@media(max-width:600px){.dossier-grid{grid-template-columns:1fr;padding:16px 14px 60px;}}
+
+.dossier-card{background:#060000;border:1px solid #1a0000;border-top:2px solid #cc0000;position:relative;overflow:hidden;}
+.dossier-card.kage{border-top-color:#7b00ff;}
+.dossier-card::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,0,0,0.012) 0px,rgba(255,0,0,0.012) 1px,transparent 1px,transparent 6px);pointer-events:none;}
+
+.card-head{padding:14px 16px;background:#080000;border-bottom:1px solid #1a0000;display:flex;align-items:center;gap:10px;}
+.card-flag{font-size:1.2rem;flex-shrink:0;}
+.card-name{font-size:.6rem;color:#cc0000;letter-spacing:2px;font-weight:700;}
+.kage .card-name{color:#9b30ff;}
+.card-role{font-size:.34rem;color:#440000;letter-spacing:1px;margin-top:2px;}
+.card-status{font-size:.28rem;letter-spacing:2px;margin-left:auto;flex-shrink:0;padding:2px 6px;border:1px solid;border-radius:1px;}
+.status-active{color:#00cc44;border-color:#00cc44;}
+.status-unknown{color:#440000;border-color:#220000;}
+.status-kage{color:#7b00ff;border-color:#7b00ff;}
+
+.card-body{padding:14px 16px;}
+.card-location{font-size:.36rem;color:#330000;letter-spacing:1px;margin-bottom:10px;}
+.card-location strong{color:#550000;}
+.card-personality{font-size:.44rem;color:#664444;line-height:1.75;margin-bottom:14px;padding:8px 10px;background:#040000;border-left:2px solid #330000;}
+
+.card-messages{border-top:1px solid #0d0000;padding-top:10px;}
+.messages-label{font-size:.3rem;color:#220000;letter-spacing:3px;margin-bottom:8px;}
+.msg-item{font-size:.38rem;color:#553333;line-height:1.7;padding:5px 0;border-bottom:1px dashed #0d0000;overflow:hidden;text-overflow:ellipsis;}
+.msg-item:last-child{border-bottom:none;}
+.msg-item.loading{color:#1a0000;font-style:italic;}
+.msg-ts{font-size:.28rem;color:#220000;display:block;margin-top:2px;}
+
+.stamp{position:absolute;bottom:12px;right:12px;font-size:.3rem;color:#1a0000;letter-spacing:2px;transform:rotate(-5deg);border:1px solid #1a0000;padding:2px 6px;opacity:.5;}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-container">
+    <a href="index.html" class="logo-siharu">SIHARU</a>
+    <a href="stories.html" class="back-link">← STORIES</a>
+  </div>
+</header>
+
+<div class="page-head">
+  <div class="page-title">SURVIVOR DOSSIERS</div>
+  <div class="page-sub">// WNCORE NODE 09 — ACTIVE SIGNAL RECORDS — CLEARANCE REQUIRED</div>
+</div>
+
+<div class="dossier-grid" id="dossier-grid"></div>
+
+<script>
+const CHARACTERS = [
+  {
+    name: 'Som25',
+    flag: '🇧🇩',
+    role: 'Unknown — Origin Subject',
+    location: 'Dhaka, Bangladesh',
+    status: 'active',
+    personality: 'Quiet. Devastated. He remembers nine people who no longer exist in anyone else\'s memory. He is the only one who knows something is wrong with the world.',
+    kage: false,
+  },
+  {
+    name: 'Lars_09',
+    flag: '🇸🇪',
+    role: 'WNCORE Operator — Node 09, Stockholm',
+    location: 'Stockholm, Sweden — Node 09 Relay Station',
+    status: 'active',
+    personality: 'Calm, precise, deeply paranoid about 88.7 signal interference. Believes the ghuul count of 173 is being kept artificially stable by something.',
+    kage: false,
+  },
+  {
+    name: 'Yuki.12',
+    flag: '🇯🇵',
+    role: 'Shiro Oni Tracker — Tokyo Sector',
+    location: 'Tokyo, Japan — abandoned subway system',
+    status: 'active',
+    personality: 'Methodical and eerily calm near creatures that would make others flee. Tracks vibration signatures to predict Shiro Oni movement. Uses silence as a survival tool.',
+    kage: false,
+  },
+  {
+    name: 'Suhana.28',
+    flag: '🇧🇩',
+    role: 'Dhaka Survivor — Obsedia Rain Specialist',
+    location: 'Dhaka, Bangladesh — third floor, collapsed market district',
+    status: 'active',
+    personality: 'Practical and tired. Has outlasted every prediction of her survival. Grieves the old market street now occupied by Jawies. Talks about Hilsa fish more than anyone expects.',
+    kage: false,
+  },
+  {
+    name: 'Amara_21',
+    flag: '🇳🇬',
+    role: 'Field Scientist — Obsedia Rain Analysis',
+    location: 'Lagos, Nigeria — mobile research station',
+    status: 'active',
+    personality: 'The most rigorous scientific mind left broadcasting. Her Obsedia rain sample findings terrify her colleagues. She posts data, not theories — because her data is already terrifying enough.',
+    kage: false,
+  },
+  {
+    name: 'Dmitri_15',
+    flag: '🇷🇺',
+    role: 'Theorist — Prion Signal Research',
+    location: 'Moscow, Russia — underground bunker, Sector 4',
+    status: 'active',
+    personality: 'Narcissistic and almost always right. Believes the outbreak is a secondary phenomenon — the signal is the primary event. Currently chasing the source of 88.7\'s interference pattern.',
+    kage: false,
+  },
+  {
+    name: 'Finn_22',
+    flag: '🇮🇪',
+    role: 'March 31st Witness — Dublin Rooftop',
+    location: 'Dublin, Ireland — rooftop, Connolly Quarter',
+    status: 'active',
+    personality: 'Obsessed with March 31st to the point that other survivors worry about him. But he saw the sky glitch. He saw the silver shimmer on the moon. He cannot let it go and he is right not to.',
+    kage: false,
+  },
+  {
+    name: 'SIGNAL_KAGE',
+    flag: '📶',
+    role: 'Unknown — Transmitting on 88.7 FM',
+    location: 'Unknown — signal origin: untraceable',
+    status: 'kage',
+    personality: 'Not human. Or was human. Transmits fragmented messages on 88.7 that contain information it should not have. Aware of the nine erased people. Possibly aware of Som.',
+    kage: true,
+  },
+];
+
+async function loadLastMessages(username, count = 3) {
+  if (!window.sb) return [];
+  try {
+    const { data } = await window.sb
+      .from('messages')
+      .select('content,created_at')
+      .eq('username', username)
+      .eq('room_id', 'global')
+      .order('created_at', { ascending: false })
+      .limit(count);
+    return data || [];
+  } catch { return []; }
+}
+
+function timeAgo(iso) {
+  const diff = Date.now() - new Date(iso).getTime();
+  const m = Math.floor(diff / 60000);
+  if (m < 2) return 'just now';
+  if (m < 60) return m + 'm ago';
+  const h = Math.floor(m / 60);
+  if (h < 24) return h + 'h ago';
+  return Math.floor(h / 24) + 'd ago';
+}
+
+function buildCard(char) {
+  const card = document.createElement('div');
+  card.className = 'dossier-card' + (char.kage ? ' kage' : '');
+
+  const statusClass = char.status === 'active' ? 'status-active' : char.kage ? 'status-kage' : 'status-unknown';
+  const statusLabel = char.kage ? 'TRANSMITTING' : 'ACTIVE';
+
+  card.innerHTML = `
+    <div class="card-head">
+      <div class="card-flag">${char.flag}</div>
+      <div>
+        <div class="card-name">${char.name}</div>
+        <div class="card-role">${char.role}</div>
+      </div>
+      <div class="card-status ${statusClass}">${statusLabel}</div>
+    </div>
+    <div class="card-body">
+      <div class="card-location"><strong>LOCATION:</strong> ${char.location}</div>
+      <div class="card-personality">${char.personality}</div>
+      <div class="card-messages">
+        <div class="messages-label">LAST TRANSMISSIONS FROM GLOBAL CHANNEL</div>
+        <div class="msg-item loading" id="msgs-${char.name}">// loading signal history...</div>
+      </div>
+    </div>
+    <div class="stamp">NODE 09</div>
+  `;
+  return card;
+}
+
+async function renderAll() {
+  const grid = document.getElementById('dossier-grid');
+  for (const char of CHARACTERS) {
+    const card = buildCard(char);
+    grid.appendChild(card);
+  }
+
+  // Wait for supabase then load messages
+  const waitForSB = () => new Promise(resolve => {
+    if (window.sb) return resolve(window.sb);
+    window.addEventListener('supabase-config-ready', () => resolve(window.sb), { once: true });
+    setTimeout(() => resolve(null), 8000);
+  });
+
+  const sb = await waitForSB();
+  if (!sb) return;
+
+  for (const char of CHARACTERS) {
+    const msgs = await loadLastMessages(char.name);
+    const container = document.getElementById('msgs-' + char.name);
+    if (!container) continue;
+    container.parentElement.removeChild(container);
+    const parent = document.querySelector(`#msgs-${char.name}`)?.parentElement
+      || Array.from(document.querySelectorAll('.card-messages')).find(el =>
+          el.closest('.dossier-card')?.querySelector('.card-name')?.textContent === char.name
+        );
+    if (!parent) continue;
+    const label = parent.querySelector('.messages-label');
+    if (msgs.length === 0) {
+      const el = document.createElement('div');
+      el.className = 'msg-item loading';
+      el.textContent = '// no transmissions on record';
+      parent.appendChild(el);
+    } else {
+      msgs.forEach(msg => {
+        const el = document.createElement('div');
+        el.className = 'msg-item';
+        el.textContent = msg.content;
+        const ts = document.createElement('span');
+        ts.className = 'msg-ts';
+        ts.textContent = timeAgo(msg.created_at);
+        el.appendChild(ts);
+        parent.appendChild(el);
+      });
+    }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', renderAll);
+</script>
+</body>
+</html>
