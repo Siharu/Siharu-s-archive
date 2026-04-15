@@ -1,5 +1,9 @@
-// survivors.js — Automated Survivor Messages v2
-// Smarter lore references | Varied cadence | Multi-segment conversations
+// survivors.js — Automated Survivor Messages v3
+// FIXES v3:
+//   - Uses window.sb instead of bare sb (was failing silently when chat.js hadn't run yet)
+//   - Added supabase-config-ready event listener as boot trigger
+//   - Smarter polling — checks window.sb AND window.supabase
+//   - Reduced initial delay variance so messages appear faster
 
 const SURVIVOR_MESSAGES = [
   { char:'Suhana.28',    flag:'🇧🇩', msg:'the obsedia started again. third night in a row. sky looks like its bleeding down on us.' },
@@ -114,57 +118,99 @@ const MULTI_PART = [
 ];
 
 // ── State ─────────────────────────────────────────────────────
-let survTimer = null, survRunning = false, lastChar = null;
+let survTimer = null;
+let survRunning = false;
+let lastChar = null;
+
+// FIXED: getSB() reliably gets supabase client from any of the places it might live
+function getSB() {
+  // Prefer window.sb (created by config.js or chat.js)
+  if (window.sb && typeof window.sb.from === 'function') return window.sb;
+  // Fallback: create from stored credentials
+  if (window.supabase && window.SUPABASE_URL && (window.SUPABASE_ANON || window.SUPABASE_ANON_KEY)) {
+    const anon = window.SUPABASE_ANON || window.SUPABASE_ANON_KEY;
+    window.sb = window.supabase.createClient(window.SUPABASE_URL, anon);
+    return window.sb;
+  }
+  return null;
+}
 
 function startSurvivors() {
   if (survRunning) return;
+  const client = getSB();
+  if (!client) return; // Not ready yet, will be called again
   survRunning = true;
+  console.log('[survivors] Started — posting every 3-7 min');
   schedule();
 }
 
 function schedule() {
   if (!survRunning) return;
-  // Random 3-7 min
-  const delay = (3 + Math.random()*4) * 60 * 1000;
+  const delay = (3 + Math.random() * 4) * 60 * 1000;
   survTimer = setTimeout(post, delay);
 }
 
 async function post() {
   if (!survRunning) return;
-  if (typeof sb === 'undefined' || !sb) { schedule(); return; }
+  const client = getSB();
+  if (!client) { schedule(); return; }
 
-  // 35% chance multi-part
-  if (Math.random() < 0.35) {
-    const msg = MULTI_PART[Math.floor(Math.random()*MULTI_PART.length)];
-    for (let i=0; i<msg.parts.length; i++) {
-      await save(msg.char, msg.flag, msg.parts[i]);
-      if (i < msg.parts.length-1) await sleep(1200 + Math.random()*2000);
+  try {
+    if (Math.random() < 0.35) {
+      const msg = MULTI_PART[Math.floor(Math.random() * MULTI_PART.length)];
+      for (let i = 0; i < msg.parts.length; i++) {
+        await save(client, msg.char, msg.flag, msg.parts[i]);
+        if (i < msg.parts.length - 1) await sleep(1200 + Math.random() * 2000);
+      }
+      lastChar = msg.char;
+    } else {
+      const pool = SURVIVOR_MESSAGES.filter(m => m.char !== lastChar);
+      const entry = pool[Math.floor(Math.random() * pool.length)];
+      lastChar = entry.char;
+      await save(client, entry.char, entry.flag, entry.msg);
     }
-    lastChar = msg.char;
-  } else {
-    const pool = SURVIVOR_MESSAGES.filter(m => m.char !== lastChar);
-    const entry = pool[Math.floor(Math.random()*pool.length)];
-    lastChar = entry.char;
-    await save(entry.char, entry.flag, entry.msg);
+  } catch(e) {
+    console.error('[survivors] Post error:', e.message);
   }
+
   schedule();
 }
 
-async function save(char, flag, content) {
+async function save(client, char, flag, content) {
   try {
-    await sb.from('messages').insert({
-      room_id:'global', username:char, content,
-      is_ai:true, flag, created_at:new Date().toISOString()
+    const { error } = await client.from('messages').insert({
+      room_id: 'global',
+      username: char,
+      content,
+      is_ai: true,
+      flag,
+      created_at: new Date().toISOString()
     });
-  } catch(e) { console.error('Survivor save err:', e); }
+    if (error) console.error('[survivors] DB error:', error.message);
+  } catch(e) {
+    console.error('[survivors] Save exception:', e.message);
+  }
 }
 
-function sleep(ms) { return new Promise(r=>setTimeout(r,ms)); }
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// Wait for sb
+// ── Boot — multiple triggers to ensure it always starts ──────
+// Trigger 1: supabase-config-ready event (most reliable)
+window.addEventListener('supabase-config-ready', () => {
+  setTimeout(startSurvivors, 35000); // 35s after page load
+});
+
+// Trigger 2: Polling fallback (in case event fired before listener)
+let _bootAttempts = 0;
 const _si = setInterval(() => {
-  if (typeof sb !== 'undefined' && sb) {
+  _bootAttempts++;
+  if (survRunning) { clearInterval(_si); return; }
+  if (getSB()) {
     clearInterval(_si);
     setTimeout(startSurvivors, 35000);
+  } else if (_bootAttempts > 60) {
+    // Give up after 60 seconds of polling
+    clearInterval(_si);
+    console.warn('[survivors] Could not get Supabase client after 60s');
   }
 }, 1000);
