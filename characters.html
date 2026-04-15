@@ -7,6 +7,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
+<script src="clearance.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 body{background:#040000;color:#ccbbbb;font-family:'Space Mono',monospace;overflow-x:hidden;}
@@ -78,7 +79,7 @@ const CHARACTERS = [
     role: 'Unknown — Origin Subject',
     location: 'Dhaka, Bangladesh',
     status: 'active',
-    personality: 'Quiet. Devastated. He remembers nine people who no longer exist in anyone else\'s memory. He is the only one who knows something is wrong with the world.',
+    personality: 'New to the base. Quiet. Devastated. He remembers nine people who no longer exist in anyone else\'s memory. He is the only one who knows something is wrong with the world.',
     kage: false,
   },
   {
@@ -105,7 +106,7 @@ const CHARACTERS = [
     role: 'Dhaka Survivor — Obsedia Rain Specialist',
     location: 'Dhaka, Bangladesh — third floor, collapsed market district',
     status: 'active',
-    personality: 'Practical and tired. Has outlasted every prediction of her survival. Grieves the old market street now occupied by Jawies. Talks about Hilsa fish more than anyone expects.',
+    personality: 'Practical and tired. Rescused and recruited Som. Has outlasted every prediction of her survival. Grieves the old market street now occupied by Jawies. Talks about Hilsa fish more than anyone expects.',
     kage: false,
   },
   {
@@ -249,5 +250,6 @@ async function renderAll() {
 
 document.addEventListener('DOMContentLoaded', renderAll);
 </script>
+<script src="lunas-engine-patches.js"></script>
 </body>
 </html>
