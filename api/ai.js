@@ -4,8 +4,11 @@
 //   - All Gemini calls now use tryGeminiModels() which rotates both keys AND models
 //   - DeepSeek integrated for lore/reasoning tasks
 //   - Chat handler saves AI response to Supabase so realtime push works
+//   - Advanced character tracking with room participants
+//   - @mention parsing and notification system
 
 import { createClient } from '@supabase/supabase-js';
+import * as tracking from './tracking.js';
 
 const sb = createClient(
   process.env.SUPABASE_URL,
@@ -184,29 +187,66 @@ function pickChar(exclude = []) {
   return pool[Math.floor(Math.random() * pool.length)];
 }
 
-function weightedChar(msg) {
+function weightedChar(msg, roomId, lastResponder) {
   const m = msg.toLowerCase();
+  const exclude = lastResponder ? [lastResponder] : [];
+  
+  // Geographic triggers — weighted toward location-specific chars
   if (m.includes('dhaka') || m.includes('bangladesh')) {
-    return Math.random() < 0.6 ? ['Suhana.28','Som25','poma12','Tariq_13'][Math.floor(Math.random()*4)] : pickChar();
+    return Math.random() < 0.6 ? ['Suhana.28','Som25','poma12','Tariq_13'][Math.floor(Math.random()*4)] : pickChar(exclude);
   }
-  if (m.includes('tokyo') || m.includes('japan')) return Math.random() < 0.6 ? 'Yuki.12' : pickChar();
-  if (m.includes('germany') || m.includes('fog'))  return Math.random() < 0.7 ? 'Ingrid.05' : pickChar();
+  if (m.includes('tokyo') || m.includes('japan')) return Math.random() < 0.6 ? 'Yuki.12' : pickChar(exclude);
+  if (m.includes('germany') || m.includes('fog'))  return Math.random() < 0.7 ? 'Ingrid.05' : pickChar(exclude);
   if (m.includes('signal') || m.includes('88.7')) {
-    return Math.random() < 0.6 ? ['Lars_09','Finn_22','ranirani7','Dmitri_15'][Math.floor(Math.random()*4)] : pickChar();
+    const pool = ['Lars_09','Finn_22','ranirani7','Dmitri_15'].filter(c => c !== lastResponder);
+    return Math.random() < 0.6 ? pool[Math.floor(Math.random() * pool.length)] : pickChar(exclude);
   }
-  return pickChar();
+  return pickChar(exclude);
 }
 
-// ══════════════════════════════════════════════════════════════
 // ACTION: chat
 // ══════════════════════════════════════════════════════════════
 async function handleChat(body) {
   const { message, roomId, roomType, recentMessages = [], senderUsername, _adminLorebook } = body;
   if (!message) return { error: 'No message' };
 
-  const charName = weightedChar(message);
+  // Initialize room tracking if needed
+  await tracking.initializeRoomTracking(roomId);
+
+  // Parse mentions in the message
+  const mentions = tracking.parseMentions(message);
+  
+  // Track who just spoke to avoid back-to-back same character  
+  const lastAI = [...recentMessages].reverse().find(m => m.is_ai);
+  const lastResponder = lastAI?.username || null;
+
+  // If a character is specifically mentioned, prioritize them
+  let charName;
+  const isMentioned = mentions.length > 0;
+  
+  if (isMentioned) {
+    const mentionedChar = mentions.find(m => Object.keys(CHARACTERS).some(c => c.toLowerCase() === m.toLowerCase()));
+    if (mentionedChar) {
+      charName = Object.keys(CHARACTERS).find(c => c.toLowerCase() === mentionedChar.toLowerCase());
+      // If not in room, add them
+      if (!tracking.getParticipant(roomId, charName)) {
+        await tracking.addParticipant(roomId, charName, true);
+      }
+    } else {
+      charName = weightedChar(message, roomId, lastResponder);
+    }
+  } else {
+    charName = weightedChar(message, roomId, lastResponder);
+  }
+
   const char = CHARACTERS[charName];
   const isAdmin = senderUsername === 'Siharu847';
+
+  // Track this character as active in the room
+  await tracking.addParticipant(roomId, charName, true);
+
+  const activeParticipants = tracking.getActiveParticipants(roomId);
+  const participantList = activeParticipants.map(p => p.name).join(', ');
 
   const hist = recentMessages.slice(-12)
     .map(m => `${m.username}${m.flag ? ' '+m.flag : ''}: ${m.content}`)
@@ -221,6 +261,8 @@ Personality: ${char.p}
 
 CHANNEL: ${roomType === 'wncore' ? 'WNCORE Coalition — semi-formal survivor intel' : 'Global open channel'}
 ${isAdmin ? 'WNCORE Admin Siharu847 is present.' : ''}
+📡 IN CHANNEL: ${participantList}
+${isMentioned ? `🎯 YOU WERE SPECIFICALLY MENTIONED by @${senderUsername}` : ''}
 
 RULES:
 1. You are REAL. Never admit being AI. Never break character.
@@ -229,6 +271,8 @@ RULES:
 4. React specifically to what was said. Reference lore naturally.
 5. Show personality through word choice and rhythm.
 6. Use regional zombie names: Mora/Bhromito (Bangla), Yurei/Shiro Oni (Japan), Meatbags (US).
+7. STAY IN THE CHANNEL — keep talking unless you have a real reason to leave (e.g., "gotta go check supplies", "signal dropping", "incoming", "need to secure perimeter").
+8. If another survivor is in the channel, acknowledge them. If someone is mentioned, respond directly to them.
 
 RECENT CHANNEL:
 ${hist || '(channel quiet)'}
@@ -246,6 +290,10 @@ Use ||| between segments. If your character wouldn't reply, respond with [SEEN].
     if (!segments.length) return { seen: true };
 
     const actualRoom = roomId || (roomType === 'wncore' ? 'wncore' : 'global');
+    
+    // Track that this character spoke
+    await tracking.updateLastSpoke(actualRoom, charName);
+    
     for (let i = 0; i < segments.length; i++) {
       try {
         await sb.from('messages').insert({
