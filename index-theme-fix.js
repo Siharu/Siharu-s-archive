@@ -34,10 +34,10 @@
     // ── PATCH: scheduleNextGlitch — Theme 1 dominant ──────
     window.scheduleNextGlitch = function() {
       if (window.autoGlitchTimer) clearTimeout(window.autoGlitchTimer);
-      // Theme 1: 45s, other themes: 10-14s then often return to 1
+      // Theme 1: 105s (1m45s), other themes: 20-30s then often return to 1
       const delay = window.currentTheme === 1
-        ? 45000
-        : (10000 + Math.random() * 4000);
+        ? 105000
+        : (20000 + Math.random() * 10000);
       window.autoGlitchTimer = setTimeout(function() {
         triggerAutoGlitchPatched();
       }, delay);
