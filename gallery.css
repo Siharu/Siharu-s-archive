@@ -41,6 +41,24 @@ body {
   overflow-x: hidden;
 }
 
+/* --- SCAN LINE OVERLAY --- */
+.scan-line-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  background: repeating-linear-gradient(
+    to bottom,
+    transparent 0px, transparent 2px,
+    rgba(0,255,60,0.015) 2px, rgba(0,255,60,0.015) 4px
+  );
+  animation: scanMove 8s linear infinite;
+}
+@keyframes scanMove {
+  from { background-position: 0 0; }
+  to { background-position: 0 100px; }
+}
+
 /* --- CONNECTING OVERLAY --- */
 #boot {
   position: fixed;
