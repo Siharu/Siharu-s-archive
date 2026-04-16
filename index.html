@@ -1003,8 +1003,14 @@ function show(sectionId) {
 
 document.getElementById('enter-archive').addEventListener('click', e => {
   e.preventDefault();
-  loginSuccess();
-  triggerFalcon();
+  if (hasValidSession()) {
+    // Returning authenticated user — skip straight to archive
+    loginSuccess();
+    triggerFalcon();
+  } else {
+    // New visitor — show the access-choice modal
+    show('access-choice');
+  }
 });
 
 function chooseNetwork() {
