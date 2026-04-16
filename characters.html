@@ -13,7 +13,6 @@
 body{background:#040000;color:#ccbbbb;font-family:'Space Mono',monospace;overflow-x:hidden;}
 body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.015) 2px,rgba(255,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
 
-/* scanline beam */
 @keyframes scanline{0%{top:-2px}100%{top:100vh}}
 .scan-beam{position:fixed;left:0;right:0;height:2px;background:rgba(200,0,0,0.04);animation:scanline 6s linear infinite;pointer-events:none;z-index:9998;}
 
@@ -22,13 +21,6 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .logo-siharu{font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.4rem;color:#fff;font-weight:700;text-decoration:none;display:block;}
 .back-link{font-family:'Space Mono',monospace;font-size:.42rem;color:#440000;letter-spacing:2px;text-decoration:none;transition:.2s;}
 .back-link:hover{color:#cc0000;}
-
-/* ── WORLD STATE BAR ── */
-#world-bar{background:#020000;border-bottom:1px solid #1a0000;padding:6px 36px;display:flex;gap:28px;align-items:center;flex-wrap:wrap;}
-.wb-item{font-size:.34rem;color:#330000;letter-spacing:2px;}
-.wb-val{color:#550000;}
-.wb-val.danger{color:#cc0000;animation:wbPulse 1.5s ease-in-out infinite;}
-@keyframes wbPulse{0%,100%{opacity:1}50%{opacity:.4}}
 
 /* ── FILTERS BAR ── */
 #filters{padding:12px 36px;background:#020000;border-bottom:1px solid #1a0000;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
@@ -48,7 +40,7 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .page-count{font-size:.34rem;color:#220000;letter-spacing:2px;margin-top:4px;}
 
 .dossier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;padding:28px 36px 80px;}
-@media(max-width:600px){.dossier-grid{grid-template-columns:1fr;padding:16px 14px 60px;}#world-bar{padding:6px 14px;}#filters{padding:10px 14px;}#search-input{width:120px;}}
+@media(max-width:600px){.dossier-grid{grid-template-columns:1fr;padding:16px 14px 60px;}#filters{padding:10px 14px;}#search-input{width:120px;}}
 
 /* ── CARD ── */
 .dossier-card{background:#060000;border:1px solid #1a0000;border-top:2px solid #cc0000;position:relative;overflow:hidden;transition:.2s;cursor:pointer;}
@@ -66,6 +58,8 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .card-status{font-size:.28rem;letter-spacing:2px;margin-left:auto;flex-shrink:0;padding:2px 6px;border:1px solid;}
 .status-active{color:#00cc44;border-color:#00cc44;}
 .status-unknown{color:#440000;border-color:#220000;}
+.status-kia{color:#cc0000;border-color:#660000;}
+.status-mia{color:#cc8800;border-color:#664400;}
 .status-kage{color:#7b00ff;border-color:#7b00ff;}
 
 .card-body{padding:14px 16px;}
@@ -73,16 +67,27 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .card-location strong{color:#550000;}
 .card-personality{font-size:.44rem;color:#664444;line-height:1.75;margin-bottom:14px;padding:8px 10px;background:#040000;border-left:2px solid #330000;}
 
-/* ── STAT BARS ── */
-.stat-bars{margin-bottom:14px;}
-.stat-row{display:flex;align-items:center;gap:8px;margin-bottom:5px;}
-.stat-label{font-size:.28rem;color:#330000;letter-spacing:2px;width:60px;flex-shrink:0;}
-.stat-track{flex:1;height:3px;background:#0d0000;border-radius:1px;overflow:hidden;}
-.stat-fill{height:100%;border-radius:1px;transition:width 1s ease;}
-.stat-fill.red{background:linear-gradient(90deg,#440000,#cc0000);}
-.stat-fill.orange{background:linear-gradient(90deg,#440000,#cc6600);}
-.stat-fill.purple{background:linear-gradient(90deg,#2a0044,#7b00ff);}
-.stat-fill.green{background:linear-gradient(90deg,#004400,#00cc44);}
+/* ── STAT SECTION ── */
+.stats-section{margin-bottom:14px;}
+.stats-header{font-size:.28rem;color:#220000;letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid #0a0000;padding-bottom:3px;}
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;}
+.stat-block{display:flex;flex-direction:column;gap:3px;}
+.stat-label{font-size:.26rem;color:#330000;letter-spacing:2px;}
+.stat-track{width:100%;height:3px;background:#0d0000;border-radius:1px;overflow:hidden;}
+.stat-fill{height:100%;border-radius:1px;transition:width 1.2s ease;}
+.stat-fill.reliability{background:linear-gradient(90deg,#003300,#00cc44);}
+.stat-fill.combat{background:linear-gradient(90deg,#440000,#cc0000);}
+.stat-fill.survival{background:linear-gradient(90deg,#002244,#0088cc);}
+.stat-fill.morale{background:linear-gradient(90deg,#222200,#aaaa00);}
+.stat-fill.intel{background:linear-gradient(90deg,#002200,#00aa66);}
+.stat-fill.adaptability{background:linear-gradient(90deg,#330044,#aa00cc);}
+.stat-fill.kage-stat{background:linear-gradient(90deg,#2a0044,#7b00ff);}
+.stat-value{font-size:.26rem;color:#330000;letter-spacing:1px;text-align:right;}
+
+/* ── TALENT TAGS ── */
+.talents-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;}
+.talent-tag{font-size:.28rem;color:#443333;border:1px solid #1a0000;padding:2px 6px;letter-spacing:1px;background:#040000;}
+.talent-tag.sig{color:#5a0099;border-color:#2a0044;}
 
 /* ── MESSAGES ── */
 .card-messages{border-top:1px solid #0d0000;padding-top:10px;}
@@ -98,8 +103,6 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .contact-btn:hover{border-color:#660000;color:#660000;}
 .kage .contact-btn{border-color:#2a0044;}
 .kage .contact-btn:hover{border-color:#7b00ff;color:#7b00ff;}
-.signal-btn{border-color:#330000;color:#440000;}
-.signal-btn:hover{border-color:#cc0000;color:#cc0000;}
 
 /* ── EXPANDED PANEL ── */
 .card-expand{display:none;padding:14px 16px;border-top:1px solid #0d0000;background:#030000;}
@@ -141,20 +144,6 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .kage-chat .chat-send:hover{border-color:#7b00ff;color:#9b30ff;}
 .chat-typing{font-size:.34rem;color:#220000;letter-spacing:1px;padding:4px 14px;min-height:20px;font-style:italic;}
 
-/* ── SIGNAL MODAL ── */
-.signal-shell{width:min(400px,96vw);background:#030000;border:1px solid #330000;border-top:2px solid #440000;}
-.signal-hdr{padding:12px 16px;background:#060000;border-bottom:1px solid #1a0000;display:flex;justify-content:space-between;align-items:center;}
-.signal-hdr-name{font-size:.46rem;color:#550000;letter-spacing:2px;}
-.signal-body{padding:20px 16px;}
-.signal-freq{font-family:'Anton',sans-serif;font-size:2.5rem;color:#330000;letter-spacing:6px;text-align:center;margin-bottom:8px;}
-.signal-scan{height:40px;margin-bottom:12px;position:relative;overflow:hidden;background:#000;border:1px solid #1a0000;}
-#signal-canvas{width:100%;height:100%;display:block;}
-.signal-msgs{display:flex;flex-direction:column;gap:6px;margin-top:12px;}
-.signal-item{font-size:.38rem;color:#220000;letter-spacing:.5px;line-height:1.6;padding:5px 8px;border-left:1px solid #1a0000;opacity:0;animation:fadeSignal .6s forwards;}
-@keyframes fadeSignal{to{opacity:1;color:#553333;}}
-.signal-tune-btn{width:100%;margin-top:14px;padding:10px;background:transparent;border:1px solid #330000;color:#440000;font-family:'Space Mono',monospace;font-size:.42rem;cursor:pointer;letter-spacing:2px;transition:.2s;}
-.signal-tune-btn:hover{border-color:#cc0000;color:#cc0000;}
-
 /* ── STAMP ── */
 .stamp{position:absolute;bottom:12px;right:12px;font-size:.3rem;color:#1a0000;letter-spacing:2px;transform:rotate(-5deg);border:1px solid #1a0000;padding:2px 6px;opacity:.5;}
 
@@ -171,15 +160,6 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
     <a href="stories.html" class="back-link">← STORIES</a>
   </div>
 </header>
-
-<!-- World State Bar -->
-<div id="world-bar">
-  <div class="wb-item">DAY: <span class="wb-val" id="wb-day">180</span></div>
-  <div class="wb-item">GHUULS: <span class="wb-val danger" id="wb-ghuul">173</span></div>
-  <div class="wb-item">OBSEDIA: <span class="wb-val" id="wb-obs">ACTIVE</span></div>
-  <div class="wb-item">NODE 09: <span class="wb-val">ONLINE</span></div>
-  <div class="wb-item">SURVIVORS ONLINE: <span class="wb-val" id="wb-online">—</span></div>
-</div>
 
 <div class="page-head">
   <div class="page-title">SURVIVOR DOSSIERS</div>
@@ -222,33 +202,28 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
   </div>
 </div>
 
-<!-- Signal Modal -->
-<div id="signal-modal" class="modal">
-  <div class="signal-shell">
-    <div class="signal-hdr">
-      <div class="signal-hdr-name" id="signal-name">TUNING...</div>
-      <button class="chat-close" onclick="closeSignal()">✕ CLOSE</button>
-    </div>
-    <div class="signal-body">
-      <div class="signal-freq" id="signal-freq">88.7</div>
-      <div class="signal-scan"><canvas id="signal-canvas"></canvas></div>
-      <div class="signal-msgs" id="signal-msgs"></div>
-      <button class="signal-tune-btn" onclick="tuneSignal()">↻ RETUNE SIGNAL</button>
-    </div>
-  </div>
-</div>
-
 <script>
 // ── CHARACTER DATA ─────────────────────────────────────────
+// Stats: reliability (trustworthiness/consistency), combat (fighting ability),
+//        survival (raw endurance/resourcefulness), morale (psychological state),
+//        intel (knowledge/info-gathering), adaptability (adjusting to new threats)
 const CHARACTERS = [
   {
     name: 'Som25', flag: '🇧🇩', role: 'Unknown — Origin Subject',
     location: 'Dhaka, Bangladesh', region: 'bd', status: 'active',
     personality: 'New to the base. Quiet. Devastated. He remembers nine people who no longer exist in anyone else\'s memory. He is the only one who knows something is wrong with the world.',
     kage: false,
-    stats: { threat: 8, signal: 30, survival: 55, anomaly: 95 },
+    stats: {
+      reliability:  20,  // unreliable due to memory crisis and dissociation
+      combat:       30,  // civil engineer, not a fighter — has some street sense
+      survival:     55,  // adaptive thinker, knows structural weak points
+      morale:        8,  // crushed — lost nine people from memory
+      intel:        70,  // knows things about the world that others don't
+      adaptability: 65,  // gets it together when he has to
+    },
+    talents: ['Structural Analysis', 'Pattern Recognition', 'The Nine'],
     known: ['Suhana.28', 'SIGNAL_KAGE'],
-    lore: 'Arrived at Node 09 on Day 3 post-outbreak. His connection to the erased nine remains unexplained. SIGNAL_KAGE has referenced him by name twice in encrypted transmissions.',
+    lore: 'Arrived at Node 09 on Day 3 post-outbreak. His connection to the erased nine remains unexplained. SIGNAL_KAGE has referenced him by name twice in encrypted transmissions. Greying hair. 5\'11. Mesomorph but untrained.',
     freq: '—',
     chatPersonality: 'quiet and broken, short sentences, haunted by the nine, occasionally types a name then deletes it, deeply unsure of reality',
   },
@@ -257,7 +232,15 @@ const CHARACTERS = [
     location: 'Stockholm, Sweden — Node 09 Relay Station', region: 'europe', status: 'active',
     personality: 'Calm, precise, deeply paranoid about 88.7 signal interference. Believes the ghuul count of 173 is being kept artificially stable by something.',
     kage: false,
-    stats: { threat: 22, signal: 88, survival: 71, anomaly: 60 },
+    stats: {
+      reliability:  91,  // founded Node 09, backbone of the network
+      combat:       45,  // has held a position under pressure but no front-line experience
+      survival:     71,  // relay station holds, zero sleep but still running
+      morale:       52,  // paranoid but functional — purpose keeps him going
+      intel:        88,  // best-connected information node in Europe
+      adaptability: 74,  // 6 days into outbreak, already built infrastructure
+    },
+    talents: ['Radio Operations', 'Signal Analysis', 'Network Architecture', 'Sleep Deprivation Resistance'],
     known: ['Dmitri_15', 'Amara_21'],
     lore: 'Founded Node 09 six days after outbreak began. Has not slept more than 3 hours consecutively since. The relay station shows zero power draw on external monitors — but it\'s clearly running.',
     freq: '88.7',
@@ -268,7 +251,15 @@ const CHARACTERS = [
     location: 'Tokyo, Japan — abandoned subway system', region: 'asia', status: 'active',
     personality: 'Methodical and eerily calm near creatures that would make others flee. Tracks vibration signatures to predict Shiro Oni movement. Uses silence as a survival tool.',
     kage: false,
-    stats: { threat: 35, signal: 55, survival: 92, anomaly: 44 },
+    stats: {
+      reliability:  83,  // data she sends is precise — always accurate
+      combat:       38,  // avoidance over engagement; not a fighter
+      survival:     92,  // 180 days in an abandoned subway system — unmatched
+      morale:       65,  // clinical detachment is her armour
+      intel:        78,  // 14 Shiro Oni documented individually
+      adaptability: 88,  // adapts to the subway's changing danger zones daily
+    },
+    talents: ['Vibration Tracking', 'Silent Movement', 'Field Documentation', 'Shiro Oni Behaviour Analysis'],
     known: ['Lars_09'],
     lore: 'Has documented 14 Shiro Oni individually. Claims they are not random — they follow a pattern that matches no known behaviour model. Transmits data only via Morse on 88.7.',
     freq: '88.7 · MORSE',
@@ -279,9 +270,17 @@ const CHARACTERS = [
     location: 'Dhaka, Bangladesh — third floor, collapsed market district', region: 'bd', status: 'active',
     personality: 'Practical and tired. Rescued and recruited Som. Has outlasted every prediction of her survival. Grieves the old market street now occupied by Jawies. Talks about Hilsa fish more than anyone expects.',
     kage: false,
-    stats: { threat: 18, signal: 42, survival: 88, anomaly: 30 },
+    stats: {
+      reliability:  86,  // every survivor she's helped has made it
+      combat:       42,  // improvised but effective — knows her district
+      survival:     88,  // three Obsedia rain nights in a steel container
+      morale:       58,  // grief-anchored but not broken
+      intel:        62,  // hand-written Obsedia rain logs, used by Amara
+      adaptability: 90,  // still alive in Dhaka on Day 180 says everything
+    },
+    talents: ['Obsedia Rain Logs', 'Urban Navigation', 'Community Leadership', 'Medical Improvisation'],
     known: ['Som25', 'Amara_21'],
-    lore: 'Survived three consecutive nights of Obsedia rain without shelter by staying inside a steel shipping container. Keeps a handwritten log of rain patterns that Amara_21 now uses in her research.',
+    lore: 'Survived three consecutive nights of Obsedia rain without shelter by staying inside a steel shipping container. Keeps a handwritten log of rain patterns that Amara_21 now uses in her research. Calls everyone bhai or apu.',
     freq: '91.3',
     chatPersonality: 'warm but exhausted, pragmatic, occasionally dark humour, references food and lost places, calls you "bhai" or "apu"',
   },
@@ -290,9 +289,17 @@ const CHARACTERS = [
     location: 'Lagos, Nigeria — mobile research station', region: 'africa', status: 'active',
     personality: 'The most rigorous scientific mind left broadcasting. Her Obsedia rain sample findings terrify her colleagues. She posts data, not theories — because her data is already terrifying enough.',
     kage: false,
-    stats: { threat: 12, signal: 72, survival: 65, anomaly: 78 },
+    stats: {
+      reliability:  88,  // her data is never wrong; she verifies three times
+      combat:       28,  // lab scientist — avoids engagement entirely
+      survival:     65,  // mobile station makes her hard to pin down
+      morale:       70,  // dispassionate; the work keeps her grounded
+      intel:        95,  // sample #52, crystalline formations, equilateral geometry
+      adaptability: 72,  // has lost three lab setups and rebuilt each time
+    },
+    talents: ['Obsedia Sample Analysis', 'Chemical Testing', 'Data Documentation', 'Crystallography'],
     known: ['Suhana.28', 'Dmitri_15', 'Lars_09'],
-    lore: 'Sample #47 from Obsedia rain contained crystalline structures that should not form in liquid. They are geometrically perfect. She has stopped publishing sample photos.',
+    lore: 'Sample #47 from Obsedia rain contained crystalline structures that should not form in liquid. They are geometrically perfect — equilateral triangles at 60°. She has stopped publishing sample photos.',
     freq: '99.9',
     chatPersonality: 'data-driven, calm, only speaks in verifiable facts, occasionally says something chilling as if it is ordinary, refuses speculation',
   },
@@ -301,7 +308,15 @@ const CHARACTERS = [
     location: 'Moscow, Russia — underground bunker, Sector 4', region: 'europe', status: 'active',
     personality: 'Narcissistic and almost always right. Believes the outbreak is a secondary phenomenon — the signal is the primary event. Currently chasing the source of 88.7\'s interference pattern.',
     kage: false,
-    stats: { threat: 28, signal: 95, survival: 50, anomaly: 85 },
+    stats: {
+      reliability:  55,  // brilliant but dismissive; will ghost you if bored
+      combat:       35,  // below average, doesn't care about fighting
+      survival:     50,  // bunker holds but he'd be helpless without it
+      morale:       78,  // ego is his shield — unshakeable self-belief
+      intel:        95,  // 40-page paper deleted from every server within hours
+      adaptability: 68,  // adapts his theories, not his surroundings
+    },
+    talents: ['Prion Signal Theory', 'Pattern Decryption', 'Neural Broadcast Research', '40-page Papers Nobody Asked For'],
     known: ['Lars_09', 'Amara_21'],
     lore: 'Published a 40-page internal paper claiming the prion theory is wrong — the infection is a signal being broadcast into neural tissue. The paper was deleted from every server it was uploaded to within hours.',
     freq: '103.5',
@@ -312,7 +327,15 @@ const CHARACTERS = [
     location: 'Dublin, Ireland — rooftop, Connolly Quarter', region: 'europe', status: 'active',
     personality: 'Obsessed with March 31st to the point that other survivors worry about him. But he saw the sky glitch. He saw the silver shimmer on the moon. He cannot let it go and he is right not to.',
     kage: false,
-    stats: { threat: 10, signal: 35, survival: 60, anomaly: 90 },
+    stats: {
+      reliability:  62,  // his data is real but delivery is erratic
+      combat:       32,  // rooftop dweller, avoids ground level entirely
+      survival:     60,  // has lasted 180 days on one rooftop — cautious
+      morale:       38,  // consumed by obsession; sleep is inconsistent
+      intel:        80,  // 14-city moon shimmer correlation is solid
+      adaptability: 55,  // stuck in one place, one fixation
+    },
+    talents: ['Sky Observation', 'Anomaly Cataloguing', 'Cross-city Correlation', 'March 31st Research'],
     known: ['Som25', 'Lars_09'],
     lore: 'Was on the rooftop for an entirely unrelated reason the night of March 31st. Has since spent 180 days cataloguing every anomalous sky event from the memory of other survivors. The moon shimmer happened in 14 different cities simultaneously.',
     freq: '88.7',
@@ -323,7 +346,15 @@ const CHARACTERS = [
     location: 'Unknown — signal origin: untraceable', region: 'kage', status: 'kage',
     personality: 'Not human. Or was human. Transmits fragmented messages on 88.7 that contain information it should not have. Aware of the nine erased people. Possibly aware of Som.',
     kage: true,
-    stats: { threat: 0, signal: 100, survival: 0, anomaly: 100 },
+    stats: {
+      reliability:    0,  // cannot be relied on in any conventional sense
+      combat:         0,  // no physical presence
+      survival:     100,  // cannot be killed; no known body
+      morale:         0,  // concept does not apply
+      intel:        100,  // knows things before they happen
+      adaptability: 100,  // exists outside normal causality
+    },
+    talents: ['Pre-cognitive Transmission', '88.7 FM Hijack', 'Reality Indexing', 'The Nine'],
     known: ['Som25'],
     lore: 'First detected on Day 0 — before the outbreak was publicly acknowledged. Knows names. Knows locations. References events that have not happened yet. Has never been traced to a physical transmitter.',
     freq: '88.7',
@@ -335,7 +366,8 @@ const CHARACTERS = [
 let currentFilter = 'all';
 let currentChat = null;
 let chatHistory = [];
-let signalAnimFrame = null;
+// Characters loaded from Supabase (custom ones from admin) merge into this
+let ALL_CHARACTERS = [...CHARACTERS];
 
 // ── FILTER ────────────────────────────────────────────────
 function setFilter(filter, btn) {
@@ -345,9 +377,7 @@ function setFilter(filter, btn) {
   applyFilters(document.getElementById('search-input').value);
 }
 
-function searchCards(query) {
-  applyFilters(query);
-}
+function searchCards(query) { applyFilters(query); }
 
 function applyFilters(query='') {
   const q = query.toLowerCase().trim();
@@ -356,9 +386,10 @@ function applyFilters(query='') {
     const name = card.dataset.name || '';
     const region = card.dataset.region || '';
     const isKage = card.dataset.kage === 'true';
+    const status = card.dataset.status || '';
 
     let show = true;
-    if (currentFilter === 'active' && isKage) show = false;
+    if (currentFilter === 'active' && (isKage || status === 'kia' || status === 'mia')) show = false;
     if (currentFilter === 'kage' && !isKage) show = false;
     if (currentFilter === 'bd' && region !== 'bd') show = false;
     if (currentFilter === 'asia' && region !== 'asia' && region !== 'bd') show = false;
@@ -371,22 +402,21 @@ function applyFilters(query='') {
 
   const empty = document.getElementById('empty-state');
   empty.style.display = visible === 0 ? 'block' : 'none';
-  document.getElementById('page-count').textContent = `SHOWING ${visible} OF ${CHARACTERS.length} DOSSIERS`;
+  document.getElementById('page-count').textContent = `SHOWING ${visible} OF ${ALL_CHARACTERS.length} DOSSIERS`;
 }
 
 // ── CARD TOGGLE (expand) ───────────────────────────────────
 function toggleExpand(name) {
-  const card = document.querySelector(`[data-name="${name}"]`);
+  const card = document.querySelector(`[data-name="${CSS.escape(name)}"]`);
   if (!card) return;
   const expand = card.querySelector('.card-expand');
   expand.classList.toggle('open');
 }
 
-// ── STAT BAR COLOR ─────────────────────────────────────────
-function statColor(key, isKage) {
-  if (isKage) return 'purple';
-  const map = { threat:'red', signal:'orange', survival:'green', anomaly:'red' };
-  return map[key] || 'red';
+// ── STAT COLOR ─────────────────────────────────────────────
+function statColorClass(key, isKage) {
+  if (isKage) return 'kage-stat';
+  return key; // matches CSS class name
 }
 
 // ── BUILD CARD ─────────────────────────────────────────────
@@ -394,36 +424,67 @@ function buildCard(char) {
   const card = document.createElement('div');
   card.className = 'dossier-card' + (char.kage ? ' kage' : '');
   card.dataset.name = char.name;
-  card.dataset.region = char.region;
+  card.dataset.region = char.region || 'unknown';
   card.dataset.kage = char.kage;
+  card.dataset.status = char.status;
 
-  const statusClass = char.kage ? 'status-kage' : 'status-active';
-  const statusLabel = char.kage ? 'TRANSMITTING' : 'ACTIVE';
+  const statusMap = {
+    active: { cls: 'status-active', label: 'ACTIVE' },
+    unknown: { cls: 'status-unknown', label: 'UNKNOWN' },
+    kia: { cls: 'status-kia', label: 'K.I.A.' },
+    mia: { cls: 'status-mia', label: 'M.I.A.' },
+    kage: { cls: 'status-kage', label: 'TRANSMITTING' },
+  };
+  const st = statusMap[char.status] || statusMap.unknown;
 
-  const statRows = Object.entries(char.stats).map(([key, val]) => `
-    <div class="stat-row">
-      <div class="stat-label">${key.toUpperCase()}</div>
-      <div class="stat-track"><div class="stat-fill ${statColor(key, char.kage)}" style="width:0%" data-target="${val}"></div></div>
-    </div>
-  `).join('');
+  const stats = char.stats || {};
+  const statOrder = char.kage
+    ? ['survival', 'intel', 'adaptability', 'reliability', 'combat', 'morale']
+    : ['reliability', 'combat', 'survival', 'morale', 'intel', 'adaptability'];
 
-  const associates = char.known.map(n =>
+  const statLabel = {
+    reliability: 'RELIABILITY', combat: 'COMBAT', survival: 'SURVIVAL',
+    morale: 'MORALE', intel: 'INTEL', adaptability: 'ADAPT.'
+  };
+
+  const statRows = statOrder.map(key => {
+    const val = stats[key] ?? 0;
+    const cls = statColorClass(key, char.kage);
+    return `
+      <div class="stat-block">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <div class="stat-label">${statLabel[key] || key.toUpperCase()}</div>
+          <div class="stat-value">${val}</div>
+        </div>
+        <div class="stat-track"><div class="stat-fill ${cls}" style="width:0%" data-target="${val}"></div></div>
+      </div>`;
+  }).join('');
+
+  const talents = (char.talents || []).map(t =>
+    `<div class="talent-tag${char.kage ? ' sig' : ''}">${t}</div>`
+  ).join('');
+
+  const associates = (char.known || []).map(n =>
     `<div class="associate-tag${n === 'SIGNAL_KAGE' ? ' kage-tag' : ''}">${n}</div>`
   ).join('');
 
   card.innerHTML = `
     <div class="card-head">
-      <div class="card-flag">${char.flag}</div>
+      <div class="card-flag">${char.flag || '📡'}</div>
       <div>
         <div class="card-name">${char.name}</div>
         <div class="card-role">${char.role}</div>
       </div>
-      <div class="card-status ${statusClass}">${statusLabel}</div>
+      <div class="card-status ${st.cls}">${st.label}</div>
     </div>
-    <div class="card-body" onclick="toggleExpand('${char.name}')">
+    <div class="card-body" onclick="toggleExpand('${char.name.replace(/'/g,"\\'")}')">
       <div class="card-location"><strong>LOCATION:</strong> ${char.location}</div>
       <div class="card-personality">${char.personality}</div>
-      <div class="stat-bars">${statRows}</div>
+      <div class="stats-section">
+        <div class="stats-header">// FIELD ASSESSMENT</div>
+        <div class="stat-grid">${statRows}</div>
+      </div>
+      ${talents ? `<div class="talents-row">${talents}</div>` : ''}
       <div class="card-messages">
         <div class="messages-label">LAST TRANSMISSIONS — GLOBAL CHANNEL</div>
         <div class="msg-item loading" id="msgs-${char.name}">// loading signal history...</div>
@@ -432,23 +493,20 @@ function buildCard(char) {
     <div class="card-expand" id="expand-${char.name}">
       <div class="expand-section">
         <div class="expand-label">// CLASSIFIED NOTES</div>
-        <div class="expand-text">${char.lore}</div>
+        <div class="expand-text">${char.lore || '// REDACTED'}</div>
       </div>
-      <div class="expand-section">
+      ${associates ? `<div class="expand-section">
         <div class="expand-label">// KNOWN ASSOCIATES</div>
         <div class="known-associates">${associates}</div>
-      </div>
+      </div>` : ''}
       <div class="expand-section">
         <div class="expand-label">// ACTIVE FREQUENCY</div>
-        <div class="freq-display">${char.freq} FM</div>
+        <div class="freq-display">${char.freq || '—'} ${char.freq && char.freq !== '—' ? 'FM' : ''}</div>
       </div>
     </div>
     <div class="card-footer">
-      <button class="contact-btn" onclick="openChat('${char.name}');event.stopPropagation();">
+      <button class="contact-btn" onclick="openChat('${char.name.replace(/'/g,"\\'")}');event.stopPropagation();">
         ${char.kage ? '📡 ATTEMPT CONTACT' : '💬 OPEN CHANNEL'}
-      </button>
-      <button class="contact-btn signal-btn" onclick="openSignal('${char.name}');event.stopPropagation();">
-        📻 TUNE SIGNAL
       </button>
     </div>
     <div class="stamp">NODE 09</div>
@@ -458,23 +516,20 @@ function buildCard(char) {
 
 // ── ANIMATE STAT BARS ──────────────────────────────────────
 function animateStatBars() {
-  document.querySelectorAll('.stat-fill').forEach(bar => {
+  document.querySelectorAll('.stat-fill[data-target]').forEach(bar => {
     const target = bar.dataset.target;
     setTimeout(() => { bar.style.width = target + '%'; }, 300 + Math.random() * 400);
   });
 }
 
 // ── MESSAGES ──────────────────────────────────────────────
-async function loadLastMessages(username, count = 3) {
+async function loadLastMessages(username, count = 2) {
   if (!window.sb) return [];
   try {
     const { data } = await window.sb
-      .from('messages')
-      .select('content,created_at')
-      .eq('username', username)
-      .eq('room_id', 'global')
-      .order('created_at', { ascending: false })
-      .limit(count);
+      .from('messages').select('content,created_at')
+      .eq('username', username).eq('room_id', 'global')
+      .order('created_at', { ascending: false }).limit(count);
     return data || [];
   } catch { return []; }
 }
@@ -514,34 +569,54 @@ async function fillMessages(char) {
   }
 }
 
-// ── WORLD STATE ───────────────────────────────────────────
-async function loadWorldState() {
+// ── LOAD CUSTOM CHARACTERS FROM SUPABASE ──────────────────
+async function loadCustomCharacters() {
   if (!window.sb) return;
   try {
-    const { data } = await window.sb.from('world_state').select('*').limit(1).single();
-    if (!data) return;
-    const d = document.getElementById('wb-day');
-    const g = document.getElementById('wb-ghuul');
-    const o = document.getElementById('wb-obs');
-    if (d) d.textContent = data.day || '180';
-    if (g) g.textContent = data.ghuuls || '173';
-    if (o) { o.textContent = data.obsedia ? 'ACTIVE' : 'INACTIVE'; o.style.color = data.obsedia ? '#cc0000' : '#330000'; }
-  } catch {}
-}
+    const { data } = await window.sb
+      .from('bot_profiles')
+      .select('*')
+      .order('created_at', { ascending: true });
+    if (!data || !data.length) return;
 
-// ── ONLINE COUNT ──────────────────────────────────────────
-async function loadOnlineCount() {
-  if (!window.sb) return;
-  try {
-    const fiveMin = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-    const { count } = await window.sb
-      .from('messages')
-      .select('username', { count: 'exact', head: true })
-      .eq('room_id', 'global')
-      .gte('created_at', fiveMin);
-    const el = document.getElementById('wb-online');
-    if (el) el.textContent = count || '0';
-  } catch {}
+    const existingNames = CHARACTERS.map(c => c.name.toLowerCase());
+    const newChars = [];
+
+    data.forEach(row => {
+      if (existingNames.includes((row.name || '').toLowerCase())) return;
+      // Parse stats from personality JSON or defaults
+      let stats = { reliability: 50, combat: 40, survival: 50, morale: 50, intel: 50, adaptability: 50 };
+      let talents = [];
+      try {
+        const parsed = JSON.parse(row.extra_data || '{}');
+        if (parsed.stats) stats = { ...stats, ...parsed.stats };
+        if (parsed.talents) talents = parsed.talents;
+      } catch {}
+
+      newChars.push({
+        name: row.name || 'UNKNOWN',
+        flag: row.flag || '📡',
+        role: row.role || 'Unknown Role',
+        location: row.location || 'Unknown Location',
+        region: row.region || 'unknown',
+        status: row.status || 'unknown',
+        personality: row.personality || 'No data available.',
+        kage: false,
+        stats,
+        talents,
+        known: [],
+        lore: row.system_prompt || '// NO ADDITIONAL DATA',
+        freq: '—',
+        chatPersonality: row.personality || '',
+      });
+    });
+
+    ALL_CHARACTERS = [...CHARACTERS, ...newChars];
+    return newChars;
+  } catch (e) {
+    console.warn('[Characters] Could not load custom chars:', e.message);
+    return [];
+  }
 }
 
 // ── CHAT SYSTEM ───────────────────────────────────────────
@@ -612,29 +687,25 @@ const CHAT_RESPONSES = {
 };
 
 function openChat(name) {
-  const char = CHARACTERS.find(c => c.name === name);
+  const char = ALL_CHARACTERS.find(c => c.name === name);
   if (!char) return;
   currentChat = char;
   chatHistory = [];
 
   const shell = document.getElementById('chat-shell');
   shell.className = 'chat-shell' + (char.kage ? ' kage-chat' : '');
-
   document.getElementById('chat-name').textContent = char.name + ' — ' + char.role;
   document.getElementById('chat-status').textContent = char.kage ? '// SIGNAL UNSTABLE — PROCEED' : '// CHANNEL OPEN';
   document.getElementById('chat-messages').innerHTML = '';
   document.getElementById('chat-typing').textContent = '';
   document.getElementById('chat-input').value = '';
-
   document.getElementById('chat-modal').classList.add('open');
 
-  // Opening message
   setTimeout(() => {
-    const responses = CHAT_RESPONSES[name];
+    const responses = CHAT_RESPONSES[name] || [["// No response. Signal lost."]];
     const opener = responses[Math.floor(Math.random() * responses.length)];
     typeMessages(opener, char.kage);
   }, 800);
-
   setTimeout(() => document.getElementById('chat-input').focus(), 300);
 }
 
@@ -648,16 +719,13 @@ async function sendChat() {
   const msg = input.value.trim();
   if (!msg || !currentChat) return;
   input.value = '';
-
   addChatMsg(msg, 'you');
-
   const typing = document.getElementById('chat-typing');
   typing.textContent = currentChat.name + ' is transmitting...';
-
   const delay = currentChat.kage ? 600 + Math.random() * 1400 : 800 + Math.random() * 1200;
   setTimeout(() => {
     typing.textContent = '';
-    const responses = CHAT_RESPONSES[currentChat.name];
+    const responses = CHAT_RESPONSES[currentChat.name] || [["// Signal lost."]];
     const response = responses[Math.floor(Math.random() * responses.length)];
     typeMessages(response, currentChat.kage);
   }, delay);
@@ -688,108 +756,11 @@ document.getElementById('chat-modal').addEventListener('click', e => {
   if (e.target === document.getElementById('chat-modal')) closeChat();
 });
 
-// ── SIGNAL TUNER ──────────────────────────────────────────
-const SIGNAL_MESSAGES = {
-  'Som25':     ['no broadcast freq. cannot reach.', '...', 'try the global channel.'],
-  'Lars_09':   ['88.7 FM // NODE 09 RELAY', 'All clear. Monitoring.', 'Anomaly count stable at 7.'],
-  'Yuki.12':   ['88.7 // MORSE BURST', '... --- ...', 'SHIRO ONI · SECTOR 4 · BEARING 247'],
-  'Suhana.28': ['91.3 FM // DHAKA RELAY', 'Third floor holding.', 'Rain stopped 40 minutes ago.'],
-  'Amara_21':  ['99.9 FM // LAGOS LAB', 'Sample 52 analysis running.', 'Crystal formation confirmed.'],
-  'Dmitri_15': ['103.5 FM // BUNKER SECTOR 4', 'Signal theory: confirmed.', 'All models are wrong. Mine is less wrong.'],
-  'Finn_22':   ['88.7 FM // DUBLIN ROOFTOP', 'March 31st.', 'The sky.'],
-  'SIGNAL_KAGE':['88.7 FM // ORIGIN: UNKNOWN', '0.315126', 'nine of them. only one remembers.', 'ask the question.'],
-};
-
-function openSignal(name) {
-  const char = CHARACTERS.find(c => c.name === name);
-  if (!char) return;
-
-  document.getElementById('signal-name').textContent = name + ' · ' + char.freq + ' FM';
-  document.getElementById('signal-freq').textContent = char.freq;
-  document.getElementById('signal-msgs').innerHTML = '';
-  document.getElementById('signal-modal').classList.add('open');
-
-  startSignalCanvas(char.kage);
-
-  const msgs = SIGNAL_MESSAGES[name] || ['// NO SIGNAL'];
-  msgs.forEach((m, i) => {
-    setTimeout(() => {
-      const el = document.createElement('div');
-      el.className = 'signal-item';
-      el.textContent = m;
-      el.style.animationDelay = '0s';
-      document.getElementById('signal-msgs').appendChild(el);
-    }, 400 + i * 600);
-  });
-}
-
-function closeSignal() {
-  document.getElementById('signal-modal').classList.remove('open');
-  if (signalAnimFrame) { cancelAnimationFrame(signalAnimFrame); signalAnimFrame = null; }
-}
-
-function tuneSignal() {
-  document.getElementById('signal-msgs').innerHTML = '';
-  const msgs = ['// RETUNING...', '// STATIC', '// SIGNAL ACQUIRED'];
-  msgs.forEach((m, i) => {
-    setTimeout(() => {
-      const el = document.createElement('div');
-      el.className = 'signal-item';
-      el.textContent = m;
-      document.getElementById('signal-msgs').appendChild(el);
-    }, i * 500);
-  });
-}
-
-function startSignalCanvas(isKage) {
-  if (signalAnimFrame) cancelAnimationFrame(signalAnimFrame);
-  const canvas = document.getElementById('signal-canvas');
-  const ctx = canvas.getContext('2d');
-  canvas.width = canvas.offsetWidth || 368;
-  canvas.height = 40;
-  let t = 0;
-  const color = isKage ? '#7b00ff' : '#cc0000';
-
-  function draw() {
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
-    ctx.beginPath();
-    ctx.strokeStyle = color;
-    ctx.lineWidth = 1;
-    for (let x = 0; x < canvas.width; x++) {
-      const noise = (Math.random() - 0.5) * (isKage ? 12 : 8);
-      const wave = Math.sin((x + t) * 0.08) * 8 + Math.sin((x + t) * 0.02) * 4;
-      const y = 20 + wave + noise;
-      x === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
-    }
-    ctx.stroke();
-    t += 3;
-    signalAnimFrame = requestAnimationFrame(draw);
-  }
-  draw();
-}
-
-document.getElementById('signal-modal').addEventListener('click', e => {
-  if (e.target === document.getElementById('signal-modal')) closeSignal();
-});
-
 // ── RENDER ALL ────────────────────────────────────────────
 async function renderAll() {
   const grid = document.getElementById('dossier-grid');
-  CHARACTERS.forEach(char => {
-    const card = buildCard(char);
-    grid.appendChild(card);
-  });
 
-  document.getElementById('page-count').textContent = `SHOWING ${CHARACTERS.length} OF ${CHARACTERS.length} DOSSIERS`;
-
-  // Animate stat bars after a tick
-  requestAnimationFrame(() => requestAnimationFrame(animateStatBars));
-
-  // Load world state
-  loadWorldState();
-  loadOnlineCount();
-
-  // Wait for supabase then load messages
+  // Wait for Supabase then load custom chars
   const waitForSB = () => new Promise(resolve => {
     if (window.sb) return resolve(window.sb);
     window.addEventListener('supabase-config-ready', () => resolve(window.sb), { once: true });
@@ -797,10 +768,26 @@ async function renderAll() {
   });
 
   const sb = await waitForSB();
-  if (!sb) return;
 
-  for (const char of CHARACTERS) {
-    await fillMessages(char);
+  // Try to load custom characters from admin
+  if (sb) {
+    await loadCustomCharacters();
+  }
+
+  // Render all chars
+  ALL_CHARACTERS.forEach(char => {
+    const card = buildCard(char);
+    grid.appendChild(card);
+  });
+
+  document.getElementById('page-count').textContent = `SHOWING ${ALL_CHARACTERS.length} OF ${ALL_CHARACTERS.length} DOSSIERS`;
+  requestAnimationFrame(() => requestAnimationFrame(animateStatBars));
+
+  // Load messages
+  if (sb) {
+    for (const char of ALL_CHARACTERS) {
+      await fillMessages(char);
+    }
   }
 }
 
