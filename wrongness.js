@@ -18,6 +18,49 @@
   localStorage.setItem('_w_vc', W.visitCount);
   W.driftLevel = W.visitCount >= 10 ? 3 : W.visitCount >= 5 ? 2 : W.visitCount >= 2 ? 1 : 0;
 
+  // ── BREAKDOWN EFFECT: 5th visit chaos, 6th normal (reality question) ──
+  const breakdownEffect = () => {
+    const vc = W.visitCount;
+    if (vc === 5) {
+      // 5th visit only: extreme CSS breakdown
+      const breakStyle = document.createElement('style');
+      breakStyle.id = '_w_breakdown_5th';
+      breakStyle.textContent = `
+        * { filter: invert(0.05) hue-rotate(180deg); }
+        body { display: grid; gap: 2px; }
+        body > * { transform: rotate(${Math.random() * 6 - 3}deg) scaleX(${0.95 + Math.random() * 0.1}); opacity: 0.92; }
+        @keyframes breakGlitch { 0%,100%{filter:blur(0px)} 50%{filter:blur(2px)} }
+        html { animation: breakGlitch 0.2s steps(2) infinite; }
+        * { text-shadow: ${Math.random() * 4 - 2}px ${Math.random() * 4 - 2}px 8px rgba(255,0,0,0.3); }
+      `;
+      document.head.appendChild(breakStyle);
+      console.error('%c[BREAKDOWN] 5TH VISIT INITIATED', 'color:#ff0000;font-size:16px;font-weight:bold');
+      
+      // Remove on 6th visit
+      const removeOnNextVisit = () => {
+        const nextVisit = parseInt(localStorage.getItem('_w_vc') || '5');
+        if (nextVisit === 6) {
+          const style = document.getElementById('_w_breakdown_5th');
+          if (style) {
+            style.textContent = `
+              * { filter: none !important; }
+              body > * { transform: none !important; opacity: 1 !important; }
+              html { animation: none !important; }
+              * { text-shadow: none !important; }
+            `;
+            after(3000, () => { style.remove(); });
+            console.info('%c[RECOVERED] SYSTEMS NORMAL. WAS IT REAL? 6TH VISIT', 'color:#00ff00;font-size:14px');
+          }
+        }
+      };
+      
+      // Check on visibility change (when user returns)
+      document.addEventListener('visibilitychange', removeOnNextVisit);
+      every(2000, removeOnNextVisit);
+    }
+  };
+  breakdownEffect();
+
   const isNight = W.hour >= 22 || W.hour <= 4;
   const isLateNight = W.hour >= 0 && W.hour <= 3;
   if (isNight && W.driftLevel < 3) W.driftLevel = Math.min(W.driftLevel + 1, 3);
