@@ -121,19 +121,19 @@
   // 4. GALLERY LORE — inject data-lore attributes invisibly
   // ══════════════════════════════════════════════════════════════
   const GALLERY_LORE = {
-    'DAWNING SUNSET': 'Photographed from the roof of Suhana\'s shelter on Day 12 — the last sunset before the Obsedia rain turned the sky black.',
+    'DAWNING SUNSET': 'the last sunset before the Obsedia rain turned the sky black.',
     'DEATH IN THE MORNING': 'Photographed by Mateo_23, Day 47. The Bhromito leave no bodies. Only this.',
-    'DREAM': 'Som\'s recurring dream since March 31st — nine figures at the edge of something that might be water, might be sky.',
-    'EVER LASTING PARADISE 2': 'The Moon Dome interior, leaked from an unverified source. No record of who took it.',
+    'DREAM': 'nine figures at the edge of something that might be water, might be sky.',
+    'EVER LASTING PARADISE 2': 'No record of who took it.',
     'HAPPY BIRTHDAY KAT': 'The last photograph taken before the signal scrambled every camera in the northern districts.',
-    'HARD LIFE': 'Ingrid.05 transmitted this from the German border on Day 33, hours before the Fog of Medusa moved east.',
-    'HER VIEW': 'Anne\'s apartment window. Photographed by Som before March 31st. He cannot stop looking at it.',
+    'HARD LIFE': 'Ingrid.05 transmitted this from the German border on Day 33',
+    'HER VIEW': 'Anne\'s face. Photographed by Som before March 25th. He cannot stop looking at it.',
     'MINDSPACE': 'Recovered from a corrupted drive in the Blank Zone archive. No creator identified. Timestamp: 2029.',
     'MURMURATION': 'The Great Migration photographed mid-flight. The birds know something. They have always known.',
-    'NIBIUS': 'Caught on a security camera in Budapest on Day 91. The figure has been classified as a Ghuul variant — but Ghuuls do not move like this.',
-    'PRIMO': 'First documented Shiro Oni sighting from Tokyo. Yuki.12 was the photographer. She survived.',
-    'SCROCHING': 'The result of Obsedia rain on concrete after seven consecutive nights. No known dissolution mechanism.',
-    'SERPHIRIC BLOOM': 'The flowers that bloomed on the day of the outbreak and have not stopped blooming since. They have no scent.',
+    'NIBIUS': 'Earth does not look the same after the black rain started. Are we still on Earth?.',
+    'PRIMO': 'A cute fluffy dog. Who\'s dog you ask? Yuki.12 was the photographer. She likes them doggos.',
+    'SCROCHING': 'The summer that made every single Skorks die off.',
+    'SERPHIRIC BLOOM': 'Events from a dream where I saw a meteor broke down and burst into a great blue haze.',
     'STRANGERS': 'Node 09 received this with no sender information. The faces are not recognizable. The location is not identifiable. It arrived on 88.7.',
     'THE STRANGE DREAMS': 'Documented dream imagery consistent across fourteen unconnected survivors who have never met. The shape appears in all of them.',
   };
