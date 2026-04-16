@@ -437,6 +437,11 @@ header {
   font-size: 7px;
   color: #00ff9c;
   letter-spacing: 1px;
+  animation: flicker 0.15s infinite;
+}
+@keyframes flicker {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.3; }
 }
 .signal-cred {
   font-family: "Press Start 2P", monospace;
