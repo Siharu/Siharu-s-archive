@@ -304,11 +304,12 @@
   }
 
   // ══════════════════════════════════════════════════════════════
-  // 7. WORLD STATE PANEL (all pages except index.html, when logged in)
+  // 7. WORLD STATE PANEL (all pages except index.html, stories.html, chapters.html)
   // ══════════════════════════════════════════════════════════════
   function initWorldStatePanel() {
-    // Don't show on index.html
-    if (window.location.pathname === '/' || window.location.pathname.endsWith('index.html')) return;
+    // Don't show on index.html, stories.html, or chapters.html
+    if (window.location.pathname === '/' || window.location.pathname.endsWith('index.html') || 
+        window.location.pathname.endsWith('stories.html') || window.location.pathname.endsWith('chapters.html')) return;
     if (document.getElementById('world-state-panel')) return;
     const panel = document.createElement('div');
     panel.id = 'world-state-panel';
