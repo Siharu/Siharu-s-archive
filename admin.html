@@ -1047,16 +1047,29 @@ SIGNAL_KAGE broadcasts on 88.7 FM. Identity unknown. May be an AI fragment or in
         <div class="section" id="sec-media-gallery">
           <div class="panel">
             <div class="panel-title">🖼 GALLERY MANAGEMENT</div>
-            <p style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:16px;line-height:1.8;">Gallery images are stored in the /images/ folder. To add images, upload them to your project and reference the path here for documentation.</p>
-            <div class="panel-grid">
-              <div class="f-group"><label class="f-label">IMAGE PATH</label><input type="text" class="f-input" id="gal-path" placeholder="images/dawning_sunset.png"/></div>
-              <div class="f-group"><label class="f-label">TITLE</label><input type="text" class="f-input" id="gal-title" placeholder="DAWNING SUNSET"/></div>
+            <p style="font-family:var(--mono);font-size:10px;color:var(--text-dim);margin-bottom:16px;line-height:1.8;">Add, caption, and remove gallery images live. Changes sync to Supabase and appear on gallery.html immediately. <strong style="color:var(--accent)">Caption</strong> shows in the fullscreen viewer.</p>
+            <input type="hidden" id="gal-edit-id" value="">
+            <div style="display:flex;gap:20px;align-items:flex-start;">
+              <div id="gal-preview-wrap" style="flex-shrink:0;width:120px;height:120px;border:1px solid var(--border);background:#0a0a0a;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px;">
+                <img id="gal-preview-img" src="" alt="" style="max-width:100%;max-height:100%;display:none;object-fit:cover;">
+                <span id="gal-preview-placeholder" style="font-family:var(--mono);font-size:9px;color:var(--text-dead);text-align:center;padding:8px;line-height:1.5;">// NO<br>PREVIEW</span>
+              </div>
+              <div style="flex:1;">
+                <div class="panel-grid">
+                  <div class="f-group"><label class="f-label">IMAGE PATH</label><input type="text" class="f-input" id="gal-path" placeholder="images/dawning_sunset.png" oninput="previewGalleryImage(this.value)"/></div>
+                  <div class="f-group"><label class="f-label">TITLE</label><input type="text" class="f-input" id="gal-title" placeholder="DAWNING SUNSET"/></div>
+                  <div class="f-group full"><label class="f-label">CAPTION <span style="color:var(--text-dead);font-weight:normal;">— shown in fullscreen viewer</span></label><input type="text" class="f-input" id="gal-caption" placeholder="Pre-outbreak documentation. Field report 88.7 FM."/></div>
+                </div>
+              </div>
             </div>
-            <div class="f-actions"><button class="btn btn-red" onclick="saveGalleryItem()">➕ LOG IMAGE</button></div>
+            <div class="f-actions" style="margin-top:12px;">
+              <button class="btn btn-red" id="gal-save-btn" onclick="saveGalleryItem()">➕ LOG IMAGE</button>
+              <button class="btn btn-ember" id="gal-cancel-btn" onclick="cancelGalleryEdit()" style="display:none;">✕ CANCEL EDIT</button>
+            </div>
           </div>
           <div class="panel">
             <div class="panel-title">📸 IMAGE LOG</div>
-            <div class="tbl-wrap"><table class="tbl"><thead><tr><th>TITLE</th><th>PATH</th><th>ACTIONS</th></tr></thead><tbody id="gal-list"><tr><td colspan="3" class="tbl-empty">No images logged</td></tr></tbody></table></div>
+            <div class="tbl-wrap"><table class="tbl"><thead><tr><th style="width:60px">IMG</th><th>TITLE</th><th>CAPTION</th><th>ACTIONS</th></tr></thead><tbody id="gal-list"><tr><td colspan="4" class="tbl-empty">No images logged</td></tr></tbody></table></div>
           </div>
         </div>
 
@@ -1403,7 +1416,7 @@ async function loadBots() {
 
 async function loadGallery() {
   const { data } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
-  if (data) S.data.gallery = data.map(r => ({ id: r.id, path: r.path, title: r.title }));
+  if (data) S.data.gallery = data.map(r => ({ id: r.id, path: r.path, title: r.title, caption: r.caption || '' }));
 }
 
 async function loadBehaviors() {
@@ -1984,23 +1997,67 @@ function renderBotList() {
 // ════════════════════════════════════════════════════════════════
 //  GALLERY
 // ════════════════════════════════════════════════════════════════
+function previewGalleryImage(path) {
+  const img = document.getElementById('gal-preview-img');
+  const ph  = document.getElementById('gal-preview-placeholder');
+  if (!path) { img.style.display='none'; img.src=''; if(ph) ph.style.display=''; return; }
+  img.src = path;
+  img.style.display = 'block';
+  if (ph) ph.style.display = 'none';
+  img.onerror = () => { img.style.display='none'; if(ph) ph.style.display=''; };
+}
+
+function editGalleryItem(id) {
+  const g = S.data.gallery.find(x => x.id === id);
+  if (!g) return;
+  document.getElementById('gal-edit-id').value  = id;
+  document.getElementById('gal-path').value     = g.path;
+  document.getElementById('gal-title').value    = g.title;
+  document.getElementById('gal-caption').value  = g.caption || '';
+  previewGalleryImage(g.path);
+  const saveBtn   = document.getElementById('gal-save-btn');
+  const cancelBtn = document.getElementById('gal-cancel-btn');
+  if (saveBtn)   { saveBtn.textContent = '✏️ UPDATE IMAGE'; }
+  if (cancelBtn) { cancelBtn.style.display = ''; }
+  document.getElementById('gal-path').scrollIntoView({ behavior:'smooth', block:'center' });
+}
+
+function cancelGalleryEdit() {
+  document.getElementById('gal-edit-id').value  = '';
+  document.getElementById('gal-path').value     = '';
+  document.getElementById('gal-title').value    = '';
+  document.getElementById('gal-caption').value  = '';
+  previewGalleryImage('');
+  const saveBtn   = document.getElementById('gal-save-btn');
+  const cancelBtn = document.getElementById('gal-cancel-btn');
+  if (saveBtn)   { saveBtn.textContent = '➕ LOG IMAGE'; }
+  if (cancelBtn) { cancelBtn.style.display = 'none'; }
+}
+
 async function saveGalleryItem() {
+  const editId  = document.getElementById('gal-edit-id').value.trim();
   const g = {
-    path:  document.getElementById('gal-path').value.trim(),
-    title: document.getElementById('gal-title').value.trim(),
+    path:    document.getElementById('gal-path').value.trim(),
+    title:   document.getElementById('gal-title').value.trim(),
+    caption: document.getElementById('gal-caption').value.trim(),
   };
   if (!g.path || !g.title) { toast('Required fields empty', 'err'); return; }
   try {
-    await sbWrite('insert', 'gallery', g);
+    if (editId) {
+      await sbWrite('update', 'gallery', { data: g, match: { id: editId } });
+      toast('Image updated');
+    } else {
+      await sbWrite('insert', 'gallery', g);
+      toast('Image logged');
+    }
     await loadGallery();
     renderGalleryList();
-    document.getElementById('gal-path').value = '';
-    document.getElementById('gal-title').value = '';
-    toast('Image logged');
+    cancelGalleryEdit();
   } catch(e) { toast('Save failed: ' + e.message, 'err'); }
 }
 
 async function deleteGalleryItem(id) {
+  if (!confirm('Delete this image entry?')) return;
   try {
     await sbWrite('delete', 'gallery', { match: { id } });
     await loadGallery();
@@ -2010,12 +2067,19 @@ async function deleteGalleryItem(id) {
 
 function renderGalleryList() {
   const t = document.getElementById('gal-list');
-  if (!S.data.gallery.length) { t.innerHTML = '<tr><td colspan="3" class="tbl-empty">No images logged</td></tr>'; return; }
+  if (!S.data.gallery.length) { t.innerHTML = '<tr><td colspan="4" class="tbl-empty">No images logged</td></tr>'; return; }
   t.innerHTML = S.data.gallery.map(g => `
     <tr>
-      <td>${g.title}</td>
-      <td><code style="font-size:9px;color:var(--text-dead);">${g.path}</code></td>
-      <td><button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGalleryItem('${g.id}')">DEL</button></td>
+      <td style="width:52px;padding:4px;"><img src="${g.path}" alt="" style="width:48px;height:48px;object-fit:cover;border:1px solid var(--border);border-radius:2px;" onerror="this.style.display='none'"></td>
+      <td>
+        <div style="font-size:10px;font-weight:bold;">${g.title}</div>
+        <code style="font-size:8px;color:var(--text-dead);display:block;margin-top:2px;">${g.path}</code>
+      </td>
+      <td style="font-size:9px;color:var(--text-dim);max-width:180px;word-break:break-word;">${g.caption || '<span style="opacity:0.3">—</span>'}</td>
+      <td style="white-space:nowrap;">
+        <button class="btn" style="font-size:9px;padding:3px 8px;margin-right:4px;" onclick="editGalleryItem('${g.id}')">EDIT</button>
+        <button class="btn btn-danger" style="font-size:9px;padding:3px 8px;" onclick="deleteGalleryItem('${g.id}')">DEL</button>
+      </td>
     </tr>
   `).join('');
 }
