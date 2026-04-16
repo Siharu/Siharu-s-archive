@@ -1,5 +1,12 @@
 // api/chat.js — WNCORE AI Chat v3
-// Improved conversation tracking | Human-like | Deep lore | Context-aware
+// Improved conversation tracking | Human-like | Deep lore | Context-aware | Mention tracking
+
+import { createClient } from '@supabase/supabase-js';
+
+const sbClient = createClient(
+  process.env.SUPABASE_URL,
+  process.env.SUPABASE_ANON_KEY
+);
 
 const FULL_LORE = `
 === ANOTHER SKY — COMPLETE WORLD BRIEF ===
@@ -172,7 +179,41 @@ ${hist || '(channel quiet)'}
 Respond as ${charName}. Use ||| between segments. Max 3 segments. Be SPECIFIC to the conversation.`;
 }
 
+// ── MENTION ROUTING ──────────────────────────────────────────
+async function handleMentionPost(req, res) {
+  const { room_id, mentioned_by, mentioned_name, message, message_id } = req.body;
+  if (!room_id || !mentioned_by || !mentioned_name) return res.status(400).json({error:'Missing fields'});
+  try {
+    const { error: e1 } = await sbClient.from('message_mentions').insert({message_id:message_id||`${mentioned_by}_${Date.now()}`,room_id,mentioned_by,mentioned_name});
+    const { error: e2 } = await sbClient.from('user_notifications').insert({user_id:mentioned_name,type:'mention',data:{room_id,mentioned_by,message,message_id:message_id||`${mentioned_by}_${Date.now()}`}});
+    if (e1) console.error('[mention] DB error:',e1.message);
+    if (e2) console.error('[mention] Notification error:',e2.message);
+    return res.status(200).json({success:true});
+  } catch(e) { console.error('[mention] Error:',e); return res.status(500).json({error:'Mention failed'}); }
+}
+
+async function handleRoomStatusGet(req, res) {
+  const { roomId } = req.query;
+  if (!roomId) return res.status(400).json({error:'roomId required'});
+  try {
+    const { data: p, error: e1 } = await sbClient.from('room_participants').select('*').eq('room_id',roomId).eq('status','active').order('last_spoke_at',{ascending:false});
+    const { data: m, error: e2 } = await sbClient.from('message_mentions').select('*').eq('room_id',roomId).order('created_at',{ascending:false}).limit(10);
+    if (e1) throw e1;
+    const participants = (p||[]).map(x=>({name:x.participant_name,joinedAt:x.joined_at,lastSpokeAt:x.last_spoke_at,status:x.status,isAI:x.is_ai}));
+    return res.status(200).json({room_id:roomId,participants,recent_mentions:m||[],participant_count:participants.length,timestamp:new Date().toISOString()});
+  } catch(e) { console.error('[room-status] Error:',e); return res.status(500).json({error:'Status fetch failed'}); }
+}
+
 export default async function handler(req, res) {
+  res.setHeader('Access-Control-Allow-Origin',req.headers.origin||'*');
+  res.setHeader('Access-Control-Allow-Methods','GET,POST,OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers','Content-Type');
+  if (req.method==='OPTIONS') return res.status(200).end();
+  
+  // Route by method + request type
+  if (req.method==='GET') return handleRoomStatusGet(req,res);
+  if (req.method==='POST' && req.body?.mentioned_name) return handleMentionPost(req,res);
+  
   if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
 
   const { message, roomType, recentMessages, senderUsername, _adminLorebook, _worldState, _botProfiles } = req.body;
