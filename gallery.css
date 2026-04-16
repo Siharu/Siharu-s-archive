@@ -171,3 +171,47 @@ nav a:hover, nav a.active { color:var(--red); }
 .qr-label { color:var(--red); font-weight:bold; font-family:'Space Mono',monospace; font-size:0.8rem; user-select:none; }
 .back-link { color:var(--red); text-decoration:none; font-family:'Space Mono', monospace; font-size:0.8rem; }
 .back-link:hover { text-decoration:underline; }
+
+/* ── CAPTION STYLES ───────────────────────────────────────────── */
+.art-caption {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  background: rgba(0,0,0,0.85);
+  color: #888;
+  font-size: 0.5rem;
+  padding: 5px 8px;
+  line-height: 1.4;
+  letter-spacing: 0.5px;
+  transform: translateY(100%);
+  transition: transform 0.3s ease;
+  font-style: italic;
+}
+.art-card:hover .art-caption { transform: translateY(0); }
+/* when title is also showing, push caption above it */
+.art-card:hover span + .art-caption,
+.art-card span ~ .art-caption { bottom: 28px; }
+
+/* fullscreen viewer caption */
+.viewer-caption {
+  position: absolute;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 600px;
+  width: 90%;
+  text-align: center;
+  color: #666;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.6rem;
+  letter-spacing: 1px;
+  line-height: 1.6;
+  font-style: italic;
+  padding: 8px 16px;
+  border-top: 1px solid #1a1a1a;
+}
+#fullscreen-viewer { flex-direction: column; }
+#fullscreen-viewer img {
+  max-width: 88%;
+  max-height: 80vh;
+}
