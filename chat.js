@@ -213,15 +213,7 @@ function updateRoomParticipants(participants) {
 }
 
 function displayActiveParticipants(participants) {
-  if (!participants || participants.length === 0) return;
-  let div = document.getElementById('chat-active-participants');
-  if (!div) {
-    div = document.createElement('div');
-    div.id = 'chat-active-participants';
-    const header = document.getElementById('chat-header-info');
-    if (header) header.parentNode.insertBefore(div, header.nextSibling);
-  }
-  div.innerHTML = participants.map(p => `<span class="participant-tag" title="${p.name}">${p.isAI ? '🤖' : '👤'} ${p.name}</span>`).join('');
+  // Hidden - don't display participant list visually
 }
 
 function showMentionNotification(mentionedBy, message, roomId) {
