@@ -93,6 +93,164 @@ function getUser() {
   return u;
 }
 
+// ── Mention Handler ───────────────────────────────────────────
+let currentMentionQuery = null;
+let mentionSuggestions = [];
+let selectedSuggestionIndex = -1;
+let currentRoomParticipants = [];
+
+function initMentionHandler() {
+  const chatInput = document.getElementById('chat-input');
+  if (!chatInput) return;
+  chatInput.addEventListener('input', handleMentionInput);
+  chatInput.addEventListener('keydown', handleMentionKeydown);
+}
+
+function handleMentionInput(e) {
+  const input = e.target;
+  const text = input.value;
+  const cursorPos = input.selectionStart;
+  let mentionStart = -1;
+  for (let i = cursorPos - 1; i >= 0; i--) {
+    if (text[i] === '@') { mentionStart = i; break; }
+    if (text[i] === ' ' || text[i] === '\n') break;
+  }
+  if (mentionStart !== -1 && (mentionStart === 0 || /[\s\n]/.test(text[mentionStart - 1]))) {
+    const query = text.substring(mentionStart + 1, cursorPos);
+    currentMentionQuery = query;
+    showMentionSuggestions(query);
+  } else {
+    currentMentionQuery = null;
+    hideMentionSuggestions();
+  }
+}
+
+function handleMentionKeydown(e) {
+  if (!currentMentionQuery && currentMentionQuery !== '') return;
+  const dropdown = document.getElementById('chat-mention-autocomplete');
+  if (!dropdown) return;
+  switch (e.key) {
+    case 'ArrowDown': e.preventDefault(); selectedSuggestionIndex = Math.min(selectedSuggestionIndex + 1, mentionSuggestions.length - 1); updateSuggestionHighlight(); break;
+    case 'ArrowUp': e.preventDefault(); selectedSuggestionIndex = Math.max(selectedSuggestionIndex - 1, -1); updateSuggestionHighlight(); break;
+    case 'Enter': if (selectedSuggestionIndex >= 0) { e.preventDefault(); selectMentionSuggestion(mentionSuggestions[selectedSuggestionIndex]); } break;
+    case 'Escape': hideMentionSuggestions(); break;
+  }
+}
+
+function showMentionSuggestions(query) {
+  let suggestions = [];
+  const allUsers = [...Object.keys(typeof CHARACTERS !== 'undefined' ? CHARACTERS : {}), ...currentRoomParticipants.map(p => p.name)];
+  if (query.length > 0) {
+    suggestions = [...new Set(allUsers)].filter(u => u.toLowerCase().includes(query.toLowerCase())).slice(0, 8);
+  } else {
+    suggestions = currentRoomParticipants.map(p => p.name).slice(0, 5);
+  }
+  mentionSuggestions = suggestions;
+  selectedSuggestionIndex = -1;
+  if (suggestions.length === 0) { hideMentionSuggestions(); return; }
+  renderMentionDropdown(suggestions);
+}
+
+function renderMentionDropdown(suggestions) {
+  let dropdown = document.getElementById('chat-mention-autocomplete');
+  if (!dropdown) {
+    dropdown = document.createElement('div');
+    dropdown.id = 'chat-mention-autocomplete';
+    dropdown.className = 'mention-dropdown';
+    const container = document.getElementById('chat-input-box') || document.getElementById('chat-panel');
+    if (container) container.appendChild(dropdown);
+  }
+  dropdown.innerHTML = suggestions.map((s, i) => `<div class="mention-suggestion ${i === selectedSuggestionIndex ? 'selected' : ''}" data-name="${s}">${s}</div>`).join('');
+  dropdown.classList.add('visible');
+  dropdown.querySelectorAll('.mention-suggestion').forEach(el => {
+    el.onclick = () => selectMentionSuggestion(el.dataset.name);
+  });
+}
+
+function updateSuggestionHighlight() {
+  const dropdown = document.getElementById('chat-mention-autocomplete');
+  if (!dropdown) return;
+  dropdown.querySelectorAll('.mention-suggestion').forEach((el, i) => {
+    el.classList.toggle('selected', i === selectedSuggestionIndex);
+  });
+}
+
+function selectMentionSuggestion(name) {
+  const input = document.getElementById('chat-input');
+  if (!input) return;
+  const text = input.value;
+  const cursorPos = input.selectionStart;
+  let mentionStart = -1;
+  for (let i = cursorPos - 1; i >= 0; i--) {
+    if (text[i] === '@') { mentionStart = i; break; }
+    if (text[i] === ' ' || text[i] === '\n') break;
+  }
+  if (mentionStart !== -1) {
+    const before = text.substring(0, mentionStart);
+    const after = text.substring(cursorPos);
+    input.value = `${before}@${name} ${after}`;
+    input.selectionStart = input.selectionEnd = mentionStart + name.length + 2;
+    hideMentionSuggestions();
+    currentMentionQuery = null;
+  }
+}
+
+function hideMentionSuggestions() {
+  const dropdown = document.getElementById('chat-mention-autocomplete');
+  if (dropdown) dropdown.classList.remove('visible');
+}
+
+function extractMentions(text) {
+  const regex = /@([a-zA-Z0-9._-]+)/g;
+  const mentions = [];
+  let match;
+  while ((match = regex.exec(text))) mentions.push(match[1]);
+  return [...new Set(mentions)];
+}
+
+function updateRoomParticipants(participants) {
+  currentRoomParticipants = participants || [];
+}
+
+function displayActiveParticipants(participants) {
+  if (!participants || participants.length === 0) return;
+  let div = document.getElementById('chat-active-participants');
+  if (!div) {
+    div = document.createElement('div');
+    div.id = 'chat-active-participants';
+    const header = document.getElementById('chat-header-info');
+    if (header) header.parentNode.insertBefore(div, header.nextSibling);
+  }
+  div.innerHTML = participants.map(p => `<span class="participant-tag" title="${p.name}">${p.isAI ? '🤖' : '👤'} ${p.name}</span>`).join('');
+}
+
+function showMentionNotification(mentionedBy, message, roomId) {
+  const notif = document.createElement('div');
+  notif.className = 'mention-notification';
+  notif.innerHTML = `<strong>@${mentionedBy}</strong> mentioned you: ${message.substring(0, 80)}...`;
+  document.body.appendChild(notif);
+  setTimeout(() => notif.remove(), 5000);
+}
+
+async function handleMentionSave(content, roomId, userName) {
+  const mentions = extractMentions(content);
+  if (mentions.length === 0) return;
+  for (const mentioned of mentions) {
+    try {
+      await fetch('/api/chat', {
+        method: 'POST',
+        headers: {'Content-Type': 'application/json'},
+        body: JSON.stringify({
+          room_id: roomId,
+          mentioned_by: userName,
+          mentioned_name: mentioned,
+          message: content.substring(0, 200)
+        })
+      });
+    } catch(e) { console.warn('[mention] Save failed for', mentioned, e); }
+  }
+}
+
 // ── DOM Injection ─────────────────────────────────────────────
 function inject() {
   const html = `
@@ -661,6 +819,18 @@ async function joinRoom(rid, rtype) {
 
   if (!sb) { systemMsg('⚠ Signal lost — no database connection'); return; }
 
+  // Fetch room status (participants)
+  try {
+    const rmStatus = await fetch(`/api/chat?roomId=${encodeURIComponent(rid)}`);
+    if (rmStatus.ok) {
+      const status = await rmStatus.json();
+      if (status.participants) {
+        updateRoomParticipants(status.participants);
+        displayActiveParticipants(status.participants);
+      }
+    }
+  } catch (e) { console.warn('[chat] Room status fetch failed:', e); }
+
   try {
     const { data, error } = await sb.from('messages').select('*').eq('room_id', rid)
       .order('created_at', { ascending: false }).limit(50);
@@ -679,6 +849,20 @@ async function joinRoom(rid, rtype) {
     }
   } catch(e) {
     console.error('[chat] Load messages error:', e);
+  }
+
+  // Fetch active room participants
+  try {
+    const respParticipants = await fetch(`/api/chat/room-status?roomId=${rid}`);
+    if (respParticipants.ok) {
+      const roomStatus = await respParticipants.json();
+      if (roomStatus.participants && typeof updateRoomParticipants === 'function') {
+        updateRoomParticipants(roomStatus.participants);
+        displayActiveParticipants(roomStatus.participants);
+      }
+    }
+  } catch (e) {
+    console.warn('[chat] Failed to fetch room participants:', e);
   }
 
   // Realtime subscription
@@ -700,13 +884,24 @@ async function joinRoom(rid, rtype) {
       history.push(msg);
       scrollBottom();
 
+      // Check if message mentions current user and show notification
+      if (typeof extractMentions === 'function' && me) {
+        const mentions = extractMentions(msg.content);
+        if (mentions.some(m => m.toLowerCase() === me.toLowerCase())) {
+          if (typeof showMentionNotification === 'function') {
+            showMentionNotification(msg.username, msg.content, rid);
+          }
+        }
+      }
+
       if (!panelOpen) {
         unread++;
         const badge = document.getElementById('chat-unread-badge');
         badge.textContent = unread > 9 ? '9+' : unread;
         badge.classList.add('visible');
       }
-    }).subscribe();
+    })
+    .subscribe();
 }
 
 function showEmptyState() {
@@ -811,6 +1006,13 @@ async function send() {
         } else if (inserted && inserted[0] && inserted[0].id) {
           // Now we have the real DB ID — add it so realtime doesn't double-render
           renderedMsgIds.add(inserted[0].id);
+          
+          // Handle @mentions — save to tracking system
+          if (typeof handleMentionSave === 'function') {
+            handleMentionSave(content, room, me).catch(e => {
+              console.warn('[chat] Mention save failed:', e);
+            });
+          }
         }
       } catch(e) {
         console.error('[chat] Message insert exception:', e);
@@ -966,8 +1168,13 @@ function renderMsg(msg) {
   sender.className = 'msg-sender';
   if (flag) { const f = document.createElement('span'); f.className='msg-flag'; f.textContent=flag; sender.appendChild(f); }
   sender.appendChild(document.createTextNode(isOwn ? (isAdmin ? 'you ⚡' : 'you') : msg.username));
+  
   const text = document.createElement('div');
-  text.className = 'msg-text'; text.textContent = msg.content;
+  text.className = 'msg-text';
+  // Parse and highlight mentions
+  const contentWithMentions = msg.content.replace(/@([a-zA-Z0-9._-]+)/g, '<span class="msg-mention">@$1</span>');
+  text.innerHTML = contentWithMentions;
+  
   const time = document.createElement('div');
   time.className = 'msg-time';
   try {
@@ -1000,6 +1207,7 @@ function bootChat() {
   me = getUser();
   initSB();
   inject();
+  initMentionHandler();
 
   // Join global room on boot with retry
   let joinAttempts = 0;
