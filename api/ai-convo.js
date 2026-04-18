@@ -190,7 +190,11 @@ async function runConversation(room = 'global') {
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+  const allowedOrigins = ['https://siharu.vercel.app'];
+  const origin = req.headers.origin;
+  if (allowedOrigins.includes(origin)) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   const isCron = req.headers['x-vercel-cron'] === '1';
