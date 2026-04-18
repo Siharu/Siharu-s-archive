@@ -648,6 +648,9 @@
   // ══════════════════════════════════════════════════════════════
   function init() {
     const path = window.location.pathname;
+    const isIndex = path === '/' || path.endsWith('index.html');
+    const isStories = path.endsWith('stories.html');
+    const isNewspaper = path.endsWith('newspaper.html');
 
     // Universal
     initWorldStatePanel();
@@ -655,10 +658,15 @@
     patchScannerAudio();
     initAggressiveKage();
 
-    // Stories page
-    if (path.includes('stories')) {
-      patchStoryTVHover();
+    // Community widgets — only on index, stories, newspaper
+    if (isIndex || isStories || isNewspaper) {
       initCommunityWidget();
+      initDecodedSignalsBoard();
+    }
+
+    // Stories page
+    if (isStories) {
+      patchStoryTVHover();
       setTimeout(initDecodedSignalsBoard, 500);
     }
 

@@ -1043,99 +1043,50 @@ async function triggerAI(msg) {
 
   const currentRoom = room || 'global';
   const currentRoomType = roomType || 'global';
+  const currentMe = me || 'User';
 
-  console.log('[AI] Triggering AI response for room:', currentRoom, 'type:', currentRoomType);
+  console.log('[AI] Triggering for room:', currentRoom);
+
+  const typingTimeout = setTimeout(() => {
+    if (aiPending) showTyping('survivors...');
+  }, 1500);
 
   try {
-    const res = await fetch('/api/ai?action=chat', {
+    const res = await fetch('/api/ai-chat-v2', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        action: 'chat',
         message: msg,
         roomId: currentRoom,
         roomType: currentRoomType,
-        recentMessages: history.slice(-15),
-        senderUsername: me
+        senderUsername: currentMe,
+        recentMessages: history.slice(-12),
       })
     });
 
+    clearTimeout(typingTimeout);
+
     if (!res.ok) {
-      console.warn('[AI] API returned HTTP', res.status);
+      console.warn('[AI] API returned', res.status);
       aiPending = false;
+      hideTyping();
       return;
     }
 
     const data = await res.json();
-    console.log('[AI] Response received:', JSON.stringify({ char: data.character, segs: data.segments?.length, seen: data.seen, err: data.error }));
+    console.log('[AI] Responding chars:', data.responding);
 
-    if (data.error) {
-      console.warn('[AI] API error:', data.error);
-      aiPending = false;
-      return;
-    }
-
-    // FIX: 'seen' means the character read it but won't reply — that's fine, just exit
-    if (data.seen) {
-      console.log('[AI] Character chose [SEEN] — no response');
-      aiPending = false;
-      return;
-    }
-
-    if (!data.segments || !data.segments.length) {
-      console.warn('[AI] No segments returned');
-      aiPending = false;
-      return;
-    }
-
-    const { character, charData, segments, delay } = data;
-    const charName = character || charData?.name || 'Survivor';
-    const charFlag = charData?.flag || null;
-
-    // Show typing indicator early
-    const typingDelay = Math.min((delay || 4000) * 0.3, 6000);
+    const hideDelay = 4000 + Math.random() * 3000;
     setTimeout(() => {
-      if (aiPending) showTyping(charName);
-    }, typingDelay);
+      hideTyping();
+      aiPending = false;
+    }, hideDelay);
 
-    // FIX: API saves messages to DB — realtime subscription handles delivery to ALL users
-    // BUT: the sender won't see them via realtime (they sent the trigger),
-    // so we render directly for the sender with the correct timing
-    segments.forEach((seg, i) => {
-      const segDelay = (delay || 4000) + i * (1000 + Math.random() * 800);
-      const segTime = new Date(Date.now() + segDelay).toISOString();
-
-      setTimeout(() => {
-        if (i === segments.length - 1) {
-          hideTyping();
-          aiPending = false;
-        }
-
-        // The API already saved to DB with these timestamps
-        // We render locally AND track the key so realtime doesn't double-render
-        const aiMsg = {
-          room_id: currentRoom,
-          username: charName,
-          content: seg,
-          is_ai: true,
-          flag: charFlag,
-          created_at: segTime
-        };
-
-        // Track by content key — when realtime fires, it'll use the DB id
-        // We track a "likely match" key to prevent most duplicates
-        const aiKey = `${charName}|${seg}|${segTime}`;
-        renderedMsgIds.add(aiKey);
-
-        hideEmptyState();
-        renderMsg(aiMsg);
-        history.push(aiMsg);
-        scrollBottom();
-      }, segDelay);
-    });
+    setTimeout(() => { aiPending = false; }, 30000);
 
   } catch (e) {
-    console.error('[AI] triggerAI exception:', e);
+    console.error('[AI] Error:', e.message);
+    clearTimeout(typingTimeout);
     hideTyping();
     aiPending = false;
   }
@@ -1176,7 +1127,15 @@ function renderMsg(msg) {
   const time = document.createElement('div');
   time.className = 'msg-time';
   try {
-    time.textContent = new Date(msg.created_at).toLocaleTimeString([], { hour:'2-digit', minute:'2-digit' });
+    // IDEA 12: Format as survival time [T+HH:MM:SS]
+    const d = new Date(msg.created_at);
+    const midnight = new Date(d);
+    midnight.setHours(0,0,0,0);
+    const sec = Math.floor((d - midnight) / 1000);
+    const h = String(Math.floor(sec / 3600)).padStart(2,'0');
+    const m = String(Math.floor((sec % 3600) / 60)).padStart(2,'0');
+    const s = String(sec % 60).padStart(2,'0');
+    time.textContent = `[T+${h}:${m}:${s}]`;
   } catch(e) {
     time.textContent = '';
   }

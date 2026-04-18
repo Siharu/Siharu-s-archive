@@ -104,7 +104,15 @@ function createSignalScanner() {
     },
   };
 
-  window.argProgress = window.argProgress || new Set();
+  // ── IDEA 10: Signal scanner discoveries persist across sessions ──
+  const _savedArg = JSON.parse(localStorage.getItem('_arg_found') || '[]');
+  window.argProgress = window.argProgress || new Set(_savedArg);
+  
+  const _origAdd = window.argProgress.add.bind(window.argProgress);
+  window.argProgress.add = function(key) {
+    _origAdd(key);
+    localStorage.setItem('_arg_found', JSON.stringify([...window.argProgress]));
+  };
 
   function drawStatic(freq) {
     canvas.width  = canvas.offsetWidth  || 380;

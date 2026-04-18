@@ -81,8 +81,10 @@
     const tv = document.getElementById('retro-tv');
     if (!tv) return;
 
-    tv.onclick = null;
-    tv.addEventListener('click', openRetroTV);
+    tv.onclick = function(e) {
+      e.stopPropagation();
+      openRetroTV();
+    };
 
     const closeBtn = document.getElementById('tv-close-btn');
     if (closeBtn) closeBtn.addEventListener('click', closeRetroTV);

@@ -18,6 +18,46 @@
   localStorage.setItem('_w_vc', W.visitCount);
   W.driftLevel = W.visitCount >= 10 ? 3 : W.visitCount >= 5 ? 2 : W.visitCount >= 2 ? 1 : 0;
 
+  // ── IDEA 20: Weight of visits — scanlines get denser with each visit ──
+  const densityLevel = Math.min(W.visitCount, 10);
+  if (densityLevel >= 3) {
+    const densityStyle = document.createElement('style');
+    const scanlineOpacity = (0.018 + (densityLevel - 3) * 0.004).toFixed(4);
+    const glowIntensity = (0.15 + (densityLevel - 3) * 0.02).toFixed(2);
+    densityStyle.textContent = `
+      body::after {
+        background: repeating-linear-gradient(
+          0deg, transparent, transparent 2px,
+          rgba(255,0,0,${scanlineOpacity}) 2px,
+          rgba(255,0,0,${scanlineOpacity}) 4px
+        ) !important;
+      }
+      .card, .story-card, [class*="card"] {
+        box-shadow: 0 0 ${Math.round(parseFloat(glowIntensity) * 60)}px rgba(200,0,0,${glowIntensity}) !important;
+      }
+    `;
+    document.head.appendChild(densityStyle);
+  }
+
+  // ── IDEA 1: Long-term visitor lore ──────────────────────────────
+  (function arciveRemembersYou() {
+    const firstVisitDate = localStorage.getItem('_w_first') || Date.now();
+    if (!localStorage.getItem('_w_first')) localStorage.setItem('_w_first', firstVisitDate);
+    const daysSinceFirst = Math.floor((Date.now() - parseInt(firstVisitDate)) / 86400000);
+
+    if (W.visitCount >= 7 && daysSinceFirst >= 7) {
+      setTimeout(() => {
+        const inner = document.getElementById('ticker-inner');
+        if (!inner) return;
+        const item = document.createElement('span');
+        item.className = 'ticker-item';
+        item.style.cssText = 'color:#cc0000;font-style:italic;';
+        item.textContent = `◆ RETURNING SIGNAL DETECTED — ${daysSinceFirst} DAYS MONITORED ◆ `;
+        inner.insertBefore(item, inner.firstChild);
+      }, 12000);
+    }
+  })();
+
   // ── BREAKDOWN EFFECT: 5th visit chaos, 6th normal (reality question) ──
   const breakdownEffect = () => {
     const vc = W.visitCount;
@@ -1053,6 +1093,24 @@
   if (document.readyState === 'loading') { document.addEventListener('DOMContentLoaded', init); } else { init(); }
 
   every(rand(15000, 45000), injectSiharu);
+
+  // ── IDEA 3: Ghost cursor that lags 2 seconds behind (on repeat visits) ──
+  (function ghostCursor() {
+    if (W.driftLevel < 2 || W.isMobile) return;
+    const ghost = document.createElement('div');
+    ghost.id = '_w_ghost_cursor';
+    ghost.style.cssText = `
+      position:fixed;width:10px;height:10px;border-radius:50%;
+      background:rgba(200,0,0,0.18);pointer-events:none;
+      z-index:99999;transition:left 2s ease,top 2s ease;
+      mix-blend-mode:screen;
+    `;
+    document.body.appendChild(ghost);
+    document.addEventListener('mousemove', (e) => {
+      ghost.style.left = (e.clientX - 5) + 'px';
+      ghost.style.top  = (e.clientY - 5) + 'px';
+    }, { passive: true });
+  })();
 
   window._wrongness = { driftLevel: W.driftLevel, visitCount: W.visitCount, isNight, isMobile: W.isMobile, version: 4 };
   console.log(`%c[WRONGNESS v4] drift:${W.driftLevel} mobile:${W.isMobile} night:${isNight} +langGlitch`, 'color:#330000;font-family:monospace;font-size:9px');

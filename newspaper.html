@@ -7,7 +7,6 @@
 <title>THE SIGNAL CHRONICLE — Field Transmissions</title>
 <link rel="stylesheet" href="style.css">
 <script src="newspaper-fallback-first.js"></script>
-<script src="page-loader-fix.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
@@ -900,6 +899,41 @@ observer.observe(document.documentElement, { attributes: true, attributeFilter: 
 </script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
+
+<!-- IDEA 4: Newspaper as live ARG lore document -->
+<script>
+const ARG_HEADLINES = [
+  "BLANK ZONE COORDINATES REVISED — CARTOGRAPHERS DENY INVOLVEMENT",
+  "SIGNAL KAGE TRANSMISSION COUNT EXCEEDS THEORETICAL MAXIMUM",
+  "NINE INDIVIDUALS REPORTED MISSING FROM SECTOR 3 — FAMILIES UNREACHABLE",
+  "PRION STUDY RETRACTED, LEAD RESEARCHER LOCATION UNKNOWN",
+  "88.7 FM LICENSED TO ENTITY NOT LISTED IN GOVERNMENT RECORDS",
+  "MOON DOME PROJECT FUNDING TRACED TO 1994 SHELL CORPORATION",
+  "OBSEDIA RAIN EVENT CLASSIFIED — WEATHER BUREAU DENIES RECORDS EXIST",
+  "SUBJECT S REFERENCED IN LEAKED MEMO — DOCUMENT ORIGIN DISPUTED",
+  "GHUUL SIGHTING REPORTS UP 312% — AUTHORITIES CITE 'MASS HYSTERIA'",
+  "WNCORE NODE 09 WENT OFFLINE 47 MINUTES — NO EXPLANATION GIVEN",
+];
+(function() {
+  const h = ARG_HEADLINES[Math.floor(Date.now() / 86400000) % ARG_HEADLINES.length];
+  const breaking = document.createElement('div');
+  breaking.style.cssText = 'border-top:2px solid #cc0000;padding:8px 0;font-size:.44rem;color:#cc0000;letter-spacing:1px;margin:12px 0;';
+  breaking.innerHTML = `<span style="background:#cc0000;color:#000;padding:1px 5px;margin-right:6px;font-weight:bold;">DEVELOPING</span>${h}`;
+  const firstSection = document.querySelector('section,article,.newspaper-section');
+  if (firstSection) firstSection.prepend(breaking);
+
+  const paras = [...document.querySelectorAll('p,li')].filter(el => el.textContent.length > 50);
+  paras.sort(() => 0.5 - Math.random()).slice(0, 2).forEach(p => {
+    const cover = document.createElement('span');
+    cover.style.cssText = 'background:#111;color:transparent;cursor:pointer;transition:all 0.3s;';
+    cover.textContent = p.textContent;
+    cover.title = 'CLEARANCE REQUIRED';
+    cover.addEventListener('mouseenter', () => { cover.style.background='transparent';cover.style.color='inherit'; });
+    cover.addEventListener('mouseleave', () => { cover.style.background='#111';cover.style.color='transparent'; });
+    p.textContent = ''; p.appendChild(cover);
+  });
+})();
+</script>
 
 </body>
 </html>

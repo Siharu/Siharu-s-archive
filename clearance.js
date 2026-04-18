@@ -163,6 +163,30 @@
       if (badge) headerRight.insertBefore(link, badge);
       else headerRight.appendChild(link);
     }
+
+    // Add RPG game link alongside classified.html
+    if (!document.getElementById('restricted-rpg-link')) {
+      const rpgLink = document.createElement('a');
+      rpgLink.id = 'restricted-rpg-link';
+      rpgLink.href = 'game/rpg/blackrain.html';
+      rpgLink.textContent = '▸ BLACKRAIN [RESTRICTED]';
+      rpgLink.style.cssText = `
+        font-family: 'Space Mono', monospace;
+        font-size: 0.38rem;
+        color: #880000;
+        letter-spacing: 2px;
+        text-decoration: none;
+        display: block;
+        padding: 4px 8px;
+        border: 1px solid #330000;
+        margin-top: 4px;
+        transition: .2s;
+      `;
+      rpgLink.onmouseenter = () => { rpgLink.style.color='#cc0000'; rpgLink.style.borderColor='#660000'; };
+      rpgLink.onmouseleave = () => { rpgLink.style.color='#880000'; rpgLink.style.borderColor='#330000'; };
+      const classifiedLink = document.getElementById('restricted-nav-link');
+      if (classifiedLink?.parentNode) classifiedLink.parentNode.appendChild(rpgLink);
+    }
   }
 
   // ── SCANNER PATCH ─────────────────────────────────────────────

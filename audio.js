@@ -93,3 +93,29 @@ function stopAnotherSkyAudio() {
     });
     updateRadioIndicator(false);
 }
+
+// ══════════════════════════════════════════════════════════════
+// IDEA 2: Idle ambient audio trigger (90s of no interaction)
+// ══════════════════════════════════════════════════════════════
+(function idleAmbience() {
+  let idleTimer, ambienceEl;
+  const IDLE_MS = 90000;
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    if (ambienceEl) { ambienceEl.pause(); ambienceEl.currentTime = 0; }
+    idleTimer = setTimeout(playAmbience, IDLE_MS);
+  }
+  function playAmbience() {
+    if (document.hidden) return;
+    if (!ambienceEl) {
+      ambienceEl = new Audio('audio/Another_Sky_WWIII_Lament.mp3');
+      ambienceEl.volume = 0.04;
+      ambienceEl.loop = false;
+    }
+    ambienceEl.play().catch(() => {});
+  }
+  ['mousemove','keydown','scroll','touchstart','click'].forEach(ev => {
+    document.addEventListener(ev, resetIdle, { passive: true });
+  });
+  resetIdle();
+})();

@@ -60,3 +60,33 @@ setTimeout(() => {
     window.dispatchEvent(new CustomEvent('supabase-config-failed'));
   }
 }, 7000);
+
+// ══════════════════════════════════════════════════════════════
+// MERGED FROM page-loader-fix.js
+// ══════════════════════════════════════════════════════════════
+
+// Remove any lingering boot overlay after 3.5s max
+window.addEventListener('DOMContentLoaded', () => {
+  const boot = document.getElementById('boot');
+  if (boot) {
+    setTimeout(() => {
+      boot.style.opacity = '0';
+      setTimeout(() => { boot.style.display = 'none'; }, 500);
+    }, 3500);
+  }
+});
+
+// If supabase-config-ready never fires in 4s, fire failed so scripts unblock
+let configFired = false;
+window.addEventListener('supabase-config-ready',  () => configFired = true, { once: true });
+window.addEventListener('supabase-config-failed', () => configFired = true, { once: true });
+
+setTimeout(() => {
+  if (!configFired) {
+    console.warn('[config] Config timeout — forcing supabase-config-failed');
+    window.dispatchEvent(new CustomEvent('supabase-config-failed'));
+  }
+}, 4000);
+
+// Ensure window.sb is never undefined — fallback to null so checks work
+if (typeof window.sb === 'undefined') window.sb = null;

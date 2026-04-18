@@ -9,14 +9,12 @@
   <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="stories-theme.css">
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=IBM+Plex+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="ui-fixes.css">
-  <script src="page-loader-fix.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="config.js"></script>
   <script src="page-readers.js"></script>
   <script src="performance.js"></script>
-  <script src="world-state-sync.js"></script>
-  <script src="lore-sync.js"></script>
+  <script src="world.js"></script>
+  <script src="lore.js"></script>
   <script src="accessibility.js"></script>
   <script src="wrongness.js"></script>
   <script>
@@ -1286,5 +1284,27 @@ if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
 <script src="arg-system.js"></script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
+<!-- IDEA 8: Ghost "locked" story cards -->
+<script>
+(function ghostCards() {
+  const inner = document.getElementById('stories');
+  if (!inner) return;
+  const ghostHTML = `
+    <div class="entry-card" style="position:relative;filter:blur(2.5px);opacity:0.35;pointer-events:none;user-select:none;" aria-hidden="true">
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);padding:16px;font-size:.36rem;letter-spacing:3px;color:#440000;">TRANSMISSION — FRAGMENT 07</div>
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);border-top:none;padding:16px 14px;font-size:.8rem;color:#331111;">████████ ██ ███████</div>
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);border-top:none;padding:14px;font-size:.48rem;color:#221111;line-height:1.8;">████ ████ ██████ ███ ████ ████ █ ██████ ████ ███ ██████.</div>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#040000;border:1px solid #cc0000;padding:6px 14px;font-family:'Space Mono',monospace;font-size:.36rem;color:#cc0000;letter-spacing:3px;white-space:nowrap;filter:blur(0);z-index:10;">CLEARANCE PENDING</div>
+    </div>
+    <div class="entry-card" style="position:relative;filter:blur(2.5px);opacity:0.2;pointer-events:none;user-select:none;" aria-hidden="true">
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);padding:16px;font-size:.36rem;letter-spacing:3px;color:#440000;">TRANSMISSION — FRAGMENT 12</div>
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);border-top:none;padding:16px 14px;font-size:.8rem;color:#220a0a;">██████ — ████████</div>
+      <div style="background:var(--card-bg);border:2px solid var(--card-border);border-top:none;padding:14px;font-size:.48rem;color:#1a0a0a;line-height:1.8;">██ ███ ██████ ███████ ██ ████ ████████ ████ ███ ██████████.</div>
+      <div style="position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#040000;border:1px solid #660000;padding:6px 14px;font-family:'Space Mono',monospace;font-size:.36rem;color:#660000;letter-spacing:3px;white-space:nowrap;filter:blur(0);z-index:10;">SIGNAL INCOMPLETE</div>
+    </div>
+  `;
+  inner.insertAdjacentHTML('beforeend', ghostHTML);
+})();
+</script>
 </body>
 </html>

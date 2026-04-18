@@ -763,7 +763,7 @@ The image will appear exactly where you place the tag."></textarea>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ticker.js"></script>
 <script src="chapters-music-autoload.js"></script>
-<script src="dimensional-entities.js"></script>
+<script src="world.js"></script>
 <script>
 // ════════════════════════════════════════════════════════
 // AUTH
@@ -1524,6 +1524,37 @@ observer.observe(document.documentElement, { attributes: true, attributeFilter: 
 </script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
+<!-- IDEA 7: Chapter text scrambles on scroll -->
+<script>
+(function chapterGlitch() {
+  const GLITCH_CHARS = '█▓▒░╗╝╔╚╠╬╣╩╦┼│─┤├┬┴┐└┘┌';
+  let lastGlitchScroll = 0;
+  window.addEventListener('scroll', () => {
+    const scrollY = window.scrollY;
+    if (scrollY - lastGlitchScroll < 900) return;
+    lastGlitchScroll = scrollY;
+    if (Math.random() > 0.35) return;
+    const paras = [...document.querySelectorAll('#ch-body p')].filter(p => p.textContent.length > 60);
+    if (!paras.length) return;
+    const target = paras[Math.floor(Math.random() * paras.length)];
+    const original = target.textContent;
+    const words = original.split(' ');
+    const startWord = Math.floor(Math.random() * (words.length - 3));
+    let frame = 0;
+    const gi = setInterval(() => {
+      const scrambled = words.map((w, i) => {
+        if (i >= startWord && i < startWord + 3) {
+          return w.split('').map(c => Math.random() > 0.5
+            ? GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)] : c).join('');
+        }
+        return w;
+      }).join(' ');
+      target.textContent = scrambled;
+      if (++frame >= 6) { clearInterval(gi); target.textContent = original; }
+    }, 50);
+  }, { passive: true });
+})();
+</script>
 
 </body>
 </html>

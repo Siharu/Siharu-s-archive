@@ -8,11 +8,9 @@
 <link rel="stylesheet" href="gallery.css">
 <link rel="stylesheet" href="responsive-mobile.css">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
-<script src="page-loader-fix.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="config.js"></script>
 <script src="performance.js"></script>
-<script src="gallery-sync.js"></script>
 <script src="accessibility.js"></script>
 </head>
 <body class="fade-in">
@@ -214,5 +212,90 @@ observer.observe(document.documentElement, { attributes: true, attributeFilter: 
 </script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
+<!-- MERGED: gallery-sync.js -->
+<script>
+// Gallery sync — dynamic loading from Supabase
+async function loadGalleryDynamic() {
+  try {
+    if (!window.sb) {
+      console.warn('[GallerySync] Supabase not ready yet');
+      return;
+    }
+
+    const { data, error } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
+
+    if (error) {
+      console.warn('[GallerySync] Error loading gallery:', error.message);
+      return;
+    }
+
+    if (!data || data.length === 0) {
+      console.log('[GallerySync] No gallery items in database');
+      renderStaticGallery();
+      return;
+    }
+
+    renderDynamicGallery(data);
+  } catch (e) {
+    console.error('[GallerySync] Error:', e.message);
+    renderStaticGallery();
+  }
+}
+
+function renderDynamicGallery(galleryItems) {
+  const grid = document.querySelector('.masonry-grid');
+  if (!grid) return;
+
+  grid.innerHTML = galleryItems.map(item => `
+    <div class="art-card" data-id="${item.id}">
+      <img src="${item.path}" alt="${item.title}" loading="lazy" onerror="this.style.display='none'"/>
+      <span>${item.title}</span>
+    </div>
+  `).join('');
+
+  setupGalleryViewers();
+}
+
+function renderStaticGallery() {
+  console.log('[GallerySync] Using fallback static gallery');
+}
+
+function setupGalleryViewers() {
+  document.querySelectorAll('.art-card').forEach(card => {
+    card.style.cursor = 'pointer';
+    card.addEventListener('click', () => {
+      const img = card.querySelector('img');
+      if (img && img.src) {
+        const viewer = document.getElementById('fullscreen-viewer');
+        if (viewer) {
+          const viewerImg = viewer.querySelector('img');
+          if (viewerImg) {
+            viewerImg.src = img.src;
+            viewerImg.alt = img.alt;
+            viewer.style.display = 'flex';
+          }
+        }
+      }
+    });
+  });
+
+  const closeBtn = document.querySelector('.close-viewer');
+  const viewer = document.getElementById('fullscreen-viewer');
+  if (closeBtn && viewer) {
+    closeBtn.addEventListener('click', () => {
+      viewer.style.display = 'none';
+    });
+    viewer.addEventListener('click', (e) => {
+      if (e.target === viewer) viewer.style.display = 'none';
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  loadGalleryDynamic();
+});
+
+window.addEventListener('supabase-config-ready', loadGalleryDynamic);
+</script>
 </body>
 </html>

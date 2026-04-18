@@ -30,13 +30,4 @@
 
   // Ensure window.sb is never undefined — fallback to null so checks work
   if (typeof window.sb === 'undefined') window.sb = null;
-
-  // If supabase JS loaded and we have creds, create sb immediately
-  window.addEventListener('supabase-config-ready', () => {
-    if (!window.sb && window.SUPABASE_URL && window.SUPABASE_ANON && window.supabase) {
-      try {
-        window.sb = window.supabase.createClient(window.SUPABASE_URL, window.SUPABASE_ANON);
-      } catch(e) { console.warn('[page-loader-fix] Could not create sb client:', e); }
-    }
-  });
 })();

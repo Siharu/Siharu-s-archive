@@ -581,7 +581,205 @@ function fxWhiteRain() {
 }
 
 function fxStatic() {
-  const overlay = document.getElementById('fx-static');
+  const overlay = document.createElement('div');
+  overlay.id = 'fx-static';
+  overlay.style.cssText = 'position:fixed;inset:0;background:#000;z-index:9999;opacity:1;';
+  document.body.appendChild(overlay);
+  const canvas = document.createElement('canvas');
+  canvas.style.cssText = 'position:fixed;inset:0;z-index:9999;';
+  document.body.appendChild(canvas);
+  const ctx = canvas.getContext('2d');
+  canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+  function draw() {
+    const imgData = ctx.createImageData(canvas.width, canvas.height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = Math.random() > 0.5 ? 200 : 50;
+      d[i] = v; d[i+1] = 0; d[i+2] = 0; d[i+3] = 255;
+    }
+    ctx.putImageData(imgData, 0, 0);
+    setTimeout(draw, 50);
+  }
+  draw();
+  setTimeout(() => { overlay.style.opacity='0'; canvas.style.opacity='0'; }, 8000);
+}
+
+// ══════════════════════════════════════════════════════════════
+// MOBILE SIGNAL FIX — Makes RNG credentials visible on mobile via tap
+// ══════════════════════════════════════════════════════════════
+(function mobilizeHiddenSignal() {
+  'use strict';
+
+  function init() {
+    const signal = document.getElementById('hidden-signal');
+    if (!signal) return;
+
+    let signalVisible = false;
+    let hideTimer = null;
+
+    const tapZone = document.createElement('div');
+    tapZone.id = '_mobile_signal_tap';
+    tapZone.style.cssText = `
+      position: fixed;
+      bottom: 0;
+      right: 0;
+      width: 44px;
+      height: 44px;
+      z-index: 9990;
+      background: transparent;
+      -webkit-tap-highlight-color: transparent;
+      display: none;
+    `;
+    document.body.appendChild(tapZone);
+
+    const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+
+    if (isTouch) {
+      tapZone.style.display = 'block';
+
+      const mobileStyle = document.createElement('style');
+      mobileStyle.textContent = `
+        #hidden-signal {
+          pointer-events: auto !important;
+        }
+        #hidden-signal.mobile-visible {
+          opacity: 1 !important;
+          background: rgba(0,0,0,0.85);
+          padding: 8px 10px;
+          border: 1px solid rgba(200,0,0,0.5);
+          border-radius: 2px;
+        }
+      `;
+      document.head.appendChild(mobileStyle);
+
+      tapZone.addEventListener('touchend', function(e) {
+        e.preventDefault();
+        if (signalVisible) return;
+
+        signalVisible = true;
+        signal.classList.add('mobile-visible');
+        signal.style.opacity = '1';
+        signal.style.display = 'flex';
+        signal.style.flexDirection = 'column';
+        signal.style.alignItems = 'flex-end';
+        signal.style.gap = '4px';
+        signal.style.right = '18px';
+        signal.style.bottom = '18px';
+        signal.style.position = 'fixed';
+        signal.style.zIndex = '9991';
+
+        hideTimer = setTimeout(function() {
+          signal.classList.remove('mobile-visible');
+          signal.style.opacity = '0';
+          signalVisible = false;
+        }, 6000);
+      });
+
+      let tapCount = 0;
+      let tapResetTimer = null;
+      document.addEventListener('touchend', function(e) {
+        if (e.target.tagName === 'BUTTON' || e.target.tagName === 'A' || e.target.tagName === 'INPUT') return;
+        tapCount++;
+        clearTimeout(tapResetTimer);
+        tapResetTimer = setTimeout(() => { tapCount = 0; }, 600);
+
+        if (tapCount === 5) {
+          tapCount = 0;
+          if (signalVisible) return;
+          signalVisible = true;
+          signal.classList.add('mobile-visible');
+          signal.style.opacity = '1';
+          clearTimeout(hideTimer);
+          hideTimer = setTimeout(function() {
+            signal.classList.remove('mobile-visible');
+            signal.style.opacity = '0';
+            signalVisible = false;
+          }, 8000);
+        }
+      });
+
+      console.log('[MobileSignal] Touch tap zone active — tap bottom-right or 5-tap to reveal');
+    }
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
+})();
+
+// ══════════════════════════════════════════════════════════════
+// IDEA 9: Night-mode atmosphere shift (10pm–4am)
+// ══════════════════════════════════════════════════════════════
+(function nightAtmosphere() {
+  const hour = new Date().getHours();
+  if (!(hour >= 22 || hour <= 4)) return;
+  const nightStyle = document.createElement('style');
+  nightStyle.textContent = `
+    body::after {
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 1px,
+        rgba(255,0,0,0.04) 1px, rgba(255,0,0,0.04) 2px
+      ) !important;
+    }
+  `;
+  document.head.appendChild(nightStyle);
+  setTimeout(() => {
+    const inner = document.getElementById('ticker-inner');
+    if (!inner) return;
+    const item = document.createElement('span');
+    item.className = 'ticker-item';
+    item.style.color = '#ff4444';
+    item.textContent = '◆ WNCORE NIGHT TRANSMISSION — SIGNAL CLARITY OPTIMAL — TUNE NOW ◆ ';
+    inner.insertBefore(item, inner.firstChild);
+  }, 3000);
+})();
+
+// ══════════════════════════════════════════════════════════════
+// IDEA 14: Tab title drifts after 8 minutes (visible when in another tab)
+// ══════════════════════════════════════════════════════════════
+(function titleDrift() {
+  const originalTitle = document.title;
+  const driftTitles = [
+    '88.7 FM — WNCORE',
+    'NINE.',
+    'DO NOT CLOSE THIS TAB',
+    '0.315126',
+    'SIGNAL KAGE IS LISTENING',
+    originalTitle,
+  ];
+  let driftIndex = 0;
+  setTimeout(() => {
+    setInterval(() => {
+      document.title = driftTitles[driftIndex % driftTitles.length];
+      driftIndex++;
+    }, 30000);
+  }, 8 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { document.title = originalTitle; driftIndex = 0; }
+  });
+})();
+
+// ══════════════════════════════════════════════════════════════
+// IDEA 18: Dhaka location echo in ticker
+// ══════════════════════════════════════════════════════════════
+(function dhakaTicker() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const lang = navigator.language || '';
+  if (!(tz === 'Asia/Dhaka' || lang.startsWith('bn'))) return;
+  setTimeout(() => {
+    const inner = document.getElementById('ticker-inner');
+    if (!inner) return;
+    const item = document.createElement('span');
+    item.className = 'ticker-item';
+    item.style.cssText = 'color:#cc0000;font-size:.9em;';
+    item.textContent = '◆ ঢাকা নোড সক্রিয় — সিগন্যাল সনাক্ত হয়েছে ◆ ';
+    inner.appendChild(item);
+  }, 5000);
+})();
+
+// Remaining fxStatic code
   if (!overlay) { showHome(); return; }
   overlay.style.display = 'flex';
   const canvas = document.getElementById('static-canvas');

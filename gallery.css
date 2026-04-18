@@ -215,6 +215,23 @@ nav a:hover, nav a.active { color:var(--red); }
   position: absolute;
   bottom: 24px;
   left: 50%;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   IDEA 11: Gallery static interference on image hover
+══════════════════════════════════════════════════════════════ */
+.gallery-card img, .gal-img {
+  transition: filter 0.1s;
+}
+.gallery-card:hover img, .gal-card:hover .gal-img {
+  animation: _gal_static 0.3s steps(3) forwards;
+}
+@keyframes _gal_static {
+  0%   { filter: brightness(2) contrast(0) grayscale(1); }
+  33%  { filter: brightness(0.3) contrast(3) saturate(0) hue-rotate(180deg); }
+  66%  { filter: brightness(1.4) contrast(1.5) saturate(0.3); }
+  100% { filter: brightness(1) contrast(1) saturate(1); }
+}
   transform: translateX(-50%);
   max-width: 600px;
   width: 90%;
