@@ -145,9 +145,9 @@ export function isMentioned(text, characterName) {
 }
 
 export function shouldCharacterRespond(text, characterName, lastResponder, probability = 0.7) {
-  // Higher priority if mentioned
-  const isMentioned = isMentioned(text, characterName);
-  if (isMentioned) return true;
+  // FIX: variable name was shadowing the exported isMentioned function, causing infinite recursion
+  const mentioned = isMentioned(text, characterName);
+  if (mentioned) return true;
 
   // Don't repeat if they just spoke
   if (lastResponder === characterName) return false;

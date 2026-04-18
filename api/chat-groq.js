@@ -3,13 +3,27 @@
 // Acts as customer care in-character
 
 export default async function handler(req, res) {
-  if (req.method !== 'POST') return res.status(405).json({error:'Method not allowed'});
+  // ── CORS ─────────────────────────────────────────────────────
+  const origin = req.headers.origin || '';
+  const allowedOrigins = [
+    'https://siharu.vercel.app',
+    'https://siharu-s-archive.vercel.app',
+  ];
+  // Allow any vercel.app preview + localhost dev
+  if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.startsWith('http://localhost')) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+  }
+  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+  if (req.method === 'OPTIONS') return res.status(200).end();
+
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
 
   const { message, senderUsername } = req.body;
-  if (!message) return res.status(400).json({error:'No message'});
+  if (!message) return res.status(400).json({ error: 'No message' });
 
   if (!process.env.GROQ_API_KEY) {
-    return res.status(500).json({error:'GROQ_API_KEY not set'});
+    return res.status(500).json({ error: 'GROQ_API_KEY not set' });
   }
 
   const systemPrompt = `You are WNCORE Support — an apocalypse AI helping survivors understand the Another Sky world and this archive.
@@ -37,7 +51,7 @@ Keep responses concise (2-3 sentences max). Sound like an AI from a collapsing w
         'Content-Type': 'application/json'
       },
       body: JSON.stringify({
-        model: 'mixtral-8x7b-32768', // fast, good quality
+        model: 'llama-3.1-8b-instant', // FIX: mixtral-8x7b-32768 was deprecated and removed by Groq
         messages: [
           { role: 'system', content: systemPrompt },
           { role: 'user', content: message }
@@ -49,7 +63,7 @@ Keep responses concise (2-3 sentences max). Sound like an AI from a collapsing w
     });
 
     if (!r.ok) {
-      const err = await r.json();
+      const err = await r.json().catch(() => ({}));
       throw new Error(`Groq ${r.status}: ${err.error?.message || 'unknown'}`);
     }
 
@@ -69,8 +83,8 @@ Keep responses concise (2-3 sentences max). Sound like an AI from a collapsing w
       delay: 1500
     });
 
-  } catch(e) {
+  } catch (e) {
     console.error('Groq support error:', e);
-    return res.status(500).json({error:'Support network offline'});
+    return res.status(500).json({ error: 'Support network offline' });
   }
 }

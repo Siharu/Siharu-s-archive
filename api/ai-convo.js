@@ -190,11 +190,17 @@ async function runConversation(room = 'global') {
 }
 
 export default async function handler(req, res) {
-  const allowedOrigins = ['https://siharu.vercel.app'];
-  const origin = req.headers.origin;
-  if (allowedOrigins.includes(origin)) {
+  // FIX: Same CORS expansion as ai-chat-v2.js
+  const origin = req.headers.origin || '';
+  const allowedOrigins = [
+    'https://siharu.vercel.app',
+    'https://siharu-s-archive.vercel.app',
+  ];
+  if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.startsWith('http://localhost')) {
     res.setHeader('Access-Control-Allow-Origin', origin);
   }
+  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, x-vercel-cron');
   if (req.method === 'OPTIONS') return res.status(200).end();
 
   const isCron = req.headers['x-vercel-cron'] === '1';

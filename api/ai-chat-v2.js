@@ -199,9 +199,14 @@ async function saveMsg(room, username, content, flag) {
 // ── MAIN HANDLER ─────────────────────────────────────────────
 
 export default async function handler(req, res) {
-  const allowedOrigins = ['https://siharu.vercel.app'];
-  const origin = req.headers.origin;
-  if (allowedOrigins.includes(origin)) {
+  // FIX: Expanded CORS — hardcoded single origin was silently blocking all AI replies
+  // for preview deployments, custom domains, and localhost dev.
+  const origin = req.headers.origin || '';
+  const allowedOrigins = [
+    'https://siharu.vercel.app',
+    'https://siharu-s-archive.vercel.app',
+  ];
+  if (allowedOrigins.includes(origin) || origin.endsWith('.vercel.app') || origin.startsWith('http://localhost')) {
     res.setHeader('Access-Control-Allow-Origin', origin);
   }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
