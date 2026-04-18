@@ -21,7 +21,7 @@ const sb = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY  // FIX: was SUPABASE_ANON_KEY
 );
 
-const GEMINI_MODEL = 'gemini-2.0-flash-lite';
+const GEMINI_MODEL = 'gemini-3.1-flash-lite-preview';
 
 // ── Full 4-key pool — used for 429 fallback across ALL characters ─
 const GEMINI_KEY_POOL = [
