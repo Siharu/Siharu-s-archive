@@ -17,6 +17,10 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=86400" }]
     }
   ],
+  "rewrites": [
+    { "source": "/api/chat/room-status", "destination": "/api/chat" },
+    { "source": "/api/:path*", "destination": "/api/:path*" }
+  ],
   "routes": [
     { "handle": "filesystem" },
     { "src": "/(.*)", "dest": "/404.html", "status": 404 }

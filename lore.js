@@ -121,12 +121,16 @@ function getAllLore() {
 function subscribeToLoreChanges() {
   try {
     if (!window.sb) return;
-    window.sb.from('lore_sections')
-      .on('*', payload => {
+    // FIX: Supabase v2 removed .on() direct chaining from .from()
+    // Must use .channel() + postgres_changes event instead
+    window.sb.channel('lore_realtime')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'lore_sections' }, payload => {
         console.log('[lore] Real-time lore update:', payload);
         loadLoreDynamic();
       })
-      .subscribe();
+      .subscribe(status => {
+        if (status === 'SUBSCRIBED') console.log('[lore] Realtime lore subscription active');
+      });
   } catch (e) {
     console.warn('[lore] Could not subscribe to real-time changes:', e.message);
   }
