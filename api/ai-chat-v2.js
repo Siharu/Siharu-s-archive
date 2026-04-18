@@ -1,9 +1,9 @@
 // api/ai-chat-v2.js — WNCORE AI Chat v2 (DEDICATED RESPONDER)
 // Groq (llama): Helper survivors — reply to every user message
-// Gemini KEY 1: Sassy female survivor (Suhana.28 / Amara_21 persona)
-// Gemini KEY 2: Narcissistic survivor (Dmitri_15 / Lars_09 persona)
-// Gemini KEY 3: Failsafe / overflow key — rotated in on 429
-// All three save to Supabase so realtime fires for ALL users
+// Gemini KEY 1: Sassy female survivor (Amara_21 persona)
+// Gemini KEY 2: Narcissistic survivor (Dmitri_15 persona)
+// Gemini KEY 3 + KEY 4: Failsafe / overflow keys — rotated in on 429
+// All saves happen BEFORE res.json() so Vercel doesn't freeze them out
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -14,11 +14,12 @@ const sb = createClient(
 
 const GEMINI_MODEL = 'gemini-2.0-flash';
 
-// ── Key pool ─────────────────────────────────────────────────
+// ── Key pool — all 4 keys, filter empties ────────────────────
 const GEMINI_KEY_POOL = [
   process.env.GEMINI_API_KEY,
   process.env.GEMINI_API_KEY_2,
   process.env.GEMINI_API_KEY_3,
+  process.env.GEMINI_API_KEY_4,
 ].filter(Boolean);
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -68,7 +69,7 @@ async function callGemini(apiKey, prompt, maxTokens = 180, temp = 0.93) {
   return d.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || '';
 }
 
-// callGeminiWithFallback — tries preferred key first, falls back through pool on 429
+// callGeminiWithFallback — tries preferred key first, falls back through all 4 keys on 429
 async function callGeminiWithFallback(preferredKey, prompt, maxTokens = 180, temp = 0.93) {
   // Build ordered key list: preferred first, then rest of pool
   const ordered = preferredKey
@@ -199,8 +200,6 @@ async function saveMsg(room, username, content, flag) {
 // ── MAIN HANDLER ─────────────────────────────────────────────
 
 export default async function handler(req, res) {
-  // FIX: Expanded CORS — hardcoded single origin was silently blocking all AI replies
-  // for preview deployments, custom domains, and localhost dev.
   const origin = req.headers.origin || '';
   const allowedOrigins = [
     'https://siharu.vercel.app',
@@ -241,36 +240,34 @@ export default async function handler(req, res) {
   const results = { groq: null, gemini1: null, gemini2: null };
 
   try {
-    // ── 1. GROQ RESPONSE (always fires, fast) ────────────────
+    // ── 1. GROQ RESPONSE — await save BEFORE res.json ────────
+    // Groq is fast (~1s). Save immediately with no sleep.
     const groqChar = pickGroqSurvivor(message, recentMessages.slice(-6).map(m => m.username));
     const groqPrompt = `${LORE}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\n${senderUsername} says: "${message}"\n\nRespond as ${groqChar.name}:`;
 
     try {
       const groqReply = await callGroq(groqChar.system, groqPrompt, 150);
       if (groqReply && groqReply.length > 5) {
-        const delay1 = 2000 + Math.random() * 5000;
-        setTimeout(async () => {
-          await saveMsg(roomId, groqChar.name, groqReply, groqChar.flag);
-        }, delay1);
+        // FIX: await save here — no setTimeout, Vercel won't freeze it
+        await saveMsg(roomId, groqChar.name, groqReply, groqChar.flag);
         results.groq = { char: groqChar.name, preview: groqReply.slice(0, 40) };
       }
     } catch (e) {
       console.error('[ai-chat-v2] Groq error:', e.message);
     }
 
-    // ── 2. GEMINI 1 — Sassy female (Amara_21) ───────────────
-    // 70% chance; KEY_1 preferred, KEY_3 as overflow
+    // ── 2. GEMINI 1 — Sassy Amara_21 (70% chance) ───────────
+    // Sleep 1.2s so Amara appears after Groq char in chat timeline
     if (Math.random() < 0.70) {
       const g1Prompt = `${LORE}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\n${senderUsername} just said: "${message}"\n\nRespond as ${GEMINI1_CHAR.name} with your signature sassy personality. Max 2 sentences:`;
 
       try {
-        // Preferred: KEY_1; fallback chain: KEY_3 → KEY_2
+        await sleep(1200);
+        // Preferred: KEY_1; fallback chain: KEY_2 → KEY_3 → KEY_4
         const g1Reply = await callGeminiWithFallback(process.env.GEMINI_API_KEY, g1Prompt, 150, 0.95);
         if (g1Reply && g1Reply.length > 5) {
-          const delay2 = 6000 + Math.random() * 8000;
-          setTimeout(async () => {
-            await saveMsg(roomId, GEMINI1_CHAR.name, g1Reply, GEMINI1_CHAR.flag);
-          }, delay2);
+          // FIX: await save — no setTimeout
+          await saveMsg(roomId, GEMINI1_CHAR.name, g1Reply, GEMINI1_CHAR.flag);
           results.gemini1 = { char: GEMINI1_CHAR.name, preview: g1Reply.slice(0, 40) };
         }
       } catch (e) {
@@ -279,6 +276,7 @@ export default async function handler(req, res) {
     }
 
     // ── 3. GEMINI 2 — Narcissistic Dmitri (60% chance) ──────
+    // Sleep 1.5s so Dmitri appears after Amara in timeline
     if (Math.random() < 0.60) {
       const g2Context = results.gemini1
         ? `${recentContext}\n${senderUsername}: "${message}"`
@@ -287,13 +285,12 @@ export default async function handler(req, res) {
       const g2Prompt = `${LORE}\n\nRecent channel:\n${g2Context || '(quiet)'}\n\n${senderUsername} said: "${message}"\n\nRespond as ${GEMINI2_CHAR.name} with your signature narcissistic-academic personality. Reference your own research. Max 2 sentences:`;
 
       try {
-        // Preferred: KEY_2; fallback chain: KEY_3 → KEY_1
+        await sleep(1500);
+        // Preferred: KEY_2; fallback chain: KEY_1 → KEY_3 → KEY_4
         const g2Reply = await callGeminiWithFallback(process.env.GEMINI_API_KEY_2, g2Prompt, 150, 0.88);
         if (g2Reply && g2Reply.length > 5) {
-          const delay3 = 12000 + Math.random() * 10000;
-          setTimeout(async () => {
-            await saveMsg(roomId, GEMINI2_CHAR.name, g2Reply, GEMINI2_CHAR.flag);
-          }, delay3);
+          // FIX: await save — no setTimeout
+          await saveMsg(roomId, GEMINI2_CHAR.name, g2Reply, GEMINI2_CHAR.flag);
           results.gemini2 = { char: GEMINI2_CHAR.name, preview: g2Reply.slice(0, 40) };
         }
       } catch (e) {
@@ -301,10 +298,11 @@ export default async function handler(req, res) {
       }
     }
 
+    // All saves done — now safe to send response
     return res.status(200).json({
       success: true,
       responding: Object.values(results).filter(Boolean).map(r => r.char),
-      note: 'Messages will appear via realtime subscription'
+      note: 'Messages saved to Supabase — realtime will push to all clients'
     });
 
   } catch (e) {
