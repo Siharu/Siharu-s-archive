@@ -1023,7 +1023,9 @@ async function send() {
   // Apply cooldown to prevent spam
   const now2 = Date.now();
   if (roomType !== 'wncore' && !aiPending && (now2 - lastAITriggerTime) > AI_COOLDOWN_MS) {
-    triggerAI(content);
+    // FIX: call via window so chat-paranoid.js hook actually intercepts
+    // Local function declaration `triggerAI` bypasses window reassignment
+    (window.triggerAI || triggerAI)(content);
   }
 }
 
