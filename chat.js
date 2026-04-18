@@ -899,7 +899,19 @@ async function joinRoom(rid, rtype) {
         badge.classList.add('visible');
       }
     })
-    .subscribe();
+    // BUG FIX: subscribe() with status callback — previously silent on failure
+    // If Supabase realtime fails (auth, network, RLS) you'd never know and
+    // AI messages would save to DB but never appear in chat
+    .subscribe((status, err) => {
+      if (status === 'SUBSCRIBED') {
+        console.log('[chat] Realtime subscribed to room:', rid);
+      } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        console.error('[chat] Realtime subscription failed:', status, err);
+        systemMsg('⚠ Signal unstable — messages may be delayed');
+      } else if (status === 'CLOSED') {
+        console.warn('[chat] Realtime channel closed');
+      }
+    });
 }
 
 function showEmptyState() {
@@ -1038,7 +1050,12 @@ async function send() {
 //   3. Better error handling and logging
 //   4. AI messages rendered via realtime OR directly — not both
 // ══════════════════════════════════════════════════════════════
+// BUG FIX: assign to window so chat-paranoid.js can hook it via window.triggerAI
+// Without this, the paranoid interceptor captures undefined and never runs
 async function triggerAI(msg) {
+  return window.triggerAI(msg);
+}
+window.triggerAI = async function triggerAIImpl(msg) {
   if (aiPending) return;
   aiPending = true;
   lastAITriggerTime = Date.now();
@@ -1092,9 +1109,13 @@ async function triggerAI(msg) {
     hideTyping();
     aiPending = false;
   }
-}
+};
 
+// BUG FIX: expose renderMsg on window so chat-paranoid.js glitch hook can wrap it
 function renderMsg(msg) {
+  return window.renderMsg(msg);
+}
+window.renderMsg = function renderMsgImpl(msg) {
   const el     = document.getElementById('chat-messages');
   const isOwn  = msg.username === me;
   const isAI   = msg.is_ai;
@@ -1144,7 +1165,7 @@ function renderMsg(msg) {
   bubble.append(sender, text, time);
   wrap.append(bubble);
   el.append(wrap);
-}
+};
 
 function systemMsg(text) {
   const el = document.createElement('div');
