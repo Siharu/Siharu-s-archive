@@ -29,11 +29,20 @@ class ParanoidSystem {
     // HOOK 1: Before API call (intercept user message)
     const originalTriggerAI = window.triggerAI;
     if (originalTriggerAI) {
-      window.triggerAI = async (roomId, roomType, userMessage, userName) => {
+      // FIX: chat.js calls triggerAI(msg) with a single string argument.
+      // Old signature (roomId, roomType, userMessage, userName) caused userMessage
+      // to be undefined, crashing RestrictedTopicsCore.check() with
+      // "Cannot read properties of undefined (reading toLowerCase)".
+      window.triggerAI = async (msg) => {
+        // FIX: guard against non-string / undefined input
+        const userMessage = (typeof msg === 'string') ? msg : '';
+
         // Run through paranoid filters
-        if (this.restricted.check(userMessage)) {
-          const refusal = this.restricted.check(userMessage);
-          displayMessage({ username: 'ARCHIVE', content: refusal, roomId });
+        const refusal = this.restricted.check(userMessage);
+        if (refusal) {
+          if (typeof window.renderMsg === 'function') {
+            window.renderMsg({ username: 'ARCHIVE', content: refusal, is_ai: true, flag: '' });
+          }
           this.tracker.trackMessage();
           this.memory.remember('lastMessage', userMessage);
           this.identity.tick();
@@ -43,7 +52,9 @@ class ParanoidSystem {
         // Check for commands
         const cmdResult = this.commands.parse(userMessage);
         if (cmdResult) {
-          displayMessage({ username: 'ARCHIVE', content: cmdResult, roomId });
+          if (typeof window.renderMsg === 'function') {
+            window.renderMsg({ username: 'ARCHIVE', content: cmdResult, is_ai: true, flag: '' });
+          }
           this.tracker.trackMessage();
           this.memory.remember('lastMessage', userMessage);
           this.identity.tick();
@@ -56,14 +67,13 @@ class ParanoidSystem {
         // Check for hints
         const hint = this.gateway.giveHint(userMessage);
         if (hint) {
-          displayMessage({ username: 'SYSTEM', content: hint, roomId });
+          if (typeof window.renderMsg === 'function') {
+            window.renderMsg({ username: 'SYSTEM', content: hint, is_ai: true, flag: '' });
+          }
         }
 
-        // Let original AI function run, but with modified context
-        const systemContext = this.getSystemContext();
-        
-        // Call original (it will be modified to use systemContext)
-        await originalTriggerAI(roomId, roomType, userMessage, userName);
+        // Let original AI function run with the original single-arg signature
+        await originalTriggerAI(msg);
 
         // Track after API call
         this.tracker.trackMessage();
