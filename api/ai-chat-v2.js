@@ -10,6 +10,12 @@
 //   2. Uses SUPABASE_SERVICE_ROLE_KEY for server inserts — bypasses RLS
 //   3. GEMINI_KEY_POOL includes all 4 keys for cross-character 429 fallback
 //   4. Success log added to saveMsg so you can confirm saves in Vercel logs
+//
+// NEW v3:
+//   5. AI-to-AI reactions — POST with aiReaction:true triggers one
+//      character to react to another AI's message (30% chance, only
+//      fires if the triggering AI is Groq and the reactor is Gemini or vice versa,
+//      preventing infinite loops). Endpoint: same route, body field aiReaction:true.
 
 import { createClient } from '@supabase/supabase-js';
 
@@ -212,6 +218,76 @@ function pickGroqSurvivor(msg, recentUsernames = []) {
   return (pool.length ? pool : GROQ_SURVIVORS)[Math.floor(Math.random() * (pool.length || GROQ_SURVIVORS.length))];
 }
 
+// ── AI-TO-AI REACTION SYSTEM ─────────────────────────────────────
+// Called internally when an AI message is saved.
+// One other AI reacts ~30% of the time with a short interjection.
+// Hard rules to prevent infinite loops:
+//   - aiReaction requests NEVER spawn further aiReaction requests
+//   - Only Gemini chars react to Groq messages, and vice versa (cross-type only)
+//   - Max 1 reaction per trigger (we pick one character and stop)
+//   - Rate limited: 1 reaction per room per 45 seconds (stored in module scope)
+
+const lastReactionTime = {}; // { roomId: timestamp }
+const REACTION_COOLDOWN_MS = 45000;
+
+// All Gemini chars pool for easy random selection in reactions
+const ALL_GEMINI_CHARS = () => [GEMINI1_CHAR, GEMINI2_CHAR, GEMINI3_CHAR, GEMINI4_CHAR];
+const GROQ_CHAR_NAMES  = () => GROQ_SURVIVORS.map(s => s.name);
+
+async function triggerAIReaction(roomId, triggerUsername, triggerContent, recentContext) {
+  const now = Date.now();
+  if (lastReactionTime[roomId] && now - lastReactionTime[roomId] < REACTION_COOLDOWN_MS) {
+    console.log('[ai-chat-v2] AI reaction cooldown active for room:', roomId);
+    return null;
+  }
+  if (Math.random() > 0.30) return null; // 30% chance
+
+  lastReactionTime[roomId] = now;
+
+  const isGroqSender   = GROQ_CHAR_NAMES().includes(triggerUsername);
+  const isGeminiSender = ALL_GEMINI_CHARS().some(c => c.name === triggerUsername);
+
+  let reactorChar = null;
+  let useGroq     = false;
+
+  if (isGroqSender) {
+    // Groq sent → a Gemini char reacts (pick one at random, skip sender if applicable)
+    const pool = ALL_GEMINI_CHARS();
+    reactorChar = pool[Math.floor(Math.random() * pool.length)];
+    useGroq = false;
+  } else if (isGeminiSender) {
+    // Gemini sent → a Groq survivor reacts
+    const pool = GROQ_SURVIVORS.filter(s => s.name !== triggerUsername);
+    reactorChar = pool[Math.floor(Math.random() * pool.length)];
+    useGroq = true;
+  } else {
+    return null; // unknown sender type — skip
+  }
+
+  if (!reactorChar) return null;
+
+  const reactionPrompt = useGroq
+    ? `${LORE}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\n${triggerUsername} (another survivor on the channel) just said: "${triggerContent}"\n\nRespond as ${reactorChar.name} — short reaction, 1 sentence max. You're reacting to what they said, not to a human. Stay in character.`
+    : `${LORE}\n\nRecent channel:\n${recentContext || '(quiet)'}\n\n${triggerUsername} (another survivor) just said: "${triggerContent}"\n\nReact briefly as ${reactorChar.name}. One sentence. React to their specific words — agree, challenge, or add something cryptic.`;
+
+  try {
+    let reply;
+    if (useGroq) {
+      reply = await callGroq(reactorChar.system, reactionPrompt, 80);
+    } else {
+      reply = await callGeminiWithFallback(reactorChar.preferredKey, reactionPrompt, 80, 0.95);
+    }
+    if (reply && reply.length > 5) {
+      await saveMsg(roomId, reactorChar.name, reply, reactorChar.flag);
+      console.log(`[ai-chat-v2] AI reaction: ${reactorChar.name} → ${triggerUsername}`);
+      return { reactor: reactorChar.name, preview: reply.slice(0, 40) };
+    }
+  } catch (e) {
+    console.error('[ai-chat-v2] AI reaction error:', e.message);
+  }
+  return null;
+}
+
 // ── SAVE MESSAGE TO SUPABASE ─────────────────────────────────────
 
 async function saveMsg(room, username, content, flag) {
@@ -256,13 +332,14 @@ export default async function handler(req, res) {
     roomType       = 'global',
     senderUsername = 'unknown',
     recentMessages = [],
+    aiReaction     = false,   // NEW: true when this is an AI-to-AI trigger
   } = req.body || {};
 
   if (!message || message.trim().length < 2) {
     return res.status(400).json({ error: 'No message' });
   }
 
-  // Don't respond to system/AI sender accounts
+  // Don't respond to system accounts
   const lowerUser = (senderUsername || '').toLowerCase();
   if (
     lowerUser.includes('wncore') ||
@@ -276,6 +353,18 @@ export default async function handler(req, res) {
     .slice(-10)
     .map(m => `${m.username}: ${m.content}`)
     .join('\n');
+
+  // ── AI-TO-AI REACTION MODE ────────────────────────────────────
+  // When aiReaction:true the request came from chat.js realtime hook
+  // after an AI INSERT fired. We pick ONE reactor and bail — no cascading.
+  if (aiReaction) {
+    const reaction = await triggerAIReaction(roomId, senderUsername, message, recentContext);
+    return res.status(200).json({
+      success: true,
+      reaction: reaction || null,
+      note: reaction ? `${reaction.reactor} reacted to ${senderUsername}` : 'no reaction this time',
+    });
+  }
 
   const results = { groq: null, gemini1: null, gemini2: null, gemini3: null, gemini4: null };
 
