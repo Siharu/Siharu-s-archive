@@ -20,16 +20,86 @@
     localStorage.setItem('wncore_clearance_awarded', JSON.stringify(obj));
   }
 
+  // ── HARDENED CLEARANCE GATES ──────────────────────────────────
+  // Minimum number of OTHER already-awarded actions required before
+  // this reason will count.  Prevents Level 3 from a single-page grind.
+  const PRIOR_ACTIONS_REQUIRED = {
+    'frequency_88.7':               0,  // tutorial — always fires
+    'frequency_91.3':               2,
+    'frequency_99.9':               3,
+    'frequency_103.5':              3,
+    'frequency_107.1':              4,
+    'found_login_credentials':      2,
+    'decoded_classified_intercept': 4,
+  };
+  const DEFAULT_PRIOR_REQUIRED = 1;
+
+  // Some reasons only fire after visiting a specific page N times
+  const PAGE_VISIT_GATES = {
+    'decoded_classified_intercept': { page: 'classified',  minVisits: 3 },
+    'frequency_107.1':              { page: 'characters',  minVisits: 2 },
+  };
+
+  function getPageVisits() {
+    try { return JSON.parse(localStorage.getItem('wncore_page_visits') || '{}'); }
+    catch { return {}; }
+  }
+  function recordPageVisit(page) {
+    const v = getPageVisits();
+    v[page] = (v[page] || 0) + 1;
+    localStorage.setItem('wncore_page_visits', JSON.stringify(v));
+  }
+  // Record visit for the current page
+  (function() {
+    const page = location.pathname.split('/').pop().replace('.html', '') || 'index';
+    recordPageVisit(page);
+  })();
+
+  // Spam throttle — max 2 award events per 30 s window
+  const _recentAwards = [];
+  const AWARD_WINDOW_MS  = 30000;
+  const AWARD_BURST_MAX  = 2;
+
   // ── CORE AWARD FUNCTION ───────────────────────────────────────
   window.awardClearance = function(reason) {
     const awarded = getAwarded();
     if (awarded[reason]) return; // already got this one
+
+    // Gate 1 — prior-actions count
+    const priorCount = Object.keys(awarded).length;
+    const needed = PRIOR_ACTIONS_REQUIRED.hasOwnProperty(reason)
+      ? PRIOR_ACTIONS_REQUIRED[reason] : DEFAULT_PRIOR_REQUIRED;
+    if (priorCount < needed) {
+      console.log(`%c[WNCORE] Blocked '${reason}' — need ${needed} prior actions, have ${priorCount}`, 'color:#440000;font-family:monospace');
+      return;
+    }
+
+    // Gate 2 — page-visit requirement
+    const pvg = PAGE_VISIT_GATES[reason];
+    if (pvg) {
+      const visits = getPageVisits()[pvg.page] || 0;
+      if (visits < pvg.minVisits) {
+        console.log(`%c[WNCORE] Blocked '${reason}' — need ${pvg.minVisits} visits to ${pvg.page}, have ${visits}`, 'color:#440000;font-family:monospace');
+        return;
+      }
+    }
+
+    // Gate 3 — spam throttle
+    const now = Date.now();
+    while (_recentAwards.length && now - _recentAwards[0] > AWARD_WINDOW_MS) _recentAwards.shift();
+    if (_recentAwards.length >= AWARD_BURST_MAX) {
+      console.log(`%c[WNCORE] Throttled '${reason}' — burst limit`, 'color:#440000;font-family:monospace');
+      return;
+    }
+    _recentAwards.push(now);
+
+    // All gates passed
     awarded[reason] = true;
     setAwarded(awarded);
     const prev = getLevel();
     setLevel(prev + 1);
     const next = getLevel();
-    console.log(`%c[WNCORE] Clearance awarded: ${reason} → Level ${next}`, 'color:#cc0000;font-family:monospace;font-size:11px');
+    console.log(`%c[WNCORE] Clearance awarded: ${reason} -> Level ${next}`, 'color:#cc0000;font-family:monospace;font-size:11px');
     updateBadge(next);
     showClearanceToast(next, reason);
     if (next >= 3) injectRestrictedNav();
