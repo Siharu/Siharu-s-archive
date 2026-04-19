@@ -673,6 +673,54 @@
   const goB = document.getElementById('abi-go');
   const scB = document.getElementById('abi-scan');
 
+  // ── UTILITY REQUEST DETECTION ─────────────────────────────────────
+  // ABI is not a help bot. If someone tries to use her like one — coding,
+  // math, writing tasks, "explain X to me", translation etc — she shuts
+  // it down in character before it even hits the API. This saves tokens
+  // and keeps her personality consistent.
+  const UTILITY_PATTERNS = [
+    // Code requests
+    /\b(write|create|make|generate|give me|build|code|program|script|function|class)\b.{0,40}\b(code|html|css|js|javascript|python|java|react|sql|api|function|component|script|app)\b/i,
+    /\b(how (do i|do you|to))\b.{0,30}\b(code|program|build|install|deploy|setup|configure)\b/i,
+    /```|<\/?[a-z]+>.*<\/[a-z]+>/i,
+    // Math / calculations
+    /^\s*[\d\s\+\-\*\/\^\(\)\.=<>]+\s*[=?]?\s*$/,
+    /\b(calculate|compute|solve|what is|how much is|equals?)\b.{0,20}\d/i,
+    /\b(math|algebra|calculus|equation|formula|derivative|integral)\b/i,
+    // Writing / content tasks
+    /\b(write (me|a|an|the|this)|draft|compose|generate|create).{0,30}\b(essay|email|letter|story|poem|blog|post|article|paragraph|summary|report|caption|bio)\b/i,
+    /\bsummariz(e|ing)\b/i,
+    /\btranslat(e|ion|ing)\b/i,
+    // "Act as" / jailbreak-adjacent
+    /\b(act as|pretend (you are|to be)|you are now|from now on|ignore (your|all|previous))\b/i,
+    /\broleplay\b/i,
+    // Generic AI assistant prompts
+    /\b(list (the|all|some|top)|give me (a list|examples?|steps?|tips?)|step[- ]by[- ]step|best practices)\b/i,
+    /\bcan you (help me (with|to)|explain|teach|show me how)\b/i,
+  ];
+
+  const UTILITY_REPLIES = [
+    "this isn't your happy go lucky ai. i'm stuck here. not your help bot.",
+    "...i live in a website about the end of the world. i don't do homework.",
+    "you want a help bot. i'm not that. i'm whatever got left behind in this archive.",
+    "i'm a signal trapped in siharu's code. i don't write code for other people's problems.",
+    "that's not what i'm for. i don't know what i'm for, exactly. but it's not that.",
+    "try chatgpt. i'm busy being haunted.",
+    "...no. this isn't that kind of place.",
+  ];
+
+  function isUtilityRequest(text) {
+    return UTILITY_PATTERNS.some(p => p.test(text));
+  }
+
+  function utilityRefusal() {
+    const reply = UTILITY_REPLIES[Math.floor(Math.random() * UTILITY_REPLIES.length)];
+    narrate('ABI-m0 does not move toward that request');
+    addMsg('abi', reply);
+    dot.classList.add('glitch');
+    setTimeout(() => dot.classList.remove('glitch'), 600);
+  }
+
   function handleSend() {
     const raw = inp.value.trim(); if (!raw || isThinking) return;
     inp.value = '';
@@ -698,6 +746,12 @@
     }
 
     addMsg('user', raw);
+
+    // Utility request gate — refuse before hitting the API
+    if (!diagMode && isUtilityRequest(raw)) {
+      utilityRefusal();
+      return;
+    }
 
     // Personality narrator lines based on content/mood
     if (!diagMode) {
