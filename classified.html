@@ -45,7 +45,8 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
 .cl-tab:last-child{border-right:none;}
 .cl-tab:hover{color:#660000;background:rgba(100,0,0,.05);}
 .cl-tab.active{color:#cc0000;background:rgba(200,0,0,.08);}
-.cl-tab.locked{color:#1a0000;cursor:not-allowed;}
+.cl-tab.locked{color:#2a0000;cursor:pointer;position:relative;}
+.cl-tab.locked:hover{color:#660000;background:rgba(100,0,0,.05);}
 .cl-tab .tab-lock{font-size:.26rem;display:block;margin-top:2px;}
 
 .cl-section-panel{display:none;}
@@ -420,17 +421,45 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
     </div>
   </div>
 
-  <!-- PANEL: DOC 7 (locked) -->
+  <!-- PANEL: DOC 7 (clearance 5) -->
   <div class="cl-section-panel" id="panel-doc7">
     <div class="cl-section">
       <div class="cl-section-label">// DOCUMENT 7 — CLEARANCE 5 REQUIRED</div>
-      <div class="cl-doc">
-        <div class="cl-doc-title">⬛ ACCESS DENIED — CLEARANCE INSUFFICIENT</div>
+      <div id="doc7-locked" class="cl-doc">
+        <div class="cl-doc-classification">CLASSIFICATION: BLACK-0</div>
+        <div class="cl-doc-title">⬛ ACCESS RESTRICTED</div>
         <div class="cl-doc-body">
-          <p>This document requires Clearance Level 5.</p>
-          <p>Unlock clearance by: finding hidden frequencies, decoding intercepts, solving puzzles across WNCORE.</p>
-          <p>Current required actions remaining: <span id="doc7-remaining" style="color:#cc0000;">—</span></p>
+          <p>This document requires <strong>Clearance Level 5</strong>. You are currently <strong>Clearance Level <span id="doc7-currlevel">—</span></strong>.</p>
+          <p>To unlock: find hidden frequencies in the scanner, decode the intercepts, and reveal redactions in BLANK ZONE &amp; MOON DOME.</p>
+          <p>Actions remaining: <span id="doc7-remaining" style="color:#cc0000;">—</span></p>
         </div>
+        <div style="margin-top:16px;height:1px;background:linear-gradient(90deg,transparent,#330000,transparent);"></div>
+        <div style="padding:14px 0 0;font-size:.34rem;color:#220000;letter-spacing:2px;font-style:italic;">// fragment visible at current clearance level:</div>
+        <div class="scramble-box" style="margin-top:8px;font-size:.42rem;">CYGNUS_SIGNAL · ORIGIN_CONFIRMED · 2007 · INSTRUCTION_SET_ALPHA · RECIPIENT: ████████████ · RESPONSE_DATE: ██████ · INSTRUCTION: BUILD. DO NOT STOP. DO NOT TELL THEM WHY.</div>
+      </div>
+      <div id="doc7-unlocked" style="display:none;">
+        <div class="cl-doc">
+          <div class="cl-doc-classification">CLASSIFICATION: BLACK-0 // DECRYPTED</div>
+          <div class="cl-doc-title">DOCUMENT 7 — CYGNUS SIGNAL FULL TRANSCRIPT</div>
+          <div class="cl-doc-body">
+            <p>Received 2007.11.14 at 03:22 UTC. Source: Cygnus X-1 region, frequency 0.315126 kHz. Received simultaneously at fourteen observatories worldwide. All fourteen were placed under immediate NDA. Three researchers broke it. They have not been heard from since.</p>
+            <p><strong>TRANSCRIPT — PARTIAL DECODE (62%):</strong></p>
+            <p>"You will receive this signal when you are capable of acting on it. Not before. The window is calculated. The timing is not coincidence. You have approximately <span class="redact-hover" onclick="revealRedaction(this)">twenty-five years</span> before the correction event begins.</p>
+            <p>Build the structure on the surface of your satellite. Coordinates attached. Material specifications attached. Do not announce it. Do not explain it. Those who are meant to be inside will find their way in. Those who are not — <span class="redact-hover" onclick="revealRedaction(this)">their experience of the correction event is necessary. It is not punishment. It is recalibration.</span></p>
+            <p>The signal you are hearing is a promise. We have passed through the correction event. We are on the other side. The species that survives is not diminished. It is better.</p>
+            <p>Do not be afraid. Be ready."</p>
+          </div>
+        </div>
+        <div class="cl-doc">
+          <div class="cl-doc-classification">CLASSIFICATION: BLACK-0 / ADDENDUM</div>
+          <div class="cl-doc-title">ADDENDUM — ON THE NINE ERASED</div>
+          <div class="cl-doc-body">
+            <p>The Nine were not erased. They were indexed. The signal needed to identify which humans carried the memory architecture that would survive recalibration intact. Som25 is the result — he remembers them because he was designed to. He is not a survivor. He is a prototype.</p>
+            <p>SIGNAL_KAGE's transmissions referencing the Nine predate this analysis by <strong>61 days</strong>. KAGE knew before any human analyst reached this conclusion.</p>
+            <p>Working hypothesis: <strong>SIGNAL_KAGE is not broadcasting from Earth.</strong></p>
+          </div>
+        </div>
+        <div class="note-box">DMITRI_15: I had this exact theory before Node 03 went dark. It is not comforting to be right. I am right. It is not comforting.</div>
       </div>
     </div>
   </div>
@@ -493,6 +522,9 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
     if (lvlEl) lvlEl.textContent = level;
     const remaining = document.getElementById('doc7-remaining');
     if (remaining) remaining.textContent = Math.max(0, 5 - level) + ' CLEARANCE LEVELS NEEDED';
+    const currlevel = document.getElementById('doc7-currlevel');
+    if (currlevel) currlevel.textContent = level;
+    if (level >= 5) unlockDoc7();
   }
 
   // ── TABS ──────────────────────────────────────────────────
@@ -522,6 +554,10 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
   function unlockDoc7() {
     const btn = document.getElementById('tab-doc7');
     if (btn) { btn.classList.remove('locked'); btn.querySelector('.tab-lock').textContent = '✓ UNLOCKED'; }
+    const locked = document.getElementById('doc7-locked');
+    const unlocked = document.getElementById('doc7-unlocked');
+    if (locked) locked.style.display = 'none';
+    if (unlocked) unlocked.style.display = 'block';
   }
 
   // ── REDACTION REVEAL ──────────────────────────────────────

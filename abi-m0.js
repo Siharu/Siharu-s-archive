@@ -224,6 +224,7 @@
     font-family:'Courier New',monospace; font-size:9px; letter-spacing:.08em; text-transform:uppercase;
     padding:5px 8px; cursor:pointer; transition:border-color .15s,color .15s; flex-shrink:0;
     -webkit-tap-highlight-color:transparent;
+    display:none;
   }
   #abi-scan:hover,#abi-scan:active { border-color:#e01b24; color:#e01b24; }
   #abi-panel.diag-mode #abi-scan { border-color:#003a45; color:#006070; }
@@ -682,10 +683,12 @@
       addMsg('user', '[ operator command ]'); // don't echo the secret key
       if (opCmd === 'diag_on') {
         setDiagMode(true);
+        document.getElementById('abi-scan').style.display = '';
         narrate('diagnostic mode activated — switching to professional analysis layer');
         addMsg('abi', 'DIAGNOSTIC MODE ONLINE.\nI now have full access to page context, error logs, and runtime state. What do you need analyzed?', true);
       } else if (opCmd === 'diag_off') {
         setDiagMode(false);
+        document.getElementById('abi-scan').style.display = 'none';
         narrate('ABI-m0 dims — returning to ambient state');
         addMsg('abi', '...back to normal. whatever normal is.\ni\'m tired. the website is heavy today.');
       } else {

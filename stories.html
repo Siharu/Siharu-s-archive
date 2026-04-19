@@ -376,7 +376,7 @@
 
 <header>
   <div class="header-container">
-    <a href="index.html" class="logo-link"><div class="logo-siharu">SIHARU</div></a>
+    <a href="index.html" class="logo-link"><div class="logo-siharu" id="stories-logo">SIHARU</div></a>
   </div>
   <div id="news-ticker-wrap">
     <div class="ticker-label">WNCORE</div>
@@ -1117,6 +1117,11 @@ function applyStoredTheme() {
   document.documentElement.setAttribute('data-theme', saved);
   const fontMap = { 1:"'Space Mono',monospace", 2:"'IBM Plex Mono',monospace", 3:"'IBM Plex Mono',monospace", 4:"'Share Tech Mono',monospace" };
   document.body.style.fontFamily = fontMap[saved] || fontMap[1];
+
+  // Theme names — logo shows the current theme name on non-default themes
+  const themeNames = { 1:'SIHARU', 2:'PALE NODE PAPERS', 3:'AMBER FREQUENCY', 4:'DEAD CHANNEL' };
+  const logoEl = document.getElementById('stories-logo');
+  if (logoEl) logoEl.textContent = themeNames[saved] || 'SIHARU';
 
   const tickerColors = {
     1: { bg:'#050000', labelBg:'#cc0000', labelColor:'#000', text:'#bb2222', border:'#2a0000' },

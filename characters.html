@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-mode="light">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -11,145 +11,220 @@
 <script src="clearance.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{background:#040000;color:#ccbbbb;font-family:'Space Mono',monospace;overflow-x:hidden;}
-body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.015) 2px,rgba(255,0,0,0.015) 4px);pointer-events:none;z-index:9999;}
 
+/* ── THEME VARS ── */
+:root,[data-mode="light"]{
+  --bg:#f0ede8;--bg2:#e8e4de;--bg3:#ddd9d2;
+  --border:#c8c0b8;--border2:#b8b0a8;
+  --text:#2a1a1a;--text2:#5a4040;--text3:#8a7070;
+  --red:#aa0000;--dred:#cc2222;--accent:#880000;
+  --card-bg:#f8f5f0;--card-border:#c0b8b0;
+  --stamp:#aa8080;--paper-line:rgba(0,0,0,0.06);
+  --kage-color:#5500aa;--kage-border:#8800cc;
+  --stat-bg:#e0dcd6;--stat-track:#c8c4bc;
+  --tag-bg:#e8e4de;--tag-color:#6a5050;
+}
+[data-mode="dark"]{
+  --bg:#040000;--bg2:#060000;--bg3:#0a0000;
+  --border:#1a0000;--border2:#2a0000;
+  --text:#ccbbbb;--text2:#664444;--text3:#332222;
+  --red:#cc0000;--dred:#440000;--accent:#ff0000;
+  --card-bg:#060000;--card-border:#1a0000;
+  --stamp:#1a0000;--paper-line:rgba(255,0,0,0.015);
+  --kage-color:#9b30ff;--kage-border:#7b00ff;
+  --stat-bg:#0d0000;--stat-track:#1a0000;
+  --tag-bg:#040000;--tag-color:#443333;
+}
+
+body{
+  background:var(--bg);
+  color:var(--text);
+  font-family:'Space Mono',monospace;
+  overflow-x:hidden;
+  transition:background .3s,color .3s;
+}
+[data-mode="light"] body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 28px,var(--paper-line) 28px,var(--paper-line) 29px);
+  pointer-events:none;z-index:9999;
+}
+[data-mode="dark"] body::after{
+  content:'';position:fixed;inset:0;
+  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,0,0,0.015) 2px,rgba(255,0,0,0.015) 4px);
+  pointer-events:none;z-index:9999;
+}
 @keyframes scanline{0%{top:-2px}100%{top:100vh}}
 .scan-beam{position:fixed;left:0;right:0;height:2px;background:rgba(200,0,0,0.04);animation:scanline 6s linear infinite;pointer-events:none;z-index:9998;}
+[data-mode="light"] .scan-beam{display:none;}
 
-header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;background:rgba(0,0,0,0.97);border-bottom:none;}
-.header-container{display:flex;justify-content:space-between;align-items:center;padding:10px 36px;border-bottom:1px solid #ff0000;min-height:54px;}
-.logo-siharu{font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.4rem;color:#fff;font-weight:700;text-decoration:none;display:block;}
-.back-link{font-family:'Space Mono',monospace;font-size:.42rem;color:#440000;letter-spacing:2px;text-decoration:none;transition:.2s;}
-.back-link:hover{color:#cc0000;}
+header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;background:var(--bg);border-bottom:none;box-shadow:0 1px 4px rgba(0,0,0,0.08);}
+.header-container{display:flex;justify-content:space-between;align-items:center;padding:10px 36px;border-bottom:1px solid var(--red);min-height:54px;}
+.logo-siharu{font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.4rem;color:var(--text);font-weight:700;text-decoration:none;display:block;}
+.back-link{font-family:'Space Mono',monospace;font-size:.42rem;color:var(--text3);letter-spacing:2px;text-decoration:none;transition:.2s;}
+.back-link:hover{color:var(--red);}
+
+/* Dark mode toggle */
+.theme-toggle{background:none;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.32rem;padding:4px 8px;cursor:pointer;letter-spacing:1px;transition:.2s;display:flex;align-items:center;gap:4px;}
+.theme-toggle:hover{border-color:var(--red);color:var(--text);}
+.header-right{display:flex;align-items:center;gap:12px;}
 
 /* ── FILTERS BAR ── */
-#filters{padding:12px 36px;background:#020000;border-bottom:1px solid #1a0000;display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
-.filter-label{font-size:.32rem;color:#220000;letter-spacing:2px;margin-right:4px;}
-.filter-btn{background:transparent;border:1px solid #1a0000;color:#330000;font-family:'Space Mono',monospace;font-size:.34rem;padding:4px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;}
-.filter-btn:hover{border-color:#440000;color:#550000;}
-.filter-btn.active{border-color:#660000;color:#880000;background:rgba(100,0,0,.08);}
-.filter-btn.active.kage-filter{border-color:#7b00ff;color:#9b30ff;background:rgba(123,0,255,.08);}
-#search-input{background:transparent;border:none;border-bottom:1px solid #1a0000;color:#553333;font-family:'Space Mono',monospace;font-size:.38rem;padding:4px 8px;outline:none;letter-spacing:1px;width:160px;transition:.2s;margin-left:auto;}
-#search-input:focus{border-bottom-color:#440000;}
-#search-input::placeholder{color:#220000;}
+#filters{padding:12px 36px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
+.filter-label{font-size:.32rem;color:var(--text3);letter-spacing:2px;margin-right:4px;}
+.filter-btn{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.34rem;padding:4px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;}
+.filter-btn:hover{border-color:var(--border2);color:var(--text2);}
+.filter-btn.active{border-color:var(--red);color:var(--red);background:rgba(170,0,0,.06);}
+.filter-btn.active.kage-filter{border-color:var(--kage-border);color:var(--kage-color);background:rgba(123,0,255,.08);}
+#search-input{background:transparent;border:none;border-bottom:1px solid var(--border);color:var(--text2);font-family:'Space Mono',monospace;font-size:.38rem;padding:4px 8px;outline:none;letter-spacing:1px;width:160px;transition:.2s;margin-left:auto;}
+#search-input:focus{border-bottom-color:var(--red);}
+#search-input::placeholder{color:var(--text3);}
+
+/* ── PAGE HEADER ── */
+.page-head{padding:24px 36px 16px;border-bottom:1px solid var(--border);background:var(--bg);}
+.page-title{font-family:'Anton',sans-serif;font-size:clamp(1.6rem,5vw,2.8rem);color:var(--text);letter-spacing:4px;}
+.page-sub{font-size:.42rem;color:var(--text3);letter-spacing:3px;margin-top:6px;}
+.page-count{font-size:.34rem;color:var(--text3);letter-spacing:2px;margin-top:4px;}
 
 /* ── GRID ── */
-.page-head{padding:24px 36px 16px;border-bottom:1px solid #1a0000;}
-.page-title{font-family:'Anton',sans-serif;font-size:clamp(1.6rem,5vw,2.8rem);color:#fff;letter-spacing:4px;text-shadow:0 0 20px rgba(200,0,0,0.3);}
-.page-sub{font-size:.42rem;color:#440000;letter-spacing:3px;margin-top:6px;}
-.page-count{font-size:.34rem;color:#220000;letter-spacing:2px;margin-top:4px;}
-
 .dossier-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:24px;padding:28px 36px 80px;}
 @media(max-width:600px){.dossier-grid{grid-template-columns:1fr;padding:16px 14px 60px;}#filters{padding:10px 14px;}#search-input{width:120px;}}
 
 /* ── CARD ── */
-.dossier-card{background:#060000;border:1px solid #1a0000;border-top:2px solid #cc0000;position:relative;overflow:hidden;transition:.2s;cursor:pointer;}
-.dossier-card:hover{border-color:#330000;border-top-color:#ff0000;box-shadow:0 0 20px rgba(200,0,0,.12);}
-.dossier-card.kage{border-top-color:#7b00ff;}
-.dossier-card.kage:hover{box-shadow:0 0 20px rgba(123,0,255,.15);}
-.dossier-card::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(255,0,0,0.012) 0px,rgba(255,0,0,0.012) 1px,transparent 1px,transparent 6px);pointer-events:none;}
+.dossier-card{
+  background:var(--card-bg);
+  border:1px solid var(--card-border);
+  border-top:3px solid var(--red);
+  position:relative;overflow:hidden;transition:.2s;cursor:pointer;
+}
+[data-mode="light"] .dossier-card{
+  box-shadow:0 2px 8px rgba(0,0,0,0.08),0 1px 2px rgba(0,0,0,0.04);
+}
+.dossier-card:hover{
+  border-color:var(--border2);
+  border-top-color:var(--dred);
+}
+[data-mode="light"] .dossier-card:hover{box-shadow:0 4px 16px rgba(0,0,0,0.12);}
+[data-mode="dark"] .dossier-card:hover{box-shadow:0 0 20px rgba(200,0,0,.12);}
+.dossier-card.kage{border-top-color:var(--kage-border);}
+.dossier-card::before{content:'';position:absolute;inset:0;background:repeating-linear-gradient(135deg,rgba(0,0,0,0.012) 0px,rgba(0,0,0,0.012) 1px,transparent 1px,transparent 6px);pointer-events:none;}
+[data-mode="dark"] .dossier-card::before{background:repeating-linear-gradient(135deg,rgba(255,0,0,0.012) 0px,rgba(255,0,0,0.012) 1px,transparent 1px,transparent 6px);}
 .dossier-card.hidden{display:none;}
 
-.card-head{padding:12px 16px;background:#080000;border-bottom:1px solid #1a0000;display:flex;align-items:center;gap:10px;}
+.card-head{padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
 .card-flag{font-size:1.2rem;flex-shrink:0;}
-.card-name{font-size:.6rem;color:#cc0000;letter-spacing:2px;font-weight:700;}
-.kage .card-name{color:#9b30ff;}
-.card-role{font-size:.34rem;color:#440000;letter-spacing:1px;margin-top:2px;}
+.card-name{font-size:.6rem;color:var(--red);letter-spacing:2px;font-weight:700;}
+.kage .card-name{color:var(--kage-color);}
+.card-role{font-size:.34rem;color:var(--text3);letter-spacing:1px;margin-top:2px;}
 .card-status{font-size:.28rem;letter-spacing:2px;margin-left:auto;flex-shrink:0;padding:2px 6px;border:1px solid;}
-.status-active{color:#00cc44;border-color:#00cc44;}
-.status-unknown{color:#440000;border-color:#220000;}
-.status-kia{color:#cc0000;border-color:#660000;}
-.status-mia{color:#cc8800;border-color:#664400;}
-.status-kage{color:#7b00ff;border-color:#7b00ff;}
+.status-active{color:#006600;border-color:#006600;}
+.status-unknown{color:var(--text3);border-color:var(--border);}
+.status-kia{color:var(--red);border-color:var(--red);}
+.status-mia{color:#886600;border-color:#886600;}
+.status-kage{color:var(--kage-color);border-color:var(--kage-border);}
+[data-mode="dark"] .status-active{color:#00cc44;border-color:#00cc44;}
 
 .card-body{padding:14px 16px;}
-.card-location{font-size:.36rem;color:#330000;letter-spacing:1px;margin-bottom:10px;}
-.card-location strong{color:#550000;}
-.card-personality{font-size:.44rem;color:#664444;line-height:1.75;margin-bottom:14px;padding:8px 10px;background:#040000;border-left:2px solid #330000;}
+.card-location{font-size:.36rem;color:var(--text3);letter-spacing:1px;margin-bottom:10px;}
+.card-location strong{color:var(--text2);}
+.card-personality{font-size:.44rem;color:var(--text2);line-height:1.75;margin-bottom:14px;padding:8px 10px;background:var(--bg3);border-left:2px solid var(--border2);}
 
-/* ── STAT SECTION ── */
+/* ── STATS — BADGE STYLE ── */
 .stats-section{margin-bottom:14px;}
-.stats-header{font-size:.28rem;color:#220000;letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid #0a0000;padding-bottom:3px;}
-.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:6px 12px;}
-.stat-block{display:flex;flex-direction:column;gap:3px;}
-.stat-label{font-size:.26rem;color:#330000;letter-spacing:2px;}
-.stat-track{width:100%;height:3px;background:#0d0000;border-radius:1px;overflow:hidden;}
-.stat-fill{height:100%;border-radius:1px;transition:width 1.2s ease;}
-.stat-fill.reliability{background:linear-gradient(90deg,#003300,#00cc44);}
-.stat-fill.combat{background:linear-gradient(90deg,#440000,#cc0000);}
-.stat-fill.survival{background:linear-gradient(90deg,#002244,#0088cc);}
-.stat-fill.morale{background:linear-gradient(90deg,#222200,#aaaa00);}
-.stat-fill.intel{background:linear-gradient(90deg,#002200,#00aa66);}
-.stat-fill.adaptability{background:linear-gradient(90deg,#330044,#aa00cc);}
-.stat-fill.kage-stat{background:linear-gradient(90deg,#2a0044,#7b00ff);}
-.stat-value{font-size:.26rem;color:#330000;letter-spacing:1px;text-align:right;}
+.stats-header{font-size:.28rem;color:var(--text3);letter-spacing:3px;margin-bottom:10px;border-bottom:1px solid var(--border);padding-bottom:3px;}
+.stat-badges{display:flex;flex-wrap:wrap;gap:6px;}
+.stat-badge{
+  display:flex;flex-direction:column;align-items:center;
+  padding:6px 10px;background:var(--stat-bg);border:1px solid var(--border);
+  border-radius:2px;min-width:70px;position:relative;overflow:hidden;
+}
+.stat-badge-fill{
+  position:absolute;bottom:0;left:0;right:0;height:3px;
+  transition:width 1.2s ease;
+}
+.stat-badge-label{font-size:.22rem;color:var(--text3);letter-spacing:2px;margin-bottom:3px;}
+.stat-badge-value{font-size:.7rem;color:var(--text);font-weight:700;line-height:1;}
+.stat-badge-sub{font-size:.22rem;color:var(--text3);letter-spacing:1px;margin-top:2px;}
+
+/* Stat fill colors */
+.fill-reliability{background:linear-gradient(90deg,#006600,#00cc44);}
+.fill-combat{background:linear-gradient(90deg,#880000,#cc0000);}
+.fill-survival{background:linear-gradient(90deg,#003366,#0066cc);}
+.fill-morale{background:linear-gradient(90deg,#665500,#ccaa00);}
+.fill-intel{background:linear-gradient(90deg,#004433,#00aa66);}
+.fill-adaptability{background:linear-gradient(90deg,#330044,#9900cc);}
+.fill-kage-stat{background:linear-gradient(90deg,#2a0044,#7b00ff);}
+
+/* Stat tier label */
+.tier-S{color:#cc0000;}.tier-A{color:#886600;}.tier-B{color:#006600;}.tier-C{color:var(--text2);}.tier-D{color:var(--text3);}
+[data-mode="dark"] .tier-S{color:#ff4444;}
+[data-mode="dark"] .tier-A{color:#ccaa00;}
+[data-mode="dark"] .tier-B{color:#00cc44;}
 
 /* ── TALENT TAGS ── */
 .talents-row{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:12px;}
-.talent-tag{font-size:.28rem;color:#443333;border:1px solid #1a0000;padding:2px 6px;letter-spacing:1px;background:#040000;}
-.talent-tag.sig{color:#5a0099;border-color:#2a0044;}
+.talent-tag{font-size:.28rem;color:var(--tag-color);border:1px solid var(--border);padding:2px 6px;letter-spacing:1px;background:var(--tag-bg);}
+.talent-tag.sig{color:var(--kage-color);border-color:var(--kage-border);}
 
 /* ── MESSAGES ── */
-.card-messages{border-top:1px solid #0d0000;padding-top:10px;}
-.messages-label{font-size:.3rem;color:#220000;letter-spacing:3px;margin-bottom:8px;}
-.msg-item{font-size:.38rem;color:#553333;line-height:1.7;padding:5px 0;border-bottom:1px dashed #0d0000;overflow:hidden;text-overflow:ellipsis;}
+.card-messages{border-top:1px solid var(--border);padding-top:10px;}
+.messages-label{font-size:.3rem;color:var(--text3);letter-spacing:3px;margin-bottom:8px;}
+.msg-item{font-size:.38rem;color:var(--text2);line-height:1.7;padding:5px 0;border-bottom:1px dashed var(--border);overflow:hidden;text-overflow:ellipsis;}
 .msg-item:last-child{border-bottom:none;}
-.msg-item.loading{color:#1a0000;font-style:italic;}
-.msg-ts{font-size:.28rem;color:#220000;display:block;margin-top:2px;}
+.msg-item.loading{color:var(--text3);font-style:italic;}
+.msg-ts{font-size:.28rem;color:var(--text3);display:block;margin-top:2px;}
 
 /* ── CONTACT BUTTON ── */
-.card-footer{padding:10px 16px;background:#040000;border-top:1px solid #0d0000;display:flex;gap:8px;align-items:center;}
-.contact-btn{background:transparent;border:1px solid #220000;color:#330000;font-family:'Space Mono',monospace;font-size:.32rem;padding:5px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;flex:1;text-align:center;}
-.contact-btn:hover{border-color:#660000;color:#660000;}
-.kage .contact-btn{border-color:#2a0044;}
-.kage .contact-btn:hover{border-color:#7b00ff;color:#7b00ff;}
+.card-footer{padding:10px 16px;background:var(--bg2);border-top:1px solid var(--border);display:flex;gap:8px;align-items:center;}
+.contact-btn{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.32rem;padding:5px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;flex:1;text-align:center;}
+.contact-btn:hover{border-color:var(--red);color:var(--red);}
+.kage .contact-btn:hover{border-color:var(--kage-border);color:var(--kage-color);}
 
 /* ── EXPANDED PANEL ── */
-.card-expand{display:none;padding:14px 16px;border-top:1px solid #0d0000;background:#030000;}
+.card-expand{display:none;padding:14px 16px;border-top:1px solid var(--border);background:var(--bg3);}
 .card-expand.open{display:block;}
 .expand-section{margin-bottom:14px;}
-.expand-label{font-size:.3rem;color:#220000;letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid #0a0000;padding-bottom:4px;}
-.expand-text{font-size:.42rem;color:#553333;line-height:1.75;}
+.expand-label{font-size:.3rem;color:var(--text3);letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;}
+.expand-text{font-size:.42rem;color:var(--text2);line-height:1.75;}
 .known-associates{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px;}
-.associate-tag{font-size:.32rem;color:#440000;border:1px solid #1a0000;padding:2px 7px;letter-spacing:1px;}
-.associate-tag.kage-tag{color:#5a0099;border-color:#2a0044;}
-.freq-display{font-size:.6rem;color:#550000;letter-spacing:4px;padding:8px;background:#050000;border:1px solid #1a0000;text-align:center;}
-.kage .freq-display{color:#7b00ff;}
+.associate-tag{font-size:.32rem;color:var(--text2);border:1px solid var(--border);padding:2px 7px;letter-spacing:1px;}
+.associate-tag.kage-tag{color:var(--kage-color);border-color:var(--kage-border);}
+.freq-display{font-size:.6rem;color:var(--text2);letter-spacing:4px;padding:8px;background:var(--bg2);border:1px solid var(--border);text-align:center;}
+.kage .freq-display{color:var(--kage-color);}
 
 /* ── CHAT MODAL ── */
-.modal{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.97);align-items:center;justify-content:center;padding:16px;}
+.modal{display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.85);align-items:center;justify-content:center;padding:16px;}
 .modal.open{display:flex;}
-.chat-shell{width:min(460px,96vw);max-height:86dvh;display:flex;flex-direction:column;background:#030000;border:1px solid #440000;border-top:2px solid #cc0000;}
-.chat-shell.kage-chat{border-top-color:#7b00ff;}
-.chat-hdr{padding:12px 16px;background:#080000;border-bottom:1px solid #1a0000;display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
-.chat-hdr-name{font-size:.5rem;color:#cc0000;letter-spacing:2px;}
-.kage-chat .chat-hdr-name{color:#9b30ff;}
-.chat-hdr-status{font-size:.3rem;color:#330000;letter-spacing:1px;}
-.chat-close{background:transparent;border:1px solid #330000;color:#440000;font-family:'Space Mono',monospace;font-size:.4rem;padding:4px 10px;cursor:pointer;transition:.15s;}
-.chat-close:hover{border-color:#cc0000;color:#cc0000;}
-.chat-messages{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;scrollbar-color:#330000 transparent;min-height:200px;max-height:340px;}
+.chat-shell{width:min(460px,96vw);max-height:86dvh;display:flex;flex-direction:column;background:var(--card-bg);border:1px solid var(--border);border-top:2px solid var(--red);}
+.chat-shell.kage-chat{border-top-color:var(--kage-border);}
+.chat-hdr{padding:12px 16px;background:var(--bg2);border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-shrink:0;}
+.chat-hdr-name{font-size:.5rem;color:var(--red);letter-spacing:2px;}
+.kage-chat .chat-hdr-name{color:var(--kage-color);}
+.chat-hdr-status{font-size:.3rem;color:var(--text3);letter-spacing:1px;}
+.chat-close{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.4rem;padding:4px 10px;cursor:pointer;transition:.15s;}
+.chat-close:hover{border-color:var(--red);color:var(--red);}
+.chat-messages{flex:1;overflow-y:auto;padding:12px 14px;display:flex;flex-direction:column;gap:8px;scrollbar-width:thin;min-height:200px;max-height:340px;}
 .chat-msg{font-size:.42rem;line-height:1.7;padding:8px 10px;border-left:2px solid;}
-.chat-msg.them{border-left-color:#440000;color:#664444;background:#040000;}
-.chat-msg.kage-msg{border-left-color:#5a0099;color:#9b60ff;background:#020008;}
-.chat-msg.you{border-left-color:#220066;color:#4444aa;background:#020008;margin-left:20px;}
-.chat-msg-sender{font-size:.3rem;color:#330000;letter-spacing:1px;margin-bottom:3px;}
-.chat-msg.kage-msg .chat-msg-sender{color:#5a0099;}
-.chat-msg.you .chat-msg-sender{color:#220066;}
-.chat-input-row{padding:10px 14px;border-top:1px solid #1a0000;display:flex;gap:8px;flex-shrink:0;}
-.chat-input{flex:1;background:#000;border:none;border-bottom:1px solid #330000;color:#cc6666;font-family:'Space Mono',monospace;font-size:14px;padding:7px 6px;outline:none;letter-spacing:1px;}
-.chat-input:focus{border-bottom-color:#660000;}
-.chat-input::placeholder{color:#220000;font-size:.38rem;}
-.chat-send{background:transparent;border:1px solid #440000;color:#550000;font-family:'Space Mono',monospace;font-size:.42rem;padding:7px 12px;cursor:pointer;transition:.15s;}
-.chat-send:hover{border-color:#cc0000;color:#cc0000;}
-.kage-chat .chat-send:hover{border-color:#7b00ff;color:#9b30ff;}
-.chat-typing{font-size:.34rem;color:#220000;letter-spacing:1px;padding:4px 14px;min-height:20px;font-style:italic;}
+.chat-msg.them{border-left-color:var(--border2);color:var(--text2);background:var(--bg2);}
+.chat-msg.kage-msg{border-left-color:var(--kage-border);color:var(--kage-color);background:var(--bg3);}
+.chat-msg.you{border-left-color:#224488;color:#3355aa;background:var(--bg3);margin-left:20px;}
+[data-mode="dark"] .chat-msg.you{color:#4444aa;}
+.chat-msg-sender{font-size:.3rem;color:var(--text3);letter-spacing:1px;margin-bottom:3px;}
+.chat-msg.kage-msg .chat-msg-sender{color:var(--kage-color);}
+.chat-msg.you .chat-msg-sender{color:#4466aa;}
+.chat-input-row{padding:10px 14px;border-top:1px solid var(--border);display:flex;gap:8px;flex-shrink:0;background:var(--bg2);}
+.chat-input{flex:1;background:var(--bg);border:none;border-bottom:1px solid var(--border);color:var(--text);font-family:'Space Mono',monospace;font-size:14px;padding:7px 6px;outline:none;letter-spacing:1px;}
+.chat-input:focus{border-bottom-color:var(--red);}
+.chat-input::placeholder{color:var(--text3);font-size:.38rem;}
+.chat-send{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.42rem;padding:7px 12px;cursor:pointer;transition:.15s;}
+.chat-send:hover{border-color:var(--red);color:var(--red);}
+.kage-chat .chat-send:hover{border-color:var(--kage-border);color:var(--kage-color);}
+.chat-typing{font-size:.34rem;color:var(--text3);letter-spacing:1px;padding:4px 14px;min-height:20px;font-style:italic;}
 
 /* ── STAMP ── */
-.stamp{position:absolute;bottom:12px;right:12px;font-size:.3rem;color:#1a0000;letter-spacing:2px;transform:rotate(-5deg);border:1px solid #1a0000;padding:2px 6px;opacity:.5;}
+.stamp{position:absolute;bottom:12px;right:12px;font-size:.3rem;color:var(--border2);letter-spacing:2px;transform:rotate(-5deg);border:1px solid var(--border);padding:2px 6px;opacity:.5;}
 
 /* ── EMPTY STATE ── */
-#empty-state{display:none;grid-column:1/-1;padding:40px;text-align:center;font-size:.42rem;color:#1a0000;letter-spacing:2px;line-height:2;}
+#empty-state{display:none;grid-column:1/-1;padding:40px;text-align:center;font-size:.42rem;color:var(--text3);letter-spacing:2px;line-height:2;}
 </style>
 </head>
 <body>
@@ -158,7 +233,12 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 <header>
   <div class="header-container">
     <a href="index.html" class="logo-siharu">SIHARU</a>
-    <a href="stories.html" class="back-link">← STORIES</a>
+    <div class="header-right">
+      <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()" title="Toggle dark mode">
+        <span id="theme-icon">🌙</span> <span id="theme-label">DARK</span>
+      </button>
+      <a href="stories.html" class="back-link">← STORIES</a>
+    </div>
   </div>
 </header>
 
@@ -174,9 +254,10 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
   <button class="filter-btn active" data-filter="all" onclick="setFilter('all',this)">ALL</button>
   <button class="filter-btn" data-filter="active" onclick="setFilter('active',this)">ACTIVE</button>
   <button class="filter-btn kage-filter" data-filter="kage" onclick="setFilter('kage',this)">SIGNAL_KAGE</button>
-  <button class="filter-btn" data-filter="bd" onclick="setFilter('bd',this)">🇧🇩 DHAKA</button>
-  <button class="filter-btn" data-filter="asia" onclick="setFilter('asia',this)">ASIA-PACIFIC</button>
-  <button class="filter-btn" data-filter="europe" onclick="setFilter('europe',this)">EUROPE</button>
+  <button class="filter-btn" data-filter="africa" onclick="setFilter('africa',this)">🌍 AFRICA</button>
+  <button class="filter-btn" data-filter="asia" onclick="setFilter('asia',this)">🌏 ASIA</button>
+  <button class="filter-btn" data-filter="europe" onclick="setFilter('europe',this)">🌍 EUROPE</button>
+  <button class="filter-btn" data-filter="americas" onclick="setFilter('americas',this)">🌎 AMERICAS</button>
   <input type="text" id="search-input" placeholder="SEARCH DOSSIERS..." oninput="searchCards(this.value)" />
 </div>
 
@@ -204,24 +285,34 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 </div>
 
 <script>
+// ── THEME ──────────────────────────────────────────────────
+const savedMode = localStorage.getItem('characters_mode') || 'light';
+document.documentElement.setAttribute('data-mode', savedMode);
+updateThemeBtn(savedMode);
+
+function updateThemeBtn(mode) {
+  const icon = document.getElementById('theme-icon');
+  const label = document.getElementById('theme-label');
+  if (!icon || !label) return;
+  if (mode === 'dark') { icon.textContent = '☀️'; label.textContent = 'LIGHT'; }
+  else { icon.textContent = '🌙'; label.textContent = 'DARK'; }
+}
+function toggleTheme() {
+  const curr = document.documentElement.getAttribute('data-mode') || 'light';
+  const next = curr === 'light' ? 'dark' : 'light';
+  document.documentElement.setAttribute('data-mode', next);
+  localStorage.setItem('characters_mode', next);
+  updateThemeBtn(next);
+}
+
 // ── CHARACTER DATA ─────────────────────────────────────────
-// Stats: reliability (trustworthiness/consistency), combat (fighting ability),
-//        survival (raw endurance/resourcefulness), morale (psychological state),
-//        intel (knowledge/info-gathering), adaptability (adjusting to new threats)
 const CHARACTERS = [
   {
     name: 'Som25', flag: '🇧🇩', role: 'Unknown — Origin Subject',
-    location: 'Dhaka, Bangladesh', region: 'bd', status: 'active',
+    location: 'Dhaka, Bangladesh', region: 'asia', status: 'active',
     personality: 'New to the base. Quiet. Devastated. He remembers nine people who no longer exist in anyone else\'s memory. He is the only one who knows something is wrong with the world.',
     kage: false,
-    stats: {
-      reliability:  20,  // unreliable due to memory crisis and dissociation
-      combat:       30,  // civil engineer, not a fighter — has some street sense
-      survival:     55,  // adaptive thinker, knows structural weak points
-      morale:        8,  // crushed — lost nine people from memory
-      intel:        70,  // knows things about the world that others don't
-      adaptability: 65,  // gets it together when he has to
-    },
+    stats: { reliability:20, combat:30, survival:55, morale:8, intel:70, adaptability:65 },
     talents: ['Structural Analysis', 'Pattern Recognition', 'The Nine'],
     known: ['Suhana.28', 'SIGNAL_KAGE'],
     lore: 'Arrived at Node 09 on Day 3 post-outbreak. His connection to the erased nine remains unexplained. SIGNAL_KAGE has referenced him by name twice in encrypted transmissions. Greying hair. 5\'11. Mesomorph but untrained.',
@@ -233,14 +324,7 @@ const CHARACTERS = [
     location: 'Stockholm, Sweden — Node 09 Relay Station', region: 'europe', status: 'active',
     personality: 'Calm, precise, deeply paranoid about 88.7 signal interference. Believes the ghuul count of 173 is being kept artificially stable by something.',
     kage: false,
-    stats: {
-      reliability:  91,  // founded Node 09, backbone of the network
-      combat:       45,  // has held a position under pressure but no front-line experience
-      survival:     71,  // relay station holds, zero sleep but still running
-      morale:       52,  // paranoid but functional — purpose keeps him going
-      intel:        88,  // best-connected information node in Europe
-      adaptability: 74,  // 6 days into outbreak, already built infrastructure
-    },
+    stats: { reliability:91, combat:45, survival:71, morale:52, intel:88, adaptability:74 },
     talents: ['Radio Operations', 'Signal Analysis', 'Network Architecture', 'Sleep Deprivation Resistance'],
     known: ['Dmitri_15', 'Amara_21'],
     lore: 'Founded Node 09 six days after outbreak began. Has not slept more than 3 hours consecutively since. The relay station shows zero power draw on external monitors — but it\'s clearly running.',
@@ -252,14 +336,7 @@ const CHARACTERS = [
     location: 'Tokyo, Japan — abandoned subway system', region: 'asia', status: 'active',
     personality: 'Methodical and eerily calm near creatures that would make others flee. Tracks vibration signatures to predict Shiro Oni movement. Uses silence as a survival tool.',
     kage: false,
-    stats: {
-      reliability:  83,  // data she sends is precise — always accurate
-      combat:       38,  // avoidance over engagement; not a fighter
-      survival:     92,  // 180 days in an abandoned subway system — unmatched
-      morale:       65,  // clinical detachment is her armour
-      intel:        78,  // 14 Shiro Oni documented individually
-      adaptability: 88,  // adapts to the subway's changing danger zones daily
-    },
+    stats: { reliability:83, combat:38, survival:92, morale:65, intel:78, adaptability:88 },
     talents: ['Vibration Tracking', 'Silent Movement', 'Field Documentation', 'Shiro Oni Behaviour Analysis'],
     known: ['Lars_09'],
     lore: 'Has documented 14 Shiro Oni individually. Claims they are not random — they follow a pattern that matches no known behaviour model. Transmits data only via Morse on 88.7.',
@@ -268,17 +345,10 @@ const CHARACTERS = [
   },
   {
     name: 'Suhana.28', flag: '🇧🇩', role: 'Dhaka Survivor — Obsedia Rain Specialist',
-    location: 'Dhaka, Bangladesh — third floor, collapsed market district', region: 'bd', status: 'active',
+    location: 'Dhaka, Bangladesh — third floor, collapsed market district', region: 'asia', status: 'active',
     personality: 'Practical and tired. Rescued and recruited Som. Has outlasted every prediction of her survival. Grieves the old market street now occupied by Jawies. Talks about Hilsa fish more than anyone expects.',
     kage: false,
-    stats: {
-      reliability:  86,  // every survivor she's helped has made it
-      combat:       42,  // improvised but effective — knows her district
-      survival:     88,  // three Obsedia rain nights in a steel container
-      morale:       58,  // grief-anchored but not broken
-      intel:        62,  // hand-written Obsedia rain logs, used by Amara
-      adaptability: 90,  // still alive in Dhaka on Day 180 says everything
-    },
+    stats: { reliability:86, combat:42, survival:88, morale:58, intel:62, adaptability:90 },
     talents: ['Obsedia Rain Logs', 'Urban Navigation', 'Community Leadership', 'Medical Improvisation'],
     known: ['Som25', 'Amara_21'],
     lore: 'Survived three consecutive nights of Obsedia rain without shelter by staying inside a steel shipping container. Keeps a handwritten log of rain patterns that Amara_21 now uses in her research. Calls everyone bhai or apu.',
@@ -290,14 +360,7 @@ const CHARACTERS = [
     location: 'Lagos, Nigeria — mobile research station', region: 'africa', status: 'active',
     personality: 'The most rigorous scientific mind left broadcasting. Her Obsedia rain sample findings terrify her colleagues. She posts data, not theories — because her data is already terrifying enough.',
     kage: false,
-    stats: {
-      reliability:  88,  // her data is never wrong; she verifies three times
-      combat:       28,  // lab scientist — avoids engagement entirely
-      survival:     65,  // mobile station makes her hard to pin down
-      morale:       70,  // dispassionate; the work keeps her grounded
-      intel:        95,  // sample #52, crystalline formations, equilateral geometry
-      adaptability: 72,  // has lost three lab setups and rebuilt each time
-    },
+    stats: { reliability:88, combat:28, survival:65, morale:70, intel:95, adaptability:72 },
     talents: ['Obsedia Sample Analysis', 'Chemical Testing', 'Data Documentation', 'Crystallography'],
     known: ['Suhana.28', 'Dmitri_15', 'Lars_09'],
     lore: 'Sample #47 from Obsedia rain contained crystalline structures that should not form in liquid. They are geometrically perfect — equilateral triangles at 60°. She has stopped publishing sample photos.',
@@ -309,14 +372,7 @@ const CHARACTERS = [
     location: 'Moscow, Russia — underground bunker, Sector 4', region: 'europe', status: 'active',
     personality: 'Narcissistic and almost always right. Believes the outbreak is a secondary phenomenon — the signal is the primary event. Currently chasing the source of 88.7\'s interference pattern.',
     kage: false,
-    stats: {
-      reliability:  55,  // brilliant but dismissive; will ghost you if bored
-      combat:       35,  // below average, doesn't care about fighting
-      survival:     50,  // bunker holds but he'd be helpless without it
-      morale:       78,  // ego is his shield — unshakeable self-belief
-      intel:        95,  // 40-page paper deleted from every server within hours
-      adaptability: 68,  // adapts his theories, not his surroundings
-    },
+    stats: { reliability:55, combat:35, survival:50, morale:78, intel:95, adaptability:68 },
     talents: ['Prion Signal Theory', 'Pattern Decryption', 'Neural Broadcast Research', '40-page Papers Nobody Asked For'],
     known: ['Lars_09', 'Amara_21'],
     lore: 'Published a 40-page internal paper claiming the prion theory is wrong — the infection is a signal being broadcast into neural tissue. The paper was deleted from every server it was uploaded to within hours.',
@@ -328,14 +384,7 @@ const CHARACTERS = [
     location: 'Dublin, Ireland — rooftop, Connolly Quarter', region: 'europe', status: 'active',
     personality: 'Obsessed with March 31st to the point that other survivors worry about him. But he saw the sky glitch. He saw the silver shimmer on the moon. He cannot let it go and he is right not to.',
     kage: false,
-    stats: {
-      reliability:  62,  // his data is real but delivery is erratic
-      combat:       32,  // rooftop dweller, avoids ground level entirely
-      survival:     60,  // has lasted 180 days on one rooftop — cautious
-      morale:       38,  // consumed by obsession; sleep is inconsistent
-      intel:        80,  // 14-city moon shimmer correlation is solid
-      adaptability: 55,  // stuck in one place, one fixation
-    },
+    stats: { reliability:62, combat:32, survival:60, morale:38, intel:80, adaptability:55 },
     talents: ['Sky Observation', 'Anomaly Cataloguing', 'Cross-city Correlation', 'March 31st Research'],
     known: ['Som25', 'Lars_09'],
     lore: 'Was on the rooftop for an entirely unrelated reason the night of March 31st. Has since spent 180 days cataloguing every anomalous sky event from the memory of other survivors. The moon shimmer happened in 14 different cities simultaneously.',
@@ -344,17 +393,10 @@ const CHARACTERS = [
   },
   {
     name: 'SIGNAL_KAGE', flag: '📶', role: 'Unknown — Transmitting on 88.7 FM',
-    location: 'Unknown — signal origin: untraceable', region: 'kage', status: 'kage',
+    location: 'Unknown — signal origin: untraceable', region: 'unknown', status: 'kage',
     personality: 'Not human. Or was human. Transmits fragmented messages on 88.7 that contain information it should not have. Aware of the nine erased people. Possibly aware of Som.',
     kage: true,
-    stats: {
-      reliability:    0,  // cannot be relied on in any conventional sense
-      combat:         0,  // no physical presence
-      survival:     100,  // cannot be killed; no known body
-      morale:         0,  // concept does not apply
-      intel:        100,  // knows things before they happen
-      adaptability: 100,  // exists outside normal causality
-    },
+    stats: { reliability:0, combat:0, survival:100, morale:0, intel:100, adaptability:100 },
     talents: ['Pre-cognitive Transmission', '88.7 FM Hijack', 'Reality Indexing', 'The Nine'],
     known: ['Som25'],
     lore: 'First detected on Day 0 — before the outbreak was publicly acknowledged. Knows names. Knows locations. References events that have not happened yet. Has never been traced to a physical transmitter.',
@@ -367,7 +409,6 @@ const CHARACTERS = [
 let currentFilter = 'all';
 let currentChat = null;
 let chatHistory = [];
-// Characters loaded from Supabase (custom ones from admin) merge into this
 let ALL_CHARACTERS = [...CHARACTERS];
 
 // ── FILTER ────────────────────────────────────────────────
@@ -377,9 +418,7 @@ function setFilter(filter, btn) {
   btn.classList.add('active');
   applyFilters(document.getElementById('search-input').value);
 }
-
 function searchCards(query) { applyFilters(query); }
-
 function applyFilters(query='') {
   const q = query.toLowerCase().trim();
   let visible = 0;
@@ -388,36 +427,36 @@ function applyFilters(query='') {
     const region = card.dataset.region || '';
     const isKage = card.dataset.kage === 'true';
     const status = card.dataset.status || '';
-
     let show = true;
     if (currentFilter === 'active' && (isKage || status === 'kia' || status === 'mia')) show = false;
     if (currentFilter === 'kage' && !isKage) show = false;
-    if (currentFilter === 'bd' && region !== 'bd') show = false;
-    if (currentFilter === 'asia' && region !== 'asia' && region !== 'bd') show = false;
+    if (currentFilter === 'africa' && region !== 'africa') show = false;
+    if (currentFilter === 'asia' && region !== 'asia') show = false;
     if (currentFilter === 'europe' && region !== 'europe') show = false;
+    if (currentFilter === 'americas' && region !== 'americas') show = false;
     if (q && !name.toLowerCase().includes(q)) show = false;
-
     card.classList.toggle('hidden', !show);
     if (show) visible++;
   });
-
   const empty = document.getElementById('empty-state');
   empty.style.display = visible === 0 ? 'block' : 'none';
   document.getElementById('page-count').textContent = `SHOWING ${visible} OF ${ALL_CHARACTERS.length} DOSSIERS`;
 }
 
-// ── CARD TOGGLE (expand) ───────────────────────────────────
+// ── CARD TOGGLE ───────────────────────────────────────────
 function toggleExpand(name) {
   const card = document.querySelector(`[data-name="${CSS.escape(name)}"]`);
   if (!card) return;
-  const expand = card.querySelector('.card-expand');
-  expand.classList.toggle('open');
+  card.querySelector('.card-expand').classList.toggle('open');
 }
 
-// ── STAT COLOR ─────────────────────────────────────────────
-function statColorClass(key, isKage) {
-  if (isKage) return 'kage-stat';
-  return key; // matches CSS class name
+// ── TIER LABEL ────────────────────────────────────────────
+function getTier(val) {
+  if (val >= 90) return { label: 'S', cls: 'tier-S' };
+  if (val >= 75) return { label: 'A', cls: 'tier-A' };
+  if (val >= 55) return { label: 'B', cls: 'tier-B' };
+  if (val >= 35) return { label: 'C', cls: 'tier-C' };
+  return { label: 'D', cls: 'tier-D' };
 }
 
 // ── BUILD CARD ─────────────────────────────────────────────
@@ -430,48 +469,44 @@ function buildCard(char) {
   card.dataset.status = char.status;
 
   const statusMap = {
-    active: { cls: 'status-active', label: 'ACTIVE' },
-    unknown: { cls: 'status-unknown', label: 'UNKNOWN' },
-    kia: { cls: 'status-kia', label: 'K.I.A.' },
-    mia: { cls: 'status-mia', label: 'M.I.A.' },
-    kage: { cls: 'status-kage', label: 'TRANSMITTING' },
+    active:  { cls:'status-active',  label:'ACTIVE' },
+    unknown: { cls:'status-unknown', label:'UNKNOWN' },
+    kia:     { cls:'status-kia',     label:'K.I.A.' },
+    mia:     { cls:'status-mia',     label:'M.I.A.' },
+    kage:    { cls:'status-kage',    label:'TRANSMITTING' },
   };
   const st = statusMap[char.status] || statusMap.unknown;
 
   const stats = char.stats || {};
   const statOrder = char.kage
-    ? ['survival', 'intel', 'adaptability', 'reliability', 'combat', 'morale']
-    : ['reliability', 'combat', 'survival', 'morale', 'intel', 'adaptability'];
-
+    ? ['survival','intel','adaptability','reliability','combat','morale']
+    : ['reliability','combat','survival','morale','intel','adaptability'];
   const statLabel = {
-    reliability: 'RELIABILITY', combat: 'COMBAT', survival: 'SURVIVAL',
-    morale: 'MORALE', intel: 'INTEL', adaptability: 'ADAPT.'
+    reliability:'TRUST', combat:'COMBAT', survival:'SURVIVAL',
+    morale:'MORALE', intel:'INTEL', adaptability:'ADAPT'
   };
 
-  const statRows = statOrder.map(key => {
+  const statBadges = statOrder.map(key => {
     const val = stats[key] ?? 0;
-    const cls = statColorClass(key, char.kage);
+    const tier = getTier(val);
+    const fillCls = char.kage ? 'fill-kage-stat' : `fill-${key}`;
     return `
-      <div class="stat-block">
-        <div style="display:flex;justify-content:space-between;align-items:center;">
-          <div class="stat-label">${statLabel[key] || key.toUpperCase()}</div>
-          <div class="stat-value">${val}</div>
-        </div>
-        <div class="stat-track"><div class="stat-fill ${cls}" style="width:0%" data-target="${val}"></div></div>
+      <div class="stat-badge">
+        <div class="stat-badge-label">${statLabel[key]||key.toUpperCase()}</div>
+        <div class="stat-badge-value">${val}</div>
+        <div class="stat-badge-sub ${tier.cls}">${tier.label}-TIER</div>
+        <div class="stat-badge-fill ${fillCls}" style="width:0%" data-target="${val}"></div>
       </div>`;
   }).join('');
 
-  const talents = (char.talents || []).map(t =>
-    `<div class="talent-tag${char.kage ? ' sig' : ''}">${t}</div>`
-  ).join('');
-
-  const associates = (char.known || []).map(n =>
-    `<div class="associate-tag${n === 'SIGNAL_KAGE' ? ' kage-tag' : ''}">${n}</div>`
-  ).join('');
+  const talents = (char.talents||[]).map(t =>
+    `<div class="talent-tag${char.kage?' sig':''}">${t}</div>`).join('');
+  const associates = (char.known||[]).map(n =>
+    `<div class="associate-tag${n==='SIGNAL_KAGE'?' kage-tag':''}">${n}</div>`).join('');
 
   card.innerHTML = `
     <div class="card-head">
-      <div class="card-flag">${char.flag || '📡'}</div>
+      <div class="card-flag">${char.flag||'📡'}</div>
       <div>
         <div class="card-name">${char.name}</div>
         <div class="card-role">${char.role}</div>
@@ -483,7 +518,7 @@ function buildCard(char) {
       <div class="card-personality">${char.personality}</div>
       <div class="stats-section">
         <div class="stats-header">// FIELD ASSESSMENT</div>
-        <div class="stat-grid">${statRows}</div>
+        <div class="stat-badges">${statBadges}</div>
       </div>
       ${talents ? `<div class="talents-row">${talents}</div>` : ''}
       <div class="card-messages">
@@ -494,15 +529,12 @@ function buildCard(char) {
     <div class="card-expand" id="expand-${char.name}">
       <div class="expand-section">
         <div class="expand-label">// CLASSIFIED NOTES</div>
-        <div class="expand-text">${char.lore || '// REDACTED'}</div>
+        <div class="expand-text">${char.lore||'// REDACTED'}</div>
       </div>
-      ${associates ? `<div class="expand-section">
-        <div class="expand-label">// KNOWN ASSOCIATES</div>
-        <div class="known-associates">${associates}</div>
-      </div>` : ''}
+      ${associates ? `<div class="expand-section"><div class="expand-label">// KNOWN ASSOCIATES</div><div class="known-associates">${associates}</div></div>` : ''}
       <div class="expand-section">
         <div class="expand-label">// ACTIVE FREQUENCY</div>
-        <div class="freq-display">${char.freq || '—'} ${char.freq && char.freq !== '—' ? 'FM' : ''}</div>
+        <div class="freq-display">${char.freq||'—'} ${char.freq&&char.freq!=='—'?'FM':''}</div>
       </div>
     </div>
     <div class="card-footer">
@@ -517,279 +549,145 @@ function buildCard(char) {
 
 // ── ANIMATE STAT BARS ──────────────────────────────────────
 function animateStatBars() {
-  document.querySelectorAll('.stat-fill[data-target]').forEach(bar => {
+  document.querySelectorAll('.stat-badge-fill[data-target]').forEach(bar => {
     const target = bar.dataset.target;
     setTimeout(() => { bar.style.width = target + '%'; }, 300 + Math.random() * 400);
   });
 }
 
 // ── MESSAGES ──────────────────────────────────────────────
-async function loadLastMessages(username, count = 2) {
+async function loadLastMessages(username, count=2) {
   if (!window.sb) return [];
   try {
-    const { data } = await window.sb
-      .from('messages').select('content,created_at')
-      .eq('username', username).eq('room_id', 'global')
-      .order('created_at', { ascending: false }).limit(count);
-    return data || [];
+    const { data } = await window.sb.from('messages').select('content,created_at')
+      .eq('username',username).eq('room_id','global')
+      .order('created_at',{ascending:false}).limit(count);
+    return data||[];
   } catch { return []; }
 }
-
 function timeAgo(iso) {
   const diff = Date.now() - new Date(iso).getTime();
-  const m = Math.floor(diff / 60000);
-  if (m < 2) return 'just now';
-  if (m < 60) return m + 'm ago';
-  const h = Math.floor(m / 60);
-  if (h < 24) return h + 'h ago';
-  return Math.floor(h / 24) + 'd ago';
+  const m = Math.floor(diff/60000);
+  if (m<2) return 'just now';
+  if (m<60) return m+'m ago';
+  const h = Math.floor(m/60);
+  if (h<24) return h+'h ago';
+  return Math.floor(h/24)+'d ago';
 }
-
 async function fillMessages(char) {
   const msgs = await loadLastMessages(char.name);
-  const slot = document.getElementById('msgs-' + char.name);
+  const slot = document.getElementById('msgs-'+char.name);
   if (!slot) return;
   const parent = slot.parentElement;
   slot.remove();
   if (!msgs.length) {
     const el = document.createElement('div');
-    el.className = 'msg-item loading';
-    el.textContent = '// no transmissions on record';
+    el.className='msg-item loading'; el.textContent='// no transmissions on record';
     parent.appendChild(el);
   } else {
     msgs.forEach(msg => {
-      const el = document.createElement('div');
-      el.className = 'msg-item';
-      el.textContent = msg.content;
-      const ts = document.createElement('span');
-      ts.className = 'msg-ts';
-      ts.textContent = timeAgo(msg.created_at);
-      el.appendChild(ts);
-      parent.appendChild(el);
+      const el = document.createElement('div'); el.className='msg-item';
+      el.textContent=msg.content;
+      const ts = document.createElement('span'); ts.className='msg-ts'; ts.textContent=timeAgo(msg.created_at);
+      el.appendChild(ts); parent.appendChild(el);
     });
   }
 }
 
-// ── LOAD CUSTOM CHARACTERS FROM SUPABASE ──────────────────
+// ── LOAD CUSTOM CHARACTERS ────────────────────────────────
 async function loadCustomCharacters() {
   if (!window.sb) return;
   try {
-    const { data } = await window.sb
-      .from('bot_profiles')
-      .select('*')
-      .order('created_at', { ascending: true });
-    if (!data || !data.length) return;
-
-    const existingNames = CHARACTERS.map(c => c.name.toLowerCase());
+    const { data } = await window.sb.from('bot_profiles').select('*').order('created_at',{ascending:true});
+    if (!data||!data.length) return;
+    const existingNames = CHARACTERS.map(c=>c.name.toLowerCase());
     const newChars = [];
-
     data.forEach(row => {
-      if (existingNames.includes((row.name || '').toLowerCase())) return;
-      // Parse stats from personality JSON or defaults
-      let stats = { reliability: 50, combat: 40, survival: 50, morale: 50, intel: 50, adaptability: 50 };
-      let talents = [];
-      try {
-        const parsed = JSON.parse(row.extra_data || '{}');
-        if (parsed.stats) stats = { ...stats, ...parsed.stats };
-        if (parsed.talents) talents = parsed.talents;
-      } catch {}
-
-      newChars.push({
-        name: row.name || 'UNKNOWN',
-        flag: row.flag || '📡',
-        role: row.role || 'Unknown Role',
-        location: row.location || 'Unknown Location',
-        region: row.region || 'unknown',
-        status: row.status || 'unknown',
-        personality: row.personality || 'No data available.',
-        kage: false,
-        stats,
-        talents,
-        known: [],
-        lore: row.system_prompt || '// NO ADDITIONAL DATA',
-        freq: '—',
-        chatPersonality: row.personality || '',
-      });
+      if (existingNames.includes((row.name||'').toLowerCase())) return;
+      let stats={reliability:50,combat:40,survival:50,morale:50,intel:50,adaptability:50};
+      let talents=[];
+      try { const p=JSON.parse(row.extra_data||'{}'); if(p.stats) stats={...stats,...p.stats}; if(p.talents) talents=p.talents; } catch {}
+      newChars.push({name:row.name||'UNKNOWN',flag:row.flag||'📡',role:row.role||'Unknown Role',location:row.location||'Unknown Location',region:row.region||'unknown',status:row.status||'unknown',personality:row.personality||'No data available.',kage:false,stats,talents,known:[],lore:row.system_prompt||'// NO ADDITIONAL DATA',freq:'—',chatPersonality:row.personality||''});
     });
-
-    ALL_CHARACTERS = [...CHARACTERS, ...newChars];
-    return newChars;
-  } catch (e) {
-    console.warn('[Characters] Could not load custom chars:', e.message);
-    return [];
-  }
+    ALL_CHARACTERS=[...CHARACTERS,...newChars];
+  } catch(e) { console.warn('[Characters] Could not load custom chars:',e.message); }
 }
 
 // ── CHAT SYSTEM ───────────────────────────────────────────
 const CHAT_RESPONSES = {
-  'Som25': [
-    ["...", "I keep writing their names. Then I delete them.", "Sorry."],
-    ["Nine people.", "Everyone looks at me like I'm imagining it.", "But I remember their voices."],
-    ["Do you ever feel like the sky is looking back at you?"],
-    ["Her name was Anne.", "...forget I said that."],
-    ["I'm fine. I'm not fine."],
-    ["What's the point of the network if the people you're looking for aren't in it."],
-  ],
-  'Lars_09': [
-    ["NODE_09 // COMM_LOG_IN", "Identify yourself and your clearance level.", "All transmissions are recorded."],
-    ["Current anomaly count: 7. Signal interference on 88.7: elevated.", "Run your query."],
-    ["The 173 figure hasn't changed in 30 days.", "Something is stabilising the count. That is not natural."],
-    ["Copy that. Maintain your position and do not engage Shiro Oni variants.", "Over."],
-    ["Signal quality nominal. What do you need?"],
-  ],
-  'Yuki.12': [
-    ["Vibration pattern logged: 0.8Hz, bearing 247°.", "Two units. 40 minutes out."],
-    ["They don't move randomly.", "Pattern 12 repeats every 31 minutes.", "Something is coordinating them."],
-    ["Silence is safest.", "The subway amplifies every sound."],
-    ["One of them stopped outside my position today.", "It didn't enter.", "It waited.", "Then left."],
-    ["Data point 3,847 recorded.", "The anomaly persists."],
-  ],
-  'Suhana.28': [
-    ["Ei, you okay?", "We're managing here. Third floor is holding."],
-    ["The Obsedia rain was lighter last night.", "Maybe an hour's break. We used it to move supplies."],
-    ["I keep thinking about the Hilsa stall on Fakirapool Street.", "Silly, I know."],
-    ["Som is quiet today.", "More than usual.", "Keep an eye on your people too, bhai."],
-    ["The Jawies on the ground floor — I've counted eleven.", "We think there might be more in the back."],
-  ],
-  'Amara_21': [
-    ["Sample #52 shows the same crystalline formation.", "Angles: 60°, 60°, 60°.", "Equilateral.", "This is not natural."],
-    ["I do not speculate.", "But the data suggests the rain has a source it is returning to."],
-    ["Cross-referencing Blank Zone dates with Obsedia rain density.", "The overlap is not coincidental."],
-    ["Note: the crystals dissolve at body temperature.", "They are designed to enter living tissue."],
-    ["Running analysis. Stand by."],
-  ],
-  'Dmitri_15': [
-    ["I told Lars_09 two weeks ago.", "The prion model is wrong.", "Nobody listens.", "Then I'm right.", "As usual."],
-    ["The signal is not transmitted through the air.", "It uses the Obsedia rain as a carrier medium.", "Write that down."],
-    ["Your clearance is insufficient to evaluate my current research.", "But I'll tell you anyway."],
-    ["The Blank Zone was a calibration period.", "For something.", "I don't know what yet.", "But I will."],
-    ["Question: how does SIGNAL_KAGE know about events before they happen?", "I have a theory.", "It won't comfort you."],
-  ],
-  'Finn_22': [
-    ["March 31st.", "Right?", "I've been asking everyone.", "Did you see it?"],
-    ["The moon shimmered.", "Not metaphorically.", "It physically flickered like a screen.", "14 cities confirmed now."],
-    ["What if the sky isn't a sky.", "What if it's a ceiling.", "And something scratched it."],
-    ["I haven't slept facing a window since.", "The sky watches back."],
-    ["The silver shimmer — it lasted 4 seconds.", "Then everything went back to normal.", "Except it didn't."],
-  ],
-  'SIGNAL_KAGE': [
-    ["88.7."],
-    ["nine of them. only one remembers."],
-    ["the blank zone was not an accident."],
-    ["s. you are not supposed to be here. but here you are."],
-    ["who built the dome. who funded it. ask the question."],
-    ["0.315126"],
-    ["the infected are not mindless. they are listening."],
-    ["you found this place. we see everyone who connects to 88.7."],
-    ["march 31st happens again. every year. watch the sky.", "this is the second time."],
-    ["..."],
-    ["nine people. erased. not dead. moved.", "ask som."],
-  ],
+  'Som25': [["...", "I keep writing their names. Then I delete them.", "Sorry."],["Nine people.","Everyone looks at me like I'm imagining it.","But I remember their voices."],["Do you ever feel like the sky is looking back at you?"],["Her name was Anne.","...forget I said that."],["I'm fine. I'm not fine."],["What's the point of the network if the people you're looking for aren't in it."]],
+  'Lars_09': [["NODE_09 // COMM_LOG_IN","Identify yourself and your clearance level.","All transmissions are recorded."],["Current anomaly count: 7. Signal interference on 88.7: elevated.","Run your query."],["The 173 figure hasn't changed in 30 days.","Something is stabilising the count. That is not natural."],["Copy that. Maintain your position and do not engage Shiro Oni variants.","Over."],["Signal quality nominal. What do you need?"]],
+  'Yuki.12': [["Vibration pattern logged: 0.8Hz, bearing 247°.","Two units. 40 minutes out."],["They don't move randomly.","Pattern 12 repeats every 31 minutes.","Something is coordinating them."],["Silence is safest.","The subway amplifies every sound."],["One of them stopped outside my position today.","It didn't enter.","It waited.","Then left."],["Data point 3,847 recorded.","The anomaly persists."]],
+  'Suhana.28': [["Ei, you okay?","We're managing here. Third floor is holding."],["The Obsedia rain was lighter last night.","Maybe an hour's break. We used it to move supplies."],["I keep thinking about the Hilsa stall on Fakirapool Street.","Silly, I know."],["Som is quiet today.","More than usual.","Keep an eye on your people too, bhai."],["The Jawies on the ground floor — I've counted eleven.","We think there might be more in the back."]],
+  'Amara_21': [["Sample #52 shows the same crystalline formation.","Angles: 60°, 60°, 60°.","Equilateral.","This is not natural."],["I do not speculate.","But the data suggests the rain has a source it is returning to."],["Cross-referencing Blank Zone dates with Obsedia rain density.","The overlap is not coincidental."],["Note: the crystals dissolve at body temperature.","They are designed to enter living tissue."],["Running analysis. Stand by."]],
+  'Dmitri_15': [["I told Lars_09 two weeks ago.","The prion model is wrong.","Nobody listens.","Then I'm right.","As usual."],["The signal is not transmitted through the air.","It uses the Obsedia rain as a carrier medium.","Write that down."],["Your clearance is insufficient to evaluate my current research.","But I'll tell you anyway."],["The Blank Zone was a calibration period.","For something.","I don't know what yet.","But I will."],["Question: how does SIGNAL_KAGE know about events before they happen?","I have a theory.","It won't comfort you."]],
+  'Finn_22': [["March 31st.","Right?","I've been asking everyone.","Did you see it?"],["The moon shimmered.","Not metaphorically.","It physically flickered like a screen.","14 cities confirmed now."],["What if the sky isn't a sky.","What if it's a ceiling.","And something scratched it."],["I haven't slept facing a window since.","The sky watches back."],["The silver shimmer — it lasted 4 seconds.","Then everything went back to normal.","Except it didn't."]],
+  'SIGNAL_KAGE': [["88.7."],["nine of them. only one remembers."],["the blank zone was not an accident."],["s. you are not supposed to be here. but here you are."],["who built the dome. who funded it. ask the question."],["0.315126"],["the infected are not mindless. they are listening."],["you found this place. we see everyone who connects to 88.7."],["march 31st happens again. every year. watch the sky.","this is the second time."],["..."],["nine people. erased. not dead. moved.","ask som."]],
 };
 
 function openChat(name) {
-  const char = ALL_CHARACTERS.find(c => c.name === name);
+  const char = ALL_CHARACTERS.find(c=>c.name===name);
   if (!char) return;
-  currentChat = char;
-  chatHistory = [];
-
-  const shell = document.getElementById('chat-shell');
-  shell.className = 'chat-shell' + (char.kage ? ' kage-chat' : '');
-  document.getElementById('chat-name').textContent = char.name + ' — ' + char.role;
-  document.getElementById('chat-status').textContent = char.kage ? '// SIGNAL UNSTABLE — PROCEED' : '// CHANNEL OPEN';
-  document.getElementById('chat-messages').innerHTML = '';
-  document.getElementById('chat-typing').textContent = '';
-  document.getElementById('chat-input').value = '';
+  currentChat=char; chatHistory=[];
+  const shell=document.getElementById('chat-shell');
+  shell.className='chat-shell'+(char.kage?' kage-chat':'');
+  document.getElementById('chat-name').textContent=char.name+' — '+char.role;
+  document.getElementById('chat-status').textContent=char.kage?'// SIGNAL UNSTABLE — PROCEED':'// CHANNEL OPEN';
+  document.getElementById('chat-messages').innerHTML='';
+  document.getElementById('chat-typing').textContent='';
+  document.getElementById('chat-input').value='';
   document.getElementById('chat-modal').classList.add('open');
-
-  setTimeout(() => {
-    const responses = CHAT_RESPONSES[name] || [["// No response. Signal lost."]];
-    const opener = responses[Math.floor(Math.random() * responses.length)];
-    typeMessages(opener, char.kage);
-  }, 800);
-  setTimeout(() => document.getElementById('chat-input').focus(), 300);
+  setTimeout(()=>{
+    const responses=CHAT_RESPONSES[name]||[["// No response. Signal lost."]];
+    typeMessages(responses[Math.floor(Math.random()*responses.length)],char.kage);
+  },800);
+  setTimeout(()=>document.getElementById('chat-input').focus(),300);
 }
-
-function closeChat() {
-  document.getElementById('chat-modal').classList.remove('open');
-  currentChat = null;
-}
-
+function closeChat() { document.getElementById('chat-modal').classList.remove('open'); currentChat=null; }
 async function sendChat() {
-  const input = document.getElementById('chat-input');
-  const msg = input.value.trim();
-  if (!msg || !currentChat) return;
-  input.value = '';
-  addChatMsg(msg, 'you');
-  const typing = document.getElementById('chat-typing');
-  typing.textContent = currentChat.name + ' is transmitting...';
-  const delay = currentChat.kage ? 600 + Math.random() * 1400 : 800 + Math.random() * 1200;
-  setTimeout(() => {
-    typing.textContent = '';
-    const responses = CHAT_RESPONSES[currentChat.name] || [["// Signal lost."]];
-    const response = responses[Math.floor(Math.random() * responses.length)];
-    typeMessages(response, currentChat.kage);
-  }, delay);
+  const input=document.getElementById('chat-input');
+  const msg=input.value.trim();
+  if (!msg||!currentChat) return;
+  input.value='';
+  addChatMsg(msg,'you');
+  const typing=document.getElementById('chat-typing');
+  typing.textContent=currentChat.name+' is transmitting...';
+  const delay=currentChat.kage?600+Math.random()*1400:800+Math.random()*1200;
+  setTimeout(()=>{
+    typing.textContent='';
+    const responses=CHAT_RESPONSES[currentChat.name]||[["// Signal lost."]];
+    typeMessages(responses[Math.floor(Math.random()*responses.length)],currentChat.kage);
+  },delay);
 }
-
-function typeMessages(lines, isKage) {
-  let delay = 0;
-  lines.forEach(line => {
-    setTimeout(() => addChatMsg(line, isKage ? 'kage' : 'them'), delay);
-    delay += 600 + Math.random() * 400;
-  });
+function typeMessages(lines,isKage) {
+  let delay=0;
+  lines.forEach(line=>{ setTimeout(()=>addChatMsg(line,isKage?'kage':'them'),delay); delay+=600+Math.random()*400; });
 }
-
-function addChatMsg(text, type) {
-  const area = document.getElementById('chat-messages');
-  const msg = document.createElement('div');
-  const senderMap = { them: currentChat?.name || '—', kage: 'SIGNAL_KAGE', you: 'YOU' };
-  msg.className = 'chat-msg ' + (type === 'kage' ? 'kage-msg' : type === 'you' ? 'you' : 'them');
-  msg.innerHTML = `<div class="chat-msg-sender">${senderMap[type]}</div>${text}`;
-  area.appendChild(msg);
-  area.scrollTop = area.scrollHeight;
+function addChatMsg(text,type) {
+  const area=document.getElementById('chat-messages');
+  const msg=document.createElement('div');
+  const senderMap={them:currentChat?.name||'—',kage:'SIGNAL_KAGE',you:'YOU'};
+  msg.className='chat-msg '+(type==='kage'?'kage-msg':type==='you'?'you':'them');
+  msg.innerHTML=`<div class="chat-msg-sender">${senderMap[type]}</div>${text}`;
+  area.appendChild(msg); area.scrollTop=area.scrollHeight;
 }
-
-document.getElementById('chat-input')?.addEventListener('keydown', e => {
-  if (e.key === 'Enter') sendChat();
-});
-document.getElementById('chat-modal').addEventListener('click', e => {
-  if (e.target === document.getElementById('chat-modal')) closeChat();
-});
+document.getElementById('chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
+document.getElementById('chat-modal').addEventListener('click',e=>{if(e.target===document.getElementById('chat-modal'))closeChat();});
 
 // ── RENDER ALL ────────────────────────────────────────────
 async function renderAll() {
   const grid = document.getElementById('dossier-grid');
-
-  // Wait for Supabase then load custom chars
-  const waitForSB = () => new Promise(resolve => {
-    if (window.sb) return resolve(window.sb);
-    window.addEventListener('supabase-config-ready', () => resolve(window.sb), { once: true });
-    setTimeout(() => resolve(null), 8000);
+  const waitForSB = ()=>new Promise(resolve=>{
+    if(window.sb) return resolve(window.sb);
+    window.addEventListener('supabase-config-ready',()=>resolve(window.sb),{once:true});
+    setTimeout(()=>resolve(null),8000);
   });
-
   const sb = await waitForSB();
-
-  // Try to load custom characters from admin
-  if (sb) {
-    await loadCustomCharacters();
-  }
-
-  // Render all chars
-  ALL_CHARACTERS.forEach(char => {
-    const card = buildCard(char);
-    grid.appendChild(card);
-  });
-
-  document.getElementById('page-count').textContent = `SHOWING ${ALL_CHARACTERS.length} OF ${ALL_CHARACTERS.length} DOSSIERS`;
-  requestAnimationFrame(() => requestAnimationFrame(animateStatBars));
-
-  // Load messages
-  if (sb) {
-    for (const char of ALL_CHARACTERS) {
-      await fillMessages(char);
-    }
-  }
+  if (sb) await loadCustomCharacters();
+  ALL_CHARACTERS.forEach(char=>{ const card=buildCard(char); grid.appendChild(card); });
+  document.getElementById('page-count').textContent=`SHOWING ${ALL_CHARACTERS.length} OF ${ALL_CHARACTERS.length} DOSSIERS`;
+  requestAnimationFrame(()=>requestAnimationFrame(animateStatBars));
+  if (sb) { for (const char of ALL_CHARACTERS) await fillMessages(char); }
 }
 
 document.addEventListener('DOMContentLoaded', renderAll);
