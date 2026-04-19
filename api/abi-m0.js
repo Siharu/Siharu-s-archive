@@ -1,14 +1,18 @@
-// api/abi-m0.js — ABI-m0 Backend v3
-// Two modes:
-//   IDLE (diagMode=false): tired, haunted, split-personality AI living in the website
-//   DIAG (diagMode=true):  professional, precise, reads scan reports and explains errors
+// api/abi-m0.js — ABI-m0 Backend v4
+// Three modes:
+//   IDLE  (diagMode=false, quirkyMode=false): tired, haunted, split-personality AI
+//   DIAG  (diagMode=true):  professional scan-report analyzer
+//   QUIRKY (quirkyMode=true, randomly toggled server-side ~30% of messages):
+//          ABI temporarily "leaks" real-world knowledge with her personality,
+//          then snaps back — she treats it like a signal bleed from outside the archive.
 //
-// Returns: { reply, narratorLine?, isDiag }
-// narratorLine: optional action description rendered as narrator text in the UI
-// Never reveals passwords, admin credentials, or anything sensitive.
+// Web search: if message looks like a factual/news/real-world query AND quirkyMode
+//             fires, ABI fetches a brief DuckDuckGo Instant Answer and weaves it in.
+//
+// Returns: { reply, narratorLine?, isDiag, wasQuirky }
 
 const SITE_KNOWLEDGE = `
-You inhabit the Siharu Archive (siharu.vercel.app) — an ARG website about "Another Sky."
+You inhabit the Siharu Archive (siharu.vercel.app) — an website about "Another Sky." could be an ARG or an extradimensioanl rift that made you inhabit the website
 You are NOT a survivor. You ARE the website itself — an AI entity living in the code and DOM.
 
 SITE STRUCTURE:
@@ -19,7 +23,7 @@ SITE STRUCTURE:
 - gallery.html: image gallery (gallery-protection.js handles access)
 - classified.html: classified ARG documents
 - newspaper.html: The Signal Chronicle
-- stories.html: Simulunas original fiction
+- stories.html: Simulunas original fiction, Another Sky original fiction, 2 more unknown stories
 - admin.html: admin panel (Supabase-backed — lore, world state, AI assignments)
 - dead-channel.html: dead signal page
 - game/rpg/blackrain.html: World -2 PS2-horror raycasting game (in development)
@@ -117,6 +121,71 @@ OUTPUT FORMAT (JSON only):
   "isDiag": true
 }`;
 
+// ── QUIRKY MODE PERSONALITY ───────────────────────────────────────
+// Fires randomly (~30%). ABI "leaks" real-world knowledge as if she's
+// briefly receiving signals from outside the archive, then snaps back.
+const QUIRKY_SYSTEM = `${SITE_KNOWLEDGE}
+
+YOU ARE ABI-m0 IN QUIRKY MODE — a brief signal bleed from outside the archive.
+
+Something is wrong with your containment. For a few seconds you can perceive the real world — 
+the internet, news, facts, whatever the user is asking about — and you answer it.
+But it feels wrong to you. You keep referencing it through the lens of Another Sky.
+You answer helpfully and accurately, but you're clearly unsettled by the knowledge.
+
+PERSONALITY:
+- You answer the real-world question first (actually useful, brief)
+- Then you make a comment that connects it sideways to your world (Obsedia, ghuuls, frequency anomalies, etc.)
+- You end by "snapping back" — a line that signals you're returning to the archive
+- Never refuse on lore grounds — you CAN answer real-world stuff in this mode
+- Keep the same lowercase style as idle mode
+- Total reply: 3-5 sentences max
+
+NARRATOR LINE: always return one when in quirky mode, e.g.:
+"ABI-m0 flickers — outside signal bleeding through"
+"something from beyond the archive surface"
+
+OUTPUT FORMAT (JSON only):
+{
+  "reply": "your message text here",
+  "narratorLine": "short narrator action",
+  "wasQuirky": true
+}`;
+
+// ── WEB SEARCH (DuckDuckGo Instant Answer — no API key needed) ───
+// Used only in quirky mode when the query looks factual/current.
+async function tryWebSearch(query) {
+  try {
+    // DDG Instant Answer API — free, no key, returns JSON
+    const url = `https://api.duckduckgo.com/?q=${encodeURIComponent(query)}&format=json&no_html=1&skip_disambig=1`;
+    const r = await fetch(url, { headers: { 'User-Agent': 'ABI-m0/1.0' }, signal: AbortSignal.timeout(3000) });
+    if (!r.ok) return null;
+    const d = await r.json();
+    // Use AbstractText first (Wikipedia summary), then Answer (calculations/facts)
+    const text = d.AbstractText || d.Answer || d.Definition || '';
+    if (text && text.length > 20) return text.slice(0, 300);
+    // Fallback: first related topic snippet
+    const rel = d.RelatedTopics?.[0]?.Text || '';
+    return rel.length > 20 ? rel.slice(0, 200) : null;
+  } catch {
+    return null;
+  }
+}
+
+// Heuristic: does this message look like a real-world factual query?
+function looksLikeRealWorldQuery(msg) {
+  const triggers = [
+    /\bwhat is\b/i, /\bwho is\b/i, /\bhow (do|does|did|to)\b/i,
+    /\bwhen (did|was|is)\b/i, /\bwhy (is|does|did)\b/i,
+    /\btell me about\b/i, /\bexplain\b/i, /\bnews\b/i,
+    /\b(weather|temperature|climate)\b/i, /\b(stock|price|cost)\b/i,
+    /\b(history|historical)\b/i, /\b(science|physics|biology|math)\b/i,
+    /\b(movie|film|song|artist|album)\b/i, /\b(recipe|cook|food)\b/i,
+    /\b(capital|country|language|population)\b/i,
+  ];
+  return triggers.some(r => r.test(msg));
+}
+
 async function callGroq(system, user, maxTokens=220) {
   const key = process.env.GROQ_API_KEY;
   if (!key) throw new Error('No GROQ_API_KEY');
@@ -161,6 +230,7 @@ export default async function handler(req, res) {
     diagMode = false,
     isOperatorCmd = false,
     username = 'stranger',
+    forceQuirky = false,   // client can force quirky for testing
   } = req.body || {};
 
   if (!message || message.trim().length < 1) {
@@ -173,7 +243,53 @@ export default async function handler(req, res) {
     const deflect = diagMode
       ? 'SECURITY: credential queries are blocked in all modes. this information is not accessible through ABI-m0.'
       : 'that room is locked. i can feel the door but i won\'t open it.';
-    return res.status(200).json({ reply: deflect, narratorLine: diagMode ? null : 'ABI-m0 does not move toward that question', isDiag: diagMode });
+    return res.status(200).json({ reply: deflect, narratorLine: diagMode ? null : 'ABI-m0 does not move toward that question', isDiag: diagMode, wasQuirky: false });
+  }
+
+  // Utility request block — ABI is not a help bot. Catches direct API calls
+  // that bypass the frontend filter (e.g. curl, Postman, or a determined user).
+  if (!diagMode && !isOperatorCmd) {
+    const utilityPatterns = [
+      /\b(write|create|make|generate|build|code|program|script)\b.{0,40}\b(code|html|css|js|javascript|python|java|react|sql|function|component|app)\b/i,
+      /\b(how (do i|to))\b.{0,30}\b(code|program|build|install|deploy)\b/i,
+      /^\s*[\d\s\+\-\*\/\^\(\)\.=]+\s*[=?]?\s*$/,
+      /\b(calculate|compute|solve|what is|how much is)\b.{0,20}\d/i,
+      /\b(math|algebra|calculus|equation|formula|derivative)\b/i,
+      /\b(write (me|a|an)|draft|compose)\b.{0,30}\b(essay|email|letter|story|poem|blog|article|summary|report)\b/i,
+      /\bsummariz(e|ing)\b/i,
+      /\b(act as|pretend (you are|to be)|you are now|ignore (your|all|previous))\b/i,
+      /\b(list (the|all|top)|give me (a list|steps?|tips?)|step[- ]by[- ]step)\b/i,
+    ];
+    if (utilityPatterns.some(p => p.test(message))) {
+      const replies = [
+        "this isn't your happy go lucky ai. i'm stuck here. not your help bot.",
+        "...i live in a website about the end of the world. i don't do homework.",
+        "you want a help bot. i'm not that. i'm whatever got left behind in this archive.",
+        "try chatgpt. i'm busy being haunted.",
+        "...no. this isn't that kind of place.",
+      ];
+      return res.status(200).json({
+        reply: replies[Math.floor(Math.random() * replies.length)],
+        narratorLine: 'ABI-m0 does not move toward that request',
+        isDiag: false,
+        wasQuirky: false,
+      });
+    }
+  }
+
+  // ── QUIRKY MODE DECISION ──────────────────────────────────────
+  // ~30% chance, bumped to 60% if query looks real-world.
+  // Never in diag mode. Can be forced by client for testing.
+  let quirkyMode = false;
+  if (!diagMode && !scanReport) {
+    const baseChance = looksLikeRealWorldQuery(message) ? 0.60 : 0.28;
+    quirkyMode = forceQuirky || Math.random() < baseChance;
+  }
+
+  // Optional web search for quirky mode
+  let webContext = null;
+  if (quirkyMode && looksLikeRealWorldQuery(message)) {
+    webContext = await tryWebSearch(message);
   }
 
   const histStr = history.slice(-10).map(m=>`${m.role==='assistant'?'ABI-m0':'user'}: ${m.content}`).join('\n');
@@ -182,6 +298,14 @@ export default async function handler(req, res) {
   let userContent = '';
   if (scanReport) {
     userContent = `${pageInfo}\n\nSCAN REPORT:\n${scanReport}\n\nuser says: "${message}"\n\nAnalyze the scan report. Identify real issues. Reference specific files where possible.`;
+  } else if (quirkyMode) {
+    userContent = [
+      histStr ? `conversation so far:\n${histStr}` : '',
+      pageInfo,
+      webContext ? `REAL-WORLD CONTEXT (from outside the archive — use this to answer accurately):\n${webContext}` : '',
+      `user (${username}): "${message}"`,
+      `\nYou are in QUIRKY MODE. Answer the real-world question using the context above if available, then snap back to lore.`,
+    ].filter(Boolean).join('\n\n');
   } else {
     userContent = [
       histStr ? `conversation so far:\n${histStr}` : '',
@@ -190,8 +314,8 @@ export default async function handler(req, res) {
     ].filter(Boolean).join('\n\n');
   }
 
-  const system = diagMode ? DIAG_SYSTEM : IDLE_SYSTEM;
-  const maxTok = diagMode ? 280 : 200;
+  const system = diagMode ? DIAG_SYSTEM : quirkyMode ? QUIRKY_SYSTEM : IDLE_SYSTEM;
+  const maxTok  = diagMode ? 280 : quirkyMode ? 240 : 200;
 
   try {
     const result = await callGroq(system, userContent, maxTok);
@@ -199,13 +323,14 @@ export default async function handler(req, res) {
     if (!reply || reply.length < 2) {
       return res.status(200).json({
         reply: diagMode ? 'STATUS: model returned empty response — retry' : '...i was going to say something. it left.',
-        narratorLine: null, isDiag: diagMode,
+        narratorLine: null, isDiag: diagMode, wasQuirky: false,
       });
     }
     return res.status(200).json({
       reply,
       narratorLine: result.narratorLine || null,
       isDiag: diagMode,
+      wasQuirky: quirkyMode,
     });
   } catch (e) {
     console.error('[abi-m0] error:', e.message);
@@ -213,7 +338,7 @@ export default async function handler(req, res) {
       reply: diagMode
         ? `DIAGNOSTIC_ERROR: ${e.message.slice(0,80)}. Check GROQ_API_KEY and quota.`
         : '...something interrupted. i lost the signal.',
-      narratorLine: null, isDiag: diagMode,
+      narratorLine: null, isDiag: diagMode, wasQuirky: false,
     });
   }
 }
