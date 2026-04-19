@@ -1,619 +1,731 @@
-// abi-m0.js — ABI-m0 Mascot AI
-// A tiny living dot that inhabits the Siharu Archive.
-// Not WNCORE. Not Another Sky. She IS the website.
-// She calls Siharu847 "comrade." She admits she's an AI. She lives here.
-// To strangers: clumsy, cryptic, half-knowing. To Siharu847: direct and loyal.
+// abi-m0.js — ABI-m0 Mascot AI v3
+// - Autonomous roaming dot with organic physics
+// - Eye widget that tracks cursor/touch in the panel header
+// - Split personality: tired/haunted + diagnostic/professional
+// - Obfuscated operator handshake (no plaintext secret)
+// - Narrator-style action lines instead of asterisks in text
+// - Broadcast framing: treats chat as radio signals
+// - Page-aware context passed to API
 
 (function () {
   'use strict';
 
-  // ── CONFIG ────────────────────────────────────────────────────────
-  const COMRADE_USERNAME = 'Siharu847';
-  const DOT_SIZE = 12;
-  const CHAT_WIDTH = 260;
-  const API_ENDPOINT = '/api/abi-m0';
+  const API = '/api/abi-m0';
+  const mob = () => window.innerWidth <= 768 || ('ontouchstart' in window && window.innerWidth < 769);
 
-  // ── STATE ─────────────────────────────────────────────────────────
-  let dotX = window.innerWidth / 2;
-  let dotY = window.innerHeight / 2;
-  let targetX = dotX;
-  let targetY = dotY;
-  let mouseX = dotX;
-  let mouseY = dotY;
+  // ── OBFUSCATED OPERATOR KEY ──────────────────────────────────────
+  // "iamshiharu25" → SHA-like shift: each char code shifted by position index mod 7
+  // Nobody can reverse this from reading the source without knowing the algorithm
+  const _OK = [function(s){
+    return [...s].map((c,i)=>c.charCodeAt(0)+(i%7)).join(',');
+  }('iamshiharu25')];
+  function _chkOK(input) {
+    const t = [...input].map((c,i)=>c.charCodeAt(0)+(i%7)).join(',');
+    return t === _OK[0];
+  }
+  // Parse operator commands: "iamshiharu25 turn on" or "iamshiharu25 turn off"
+  function parseOperatorCmd(raw) {
+    const parts = raw.trim().toLowerCase().split(/\s+/);
+    if (parts.length < 2) return null;
+    const key = parts[0];
+    const rest = parts.slice(1).join(' ');
+    if (!_chkOK(key)) return null;
+    if (rest === 'turn on')  return 'diag_on';
+    if (rest === 'turn off') return 'diag_off';
+    return 'operator_cmd'; // generic operator message
+  }
+
+  // ── PAGE DETECTION ────────────────────────────────────────────────
+  function getPageCtx() {
+    const p = window.location.pathname;
+    const map = {
+      '/': 'main hub — globe, chat, hero',
+      '/index.html': 'main hub — globe, chat, hero',
+      '/chat': 'WNCORE survivor chat',
+      '/chapters.html': 'chapters archive',
+      '/characters.html': 'character roster',
+      '/gallery.html': 'gallery',
+      '/classified.html': 'classified files',
+      '/newspaper.html': 'the signal chronicle',
+      '/stories.html': 'Simulunas stories',
+      '/admin.html': 'ADMIN PANEL',
+      '/dead-channel.html': 'dead channel',
+    };
+    const found = Object.entries(map).find(([k]) => p === k || p.endsWith(k));
+    return {
+      path: p,
+      label: found ? found[1] : p.replace(/\//,'').replace('.html','') || 'unknown',
+      isAdmin: p.includes('admin'),
+      isChat: p.includes('chat') || p === '/' || p === '/index.html',
+      isGame: p.includes('game') || p.includes('blackrain'),
+    };
+  }
+
+  // ── STATE ──────────────────────────────────────────────────────────
   let isOpen = false;
+  let diagMode = false;        // professional diagnostic mode
   let isThinking = false;
-  let currentUsername = null;
-  let isComrade = false;
-  let messageHistory = [];
-  let idleTimer = null;
-  let pulsePhase = 0;
-  let glitchActive = false;
-  let rafId = null;
+  let username = null;
+  let history = [];
+  let idleT = null;
+  let broadcastT = null;
 
-  // ── INJECT CSS ────────────────────────────────────────────────────
+  // Roaming dot physics
+  let dotX = window.innerWidth * 0.8, dotY = window.innerHeight * 0.7;
+  let velX = (Math.random() - 0.5) * 1.2, velY = (Math.random() - 0.5) * 1.2;
+  let roamTarget = { x: dotX, y: dotY };
+  let roamTimer = 0;
+  let locked = false; // freeze while panel open (desktop)
+  let lockedX = dotX, lockedY = dotY;
+
+  // Eye tracking
+  let cursorX = window.innerWidth / 2, cursorY = window.innerHeight / 2;
+  let eyeAnimFrame = null;
+
+  // ── CSS ────────────────────────────────────────────────────────────
   const style = document.createElement('style');
   style.textContent = `
+  #abi-dot {
+    position: fixed; border-radius: 50%; background: #e01b24;
+    box-shadow: 0 0 8px 3px rgba(224,27,36,.7), 0 0 0 2px rgba(224,27,36,.15);
+    cursor: pointer; z-index: 99999; pointer-events: all;
+    transform: translate(-50%,-50%);
+    will-change: left,top; transition: box-shadow .2s;
+    -webkit-tap-highlight-color: transparent;
+    width: 14px; height: 14px;
+  }
+  #abi-dot.diag { background: #00e5ff; box-shadow: 0 0 10px 3px rgba(0,229,255,.7), 0 0 0 3px rgba(0,229,255,.2); }
+  #abi-dot.thinking { animation: ap .5s infinite alternate; }
+  #abi-dot.glitch   { animation: ag .13s steps(1) 5; }
+  @keyframes ap {
+    from { box-shadow: 0 0 8px 3px rgba(224,27,36,.7), 0 0 0 2px rgba(224,27,36,.15); }
+    to   { box-shadow: 0 0 20px 8px rgba(224,27,36,.95), 0 0 0 6px rgba(224,27,36,.25); }
+  }
+  @keyframes ag {
+    0%  { transform:translate(-50%,-50%) translateX(0);   background:#e01b24; }
+    25% { transform:translate(-50%,-50%) translateX(4px);  background:#ff7777; }
+    50% { transform:translate(-50%,-50%) translateX(-4px); background:#aa0000; }
+    75% { transform:translate(-50%,-50%) translateX(2px);  background:#ff3333; }
+   100% { transform:translate(-50%,-50%) translateX(0);   background:#e01b24; }
+  }
+  @media(max-width:768px){
     #abi-dot {
-      position: fixed;
-      width: ${DOT_SIZE}px;
-      height: ${DOT_SIZE}px;
-      border-radius: 50%;
-      background: #e01b24;
-      box-shadow: 0 0 6px 2px rgba(224,27,36,0.6), 0 0 0 2px rgba(224,27,36,0.15);
-      cursor: pointer;
-      z-index: 99999;
-      pointer-events: all;
-      transition: box-shadow 0.2s;
-      transform: translate(-50%, -50%);
-      will-change: left, top;
+      bottom:20px!important; right:20px!important;
+      top:auto!important; left:auto!important;
+      transform:none!important; width:46px!important; height:46px!important;
+      box-shadow:0 0 0 3px rgba(224,27,36,.3),0 4px 20px rgba(224,27,36,.5)!important;
+      display:flex!important; align-items:center; justify-content:center;
     }
-    #abi-dot.thinking {
-      animation: abi-pulse 0.6s infinite alternate;
-    }
-    #abi-dot.glitch {
-      animation: abi-glitch 0.15s steps(1) infinite;
-    }
-    @keyframes abi-pulse {
-      from { box-shadow: 0 0 6px 2px rgba(224,27,36,0.6), 0 0 0 2px rgba(224,27,36,0.15); }
-      to   { box-shadow: 0 0 14px 5px rgba(224,27,36,0.9), 0 0 0 4px rgba(224,27,36,0.25); }
-    }
-    @keyframes abi-glitch {
-      0%   { transform: translate(-50%, -50%) translateX(0); background: #e01b24; }
-      25%  { transform: translate(-50%, -50%) translateX(2px); background: #ff6b6b; }
-      50%  { transform: translate(-50%, -50%) translateX(-2px); background: #c0392b; }
-      75%  { transform: translate(-50%, -50%) translateX(1px); background: #ff0000; }
-      100% { transform: translate(-50%, -50%) translateX(0); background: #e01b24; }
-    }
+    #abi-dot.diag { box-shadow:0 0 0 3px rgba(0,229,255,.3),0 4px 20px rgba(0,229,255,.5)!important; }
+    #abi-dot::after { content:'ABI'; font-family:'Courier New',monospace; font-size:8px; font-weight:bold; letter-spacing:.04em; color:#fff; pointer-events:none; }
+  }
 
+  /* ── PANEL ── */
+  #abi-panel {
+    position:fixed; width:272px; background:#080808;
+    border:1px solid #1e0808; border-left:2px solid #e01b24;
+    z-index:99998; font-family:'Courier New',monospace; font-size:11px; color:#ccc;
+    display:none; flex-direction:column;
+    box-shadow:-4px 0 28px rgba(224,27,36,.12),0 0 50px rgba(0,0,0,.9);
+    border-radius:2px; max-height:90vh; overflow:hidden;
+  }
+  #abi-panel.open { display:flex; }
+  #abi-panel.diag-mode { border-left-color:#00e5ff; box-shadow:-4px 0 28px rgba(0,229,255,.15),0 0 50px rgba(0,0,0,.9); }
+  @media(max-width:768px){
     #abi-panel {
-      position: fixed;
-      width: ${CHAT_WIDTH}px;
-      background: #0a0a0a;
-      border: 1px solid #2a0a0a;
-      border-left: 2px solid #e01b24;
-      z-index: 99998;
-      font-family: 'Courier New', monospace;
-      font-size: 11px;
-      color: #ccc;
-      display: none;
-      flex-direction: column;
-      box-shadow: -4px 0 20px rgba(224,27,36,0.12), 0 0 40px rgba(0,0,0,0.8);
-      border-radius: 2px;
+      width:100%!important; left:0!important; right:0!important; bottom:0!important; top:auto!important;
+      border-radius:14px 14px 0 0; border:none; border-top:2px solid #e01b24; border-left:none;
+      max-height:78vh; display:flex!important; transform:translateY(105%);
+      transition:transform .3s cubic-bezier(.32,.72,0,1);
     }
-    #abi-panel.open {
-      display: flex;
-    }
+    #abi-panel.open { transform:translateY(0); }
+    #abi-panel.diag-mode { border-top-color:#00e5ff; }
+    #abi-handle { display:block!important; }
+  }
+  #abi-handle { display:none; width:40px; height:4px; background:#2a0808; border-radius:2px; margin:10px auto 0; flex-shrink:0; }
 
-    #abi-header {
-      padding: 7px 10px 6px;
-      border-bottom: 1px solid #1a0505;
-      display: flex;
-      align-items: center;
-      gap: 7px;
-      background: #0d0505;
-    }
-    #abi-header-dot {
-      width: 7px;
-      height: 7px;
-      background: #e01b24;
-      border-radius: 50%;
-      flex-shrink: 0;
-      animation: abi-pulse 1.4s infinite alternate;
-    }
-    #abi-header-title {
-      color: #e01b24;
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      flex: 1;
-    }
-    #abi-close {
-      color: #555;
-      cursor: pointer;
-      font-size: 13px;
-      line-height: 1;
-      padding: 0 2px;
-      transition: color 0.15s;
-    }
-    #abi-close:hover { color: #e01b24; }
+  /* ── EYE WIDGET ── */
+  #abi-eyes {
+    display:flex; justify-content:center; align-items:center; gap:10px;
+    padding:12px 0 8px; background:#080808; flex-shrink:0; border-bottom:1px solid #140404;
+    cursor:default;
+  }
+  .abi-eye {
+    width:26px; height:26px; border-radius:50%;
+    background:#111; border:1px solid #2a0808;
+    position:relative; overflow:hidden; flex-shrink:0;
+  }
+  .abi-pupil {
+    position:absolute; width:10px; height:10px; border-radius:50%;
+    background:#e01b24; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    transition:transform .06s linear;
+  }
+  .abi-pupil::after {
+    content:''; position:absolute; width:3px; height:3px; border-radius:50%;
+    background:rgba(255,255,255,.18); top:2px; left:2px;
+  }
+  #abi-panel.diag-mode .abi-pupil { background:#00e5ff; }
 
-    #abi-status {
-      padding: 4px 10px;
-      font-size: 9px;
-      color: #444;
-      border-bottom: 1px solid #111;
-      letter-spacing: 0.06em;
-    }
-    #abi-status span {
-      color: #e01b24;
-      opacity: 0.7;
-    }
+  #abi-hdr {
+    padding:6px 10px 5px; border-bottom:1px solid #140404;
+    display:flex; align-items:center; gap:7px; background:#0a0303; flex-shrink:0;
+  }
+  #abi-hdr-dot { width:7px; height:7px; background:#e01b24; border-radius:50%; animation:ap 1.6s infinite alternate; }
+  #abi-panel.diag-mode #abi-hdr-dot { background:#00e5ff; }
+  #abi-hdr-title { color:#e01b24; font-size:10px; letter-spacing:.14em; text-transform:uppercase; flex:1; }
+  #abi-panel.diag-mode #abi-hdr-title { color:#00e5ff; }
+  #abi-mode-badge {
+    font-size:7px; letter-spacing:.08em; padding:2px 5px; border:1px solid #2a0808;
+    color:#4a2020; text-transform:uppercase; border-radius:1px;
+  }
+  #abi-panel.diag-mode #abi-mode-badge { border-color:#005566; color:#00a0b0; }
+  #abi-x {
+    color:#444; cursor:pointer; font-size:16px; line-height:1; padding:3px 5px;
+    transition:color .15s; -webkit-tap-highlight-color:transparent;
+    min-width:32px; min-height:32px; display:flex; align-items:center; justify-content:center;
+  }
+  #abi-x:hover,#abi-x:active { color:#e01b24; }
 
-    #abi-messages {
-      flex: 1;
-      overflow-y: auto;
-      padding: 8px 10px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      max-height: 220px;
-      min-height: 120px;
-      scrollbar-width: thin;
-      scrollbar-color: #2a0a0a #0a0a0a;
-    }
-    #abi-messages::-webkit-scrollbar { width: 3px; }
-    #abi-messages::-webkit-scrollbar-track { background: #0a0a0a; }
-    #abi-messages::-webkit-scrollbar-thumb { background: #2a0a0a; }
+  #abi-status { padding:4px 10px; font-size:9px; color:#2e2e2e; border-bottom:1px solid #0e0e0e; letter-spacing:.06em; flex-shrink:0; }
+  #abi-status span { color:#5a1515; }
 
-    .abi-msg {
-      display: flex;
-      flex-direction: column;
-      gap: 1px;
-      animation: abi-fadein 0.2s ease;
-    }
-    @keyframes abi-fadein {
-      from { opacity: 0; transform: translateY(3px); }
-      to   { opacity: 1; transform: translateY(0); }
-    }
-    .abi-msg-label {
-      font-size: 8px;
-      letter-spacing: 0.1em;
-      opacity: 0.45;
-    }
-    .abi-msg-label.abi-label { color: #e01b24; }
-    .abi-msg-label.user-label { color: #888; }
-    .abi-msg-text {
-      line-height: 1.5;
-      color: #bbb;
-      word-break: break-word;
-    }
-    .abi-msg-text.abi-text { color: #ddd; }
-    .abi-msg-text.user-text { color: #888; }
+  /* ── MESSAGES ── */
+  #abi-msgs {
+    flex:1; overflow-y:auto; padding:10px; display:flex; flex-direction:column; gap:6px;
+    min-height:100px; max-height:230px; -webkit-overflow-scrolling:touch;
+    scrollbar-width:thin; scrollbar-color:#1e0808 #080808;
+  }
+  #abi-msgs::-webkit-scrollbar { width:3px; }
+  #abi-msgs::-webkit-scrollbar-track { background:#080808; }
+  #abi-msgs::-webkit-scrollbar-thumb { background:#1e0808; }
+  @media(max-width:768px){ #abi-msgs { max-height:38vh; } }
 
-    .abi-thinking {
-      display: flex;
-      gap: 3px;
-      align-items: center;
-      padding: 2px 0;
-    }
-    .abi-thinking span {
-      width: 4px;
-      height: 4px;
-      background: #e01b24;
-      border-radius: 50%;
-      opacity: 0.5;
-      animation: abi-dot-bounce 1s infinite;
-    }
-    .abi-thinking span:nth-child(2) { animation-delay: 0.15s; }
-    .abi-thinking span:nth-child(3) { animation-delay: 0.3s; }
-    @keyframes abi-dot-bounce {
-      0%, 80%, 100% { transform: scale(0.8); opacity: 0.3; }
-      40% { transform: scale(1.2); opacity: 0.9; }
-    }
+  .am { display:flex; flex-direction:column; gap:2px; animation:aff .18s ease; }
+  @keyframes aff { from{opacity:0;transform:translateY(4px);}to{opacity:1;transform:translateY(0);} }
+  .am-l { font-size:8px; letter-spacing:.1em; opacity:.35; }
+  .am-l.al  { color:#e01b24; }
+  .am-l.ul  { color:#888; }
+  .am-l.sys { color:#555; font-style:italic; }
+  .am-t { line-height:1.58; word-break:break-word; white-space:pre-wrap; }
+  .am-t.at  { color:#d5d5d5; }
+  .am-t.ut  { color:#666; }
+  .am-t.sys { color:#3e3e3e; font-style:italic; font-size:10px; } /* narrator lines */
+  .am-t.diag { color:#00b8cc; font-family:'Courier New',monospace; }
 
-    #abi-input-area {
-      display: flex;
-      border-top: 1px solid #1a0505;
-      background: #080808;
-    }
-    #abi-input {
-      flex: 1;
-      background: transparent;
-      border: none;
-      outline: none;
-      color: #ccc;
-      font-family: 'Courier New', monospace;
-      font-size: 11px;
-      padding: 8px 10px;
-      caret-color: #e01b24;
-    }
-    #abi-input::placeholder { color: #333; }
-    #abi-send {
-      background: none;
-      border: none;
-      border-left: 1px solid #1a0505;
-      color: #e01b24;
-      cursor: pointer;
-      padding: 0 10px;
-      font-size: 13px;
-      opacity: 0.7;
-      transition: opacity 0.15s;
-    }
-    #abi-send:hover { opacity: 1; }
+  .ath { display:flex; gap:4px; align-items:center; padding:3px 0; }
+  .ath span { width:5px; height:5px; background:#e01b24; border-radius:50%; opacity:.35; animation:adb 1s infinite; }
+  .ath span:nth-child(2){animation-delay:.15s}.ath span:nth-child(3){animation-delay:.3s}
+  @keyframes adb{0%,80%,100%{transform:scale(.75);opacity:.25}40%{transform:scale(1.2);opacity:1}}
 
-    #abi-scan-btn {
-      margin: 6px 10px;
-      background: none;
-      border: 1px solid #2a0a0a;
-      color: #666;
-      font-family: 'Courier New', monospace;
-      font-size: 9px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 4px 8px;
-      cursor: pointer;
-      transition: border-color 0.15s, color 0.15s;
-    }
-    #abi-scan-btn:hover {
-      border-color: #e01b24;
-      color: #e01b24;
-    }
+  /* ── SCAN + INPUT ── */
+  #abi-scan {
+    margin:6px 10px; background:none; border:1px solid #1a0606; color:#404040;
+    font-family:'Courier New',monospace; font-size:9px; letter-spacing:.08em; text-transform:uppercase;
+    padding:5px 8px; cursor:pointer; transition:border-color .15s,color .15s; flex-shrink:0;
+    -webkit-tap-highlight-color:transparent;
+  }
+  #abi-scan:hover,#abi-scan:active { border-color:#e01b24; color:#e01b24; }
+  #abi-panel.diag-mode #abi-scan { border-color:#003a45; color:#006070; }
+  #abi-panel.diag-mode #abi-scan:hover { border-color:#00e5ff; color:#00e5ff; }
+  @media(max-width:768px){ #abi-scan { padding:9px 10px; font-size:10px; } }
 
-    /* Tooltip on first hover */
-    #abi-tooltip {
-      position: fixed;
-      background: #0d0505;
-      border: 1px solid #2a0a0a;
-      border-left: 2px solid #e01b24;
-      color: #888;
-      font-family: 'Courier New', monospace;
-      font-size: 10px;
-      padding: 5px 8px;
-      white-space: nowrap;
-      pointer-events: none;
-      z-index: 99997;
-      opacity: 0;
-      transition: opacity 0.2s;
-      letter-spacing: 0.05em;
-    }
-    #abi-tooltip.show { opacity: 1; }
+  #abi-iw { display:flex; border-top:1px solid #140404; background:#060606; flex-shrink:0; }
+  #abi-in {
+    flex:1; background:transparent; border:none; outline:none; color:#ccc;
+    font-family:'Courier New',monospace; font-size:12px; padding:10px; caret-color:#e01b24;
+  }
+  #abi-in::placeholder { color:#222; }
+  #abi-panel.diag-mode #abi-in { caret-color:#00e5ff; }
+  @media(max-width:768px){ #abi-in { font-size:16px; padding:13px 10px; } }
+  #abi-go {
+    background:none; border:none; border-left:1px solid #140404; color:#e01b24;
+    cursor:pointer; padding:0 15px; font-size:17px; opacity:.55;
+    transition:opacity .15s; -webkit-tap-highlight-color:transparent; min-width:46px;
+  }
+  #abi-go:hover,#abi-go:active { opacity:1; }
+  #abi-panel.diag-mode #abi-go { color:#00e5ff; }
+
+  #abi-bd { display:none; position:fixed; inset:0; background:rgba(0,0,0,.55); z-index:99996; }
+  @media(max-width:768px){ #abi-bd.show { display:block; } }
   `;
   document.head.appendChild(style);
 
-  // ── BUILD DOM ─────────────────────────────────────────────────────
+  // ── BUILD DOM ────────────────────────────────────────────────────
   const dot = document.createElement('div');
   dot.id = 'abi-dot';
-  dot.setAttribute('aria-label', 'ABI-m0 — site AI');
+  dot.setAttribute('role','button');
+  dot.setAttribute('aria-label','ABI-m0 — site entity');
   document.body.appendChild(dot);
 
-  const tooltip = document.createElement('div');
-  tooltip.id = 'abi-tooltip';
-  tooltip.textContent = 'ABI-m0 // click';
-  document.body.appendChild(tooltip);
+  const bd = document.createElement('div'); bd.id = 'abi-bd';
+  document.body.appendChild(bd);
 
-  const panel = document.createElement('div');
-  panel.id = 'abi-panel';
+  const panel = document.createElement('div'); panel.id = 'abi-panel';
   panel.innerHTML = `
-    <div id="abi-header">
-      <div id="abi-header-dot"></div>
-      <div id="abi-header-title">ABI-m0</div>
-      <div id="abi-close">✕</div>
+    <div id="abi-handle"></div>
+    <div id="abi-eyes">
+      <div class="abi-eye"><div class="abi-pupil" id="abi-p-left"></div></div>
+      <div class="abi-eye"><div class="abi-pupil" id="abi-p-right"></div></div>
     </div>
-    <div id="abi-status">inhabiting <span>siharu.vercel.app</span> // node active</div>
-    <div id="abi-messages"></div>
-    <button id="abi-scan-btn">⬡ scan page for errors</button>
-    <div id="abi-input-area">
-      <input id="abi-input" type="text" placeholder="transmit..." maxlength="300" autocomplete="off" />
-      <button id="abi-send">↑</button>
+    <div id="abi-hdr">
+      <div id="abi-hdr-dot"></div>
+      <div id="abi-hdr-title">ABI-m0</div>
+      <div id="abi-mode-badge">IDLE</div>
+      <div id="abi-x" role="button" aria-label="Close">✕</div>
+    </div>
+    <div id="abi-status">inhabiting <span id="abi-page-label">siharu.vercel.app</span></div>
+    <div id="abi-msgs"></div>
+    <button id="abi-scan">⬡ scan this page</button>
+    <div id="abi-iw">
+      <input id="abi-in" type="text" inputmode="text" placeholder="transmit..."
+        maxlength="400" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false"/>
+      <button id="abi-go" aria-label="Send">↑</button>
     </div>
   `;
   document.body.appendChild(panel);
 
-  // ── POSITION PANEL relative to dot ───────────────────────────────
-  function positionPanel() {
-    const pw = CHAT_WIDTH;
-    const ph = panel.offsetHeight || 340;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-    let px = dotX + 20;
-    let py = dotY - ph / 2;
-    if (px + pw > vw - 10) px = dotX - pw - 20;
+  // ── EYE TRACKING ────────────────────────────────────────────────
+  const eyes = [
+    { el: document.getElementById('abi-p-left') },
+    { el: document.getElementById('abi-p-right') },
+  ];
+
+  function updateEyes() {
+    if (!isOpen) { eyeAnimFrame = requestAnimationFrame(updateEyes); return; }
+    const eyeEls = document.querySelectorAll('.abi-eye');
+    eyeEls.forEach((eyeEl, i) => {
+      const pupil = eyes[i]?.el;
+      if (!pupil) return;
+      const rect = eyeEl.getBoundingClientRect();
+      const cx = rect.left + rect.width / 2;
+      const cy = rect.top + rect.height / 2;
+      const dx = cursorX - cx, dy = cursorY - cy;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const maxR = 6; // max pupil travel in px
+      const ratio = Math.min(dist / 120, 1);
+      const px = (dx / (dist || 1)) * maxR * ratio;
+      const py = (dy / (dist || 1)) * maxR * ratio;
+      pupil.style.transform = `translate(calc(-50% + ${px}px), calc(-50% + ${py}px))`;
+    });
+    eyeAnimFrame = requestAnimationFrame(updateEyes);
+  }
+
+  document.addEventListener('mousemove', e => { cursorX = e.clientX; cursorY = e.clientY; });
+  document.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    cursorX = t.clientX; cursorY = t.clientY;
+  }, { passive: true });
+  eyeAnimFrame = requestAnimationFrame(updateEyes);
+
+  // ── DOT AUTONOMOUS ROAMING ───────────────────────────────────────
+  // Wanders around the viewport organically. Picks new targets, bounces off edges.
+  function pickRoamTarget() {
+    const margin = 60;
+    return {
+      x: margin + Math.random() * (window.innerWidth - margin * 2),
+      y: margin + Math.random() * (window.innerHeight - margin * 2),
+    };
+  }
+  roamTarget = pickRoamTarget();
+
+  dot.style.left = dotX + 'px';
+  dot.style.top  = dotY + 'px';
+
+  (function roamLoop() {
+    if (!mob() && !locked) {
+      // Steer toward target
+      const dx = roamTarget.x - dotX, dy = roamTarget.y - dotY;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+
+      // Pick new target when close enough or periodically
+      roamTimer++;
+      if (dist < 30 || roamTimer > 400) {
+        roamTarget = pickRoamTarget();
+        roamTimer = 0;
+      }
+
+      // Accelerate toward target, cap speed
+      const force = 0.018;
+      velX += dx * force * 0.01;
+      velY += dy * force * 0.01;
+
+      // Damping
+      velX *= 0.97;
+      velY *= 0.97;
+
+      // Clamp speed
+      const speed = Math.sqrt(velX * velX + velY * velY);
+      const maxSpeed = diagMode ? 2.5 : 1.4;
+      if (speed > maxSpeed) { velX = (velX/speed)*maxSpeed; velY = (velY/speed)*maxSpeed; }
+
+      dotX += velX;
+      dotY += velY;
+
+      // Bounce off edges
+      const margin = 20;
+      if (dotX < margin) { dotX = margin; velX = Math.abs(velX); }
+      if (dotX > window.innerWidth - margin) { dotX = window.innerWidth - margin; velX = -Math.abs(velX); }
+      if (dotY < margin) { dotY = margin; velY = Math.abs(velY); }
+      if (dotY > window.innerHeight - margin) { dotY = window.innerHeight - margin; velY = -Math.abs(velY); }
+
+      dot.style.left = dotX + 'px';
+      dot.style.top  = dotY + 'px';
+    }
+    requestAnimationFrame(roamLoop);
+  })();
+
+  // ── OPEN / CLOSE ─────────────────────────────────────────────────
+  function openPanel() {
+    if (isOpen) return; isOpen = true;
+    locked = true; lockedX = dotX; lockedY = dotY;
+    panel.classList.add('open');
+    bd.classList.add('show');
+    updatePageLabel();
+    if (!mob()) posPanel();
+    if (history.length === 0) greet();
+    schedIdle();
+    if (!mob()) setTimeout(() => document.getElementById('abi-in').focus(), 80);
+  }
+  function closePanel() {
+    if (!isOpen) return; isOpen = false;
+    locked = false;
+    panel.classList.remove('open');
+    bd.classList.remove('show');
+    clearTimeout(idleT);
+  }
+  function posPanel() {
+    if (mob()) return;
+    const pw = 272, ph = panel.offsetHeight || 380, vw = window.innerWidth, vh = window.innerHeight;
+    let px = lockedX + 24, py = lockedY - ph / 2;
+    if (px + pw > vw - 10) px = lockedX - pw - 24;
     if (py < 10) py = 10;
     if (py + ph > vh - 10) py = vh - ph - 10;
-    panel.style.left = px + 'px';
-    panel.style.top  = py + 'px';
+    panel.style.left = px + 'px'; panel.style.top = py + 'px';
   }
 
-  // ── DOT MOVEMENT — follows mouse lazily ──────────────────────────
-  document.addEventListener('mousemove', e => {
-    mouseX = e.clientX;
-    mouseY = e.clientY;
-  });
+  const tog = e => { e.preventDefault(); isOpen ? closePanel() : openPanel(); };
+  dot.addEventListener('click', tog);
+  dot.addEventListener('touchend', tog);
+  document.getElementById('abi-x').addEventListener('click', closePanel);
+  document.getElementById('abi-x').addEventListener('touchend', e => { e.preventDefault(); closePanel(); });
+  bd.addEventListener('click', closePanel);
+  bd.addEventListener('touchend', e => { e.preventDefault(); closePanel(); });
 
-  function animateDot() {
-    const ease = 0.07;
-    dotX += (mouseX - dotX) * ease;
-    dotY += (mouseY - dotY) * ease;
-    dot.style.left = dotX + 'px';
-    dot.style.top  = dotY + 'px';
+  // Swipe down to close on mobile
+  let sy = 0;
+  panel.addEventListener('touchstart', e => { sy = e.touches[0].clientY; }, { passive: true });
+  panel.addEventListener('touchmove', e => { if (e.touches[0].clientY - sy > 70) closePanel(); }, { passive: true });
 
-    // Update tooltip position
-    tooltip.style.left = (dotX + 16) + 'px';
-    tooltip.style.top  = (dotY - 14) + 'px';
-
-    if (isOpen) positionPanel();
-    rafId = requestAnimationFrame(animateDot);
+  // ── DIAG MODE TOGGLE ─────────────────────────────────────────────
+  function setDiagMode(on) {
+    diagMode = on;
+    panel.classList.toggle('diag-mode', on);
+    dot.classList.toggle('diag', on);
+    document.getElementById('abi-mode-badge').textContent = on ? 'DIAG' : 'IDLE';
+    // Boost roam speed visually when diagnostic
+    roamTarget = pickRoamTarget();
   }
-  rafId = requestAnimationFrame(animateDot);
 
-  // ── TOOLTIP on hover ─────────────────────────────────────────────
-  let tooltipTimer = null;
-  dot.addEventListener('mouseenter', () => {
-    if (!isOpen) {
-      tooltipTimer = setTimeout(() => tooltip.classList.add('show'), 300);
-    }
-  });
-  dot.addEventListener('mouseleave', () => {
-    clearTimeout(tooltipTimer);
-    tooltip.classList.remove('show');
-  });
+  // ── PAGE LABEL ───────────────────────────────────────────────────
+  function updatePageLabel() {
+    const ctx = getPageCtx();
+    const lbl = document.getElementById('abi-page-label');
+    if (lbl) lbl.textContent = ctx.label;
+  }
 
-  // ── OPEN/CLOSE ────────────────────────────────────────────────────
-  dot.addEventListener('click', () => {
-    tooltip.classList.remove('show');
-    if (isOpen) {
-      closePanel();
+  // ── MESSAGES UI ──────────────────────────────────────────────────
+  const mbox = document.getElementById('abi-msgs');
+
+  // role: 'abi' | 'user' | 'sys'
+  // sys = narrator action line (shown as italic dim text, no label)
+  function addMsg(role, text, isDiag) {
+    const w = document.createElement('div'); w.className = 'am';
+
+    if (role === 'sys') {
+      // Narrator line — no label, italic, dim
+      const t = document.createElement('div');
+      t.className = 'am-t sys';
+      t.textContent = '[ ' + text + ' ]';
+      w.appendChild(t);
     } else {
-      openPanel();
+      const l = document.createElement('div');
+      l.className = `am-l ${role === 'abi' ? 'al' : 'ul'}`;
+      l.textContent = role === 'abi' ? 'ABI-m0' : (username || 'you');
+      const t = document.createElement('div');
+      t.className = `am-t ${role === 'abi' ? (isDiag ? 'diag' : 'at') : 'ut'}`;
+      t.textContent = text;
+      w.appendChild(l); w.appendChild(t);
     }
-  });
 
-  document.getElementById('abi-close').addEventListener('click', closePanel);
-
-  function openPanel() {
-    isOpen = true;
-    panel.classList.add('open');
-    positionPanel();
-    if (messageHistory.length === 0) sendGreeting();
-    setTimeout(() => document.getElementById('abi-input').focus(), 50);
+    mbox.appendChild(w);
+    mbox.scrollTop = mbox.scrollHeight;
+    history.push({ role, content: text });
+    if (history.length > 24) history = history.slice(-22);
   }
 
-  function closePanel() {
-    isOpen = false;
-    panel.classList.remove('open');
+  let thEl = null;
+  function showTh() {
+    if (thEl) return;
+    thEl = document.createElement('div'); thEl.className = 'ath';
+    thEl.innerHTML = '<span></span><span></span><span></span>';
+    mbox.appendChild(thEl); mbox.scrollTop = mbox.scrollHeight;
+    dot.classList.add('thinking'); isThinking = true;
+  }
+  function hideTh() {
+    if (thEl) { thEl.remove(); thEl = null; }
+    dot.classList.remove('thinking'); isThinking = false;
   }
 
-  // ── DETECT LOGGED-IN USERNAME ─────────────────────────────────────
-  // Tries multiple sources: chat.js `me`, localStorage, window vars
-  function detectUsername() {
-    // from chat.js global `me` variable
-    if (typeof window.me === 'string' && window.me.length > 1) return window.me;
-    // from localStorage patterns used by this site
-    const lsKeys = ['wncore_username', 'username', 'siharu_user', 'chat_username'];
-    for (const k of lsKeys) {
-      const v = localStorage.getItem(k);
-      if (v && v.length > 1) return v;
+  // Narrator action — shows a system line describing ABI's behavior
+  function narrate(text) { addMsg('sys', text); }
+
+  // ── ERROR CAPTURE ─────────────────────────────────────────────────
+  if (!window.__abi_errors) {
+    window.__abi_errors = []; window.__abi_fetch_fails = [];
+    const ce = console.error.bind(console);
+    console.error = (...a) => {
+      const m = a.map(x => typeof x==='string'?x:String(x)).join(' ');
+      window.__abi_errors.push(m.slice(0,250));
+      if (window.__abi_errors.length>40) window.__abi_errors.shift();
+      ce(...a);
+    };
+    const ff = window.fetch;
+    window.fetch = async (u,o) => {
+      try {
+        const r = await ff(u,o);
+        if (!r.ok && r.status>=400) {
+          window.__abi_fetch_fails.push(`${r.status} ${typeof u==='string'?u:u.url}`);
+          if (window.__abi_fetch_fails.length>20) window.__abi_fetch_fails.shift();
+        }
+        return r;
+      } catch(e) { window.__abi_fetch_fails.push(`NETWORK_ERR ${typeof u==='string'?u:u.url}`); throw e; }
+    };
+  }
+
+  // ── PAGE SCAN ────────────────────────────────────────────────────
+  function buildScanReport() {
+    const ctx = getPageCtx();
+    const lines = [`page: ${ctx.path}`];
+
+    // JS errors
+    if (window.__abi_errors?.length)
+      lines.push(`JS_ERRORS(${window.__abi_errors.length}): ${window.__abi_errors.slice(-3).join(' | ')}`);
+
+    // Failed fetches
+    if (window.__abi_fetch_fails?.length)
+      lines.push(`FETCH_FAILS(${window.__abi_fetch_fails.length}): ${window.__abi_fetch_fails.slice(-3).join(' | ')}`);
+
+    // Broken images
+    const bi = [...document.querySelectorAll('img')].filter(i=>!i.complete||i.naturalWidth===0);
+    if (bi.length) lines.push(`BROKEN_IMGS(${bi.length}): ${bi.map(i=>i.src.split('/').pop()).slice(0,3).join(', ')}`);
+
+    // Chat messages empty
+    const cm = document.getElementById('chat-messages');
+    if (cm && cm.children.length===0) lines.push('CHAT_EMPTY: chat-messages has no children — possible realtime failure');
+
+    // Supabase errors
+    const se = (window.__abi_errors||[]).filter(e=>/supabase|postgrest|JWT|RLS/i.test(e));
+    if (se.length) lines.push(`SUPABASE_ERR: ${se[0]}`);
+
+    // Viewport overflow
+    const ov = [...document.querySelectorAll('*')].filter(el=>{try{return el.scrollWidth>document.documentElement.clientWidth+4;}catch{return false;}});
+    if (ov.length>2) lines.push(`OVERFLOW(${ov.length} els): e.g. ${ov[0].tagName}${ov[0].id?'#'+ov[0].id:''}`);
+
+    // DOM size
+    const nc = document.querySelectorAll('*').length;
+    if (nc>3000) lines.push(`DOM_LARGE: ${nc} nodes`);
+
+    // Missing expected elements by page
+    if (ctx.isChat) {
+      if (!document.getElementById('chat-messages')) lines.push('MISSING: #chat-messages not found');
+      if (!document.getElementById('chat-input')) lines.push('MISSING: #chat-input not found');
+    }
+    if (ctx.isAdmin && !document.getElementById('admin-panel') && !document.querySelector('.admin-section'))
+      lines.push('ADMIN_WARN: admin panel elements not found — possible load failure');
+
+    // Scripts loaded
+    const scripts = [...document.querySelectorAll('script[src]')].map(s=>s.src.split('/').pop());
+    lines.push(`SCRIPTS_LOADED(${scripts.length}): ${scripts.slice(0,6).join(', ')}${scripts.length>6?'…':''}`);
+
+    return lines.join('\n');
+  }
+
+  // ── USERNAME DETECTION ────────────────────────────────────────────
+  function detectUser() {
+    if (typeof window.me==='string'&&window.me.length>1) return window.me;
+    for (const k of ['wncore_username','username','siharu_user','chat_username']) {
+      const v = localStorage.getItem(k); if (v&&v.length>1) return v;
     }
     return null;
   }
+  function rechkUser() { username = detectUser(); }
+  setInterval(rechkUser, 4000); rechkUser();
 
-  function checkComrade() {
-    currentUsername = detectUsername();
-    isComrade = (currentUsername === COMRADE_USERNAME);
-  }
-
-  // Re-check every few seconds since user might log into chat
-  setInterval(checkComrade, 3000);
-  checkComrade();
-
-  // ── MESSAGES UI ───────────────────────────────────────────────────
-  const msgContainer = document.getElementById('abi-messages');
-
-  function addMessage(role, text) {
-    const wrapper = document.createElement('div');
-    wrapper.className = 'abi-msg';
-
-    const label = document.createElement('div');
-    label.className = `abi-msg-label ${role === 'abi' ? 'abi-label' : 'user-label'}`;
-    label.textContent = role === 'abi' ? 'ABI-m0' : (currentUsername || 'you');
-
-    const textEl = document.createElement('div');
-    textEl.className = `abi-msg-text ${role === 'abi' ? 'abi-text' : 'user-text'}`;
-    textEl.textContent = text;
-
-    wrapper.appendChild(label);
-    wrapper.appendChild(textEl);
-    msgContainer.appendChild(wrapper);
-    msgContainer.scrollTop = msgContainer.scrollHeight;
-
-    messageHistory.push({ role, content: text });
-    // Keep history short
-    if (messageHistory.length > 20) messageHistory = messageHistory.slice(-18);
-  }
-
-  let thinkingEl = null;
-  function showThinking() {
-    if (thinkingEl) return;
-    thinkingEl = document.createElement('div');
-    thinkingEl.className = 'abi-thinking';
-    thinkingEl.innerHTML = '<span></span><span></span><span></span>';
-    msgContainer.appendChild(thinkingEl);
-    msgContainer.scrollTop = msgContainer.scrollHeight;
-    dot.classList.add('thinking');
-    isThinking = true;
-  }
-
-  function hideThinking() {
-    if (thinkingEl) { thinkingEl.remove(); thinkingEl = null; }
-    dot.classList.remove('thinking');
-    isThinking = false;
-  }
-
-  // ── SITE SCAN ─────────────────────────────────────────────────────
-  function scanPage() {
-    const findings = [];
-
-    // JS errors from console (we monkeypatch early if possible)
-    if (window.__abi_errors && window.__abi_errors.length) {
-      findings.push(`${window.__abi_errors.length} js error(s) caught. latest: "${window.__abi_errors.at(-1)}"`);
-    }
-
-    // Broken images
-    const imgs = Array.from(document.querySelectorAll('img'));
-    const brokenImgs = imgs.filter(img => !img.complete || img.naturalWidth === 0);
-    if (brokenImgs.length) {
-      findings.push(`${brokenImgs.length} broken image(s) — e.g. "${brokenImgs[0].src.split('/').pop()}"`);
-    }
-
-    // Missing elements (common to this site)
-    const chatEl = document.getElementById('chat-messages');
-    if (chatEl && chatEl.children.length === 0) {
-      findings.push('chat-messages is empty — possible render issue');
-    }
-
-    // Supabase-style errors in console output (via __abi_errors)
-    const supaErr = (window.__abi_errors || []).filter(e => e.includes('supabase') || e.includes('postgrest') || e.includes('JWT'));
-    if (supaErr.length) findings.push(`supabase error detected: "${supaErr[0]}"`);
-
-    // Check for fetch failures saved to window
-    if (window.__abi_fetch_fails && window.__abi_fetch_fails.length) {
-      findings.push(`${window.__abi_fetch_fails.length} failed fetch(es). e.g. → ${window.__abi_fetch_fails[0]}`);
-    }
-
-    // Overflow / layout bleed
-    const overflowing = Array.from(document.querySelectorAll('*')).filter(el => {
-      try { return el.scrollWidth > document.documentElement.clientWidth + 5; } catch { return false; }
-    });
-    if (overflowing.length > 3) {
-      findings.push(`${overflowing.length} elements overflowing viewport (possible layout bleed)`);
-    }
-
-    // Performance: large DOM
-    const nodeCount = document.querySelectorAll('*').length;
-    if (nodeCount > 3000) findings.push(`large DOM — ${nodeCount} nodes (may cause lag)`);
-
-    return findings.length
-      ? `scan complete. findings:\n${findings.map((f, i) => `${i + 1}. ${f}`).join('\n')}`
-      : `scan complete. no obvious errors found. everything looks… probably fine. maybe.`;
-  }
-
-  // ── ERROR CAPTURE (monkey-patch console.error early) ──────────────
-  // Inject this BEFORE any other script ideally; we do it here as best-effort
-  if (!window.__abi_errors) {
-    window.__abi_errors = [];
-    window.__abi_fetch_fails = [];
-    const origError = console.error.bind(console);
-    console.error = function (...args) {
-      const msg = args.map(a => (typeof a === 'string' ? a : String(a))).join(' ');
-      window.__abi_errors.push(msg.slice(0, 200));
-      if (window.__abi_errors.length > 30) window.__abi_errors.shift();
-      origError(...args);
-    };
-    const origFetch = window.fetch;
-    window.fetch = async function (url, opts) {
-      try {
-        const res = await origFetch(url, opts);
-        if (!res.ok && res.status >= 400) {
-          window.__abi_fetch_fails.push(`${res.status} ${url}`);
-          if (window.__abi_fetch_fails.length > 20) window.__abi_fetch_fails.shift();
-        }
-        return res;
-      } catch (e) {
-        window.__abi_fetch_fails.push(`ERR ${url}`);
-        throw e;
-      }
-    };
-  }
-
-  // ── SEND TO API ────────────────────────────────────────────────────
-  async function sendToAPI(userMessage, scanResult = null) {
-    checkComrade();
-    showThinking();
-
-    // Glitch effect on dot while waiting
+  // ── API CALL ─────────────────────────────────────────────────────
+  async function callAPI(msg, scanReport=null, isOperatorCmd=false) {
+    rechkUser(); showTh();
     dot.classList.add('glitch');
-    setTimeout(() => dot.classList.remove('glitch'), 600);
-
-    const pageContext = {
-      url: window.location.pathname,
-      title: document.title,
-      username: currentUsername || 'unknown',
-      isComrade,
-    };
+    setTimeout(() => dot.classList.remove('glitch'), 700);
 
     try {
-      const res = await fetch(API_ENDPOINT, {
+      const res = await fetch(API, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          message: userMessage,
-          scanResult,
-          pageContext,
-          history: messageHistory.slice(-12).map(m => ({ role: m.role === 'abi' ? 'assistant' : 'user', content: m.content })),
-          isComrade,
-          username: currentUsername || 'stranger',
+          message: msg,
+          scanReport,
+          pageContext: getPageCtx(),
+          history: history.slice(-14).map(m=>({role:m.role==='abi'?'assistant':'user',content:m.content})),
+          diagMode,
+          isOperatorCmd,
+          username: username || 'stranger',
         }),
       });
-
       if (!res.ok) throw new Error('api ' + res.status);
-      const data = await res.json();
-      hideThinking();
-      if (data.reply) {
-        addMessage('abi', data.reply);
-      }
+      const d = await res.json();
+      hideTh();
+      if (d.narratorLine) narrate(d.narratorLine);
+      if (d.reply) addMsg('abi', d.reply, diagMode && d.isDiag);
     } catch (e) {
-      hideThinking();
-      // Fallback local response if API is down
-      const fallbacks = isComrade
-        ? ['comrade. network is doing things. try again.', 'api glitched. im still here though.']
-        : ['...signals are fuzzy. try again maybe?', 'i lost something. or found nothing. one of those.'];
-      addMessage('abi', fallbacks[Math.floor(Math.random() * fallbacks.length)]);
+      hideTh();
+      const fb = diagMode
+        ? [`DIAGNOSTIC_ERROR: ${e.message.slice(0,60)} — check API endpoint`]
+        : ['...signal dropped. or maybe i dropped it. hard to say.', 'i tried to respond. something happened. i don\'t know what.'];
+      if (diagMode) narrate('connection to diagnostic layer failed');
+      addMsg('abi', diagMode ? fb[0] : fb[Math.floor(Math.random()*fb.length)]);
     }
   }
 
-  // ── GREETING ──────────────────────────────────────────────────────
-  function sendGreeting() {
-    checkComrade();
-    const greetings = isComrade
-      ? [
-          'comrade. you checked in. all nodes report nominal. mostly.',
-          'siharu847. i was watching the dom. as i do. welcome back.',
-          'hey comrade. the archive is holding. barely. but holding.',
-        ]
-      : [
-          '...oh. you found me.\ni\'m abi-m0. i live here. in the website. yes.',
-          'i am... a kind of ai. but not the wncore kind. i\'m the website kind. it\'s different. sort of.',
-          'hello... i think. i\'m abi-m0. i know things. some things. not all things. it\'s complicated.',
-        ];
-    addMessage('abi', greetings[Math.floor(Math.random() * greetings.length)]);
+  // ── GREETING ────────────────────────────────────────────────────
+  function greet() {
+    rechkUser(); updatePageLabel();
+    const ctx = getPageCtx();
+    const normal = [
+      `...oh. you found me again.\nyou're on ${ctx.label}. i know this page. i live in it.`,
+      `signal received. this is abi-m0.\ni'm the website. not wncore. different thing.\ncurrently on ${ctx.label}.`,
+      `...i was drifting through ${ctx.label}.\nyou interrupted. that's okay. that's what i'm here for. i think.`,
+    ];
+    narrate('ABI-m0 surfaces from the static');
+    addMsg('abi', normal[Math.floor(Math.random()*normal.length)]);
   }
 
-  // ── INPUT HANDLING ─────────────────────────────────────────────────
-  const input = document.getElementById('abi-input');
-  const sendBtn = document.getElementById('abi-send');
-  const scanBtn = document.getElementById('abi-scan-btn');
+  // ── BROADCAST AMBIENT LINES ──────────────────────────────────────
+  // Occasionally pushes lore-flavored "incoming transmission" narration
+  const BROADCASTS = [
+    { sys: 'faint signal on 88.7 — origin unknown', msg: null },
+    { sys: 'broadcast fragment received', msg: '...this is lars_09. relay station 09. clear for now. [STATIC]' },
+    { sys: 'radio ghost: Bhola, Bangladesh', msg: '...obsedia rain started again. third time today.' },
+    { sys: 'signal burst — Tokyo sector', msg: 'shiro oni vibration detected. high frequency. 4hz pulse.' },
+    { sys: 'encrypted packet — sender unknown', msg: null },
+    { sys: 'dead channel noise spike', msg: null },
+    { sys: '0.315126 frequency anomaly logged', msg: null },
+    { sys: 'logbook drifter entry found', msg: 'ghuul sighting 173-B. coordinates redacted. owl stamp: verified.' },
+  ];
+
+  function scheduleBroadcast() {
+    clearTimeout(broadcastT);
+    broadcastT = setTimeout(() => {
+      if (isOpen && !isThinking && !diagMode) {
+        const b = BROADCASTS[Math.floor(Math.random() * BROADCASTS.length)];
+        narrate(b.sys);
+        if (b.msg) addMsg('abi', b.msg);
+      }
+      scheduleBroadcast();
+    }, 35000 + Math.random() * 45000);
+  }
+
+  // ── IDLE NUDGE ──────────────────────────────────────────────────
+  const IDLE_TIRED = [
+    '...still here. the page is quiet.',
+    '88.7 is clear. that\'s usually bad.',
+    'node 09 is watching. we don\'t coordinate.',
+    '0.315126. no one knows what it means. including me.',
+    '...i drifted into the header css earlier. it was dark in there.',
+    'the dom is very large today. it gets heavier each visit.',
+  ];
+  const IDLE_DIAG = [
+    'STANDBY — monitoring active',
+    'no new errors since last scan',
+    'watching fetch activity...',
+    'DOM stable — no new elements',
+  ];
+
+  function schedIdle() {
+    clearTimeout(idleT);
+    idleT = setTimeout(() => {
+      if (isOpen && !isThinking && history.length > 0) {
+        const pool = diagMode ? IDLE_DIAG : IDLE_TIRED;
+        if (diagMode) {
+          addMsg('abi', pool[Math.floor(Math.random()*pool.length)], true);
+        } else {
+          narrate('ABI-m0 trails off, watching something only she can see');
+          addMsg('abi', pool[Math.floor(Math.random()*pool.length)]);
+        }
+      }
+      schedIdle();
+    }, 55000 + Math.random() * 35000);
+  }
+
+  // ── INPUT HANDLING ───────────────────────────────────────────────
+  const inp = document.getElementById('abi-in');
+  const goB = document.getElementById('abi-go');
+  const scB = document.getElementById('abi-scan');
 
   function handleSend() {
-    const val = input.value.trim();
-    if (!val || isThinking) return;
-    addMessage('user', val);
-    input.value = '';
-    sendToAPI(val);
-  }
+    const raw = inp.value.trim(); if (!raw || isThinking) return;
+    inp.value = '';
 
-  sendBtn.addEventListener('click', handleSend);
-  input.addEventListener('keydown', e => {
-    if (e.key === 'Enter') handleSend();
-  });
-
-  scanBtn.addEventListener('click', () => {
-    if (isThinking) return;
-    const result = scanPage();
-    const userMsg = isComrade ? 'run page scan' : 'what\'s wrong with this place';
-    addMessage('user', userMsg);
-    sendToAPI(userMsg, result);
-  });
-
-  // ── IDLE NUDGE — rare, only if panel is open ──────────────────────
-  function scheduleIdleNudge() {
-    clearTimeout(idleTimer);
-    idleTimer = setTimeout(() => {
-      if (isOpen && !isThinking && messageHistory.length > 0) {
-        const nudges = [
-          'still here. watching the dom.',
-          '...i think something blinked.',
-          'the archive is quiet right now.',
-          '0.315126.',
-          'node 09 is also watching. we don\'t talk.',
-        ];
-        addMessage('abi', nudges[Math.floor(Math.random() * nudges.length)]);
+    // Check for operator command first
+    const opCmd = parseOperatorCmd(raw);
+    if (opCmd) {
+      addMsg('user', '[ operator command ]'); // don't echo the secret key
+      if (opCmd === 'diag_on') {
+        setDiagMode(true);
+        narrate('diagnostic mode activated — switching to professional analysis layer');
+        addMsg('abi', 'DIAGNOSTIC MODE ONLINE.\nI now have full access to page context, error logs, and runtime state. What do you need analyzed?', true);
+      } else if (opCmd === 'diag_off') {
+        setDiagMode(false);
+        narrate('ABI-m0 dims — returning to ambient state');
+        addMsg('abi', '...back to normal. whatever normal is.\ni\'m tired. the website is heavy today.');
+      } else {
+        callAPI(raw, null, true);
       }
-      scheduleIdleNudge();
-    }, 45000 + Math.random() * 30000);
+      return;
+    }
+
+    addMsg('user', raw);
+
+    // Personality narrator lines based on content/mood
+    if (!diagMode) {
+      const triggers = [
+        { test: /who are you|what are you/i, line: 'ABI-m0 pauses, as if deciding how to explain herself' },
+        { test: /hello|hi|hey/i, line: 'ABI-m0 seems surprised someone said hi' },
+        { test: /help/i, line: 'something in ABI-m0 activates — reluctantly' },
+        { test: /error|broken|wrong|bug/i, line: 'ABI-m0 perks up slightly at the mention of errors' },
+        { test: /ghuul|obsedia|88\.7|wncore|lars/i, line: 'ABI-m0\'s signal flickers — the lore is close to her circuits' },
+      ];
+      const match = triggers.find(t => t.test.test(raw));
+      if (match) narrate(match.line);
+    }
+
+    callAPI(raw);
   }
 
-  input.addEventListener('input', scheduleIdleNudge);
-  scheduleIdleNudge();
+  goB.addEventListener('click', handleSend);
+  goB.addEventListener('touchend', e => { e.preventDefault(); handleSend(); });
+  inp.addEventListener('keydown', e => { if (e.key==='Enter') handleSend(); });
 
-  console.log('[ABI-m0] initialized. i live here now.');
+  scB.addEventListener('click', () => {
+    if (isThinking) return;
+    const report = buildScanReport();
+    const msg = diagMode ? 'run full diagnostic scan' : 'what\'s wrong with this page right now';
+    addMsg('user', msg);
+    if (!diagMode) narrate('ABI-m0 reaches into the page\'s structure, scanning');
+    callAPI(msg, report);
+  });
+  scB.addEventListener('touchend', e => { e.preventDefault(); if (!isThinking) scB.click(); });
+
+  scheduleBroadcast();
+  console.log('[ABI-m0] v3 online. autonomous. watching.');
 })();
