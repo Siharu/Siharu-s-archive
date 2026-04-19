@@ -32,7 +32,7 @@ TECH STACK:
 - Realtime: Supabase realtime subscriptions for live chat
 - Key files: chat.js, wrongness.js, lore.js, survivors.js, currentnews-globe.js, abi-m0.js, api/ai-chat-v2.js, api/abi-m0.js
 
-KNOWN ISSUE: api/ai-chat-v2.js was using 'gemini-3.1-flash-lite' (doesn't exist) — correct model is 'gemini-2.0-flash-lite'
+FIXED: api/ai-chat-v2.js now uses 'gemini-2.0-flash-lite' (updated from broken 'gemini-3.1-flash-lite-preview')
 KNOWN ISSUE: AI bots only insert to Supabase using SUPABASE_SERVICE_ROLE_KEY — if this env var is missing, all AI messages silently fail
 
 LORE (Another Sky):
