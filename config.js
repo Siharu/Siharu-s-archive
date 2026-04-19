@@ -36,9 +36,17 @@ window.CONFIG = {
         window.SUPABASE_ANON = anon;           // what chat.js uses
         window.SUPABASE_ANON_KEY = anon;       // what api/ai.js uses
 
-        // Create sb client immediately so any script that checks window.sb right away gets it
+        // Create sb client once — guard with window.sb so re-imports of config.js
+        // (e.g. from different pages loading it twice, or HMR in dev) can't spawn
+        // multiple GoTrueClient instances which pollute localStorage and trigger
+        // the "Multiple GoTrueClient instances detected" console warning.
         if (window.supabase && !window.sb) {
-          window.sb = window.supabase.createClient(url, anon);
+          window.sb = window.supabase.createClient(url, anon, {
+            // Disable session persistence for pages that never use auth (most ARG pages).
+            // This also prevents GoTrueClient from registering its storage listener on
+            // every import and avoids the duplicate-listener warning.
+            auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false }
+          });
         }
 
         window.dispatchEvent(new CustomEvent('supabase-config-ready'));
