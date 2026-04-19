@@ -869,18 +869,55 @@ async function joinRoom(rid, rtype) {
       event:'INSERT', schema:'public', table:'messages', filter:`room_id=eq.${rid}`
     }, p => {
       const msg = p.new;
-      const msgKey = msg.id || `${msg.username}|${msg.content}|${msg.created_at}`;
+      // FIX: Build THREE candidate keys and check all of them.
+      // 1. DB UUID id (most reliable — use when available)
+      // 2. Exact iso string key (legacy path)
+      // 3. Epoch-seconds-normalised key — catches the case where our local render
+      //    used the pre-insert ISO string and Supabase returns a reformatted one.
+      const sec = Math.floor(new Date(msg.created_at).getTime() / 1000);
+      const keyById     = msg.id;
+      const keyByExact  = `${msg.username}|${msg.content}|${msg.created_at}`;
+      const keyBySec    = `${msg.username}|${msg.content}|${sec}`;
 
-      // FIX: Only skip if we explicitly tracked this key (our own sent messages)
-      // AI messages from realtime should ALWAYS render for other users
-      // But if we already rendered it (because we're the sender and rendered locally), skip
-      if (renderedMsgIds.has(msgKey)) return;
-      renderedMsgIds.add(msgKey);
+      if (
+        (keyById    && renderedMsgIds.has(keyById))   ||
+        renderedMsgIds.has(keyByExact) ||
+        renderedMsgIds.has(keyBySec)
+      ) return;
+
+      // Register all three keys so future dupes are caught
+      if (keyById)   renderedMsgIds.add(keyById);
+      renderedMsgIds.add(keyByExact);
+      renderedMsgIds.add(keyBySec);
 
       hideEmptyState();
       renderMsg(msg);
       history.push(msg);
       scrollBottom();
+
+      // NEW: AI-to-AI reaction — when an AI message lands, give other AIs
+      // a chance to react. We call the same endpoint with aiReaction:true.
+      // This only fires for AI messages (is_ai=true), never for human messages
+      // (those go through the normal triggerAI path). The server-side cooldown
+      // and 30% probability gate prevent chat flood.
+      if (msg.is_ai && roomType !== 'wncore') {
+        // Small random delay so the reaction feels natural, not instant
+        const reactDelay = 4000 + Math.random() * 6000;
+        setTimeout(() => {
+          fetch('/api/ai-chat-v2', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              message:        msg.content,
+              roomId:         room,
+              roomType,
+              senderUsername: msg.username,
+              recentMessages: history.slice(-10),
+              aiReaction:     true,
+            }),
+          }).catch(e => console.warn('[chat] AI reaction trigger failed:', e.message));
+        }, reactDelay);
+      }
 
       // Check if message mentions current user and show notification
       if (typeof extractMentions === 'function' && me) {
@@ -899,15 +936,21 @@ async function joinRoom(rid, rtype) {
         badge.classList.add('visible');
       }
     })
-    // BUG FIX: subscribe() with status callback — previously silent on failure
-    // If Supabase realtime fails (auth, network, RLS) you'd never know and
-    // AI messages would save to DB but never appear in chat
+    // FIX: Track whether we've already shown the instability warning.
+    // On a flaky connection Supabase fires TIMED_OUT dozens of times per minute;
+    // showing a systemMsg() every time buries the chat in noise.
+    // Strategy: show once, then suppress until the channel fully re-subscribes.
     .subscribe((status, err) => {
       if (status === 'SUBSCRIBED') {
         console.log('[chat] Realtime subscribed to room:', rid);
+        // Reset the warning flag so next disconnect shows the warning again
+        rtChannel._warnedUnstable = false;
       } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        console.error('[chat] Realtime subscription failed:', status, err);
-        systemMsg('⚠ Signal unstable — messages may be delayed');
+        console.warn('[chat] Realtime:', status, err);
+        if (!rtChannel._warnedUnstable) {
+          rtChannel._warnedUnstable = true;
+          systemMsg('⚠ Signal unstable — messages may be delayed');
+        }
       } else if (status === 'CLOSED') {
         console.warn('[chat] Realtime channel closed');
       }
@@ -997,9 +1040,15 @@ async function send() {
 
   // Render locally immediately
   hideEmptyState();
-  // Track with ID-style key — use username+content+timestamp
+  // FIX: Store BOTH the exact ISO key AND the seconds-normalised key.
+  // The realtime INSERT will arrive with Supabase's canonical timestamp format
+  // which may differ by microseconds / trailing zeros — normalising to seconds
+  // ensures renderedMsgIds.has() catches it and skips the duplicate render.
+  const nowSec = Math.floor(new Date(now).getTime() / 1000);
   const localKey = `${me}|${content}|${now}`;
+  const localKeyNorm = `${me}|${content}|${nowSec}`;
   renderedMsgIds.add(localKey);
+  renderedMsgIds.add(localKeyNorm);
   renderMsg(msg);
   history.push(msg);
   scrollBottom();
@@ -1013,10 +1062,22 @@ async function send() {
         if (error) {
           console.error('[chat] Message insert failed:', error.message);
           systemMsg('⚠ Signal lost — message may not have been saved');
-        } else if (inserted && inserted[0] && inserted[0].id) {
-          // Now we have the real DB ID — add it so realtime doesn't double-render
-          renderedMsgIds.add(inserted[0].id);
-          
+        } else if (inserted && inserted[0]) {
+          // FIX: Add the real DB-assigned ID so the realtime INSERT event
+          // (which carries this same id) gets deduplicated correctly.
+          // We also normalize the localKey to epoch-seconds so Supabase's
+          // slight timestamp reformatting can't sneak a duplicate through.
+          if (inserted[0].id) renderedMsgIds.add(inserted[0].id);
+
+          // Also add a seconds-normalised key as a belt-and-suspenders guard:
+          // Supabase sometimes returns created_at with trailing zeros stripped
+          // or with microseconds, so we floor to the second for both sides.
+          const dbTs = inserted[0].created_at;
+          if (dbTs) {
+            const sec = Math.floor(new Date(dbTs).getTime() / 1000);
+            renderedMsgIds.add(`${me}|${content}|${sec}`);
+          }
+
           // Handle @mentions — save to tracking system
           if (typeof handleMentionSave === 'function') {
             handleMentionSave(content, room, me).catch(e => {
