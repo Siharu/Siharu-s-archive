@@ -107,6 +107,59 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Sh
 @keyframes lbp{0%{width:0}100%{width:100%}}
 .lb-fill{height:100%;background:#880000;animation:lbp 2s ease-out forwards;}
 
+/* ── PARALLAX ENVIRONMENT LAYERS ─────────────────────────── */
+/* Rendered behind the WASM canvas — visible only until Module loads,
+   then hidden. Gives a rich environment feel on the loading screen
+   and can be re-shown as DOM overlays by C++ via EM_ASM if desired. */
+#env-layers{position:fixed;inset:0;z-index:-1;overflow:hidden;background:#000;}
+.env-layer{
+  position:absolute;width:200%;height:100%;
+  background-size:cover;background-repeat:repeat-x;
+  image-rendering:pixelated;
+}
+#env-sky{
+  background-image:url('sky.png');
+  top:0;left:0;height:100%;
+  animation:none; /* static sky */
+  opacity:0.85;
+}
+#env-clouds1{
+  background-image:url('clouds_1.png');
+  top:0;
+  animation:parallax-slow 60s linear infinite;
+  opacity:0.7;
+}
+#env-clouds2{
+  background-image:url('clouds_2.png');
+  top:0;
+  animation:parallax-mid 35s linear infinite;
+  opacity:0.5;
+}
+#env-ground{
+  background-image:url('ground_1.png');
+  bottom:0;top:auto;height:40%;
+  background-position:bottom;
+  animation:parallax-fast 12s linear infinite;
+  opacity:0.9;
+}
+#env-rocks{
+  background-image:url('rocks.png');
+  bottom:0;top:auto;height:30%;
+  background-position:bottom;
+  animation:parallax-mid 20s linear infinite;
+  opacity:0.75;
+}
+#env-plant{
+  background-image:url('plant.png');
+  bottom:0;top:auto;height:25%;
+  background-position:bottom;
+  animation:parallax-fast 10s linear infinite;
+  opacity:0.6;
+}
+@keyframes parallax-slow{ 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+@keyframes parallax-mid{  0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+@keyframes parallax-fast{ 0%{transform:translateX(0)} 100%{transform:translateX(-50%)} }
+
 /* ── MOBILE CONTROLS ─────────────────────────────── */
 #mobile-controls{display:none;position:fixed;inset:0;z-index:8500;pointer-events:none;}
 @media(max-width:900px),(pointer:coarse){
@@ -145,6 +198,16 @@ html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:'Sh
   <div class="lt">LOADING WORLD -2</div>
   <div class="lb"><div class="lb-fill"></div></div>
   <div class="ls">ANOTHER SKY // SECTOR UNKNOWN // WASM</div>
+</div>
+
+<!-- Environment parallax layers (behind WASM canvas, new assets) -->
+<div id="env-layers">
+  <div class="env-layer" id="env-sky"></div>
+  <div class="env-layer" id="env-clouds1"></div>
+  <div class="env-layer" id="env-clouds2"></div>
+  <div class="env-layer" id="env-ground"></div>
+  <div class="env-layer" id="env-rocks"></div>
+  <div class="env-layer" id="env-plant"></div>
 </div>
 
 <!-- Emscripten targets this canvas id -->
@@ -250,6 +313,9 @@ var Module = {
   requestFullscreen: function(){ },
   onRuntimeInitialized: function(){
     console.log('[blackrain] WASM runtime ready');
+    // Hide environment parallax layers — WASM now owns the visual
+    const el = document.getElementById('env-layers');
+    if (el) { el.style.transition = 'opacity 1s'; el.style.opacity = '0'; setTimeout(()=>el.style.display='none', 1000); }
     initMobileControls();
   }
 };
