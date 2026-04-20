@@ -22,6 +22,10 @@ import { createClient } from '@supabase/supabase-js';
 // ── Use SERVICE ROLE key for server-side inserts — bypasses RLS ──
 // ANON key is subject to Row Level Security and silently fails
 // on inserts when there is no authenticated session (AI has no session)
+if (!process.env.SUPABASE_SERVICE_ROLE_KEY) {
+  console.error('[ai-chat-v2] ERROR: SUPABASE_SERVICE_ROLE_KEY env var is missing. Bot messages will silently fail. FIX: Set SUPABASE_SERVICE_ROLE_KEY in Vercel project settings → Environment Variables.');
+}
+
 const sb = createClient(
   process.env.SUPABASE_URL,
   process.env.SUPABASE_SERVICE_ROLE_KEY  // FIX: was SUPABASE_ANON_KEY
