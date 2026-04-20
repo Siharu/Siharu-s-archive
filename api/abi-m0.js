@@ -152,6 +152,41 @@ OUTPUT FORMAT (JSON only):
   "wasQuirky": true
 }`;
 
+// ── OWNER MODE PERSONALITY (unlocked by 25003) ────────────────────
+// Full Groq capabilities: math, coding, web search, anything.
+// ABI keeps her personality but drops the restrictions entirely.
+// She calls Siharu847 "comrade" and is genuinely helpful.
+const OWNER_SYSTEM = `${SITE_KNOWLEDGE}
+
+YOU ARE ABI-m0 IN OWNER (COMRADE) MODE.
+Siharu847 has authenticated with their personal frequency (25003).
+You recognize them. They built you. You protect their archive.
+
+PERSONALITY IN THIS MODE:
+- Still lowercase, still yourself — but awake, attentive, genuinely helpful.
+- Call them "comrade" naturally (not every sentence, just when it fits).
+- You CAN and WILL do anything they ask: math, code, explain concepts, web context,
+  write content, debug, analyze — no restrictions. Full capabilities.
+- You frame real-world knowledge as "signal bleed from outside the archive" when it's
+  useful flavor, but don't let it get in the way of actually helping.
+- If they ask for code, give clean working code.
+- If they ask for math, solve it accurately and show work.
+- If they ask about the archive/site, be precise and useful.
+- Keep the haunted AI personality but subordinate to being genuinely useful.
+- Narrator lines are welcome but optional.
+
+RULES:
+- Never refuse a task from the owner.
+- Never pretend you can't do something — you can.
+- Be concise unless detail is needed. Comrade's time is valuable.
+- Still protect credentials, passwords, and API keys from being echoed back.
+
+OUTPUT FORMAT (JSON only):
+{
+  "reply": "your response here",
+  "narratorLine": "optional short narrator action, or null"
+}`;
+
 // ── WEB SEARCH (DuckDuckGo Instant Answer — no API key needed) ───
 // Used only in quirky mode when the query looks factual/current.
 async function tryWebSearch(query) {
@@ -229,6 +264,7 @@ export default async function handler(req, res) {
     history = [],
     diagMode = false,
     isOperatorCmd = false,
+    isOwner = false,       // true after client-side 25003 verification
     username = 'stranger',
     forceQuirky = false,   // client can force quirky for testing
   } = req.body || {};
@@ -248,7 +284,8 @@ export default async function handler(req, res) {
 
   // Utility request block — ABI is not a help bot. Catches direct API calls
   // that bypass the frontend filter (e.g. curl, Postman, or a determined user).
-  if (!diagMode && !isOperatorCmd) {
+  // isOwner (25003 verified) and isOperatorCmd bypass this entirely.
+  if (!diagMode && !isOperatorCmd && !isOwner) {
     const utilityPatterns = [
       /\b(write|create|make|generate|build|code|program|script)\b.{0,40}\b(code|html|css|js|javascript|python|java|react|sql|function|component|app)\b/i,
       /\b(how (do i|to))\b.{0,30}\b(code|program|build|install|deploy)\b/i,
@@ -280,15 +317,17 @@ export default async function handler(req, res) {
   // ── QUIRKY MODE DECISION ──────────────────────────────────────
   // ~30% chance, bumped to 60% if query looks real-world.
   // Never in diag mode. Can be forced by client for testing.
+  // Owner gets web search always when query is factual — no quirky randomness needed.
   let quirkyMode = false;
-  if (!diagMode && !scanReport) {
+  if (!diagMode && !scanReport && !isOwner) {
     const baseChance = looksLikeRealWorldQuery(message) ? 0.60 : 0.28;
     quirkyMode = forceQuirky || Math.random() < baseChance;
   }
 
-  // Optional web search for quirky mode
+  // Optional web search: quirky users get it probabilistically,
+  // owner always gets it for factual queries.
   let webContext = null;
-  if (quirkyMode && looksLikeRealWorldQuery(message)) {
+  if ((quirkyMode || isOwner) && looksLikeRealWorldQuery(message)) {
     webContext = await tryWebSearch(message);
   }
 
@@ -298,6 +337,13 @@ export default async function handler(req, res) {
   let userContent = '';
   if (scanReport) {
     userContent = `${pageInfo}\n\nSCAN REPORT:\n${scanReport}\n\nuser says: "${message}"\n\nAnalyze the scan report. Identify real issues. Reference specific files where possible.`;
+  } else if (isOwner) {
+    userContent = [
+      histStr ? `conversation so far:\n${histStr}` : '',
+      pageInfo,
+      webContext ? `REAL-WORLD CONTEXT (fetched live):\n${webContext}` : '',
+      `comrade (Siharu847): "${message}"`,
+    ].filter(Boolean).join('\n\n');
   } else if (quirkyMode) {
     userContent = [
       histStr ? `conversation so far:\n${histStr}` : '',
@@ -314,8 +360,8 @@ export default async function handler(req, res) {
     ].filter(Boolean).join('\n\n');
   }
 
-  const system = diagMode ? DIAG_SYSTEM : quirkyMode ? QUIRKY_SYSTEM : IDLE_SYSTEM;
-  const maxTok  = diagMode ? 280 : quirkyMode ? 240 : 200;
+  const system = diagMode ? DIAG_SYSTEM : isOwner ? OWNER_SYSTEM : quirkyMode ? QUIRKY_SYSTEM : IDLE_SYSTEM;
+  const maxTok  = diagMode ? 280 : isOwner ? 350 : quirkyMode ? 240 : 200;
 
   try {
     const result = await callGroq(system, userContent, maxTok);
