@@ -19,6 +19,12 @@
   const _OK = [function(s){
     return [...s].map((c,i)=>c.charCodeAt(0)+(i%7)).join(',');
   }('iamshiharu25')];
+
+  // ── OWNER RECOGNITION CODE ───────────────────────────────────────
+  // Saying "25003" alone in chat signals Siharu847 (the owner).
+  // ABI recognizes them, greets them by name, and unlocks full Groq
+  // capabilities for the session (math, coding, web search, etc.)
+  let isOwner = false; // flips true after 25003 is typed
   function _chkOK(input) {
     const t = [...input].map((c,i)=>c.charCodeAt(0)+(i%7)).join(',');
     return t === _OK[0];
@@ -580,6 +586,7 @@
           history: history.slice(-14).map(m=>({role:m.role==='abi'?'assistant':'user',content:m.content})),
           diagMode,
           isOperatorCmd,
+          isOwner,         // unlocked after typing 25003
           username: username || 'stranger',
         }),
       });
@@ -725,6 +732,17 @@
     const raw = inp.value.trim(); if (!raw || isThinking) return;
     inp.value = '';
 
+    // ── OWNER RECOGNITION: "25003" ────────────────────────────────
+    // When Siharu847 types their code, ABI recognizes them and unlocks
+    // full Groq capabilities (math, coding, web search, etc.) for the session.
+    if (raw.trim() === '25003') {
+      isOwner = true;
+      addMsg('user', '[ identity confirmed ]');
+      narrate('ABI-m0 snaps to attention — something in the signal matches');
+      addMsg('abi', '...comrade. i know that frequency.\nfull access unlocked. ask me anything — math, code, web, whatever you need.\ni\'m yours.');
+      return;
+    }
+
     // Check for operator command first
     const opCmd = parseOperatorCmd(raw);
     if (opCmd) {
@@ -748,7 +766,8 @@
     addMsg('user', raw);
 
     // Utility request gate — refuse before hitting the API
-    if (!diagMode && isUtilityRequest(raw)) {
+    // Owner (25003 verified) bypasses this entirely — full Groq access
+    if (!diagMode && !isOwner && isUtilityRequest(raw)) {
       utilityRefusal();
       return;
     }
