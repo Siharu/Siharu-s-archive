@@ -245,6 +245,8 @@ header {
 
 @media(max-width: 900px) { .articles-grid { column-count: 2; } }
 @media(max-width: 600px) { .articles-grid { column-count: 1; padding: 16px 20px; } }
+.static-articles-cols { columns: 2; }
+@media(max-width: 600px) { .static-articles-cols { columns: 1 !important; } }
 
 /* ── ARTICLE CARD ── */
 .article {
@@ -628,7 +630,7 @@ header {
       </div>
     </div>
 
-    <div style="columns:2;column-gap:32px;">
+    <div class="static-articles-cols" style="column-gap:32px;">
 
       <article style="break-inside:avoid;margin-bottom:28px;border-bottom:1px solid #c8b89a;padding-bottom:20px;">
         <h3 style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;line-height:1.2;margin-bottom:8px;color:#0a0005;">
