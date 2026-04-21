@@ -1457,3 +1457,58 @@ body, a, button, [onclick], [role="button"], .login-btn, .btn-access {
   background: #ff0000;
   color: #000;
 }
+
+/* ══════════════════════════════════════════════════════════════
+   FOG OF MEDUSA — WORLD STATE VISUAL EFFECT
+   Triggered when admin sets world_state.fog = true in Supabase
+══════════════════════════════════════════════════════════════ */
+
+body.fog-active {
+  --fog-tint: rgba(180,160,0,0.04);
+}
+
+body.fog-active::after {
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(180,160,0,0.025) 2px,
+    rgba(180,160,0,0.025) 4px
+  ) !important;
+}
+
+body.fog-active .card,
+body.fog-active [class*="card"],
+body.fog-active .story-card {
+  box-shadow: 0 0 12px rgba(160,140,0,0.08) !important;
+}
+
+body.fog-active .ticker-label {
+  background: #5a4800 !important;
+  color: #e8d000 !important;
+}
+
+body.fog-active::before {
+  content: '⚠ MEDUSA-CLASS ATMOSPHERIC EVENT ACTIVE — AVOID GROUND LEVEL — SEEK ELEVATION';
+  display: block;
+  position: fixed;
+  top: 0; left: 0; right: 0;
+  z-index: 99999;
+  background: #1a1400;
+  border-bottom: 1px solid #5a4800;
+  color: #c8a800;
+  font-family: 'Space Mono', monospace;
+  font-size: 0.38rem;
+  letter-spacing: 2px;
+  text-align: center;
+  padding: 6px 16px;
+  pointer-events: none;
+}
+
+body.fog-active > header,
+body.fog-active > nav {
+  margin-top: 28px;
+}
+
+body.fog-active .logo-siharu {
+  color: #c8a800 !important;
+  text-shadow: 0 0 20px rgba(200,168,0,0.3) !important;
+}

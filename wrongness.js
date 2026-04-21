@@ -20,7 +20,8 @@
 
   // ── IDEA 20: Weight of visits — scanlines get denser with each visit ──
   const densityLevel = Math.min(W.visitCount, 10);
-  if (densityLevel >= 3) {
+  const _densityTheme = document.documentElement.getAttribute('data-theme');
+  if (densityLevel >= 3 && (!_densityTheme || _densityTheme === '1')) {
     const densityStyle = document.createElement('style');
     const scanlineOpacity = (0.018 + (densityLevel - 3) * 0.004).toFixed(4);
     const glowIntensity = (0.15 + (densityLevel - 3) * 0.02).toFixed(2);

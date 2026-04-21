@@ -77,3 +77,20 @@ if (document.readyState === 'loading') {
 } else {
   initTicker();
 }
+
+// ── Dhaka node echo — Bengali timezone/language visitors ─────────────────────
+(function dhakaTicker() {
+  const tz   = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const lang = navigator.language || '';
+  if (!(tz === 'Asia/Dhaka' || lang.startsWith('bn'))) return;
+  setTimeout(() => {
+    const inner = document.getElementById('ticker-inner') ||
+                  document.querySelector('.ticker-inner');
+    if (!inner) return;
+    const item = document.createElement('span');
+    item.className = 'ticker-item';
+    item.style.cssText = 'color:#cc0000;font-size:.9em;';
+    item.textContent = '◆ ঢাকা নোড সক্রিয় — সিগন্যাল সনাক্ত হয়েছে ◆ ';
+    inner.appendChild(item);
+  }, 5000);
+})();

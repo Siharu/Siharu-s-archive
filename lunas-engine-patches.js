@@ -667,7 +667,6 @@
     // Stories page
     if (isStories) {
       patchStoryTVHover();
-      setTimeout(initDecodedSignalsBoard, 500);
     }
 
     // Gallery page

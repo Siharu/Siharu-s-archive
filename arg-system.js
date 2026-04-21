@@ -102,6 +102,11 @@ function createSignalScanner() {
       code: '1071',
       lore: 'SIGNAL_KAGE transmission'
     },
+    95.4: {
+      msg: '🌫 HIMALAYAN RELAY — CORRUPTED\n"copper and old rain. ozone but warmer.\nlike the air before a storm that never comes.\nEVA battery: 12%. sending anyway. someone\nplease find this."',
+      code: '954',
+      lore: 'Last transmission from an EVA unit — Himalayan contamination zone'
+    },
   };
 
   // ── IDEA 10: Signal scanner discoveries persist across sessions ──
@@ -234,13 +239,14 @@ function createWNCORETerminal() {
 
   const COMMANDS = {
     help: () => ['{ cls · status · intel · signal · blank-zone · incident-zero',
-                  '  ghuul-count · cygnus · supply · scan · decode [base64] · exit }'],
+                  '  ghuul-count · cygnus · supply · medusa · simulunas',
+                  '  scan · decode [base64] · exit }'],
     cls:  () => { out.innerHTML = ''; return []; },
     status: () => ['WORLD STATUS [2032]:','  Immune: 8.28%','  Infected: 26.00%','  Converted: 64.00%','  Active Ghuuls: 173','  WNCORE nodes: 9','  Moon Dome: NO SIGNAL [72h+]','  Governments: ALASKA ONLY'],
     intel:  () => ['ACTIVE INTEL:','  Rain of ████████ — global, daily','  ████ of Medusa — Germany, spreading east','  Freq 88.7 — actively scrambled','  SIGNAL_KAGE — unknown entity, still transmitting','  Great Migration — insects/birds moving north'],
     signal: () => ['SIGNAL ANALYSIS:','  Primary: 88.7 FM — WNCORE active','  Interference source: UNKNOWN','  Decoded string: "0.315126"','  Pattern repeats: every 31 minutes','  First detected: March 31st, 2032','  ██████████: [CLASSIFIED — use SCAN]'],
     'blank-zone': () => ['BLANK ZONE:','  Period: 2028–2031 (3 years, 1 month, 4 days)','  Global records: NONE','  Witnesses: NONE','  Moon Dome finished: 2029 [during Blank Zone]','  SIGNAL_KAGE first appeared: 2030 [during Blank Zone]','  Theory: deliberate erasure. Someone benefited.'],
-    'incident-zero': () => ['  [ACCESS RESTRICTED — PARTIAL ONLY]','  First Ghuul — Dhaka, Bangladesh','  Entity retains emotional response','  Entity glitches between ██████ realities','  Connection to Subject S: [REDACTED]','  WARNING: Do not pursue. Node 09 order.','  NOTE: Entity is aware of what it is.'],
+    'incident-zero': () => ['  [ACCESS RESTRICTED — PARTIAL ONLY]','  First Ghuul — Dhaka, Bangladesh','  Entity retains emotional response','  Entity glitches between ██████ realities','  ██████ event: March 31st sky observation','  Subject S observed the sky shift at 03:15 — see freq 88.7','  Connection to Subject S: [REDACTED]','  WARNING: Do not pursue. Node 09 order.','  NOTE: Entity is aware of what it is.'],
     'ghuul-count': () => ['GHUUL REGISTRY:','  Total confirmed: 173','  Shiro Oni (Japan): 23','  Shada Bhuture (Bangladesh): 4','  Snow Demons (Alaska): 8','  European sector: 31','  Germany: 0 [Fog prevents all survival]','  Incident Zero: UNTRACKED — glitches between realities'],
     cygnus: () => ['CYGNUS SIGNAL:','  Detected: 2007 | Origin: Cygnus X-1','  Decoded 2011: "They lied to us. Send help.','    Any way possible. No matter who is out there."','  Response sent: UNKNOWN','  Outbreak link: PROBABLE','  Blank Zone link: CONFIRMED (Dmitri_15 research)','  ████████████: [DATA CORRUPTED]'],
     // Supply command — fully random city every call
@@ -249,6 +255,31 @@ function createWNCORETerminal() {
       const contents = ['medical supplies','weapons cache','encrypted chips','rations','fuel reserves','biological samples','radio equipment'][Math.floor(Math.random()*7)];
       return ['SUPPLY REGISTRY:',`  Last drop: ${city}`,'  Cargo: ' + contents,'  Next drop ETA: [CALCULATING]','  Blood Pact interference: POSSIBLE','  Use WNCORE channel for live coordinates.'];
     },
+    medusa: () => [
+      'FOG OF MEDUSA — CLASSIFICATION: ATMOSPHERIC EVENT TYPE-7',
+      '  First detection: 6 years before current world state',
+      '  Origin zone: Himalayan sector — coordinates [REDACTED]',
+      '  Chemical composition: [DATABASE ENTRY BLANK — see EVA logs]',
+      '  Effect on organics: fatal, sub-60 minute exposure',
+      '  Effect on synthetics: NONE — machines unaffected',
+      '  Spread: ground-level — elevation provides protection',
+      '  Status: Germany, spreading east — [PARTIAL — classified]',
+      '  EVA relay received from sector: YES — [see freq 95.4]',
+      '  WNCORE note: This is not a natural event.'
+    ],
+    simulunas: () => [
+      '[ACCESS RESTRICTED]',
+      '  Project SIMULUNAS — classified designation for the',
+      '  Himalayan Relay documentation effort.',
+      '  Single operative: environmental classification',
+      '  EVA unit: functional',
+      '  Last confirmed position: summit ridge, ~5,400m',
+      '  Last contact: [calculating] days ago',
+      '  Status: [SIGNAL LOST — see freq 95.4]',
+      '  Note: the operative was not military.',
+      '  Note: the operative knew what was happening.',
+      '  Note: they kept writing anyway.',
+    ],
     scan:  () => { setTimeout(()=>{ closeTerminal(); createSignalScanner(); },300); return ['Launching frequency scanner...']; },
     exit:  () => { setTimeout(closeTerminal,200); return ['Disconnecting from Node 09...']; },
   };

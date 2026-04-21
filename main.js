@@ -832,3 +832,67 @@ document.querySelectorAll(".art-card, .btn-access").forEach(el => {
     setTimeout(() => { el.classList.remove("glitch"); }, 250);
   });
 });
+
+// ── Cursor trail — Theme 1 only ──────────────────────────────────────────────
+(function cursorTrail() {
+  const POOL = 8;
+  const dots = [];
+  function isTheme1() {
+    const t = document.documentElement.getAttribute('data-theme');
+    return !t || t === '1';
+  }
+  const style = document.createElement('style');
+  style.textContent = `
+    .cursor-trail-dot{position:fixed;width:4px;height:4px;background:rgba(200,0,0,0.7);
+    border-radius:50%;pointer-events:none;z-index:99998;
+    transition:opacity 0.7s ease,transform 0.7s ease;}
+    .cursor-trail-dot.fade{opacity:0;transform:scale(0.3);}
+  `;
+  document.head.appendChild(style);
+  for (let i = 0; i < POOL; i++) {
+    const d = document.createElement('div');
+    d.className = 'cursor-trail-dot fade';
+    document.body.appendChild(d);
+    dots.push(d);
+  }
+  let head = 0;
+  window.addEventListener('mousemove', (e) => {
+    if (!isTheme1()) return;
+    const dot = dots[head % POOL];
+    dot.style.left = e.clientX - 2 + 'px';
+    dot.style.top  = e.clientY - 2 + 'px';
+    dot.classList.remove('fade');
+    clearTimeout(dot._t);
+    dot._t = setTimeout(() => dot.classList.add('fade'), 60);
+    head++;
+  }, { passive: true });
+})();
+
+// ── Tab title drift — activates after 8 minutes of idle ─────────────────────
+(function titleDrift() {
+  const originalTitle = document.title;
+  const driftTitles = [
+    '88.7 FM — WNCORE',
+    'NINE.',
+    'DO NOT CLOSE THIS TAB',
+    '0.315126',
+    'SIGNAL KAGE IS LISTENING',
+    originalTitle,
+    '— — —',
+    'are you still here.',
+  ];
+  let driftIndex = 0;
+  let driftInterval = null;
+  setTimeout(() => {
+    driftInterval = setInterval(() => {
+      document.title = driftTitles[driftIndex % driftTitles.length];
+      driftIndex++;
+    }, 30000);
+  }, 8 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      document.title = originalTitle;
+      driftIndex = 0;
+    }
+  });
+})();

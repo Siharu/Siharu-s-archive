@@ -10,6 +10,7 @@
   document.addEventListener('click', (e) => {
     const a = e.target.closest('a[href]');
     if (!a) return;
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button === 1) return;
     const href = a.getAttribute('href');
     if (!href || href.startsWith('#') || href.startsWith('http') || href.startsWith('mailto') || href.startsWith('javascript')) return;
     e.preventDefault();

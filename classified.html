@@ -2,8 +2,11 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>CLASSIFIED — WNCORE NODE 09</title>
+<script src="mobile-universal.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -198,6 +201,7 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
     <button class="cl-tab" onclick="switchTab('freq-scan',this)">FREQ SCANNER</button>
     <button class="cl-tab" onclick="switchTab('ghuul-track',this)">GHUUL LOG</button>
     <button class="cl-tab locked" id="tab-doc7" onclick="tryClearanceGate('doc7',this)">DOC 7 <span class="tab-lock">⬛ CLR 5+</span></button>
+    <button class="cl-tab locked" id="tab-simulunas" onclick="tryClearanceGate('simulunas',this)">SIMULUNAS <span class="tab-lock">🔒 CLR 3+</span></button>
   </div>
 
   <!-- PANEL: BLANK ZONE -->
@@ -460,6 +464,45 @@ body::after{content:'';position:fixed;inset:0;background:repeating-linear-gradie
           </div>
         </div>
         <div class="note-box">DMITRI_15: I had this exact theory before Node 03 went dark. It is not comforting to be right. I am right. It is not comforting.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- PANEL: SIMULUNAS (clearance 3) -->
+  <div class="cl-section-panel" id="panel-simulunas">
+    <div class="cl-section">
+      <div class="cl-section-label">// PROJECT SIMULUNAS — EVA LOG FRAGMENTS — PARTIAL RECOVERY</div>
+
+      <div class="cl-doc">
+        <div class="cl-doc-classification">TOP SECRET</div>
+        <div class="cl-doc-title">EVA UNIT LOG — PARTIAL RECOVERY — HIMALAYAN SECTOR</div>
+        <div class="cl-doc-body">
+          <p>LOG #003 FRAGMENT — BATTERY: <span class="redact-hover" onclick="revealRedaction(this)">54%</span> — COMM STATUS: DEGRADED</p>
+          <p>"EVA just ran a second scan on the <span class="redact-hover" onclick="revealRedaction(this)">atmospheric compound database</span>. Entry confirmed present. Last modified: 6 years, 4 months ago. Content field: <strong>EMPTY</strong>. Entry was not deleted. It was emptied. Someone removed the data but left the skeleton. EVA says this is consistent with <span class="redact-hover" onclick="revealRedaction(this)">deliberate removal by an authorized user</span>."</p>
+
+          <p style="margin-top:16px;">LOG #005 FRAGMENT — BATTERY: <span class="redact-hover" onclick="revealRedaction(this)">31%</span></p>
+          <p>"It's beautiful. I don't know why I keep writing that. The fog is a perfect <strong>sulfur-yellow</strong> from horizon to horizon. In this light it has a shimmer. The EVA says I'm anthropomorphizing an atmospheric event. I said yes, I know, and kept looking."</p>
+
+          <p style="margin-top:16px;">LOG #007 — EVA TRANSMISSION — AUTO-SENT AT 12% BATTERY</p>
+          <p class="scramble-box" style="font-size:.42rem;letter-spacing:2px;">copper and old rain. ozone but warmer. like air before a storm that never comes. EVA battery 12%. sending anyway. find this.</p>
+          <p style="font-size:.36rem;color:#440000;letter-spacing:1px;margin-top:8px;">// RELAY FREQ: 95.4 — LOCK IN SCANNER TO CONFIRM</p>
+        </div>
+      </div>
+
+      <div class="cl-doc">
+        <div class="cl-doc-classification">CROSS-REFERENCE — ANOTHER SKY</div>
+        <div class="cl-doc-title">CHAPTER 6 ARCHIVE NOTE — ANALYST: NODE 09</div>
+        <div class="cl-doc-body">
+          <p>Subject S (Som25) locates a government environmental report referencing a Himalayan atmospheric incident during routine research. Report contains: <span class="redact-hover" onclick="revealRedaction(this)">"localized yellow particulate event — Himalayan sector — chemical signature: [unclassified]"</span>.</p>
+          <p>Subject S does not follow up. This is consistent with the <strong>normalization response</strong> documented in all Phase 2 subjects.</p>
+          <p style="margin-top:12px;font-size:.42rem;color:#660000;font-style:italic;">
+            Analyst note: The smell description in EVA log #005 matches the archive language Som25 reads in Chapter 6, word for word. The archive language was extracted from the EVA logs. Someone inserted Simulunas's words into the official record before Subject S was born. The timeline does not permit this. We have not resolved this.
+          </p>
+        </div>
+      </div>
+
+      <div class="note-box">
+        CROSS-LINK: The operative who wrote these logs was not a soldier, scientist, or government operative. They were a writer. They went to the Himalayan sector voluntarily, with an EVA unit, to document the fog before it spread. They kept writing at 12% battery. Node 09 does not have a name on file. We have only the signal.
       </div>
     </div>
   </div>

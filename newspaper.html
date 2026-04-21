@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="juicyads-site-verification" content="670e2054fb86ea17bffbb9110a45e75a">
 <title>THE SIGNAL CHRONICLE — Field Transmissions</title>
+<script src="mobile-universal.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="newspaper-fallback-first.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
@@ -12,7 +15,7 @@
 <script src="config.js"></script>
 <script src="performance.js"></script>
 <script src="accessibility.js"></script>
-<script src="wrongness.js"></script>
+<script src="wrongness.js" defer></script>
 <style>
 :root {
   --ink:      #0a0005;
@@ -545,6 +548,9 @@ header {
   <button class="section-tab restricted" data-section="restricted" onclick="switchSection('restricted')">
     🔞 RESTRICTED
   </button>
+  <button class="section-tab" data-section="missing" onclick="switchSection('missing')">
+    ◈ MISSING PERSONS
+  </button>
 </div>
 
 <!-- ═══ NEWSPAPER BODY ═══ -->
@@ -607,6 +613,75 @@ header {
         <div>INTERCEPTING SIGNAL...</div>
         <div><span class="loading-cursor"></span></div>
       </div>
+    </div>
+  </div>
+
+
+  <!-- MISSING PERSONS SECTION -->
+  <div class="articles-section" id="sec-missing">
+    <div style="border-bottom:2px solid #0a0005;padding:16px 0 12px;margin-bottom:24px;">
+      <div style="font-family:'UnifrakturMaguntia',cursive;font-size:1.4rem;color:#0a0005;letter-spacing:2px;">
+        Missing Persons Registry
+      </div>
+      <div style="font-family:'Space Mono',monospace;font-size:.32rem;color:#5a3a3a;letter-spacing:2px;margin-top:4px;">
+        UPDATED CONTINUOUSLY — SUBMIT VIA 88.7 FM — WNCORE NODE 09
+      </div>
+    </div>
+
+    <div style="columns:2;column-gap:32px;">
+
+      <article style="break-inside:avoid;margin-bottom:28px;border-bottom:1px solid #c8b89a;padding-bottom:20px;">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;line-height:1.2;margin-bottom:8px;color:#0a0005;">
+          OFFICE WORKER VANISHES — COLLEAGUES REPORT NO MEMORY OF INDIVIDUAL
+        </h3>
+        <div style="font-family:'Space Mono',monospace;font-size:.3rem;color:#8a6a6a;letter-spacing:1px;margin-bottom:10px;">
+          Staff Report · Day 178
+        </div>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;margin-bottom:8px;">
+          A woman known to coworkers only as "Anne" was reported missing by an unnamed source who submitted this bulletin to WNCORE 88.7. Unusual detail: when investigators contacted her listed workplace, no employee by that name or matching that description could be confirmed. HR records show a gap in staffing numbers consistent with one position — but no name fills it.
+        </p>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;margin-bottom:8px;">
+          Last known contact: a message exchange with an associate, exact date disputed. The associate — identified only as a male Dhaka resident — cannot be located for comment.
+        </p>
+        <p style="font-family:'Courier Prime',serif;font-size:.44rem;color:#8b0000;line-height:1.8;font-style:italic;">
+          WNCORE NOTE: This is the fourth case this month in which a missing person cannot be confirmed to have existed. We are tracking. If you remember someone no one else remembers — transmit to 88.7.
+        </p>
+      </article>
+
+      <article style="break-inside:avoid;margin-bottom:28px;border-bottom:1px solid #c8b89a;padding-bottom:20px;">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;line-height:1.2;margin-bottom:8px;color:#0a0005;">
+          READER SUBMISSION: "NINE PEOPLE I REMEMBER THAT NO ONE ELSE DOES"
+        </h3>
+        <div style="font-family:'Space Mono',monospace;font-size:.3rem;color:#8a6a6a;letter-spacing:1px;margin-bottom:10px;">
+          Anonymous Transmission · Day 164
+        </div>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;margin-bottom:8px;">
+          Received via burst signal, partially corrupted. The sender describes nine individuals they claim to know personally — names, faces, habits — none of whom appear in any database, photograph, or other person's memory.
+        </p>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;margin-bottom:8px;">
+          "They're not gone. I know they're not gone. Something moved them. Something needed them somewhere else. The sky was wrong that night. The sky was wrong and then they weren't here anymore."
+        </p>
+        <p style="font-family:'Courier Prime',serif;font-size:.44rem;color:#8b0000;line-height:1.8;font-style:italic;">
+          This submission has been cross-referenced with Project SIMULUNAS documentation. Access via classified terminal.
+        </p>
+      </article>
+
+      <article style="break-inside:avoid;margin-bottom:28px;">
+        <h3 style="font-family:'Playfair Display',serif;font-size:1rem;font-weight:900;line-height:1.2;margin-bottom:8px;color:#0a0005;">
+          PATTERN NOTED: SEVENTEEN MISSING PERSONS SHARE ONE DETAIL
+        </h3>
+        <div style="font-family:'Space Mono',monospace;font-size:.3rem;color:#8a6a6a;letter-spacing:1px;margin-bottom:10px;">
+          Node 09 Analyst · Day 176
+        </div>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;margin-bottom:8px;">
+          Of seventeen unconfirmed missing persons reported to WNCORE this month, nine share a single detail across separate, unconnected submissions: the reporter remembers seeing an unusual sky the night before the person disappeared. Descriptions vary. "Wrong color." "Too many stars." "Something behind it."
+        </p>
+        <p style="font-family:'Courier Prime',serif;font-size:.48rem;color:#2a1a1a;line-height:1.8;">
+          Node 09 is not drawing conclusions. We are noting the pattern.
+          See full signal archive: <a href="transmission-log.html" style="color:#8b0000;text-decoration:none;border-bottom:1px solid #8b0000;">→ TRANSMISSION LOG [88.7 FM]</a>
+        </p>
+      </article>
+
     </div>
   </div>
 

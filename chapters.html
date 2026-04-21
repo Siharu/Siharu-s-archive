@@ -2,10 +2,13 @@
 <html lang="en" data-theme="dark">
 <head>
   <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Read the psychological horror novel Another Sky chapter by chapter. Follow Som through Dhaka as reality slowly unravels around him.">
   <meta name="keywords" content="psychological horror novel, cosmic horror fiction, ARG story, Another Sky, Siharu archive, Dhaka horror">
   <title>Chapters — LOGBOOK DRIFTERS Archives</title>
+  <script src="mobile-universal.js"></script>
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <style>
@@ -488,6 +491,11 @@
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Book","name":"Another Sky","author":{"@type":"Person","name":"Siharu"},"genre":["Psychological Horror","Cosmic Horror"],"description":"A man in Dhaka watches reality slowly drift.","url":"https://siharu.vercel.app/chapters.html"}
   </script>
+<meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="twitter:image" content="https://siharu.vercel.app/images/Retrotv.png">
+<meta property="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -859,6 +867,21 @@ function buildChapterContent(ch, bodyEl, metaEl, titleEl, dateEl) {
   titleEl.textContent = ch.title;
   dateEl.textContent  = ch.published_at ? new Date(ch.published_at).toDateString().toUpperCase() : '';
   renderChapterBody(ch, bodyEl);
+  revealChapterText(bodyEl);
+}
+
+function revealChapterText(containerEl) {
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const paras = containerEl.querySelectorAll('p');
+  paras.forEach((p, i) => {
+    p.style.opacity = '0';
+    p.style.transform = 'translateY(5px)';
+    p.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+    setTimeout(() => {
+      p.style.opacity = '1';
+      p.style.transform = 'translateY(0)';
+    }, 40 + i * 70);
+  });
 }
 
 function renderChapterBody(ch, body) {
@@ -1314,7 +1337,22 @@ observer.observe(document.documentElement, { attributes: true, attributeFilter: 
   // chapters-lamp-fix.js
 // Fixes the lamp in chapters.html to actually toggle dark/light mode
 // Also reads theme from localStorage (set by index.html)
-// Drop this into chapters.html before the closing </body> tag
+// Drop this into chapters.html before the closing 
+<script>
+// ── Reading progress bar ────────────────────────────────
+(function readingProgress() {
+  const bar = document.createElement('div');
+  bar.id = '_reading_bar';
+  bar.style.cssText = 'position:fixed;top:0;left:0;height:2px;width:0%;background:linear-gradient(90deg,#440000,#cc0000);z-index:99997;transition:width 0.15s linear;box-shadow:0 0 6px rgba(200,0,0,0.4);pointer-events:none;';
+  document.body.appendChild(bar);
+  window.addEventListener('scroll', () => {
+    const scrollTop = window.scrollY;
+    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+    bar.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
+  }, { passive: true });
+})();
+</script>
+</body> tag
 
 (function() {
   'use strict';

@@ -168,17 +168,22 @@ document.addEventListener('DOMContentLoaded', () => {
   respectedReducedMotion();
   optimizeAnimationLoops();
   
-  // Watch for dynamic content changes
-  const observer = new MutationObserver(() => {
-    // Re-setup lazy loading for new images
+  // Watch for dynamic content changes — debounced, element-only (avoids firing on ticker text updates)
+  const debouncedRefresh = debounce(() => {
     setupLazyLoading();
-    // Clear DOM cache when structure changes
     clearDOMCache();
+  }, 1000);
+
+  const observer = new MutationObserver((mutations) => {
+    const hasNewElements = mutations.some(m =>
+      Array.from(m.addedNodes).some(n => n.nodeType === 1)
+    );
+    if (hasNewElements) debouncedRefresh();
   });
 
   observer.observe(document.body, {
     childList: true,
-    subtree: true,
+    subtree: false,
     attributes: false,
     characterData: false
   });

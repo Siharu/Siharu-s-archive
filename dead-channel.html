@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
+<meta name="color-scheme" content="dark">
+
 <meta name="robots" content="noindex, nofollow">
 <title>— — —</title>
 <style>
@@ -26,7 +28,11 @@ const ctx = canvas.getContext('2d');
 function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; }
 resize();
 window.addEventListener('resize', resize);
-function drawStatic() {
+let _lastFrame = 0;
+function drawStatic(timestamp) {
+  requestAnimationFrame(drawStatic);
+  if (timestamp - _lastFrame < 50) return;
+  _lastFrame = timestamp;
   const img = ctx.createImageData(canvas.width, canvas.height);
   const d = img.data;
   for (let i = 0; i < d.length; i += 4) {
@@ -34,9 +40,8 @@ function drawStatic() {
     d[i] = v * 1.2; d[i+1] = 0; d[i+2] = 0; d[i+3] = 220;
   }
   ctx.putImageData(img, 0, 0);
-  requestAnimationFrame(drawStatic);
 }
-drawStatic();
+requestAnimationFrame(drawStatic);
 setTimeout(() => { document.getElementById('msg').style.opacity = '1'; }, 3000);
 </script>
 </body>

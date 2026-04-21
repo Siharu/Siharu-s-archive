@@ -2,9 +2,12 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+<meta name="color-scheme" content="dark light">
+
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Survivor dossiers and lore documents from the SIHARU ARG. Explore characters, transmissions, and hidden lore from the Another Sky universe.">
   <title>Stories — WNcore Archives</title>
+  <script src="mobile-universal.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="stories-theme.css">
@@ -16,7 +19,7 @@
   <script src="world.js"></script>
   <script src="lore.js"></script>
   <script src="accessibility.js"></script>
-  <script src="wrongness.js"></script>
+  <script src="wrongness.js" defer></script>
   <script>
     (function() {
       var saved = parseInt(localStorage.getItem('wncore_theme') || '1');
@@ -368,7 +371,29 @@
       #story-tv { bottom: 8px !important; }
       #cassette-player { bottom: 8px !important; }
     }
-  </style>
+  
+/* ── Signal strength bars ── */
+.entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;}
+.entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;}
+.entry-signal-bar.active{background:#cc0000;}
+.entry-signal-bar:nth-child(1){height:4px;}
+.entry-signal-bar:nth-child(2){height:7px;}
+.entry-signal-bar:nth-child(3){height:10px;}
+.entry-signal-bar:nth-child(4){height:14px;}
+#entry-02 .entry-signal-bar.active{animation:_sig_flicker 3s steps(1) infinite;}
+@keyframes _sig_flicker{
+  0%,90%,100%{background:#cc0000;}
+  92%{background:#330000;}
+  94%{background:#cc0000;}
+  96%{background:#220000;}
+  98%{background:#550000;}
+}
+</style>
+<meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="twitter:image" content="https://siharu.vercel.app/images/Retrotv.png">
+<meta property="twitter:card" content="summary_large_image">
 </head>
 <body>
 
@@ -465,6 +490,7 @@
         </div>
         <div class="entry-tv-mini"><canvas id="tv-01"></canvas></div>
       </div>
+      <div class="entry-signal-bars"><div class="entry-signal-bar active"></div><div class="entry-signal-bar active"></div><div class="entry-signal-bar active"></div><div class="entry-signal-bar active"></div></div>
     </div>
     <div class="entry-actions">
       <button class="entry-action-btn" onclick="toggleEntry('entry-01','rain')">▶ SYNOPSIS</button>
@@ -501,6 +527,7 @@
         </div>
         <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
       </div>
+      <div class="entry-signal-bars"><div class="entry-signal-bar active"></div><div class="entry-signal-bar active"></div><div class="entry-signal-bar"></div><div class="entry-signal-bar"></div></div>
     </div>
     <div class="entry-actions">
       <button class="entry-action-btn" onclick="toggleEntry('entry-02','clouds')">▶ SYNOPSIS</button>
@@ -1187,6 +1214,36 @@ if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
     </div>
   `;
   inner.insertAdjacentHTML('beforeend', ghostHTML);
+})();
+</script>
+
+<script>
+// ── Fog of Medusa banner — appears after 3rd visit ──────
+(function fogBanner() {
+  const visits = parseInt(localStorage.getItem('_w_vc') || '0');
+  if (visits < 3) return;
+  if (localStorage.getItem('_fog_dismissed')) return;
+  const banner = document.createElement('div');
+  banner.style.cssText = [
+    'background:#0a0000','border:1px solid #550000','border-left:4px solid #cc0000',
+    'padding:10px 16px','font-family:\'Space Mono\',monospace','font-size:.38rem',
+    'color:#aa2222','letter-spacing:1px','display:flex',
+    'justify-content:space-between','align-items:center','margin-bottom:16px',
+  ].join(';');
+  banner.innerHTML = [
+    '<span>⚠ ENVIRONMENTAL ADVISORY — MEDUSA-CLASS ATMOSPHERIC EVENT IN SECTOR 7-B — ',
+    'Yellow particulate fog reported — avoid ground level — seek elevation</span>',
+    '<span style="display:flex;gap:12px;flex-shrink:0;margin-left:16px;">',
+    '<a href="transmission-log.html" style="color:#550000;text-decoration:none;',
+    'border:1px solid #330000;padding:3px 8px;font-size:.34rem;">MORE INFO →</a>',
+    '<button onclick="this.parentElement.parentElement.remove();',
+    'localStorage.setItem('_fog_dismissed','1')" ',
+    'style="background:none;border:1px solid #330000;color:#440000;cursor:pointer;',
+    'padding:3px 8px;font-family:inherit;font-size:.34rem;">DISMISS</button>',
+    '</span>',
+  ].join('');
+  const container = document.getElementById('stories') || document.body;
+  container.insertBefore(banner, container.firstChild);
 })();
 </script>
 </body>

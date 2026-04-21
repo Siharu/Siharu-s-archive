@@ -534,3 +534,21 @@
   background: #050a10 !important;
   box-shadow: 0 0 8px rgba(0,245,255,0.1) !important;
 }
+
+/* ── FOG OF MEDUSA — per-theme overrides ── */
+[data-theme="2"] body.fog-active::before {
+  background: #f0e8c0;
+  color: #5a4800;
+  border-bottom-color: #c8a800;
+}
+
+[data-theme="4"] body.fog-active {
+  --fog-tint: rgba(100,180,0,0.04);
+}
+[data-theme="4"] body.fog-active::after {
+  background: repeating-linear-gradient(
+    0deg, transparent, transparent 2px,
+    rgba(100,180,0,0.025) 2px,
+    rgba(100,180,0,0.025) 4px
+  ) !important;
+}
