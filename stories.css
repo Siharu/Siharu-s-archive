@@ -1,3 +1,9 @@
+/* ================================================================
+   stories.css — base structural styles
+   Theme-aware rain/cloud CSS is now in stories.html inline <style>
+   Theme overrides remain in stories-theme.css
+================================================================ */
+
 :root, [data-theme="1"] {
   --red: #ff0000;
   --dark-red: #440000;
@@ -7,7 +13,6 @@
   --border-color: #1a1a1a;
 }
 
-/* THEME 2: NEWS OUTLET */
 [data-theme="2"] {
   --red: #c8001e;
   --dark-red: #7d000f;
@@ -17,7 +22,6 @@
   --border-color: #d0ccc4;
 }
 
-/* THEME 3: LIBRARY */
 [data-theme="3"] {
   --red: #c8902a;
   --dark-red: #6b4c2a;
@@ -27,7 +31,6 @@
   --border-color: #4a3020;
 }
 
-/* THEME 4: GAMER HUB */
 [data-theme="4"] {
   --red: #00f5ff;
   --dark-red: #0a4050;
@@ -46,15 +49,51 @@ body.light-mode {
   --border-color: #e0e0e0;
 }
 
+/* ── SCAN LINES — defined ONCE here, pointer-events:none is mandatory ── */
+body::before {
+  content: '';
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(0,0,0,0.025),
+    rgba(0,0,0,0.025) 1px,
+    transparent 1px,
+    transparent 2px
+  );
+  pointer-events: none; /* CRITICAL — must not block scroll/clicks */
+  z-index: 9000;
+}
+body.light-mode::before {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(255,255,255,0.05),
+    rgba(255,255,255,0.05) 1px,
+    transparent 1px,
+    transparent 2px
+  );
+}
+
+/* Flash overlay */
+#flash-overlay {
+  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+  background: white; opacity: 0; pointer-events: none; z-index: 9999;
+}
+.thunder-flash { animation: flashAnim 0.15s ease-out; }
+@keyframes flashAnim { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* ── MAIN SECTION ── */
 #stories { padding:16px 40px 60px 40px; background:var(--black); text-align:center; min-height: 100vh; transition: background 0.3s, color 0.3s; }
 
+/* Theme button */
 .theme-btn {
   background: radial-gradient(circle at 30% 30%, #444, #111);
   border: 3px solid #222;
   color: var(--red);
   padding: 12px 18px;
   font-family: 'Space Mono', monospace;
-  cursor: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32"><rect x="4" y="4" width="24" height="20" fill="none" stroke="%23ff0000" stroke-width="2"/><circle cx="12" cy="14" r="2" fill="%23ff0000"/><circle cx="20" cy="14" r="2" fill="%23ff0000"/><rect x="10" y="20" width="12" height="3" fill="%23ff0000"/></svg>') 16 16, auto;
+  cursor: pointer;
   font-size: 0.75rem;
   transition: 0.3s;
   box-shadow: inset 0 0 8px rgba(0,0,0,0.8), 0 0 15px rgba(255,0,0,0.3);
@@ -65,6 +104,7 @@ body.light-mode {
   box-shadow: inset 0 0 12px rgba(0,0,0,0.9), 0 0 20px rgba(255,0,0,0.5);
   transform: scale(1.05);
 }
+
 .tv-screen { display: flex; align-items: center; gap: 8px; }
 .day-option, .night-option { transition: opacity 0.3s; font-weight: bold; }
 .day-option { opacity: 0.5; }
@@ -82,46 +122,10 @@ body.light-mode .night-option { opacity: 0.5; }
   100% { opacity: 1; filter: brightness(1); transform: scaleX(1); }
 }
 
-#stories { padding: 16px 40px 60px 40px !important; background: var(--black); text-align: center; min-height: auto; transition: background 0.3s, color 0.3s; }
-
-/* Scan Lines */
-body::before {
-  content: '';
-  position: fixed;
-  top: 0; left: 0;
-  width: 100%; height: 100%;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(0,0,0,0.03),
-    rgba(0,0,0,0.03) 1px,
-    transparent 1px,
-    transparent 2px
-  );
-  pointer-events: none;
-  z-index: 9000;
-}
-body.light-mode::before {
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255,255,255,0.05),
-    rgba(255,255,255,0.05) 1px,
-    transparent 1px,
-    transparent 2px
-  );
-}
-
-/* Thunder Flash */
-#flash-overlay {
-  position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-  background: white; opacity: 0; pointer-events: none; z-index: 9999;
-}
-.thunder-flash { animation: flashAnim 0.15s ease-out; }
-@keyframes flashAnim { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
-
 /* Story Cards */
-.story-card { 
-  display:block; width:100%; margin-bottom:20px; border:1px solid var(--border-color); 
-  background:var(--bg-color); position:relative; overflow:hidden; padding:40px; 
+.story-card {
+  display:block; width:100%; margin-bottom:20px; border:1px solid var(--border-color);
+  background:var(--bg-color); position:relative; overflow:hidden; padding:40px;
   font-family:'Space Mono', monospace; color:var(--red); transition: 0.3s;
 }
 .story-card.active-entry {
@@ -134,22 +138,8 @@ body.light-mode::before {
   50% { transform: translate(0.5px,-0.5px); filter: grayscale(15%); }
   75% { transform: translate(-0.5px,1px); filter: grayscale(17%); }
 }
-.story-card:nth-child(2) { animation: flowingEdge 4s ease-in-out infinite; }
-@keyframes flowingEdge {
-  0%, 100% { box-shadow: inset 0 0 20px rgba(255,0,0,0.1); }
-  50% { box-shadow: inset 0 0 40px rgba(255,0,0,0.25); }
-}
-.story-card.locked-hidden {
-  opacity: 0; transition: opacity 0.3s; cursor: pointer;
-}
-.story-card.locked-hidden:hover { opacity: 1; }
 
-.card-header {
-  display: flex; justify-content: space-between; align-items: center;
-  margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed var(--dark-red);
-}
-.chapter-info { font-size: 0.7rem; color: var(--red); letter-spacing: 1px; }
-
+/* Read notes button */
 .read-notes-btn {
   display: inline-block; margin-top: 15px; padding: 10px 15px;
   background: rgba(255,0,0,0.1); border: 1px solid var(--red);
@@ -158,771 +148,40 @@ body.light-mode::before {
 }
 .read-notes-btn:hover { background: rgba(255,0,0,0.2); }
 body.light-mode .read-notes-btn { border-color: #8b0000; color: #8b0000; background: rgba(139,0,0,0.1); }
-body.light-mode .read-notes-btn:hover { background: rgba(139,0,0,0.2); }
 
-/* ══════════════════════════════════════════════════════════
-   HANDHELD CASSETTE RECORDER — replaces floating-radio
-   Small, boxy, handheld device feel
-══════════════════════════════════════════════════════════ */
-#cassette-player {
-  position: fixed !important;
-  bottom: 24px !important;
-  right: 20px !important;
-  z-index: 200 !important;
-  cursor: pointer !important;
-  transition: transform 0.3s cubic-bezier(0.23, 1, 0.320, 1) !important;
-  transform-style: preserve-3d !important;
-}
-
-#cassette-player:hover {
-  transform: rotateY(-8deg) scale(1.08) !important;
-}
-
-/* 3D CASSETTE BODY — Side perspective */
-.cass-body {
-  width: clamp(110px, 14vw, 140px) !important;
-  background: var(--cass-bg) !important;
-  border: 3px solid var(--cass-border) !important;
-  border-radius: 6px 6px 10px 10px !important;
-  padding: 8px !important;
-  box-shadow: 
-    inset 0 0 6px rgba(255,0,0,.1),
-    0 6px 24px rgba(0,0,0,.92),
-    0 0 16px rgba(255,0,0,.08) !important;
-  transform: perspective(280px) rotateY(-14deg) rotateX(2deg) !important;
-  position: relative !important;
-}
-
-
-
-
-/* 3D Perspective glare */
-.cass-glare {
-  position: absolute !important;
-  inset: 0 !important;
-  background: linear-gradient(215deg, rgba(255,255,255,.08) 0%, transparent 40%, transparent 60%, rgba(255,255,255,.02) 100%) !important;
-  border-radius: 6px 6px 10px 10px !important;
-  pointer-events: none !important;
-}
-
-/* LABEL STRIP */
-.cass-label {
-  text-align: center !important;
-  font-size: 0.28rem !important;
-  color: var(--cass-label-color) !important;
-  letter-spacing: 2px !important;
-  margin-bottom: 5px !important;
-  padding-bottom: 3px !important;
-  border-bottom: 1px solid var(--cass-label-border) !important;
-  text-transform: uppercase !important;
-  opacity: 0.8 !important;
-}
-
-
-/* DISPLAY WINDOW */
-.cass-window {
-  background: #050505 !important;
-  border: 2px solid var(--cass-window-border) !important;
-  border-radius: 3px !important;
-  padding: 6px !important;
-  margin-bottom: 5px !important;
-  position: relative !important;
-  overflow: hidden !important;
-  min-height: 48px !important;
-  display: flex !important;
-  flex-direction: column !important;
-  justify-content: center !important;
-}
-
-
-.cass-window::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(255,0,0,.015) 0px,
-    rgba(255,0,0,.015) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  pointer-events: none;
-}
-
-/* REELS DISPLAY */
-.cass-reels {
-  display: flex !important;
-  justify-content: space-between !important;
-  align-items: center !important;
-  padding: 0 4px !important;
-  gap: 8px !important;
-}
-
-.cass-reel-container {
-  display: flex !important;
-  flex-direction: column !important;
-  align-items: center !important;
-  gap: 2px !important;
-}
-
-.cass-reel {
-  width: 18px !important;
-  height: 18px !important;
-  border-radius: 50% !important;
-  border: 2px solid var(--cass-reel-border) !important;
-  background: radial-gradient(circle at 30% 30%, var(--cass-reel-from), var(--cass-reel-mid), var(--cass-reel-to)) !important;
-  animation: reelSpin 2.2s linear infinite !important;
-  animation-play-state: paused !important;
-  position: relative !important;
-}
-
-
-.cass-reel.spinning { animation-play-state: running !important; }
-
-.cass-reel::before {
-  content: '' !important;
-  position: absolute !important;
-  inset: 3px !important;
-  border: 1px dashed #333 !important;
-  border-radius: 50% !important;
-  opacity: 0.6 !important;
-}
-
-
-.cass-tape-line {
-  height: 1px !important;
-  background: linear-gradient(90deg, transparent, var(--cass-tape-color), transparent) !important;
-  width: 16px !important;
-}
-
-
-/* STATUS INDICATOR ROW */
-.cass-status {
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 6px !important;
-  margin-top: 3px !important;
-  font-size: 0.26rem !important;
-  color: var(--cass-status-color) !important;
-  letter-spacing: 1px !important;
-}
-
-
-.cass-dot {
-  width: 5px !important;
-  height: 5px !important;
-  border-radius: 50% !important;
-  background: var(--red) !important;
-  box-shadow: 0 0 5px var(--red), inset 0 0 3px rgba(255,255,255,.3) !important;
-  animation: dp 2.2s ease-in-out infinite !important;
-}
-
-
-.cass-dot.off { background: #1a1a1a !important; box-shadow: none !important; animation: none !important; opacity: 0.4 !important; }
-
-/* TRACK NAME — Now with background panel for readability */
-.cass-track-name {
-  font-size: 0.44rem !important;
-  color: #fff !important;
-  letter-spacing: 0.5px !important;
-  text-align: center !important;
-  font-weight: bold !important;
-  text-transform: uppercase !important;
-  overflow: hidden !important;
-  white-space: nowrap !important;
-  text-overflow: ellipsis !important;
-  max-width: 58px !important;
-  background: rgba(0,0,0,0.65) !important;
-  padding: 4px 7px !important;
-  border-radius: 2px !important;
-  line-height: 1 !important;
-}
-
-
-@keyframes trackPulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.6; }
-}
-
-/* FREQUENCY METER */
-.cass-freq {
-  font-size: 0.26rem !important;
-  color: var(--cass-freq-color) !important;
-  letter-spacing: 1px !important;
-  text-align: center !important;
-  margin-top: 4px !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  gap: 4px !important;
-}
-
-
-/* FREQUENCY BARS */
-.freq-bar {
-  height: 6px !important;
-  width: 2px !important;
-  background: var(--cass-freq-color) !important;
-  border-radius: 1px !important;
-  animation: freqBounce 0.4s ease-in-out infinite !important;
-  opacity: 0.6 !important;
-}
-
-
-.freq-bar:nth-child(1) { animation-delay: 0s !important; }
-.freq-bar:nth-child(2) { animation-delay: 0.1s !important; }
-.freq-bar:nth-child(3) { animation-delay: 0.2s !important; }
-.freq-bar:nth-child(4) { animation-delay: 0.1s !important; }
-
-@keyframes freqBounce {
-  0%, 100% { height: 2px !important; }
-  50% { height: 8px !important; }
-}
-
-/* CONTROL BUTTONS */
-.cass-controls {
-  display: flex !important;
-  gap: 3px !important;
-  margin-top: 5px !important;
-}
-
-.cass-btn {
-  flex: 1 !important;
-  padding: 5px 3px !important;
-  font-size: 0.55rem !important;
-  font-weight: bold !important;
-  background: linear-gradient(180deg, var(--cass-btn-from) 0%, var(--cass-btn-to) 100%) !important;
-  border: 2px outset var(--cass-btn-border) !important;
-  border-radius: 3px !important;
-  color: var(--cass-btn-color) !important;
-  cursor: pointer !important;
-  transition: all 0.1s !important;
-  text-transform: uppercase !important;
-  letter-spacing: 0.5px !important;
-  box-shadow: 0 2px 4px rgba(0,0,0,.6) !important;
-  -webkit-tap-highlight-color: transparent !important;
-}
-
-
-
-
-.cass-btn:hover {
-  background: linear-gradient(180deg, #3a3a3a 0%, #1a1a1a 100%) !important;
-  border-color: var(--red) !important;
-  box-shadow: 0 2px 6px rgba(0,0,0,.8), 0 0 8px rgba(255,0,0,.2) !important;
-  transform: translateY(-1px) !important;
-}
-
-
-
-
-.cass-btn:active {
-  border-style: inset !important;
-  transform: translateY(0) !important;
-  box-shadow: inset 0 2px 4px rgba(0,0,0,.6), 0 0 4px rgba(255,0,0,.1) !important;
-}
-
-/* ANIMATIONS */
-@keyframes reelSpin {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
-}
-
-@keyframes dp {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.8); }
-}
-body.light-mode .cass-track-name { color: #6a5010 !important; }
+/* Cassette animations */
+@keyframes reelSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes dp { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.8); } }
 
 /* Mobile cassette */
 @media(max-width:600px) {
-  #cassette-player {
-    width: 120px !important;
-    padding: 6px 6px 8px !important;
-    bottom: 16px !important;
-    right: 14px !important;
-  }
+  #cassette-player { width: 120px !important; padding: 6px 6px 8px !important; bottom: 16px !important; right: 14px !important; }
   .cass-reel { width: 16px !important; height: 16px !important; }
   .cass-track-name { font-size: 0.3rem !important; max-width: 60px !important; }
   .cass-btn { font-size: 0.55rem !important; padding: 4px 1px !important; }
 }
 
-
-/* ══════════════════════════════════════════════════════════
-   FLIP PHONE → SMALL BOX (no emojis)
-   The trigger button and the modal phone shell
-══════════════════════════════════════════════════════════ */
-
-/* Trigger button — plain small box */
-#flip-phone-trigger {
-  position: fixed !important;
-  left: 20px !important;
-  bottom: clamp(110px, 18vh, 160px) !important;
-  z-index: 200 !important;
-  cursor: pointer !important;
-  transition: transform 0.15s !important;
-}
-#flip-phone-trigger:hover { transform: scale(1.04) !important; }
-
-.fpt-body {
-  background: #050000 !important;
-  border: 1px solid #2a0000 !important;
-  border-top: 2px solid #880000 !important;
-  border-radius: 2px !important;
-  padding: 5px 8px !important;
-  text-align: center !important;
-  box-shadow: 0 0 8px rgba(255,0,0,0.1) !important;
-  min-width: 54px !important;
-}
-
-.fpt-label {
-  font-size: 0.3rem !important;
-  color: #550000 !important;
-  letter-spacing: 2px !important;
-  display: block !important;
-  margin-bottom: 1px !important;
-}
-.fpt-icon { display: none !important; } /* hide emoji icon */
-.fpt-blink {
-  font-size: 0.28rem !important;
-  color: #660000 !important;
-  letter-spacing: 1px !important;
-  animation: bp 1.8s infinite !important;
-  display: block !important;
-}
-
-/* The phone modal shell — small flat box, no phone shape */
-.flip-phone-shell {
-  width: min(260px, 90vw) !important;
-  background: #030000 !important;
-  border: 1px solid #440000 !important;
-  border-top: 2px solid #cc0000 !important;
-  border-radius: 2px !important; /* flat box, not rounded phone */
-  box-shadow: 0 0 24px rgba(255,0,0,0.18), inset 0 0 12px rgba(0,0,0,0.9) !important;
-  overflow: hidden !important;
-}
-
-.fp-top {
-  background: #060000 !important;
-  border-bottom: 1px solid #1a0000 !important;
-  padding: 12px 14px !important;
-}
-
-.fp-screen {
-  background: #000 !important;
-  border: 1px solid #1a0000 !important;
-  border-radius: 1px !important;
-  min-height: 120px !important;
-  padding: 10px !important;
-}
-
-.fp-screen::before {
-  background: repeating-linear-gradient(0deg, rgba(255,0,0,0.018) 0px, rgba(255,0,0,0.018) 1px, transparent 1px, transparent 3px) !important;
-}
-
-.fp-header {
-  font-size: 0.32rem !important;
-  color: #440000 !important;
-  letter-spacing: 2px !important;
-  margin-bottom: 5px !important;
-}
-
-#fp-output {
-  font-size: 0.46rem !important;
-  color: #cc0000 !important;
-  min-height: 50px !important;
-  line-height: 1.7 !important;
-}
-
-.fp-bottom {
-  padding: 10px 14px !important;
-  background: #040000 !important;
-}
-
-.fp-label {
-  font-size: 0.34rem !important;
-  color: #440000 !important;
-  letter-spacing: 2px !important;
-  margin-bottom: 5px !important;
-  display: block !important;
-}
-
-.fp-close-row {
-  text-align: center !important;
-  padding: 6px !important;
-  background: #030000 !important;
-  border-top: 1px solid #1a0000 !important;
-}
-
-.fp-close-btn {
-  background: transparent !important;
-  border: none !important;
-  color: #330000 !important;
-  font-family: 'Space Mono', monospace !important;
-  font-size: 0.36rem !important;
-  cursor: pointer !important;
-  letter-spacing: 1px !important;
-}
-.fp-close-btn:hover { color: #660000 !important; }
-
-@media(max-width:600px) {
-  #flip-phone-trigger { left: 10px !important; }
-}
-
-/* Yellow Clouds */
-.clouds-box {
-  background: linear-gradient(180deg, #3a3a3a 0%, #5a5a5a 40%, #4a4a4a 100%) !important;
-}
-body.light-mode .clouds-box {
-  background: linear-gradient(180deg, #b8d4f1 0%, #e8f4f8 40%, #d4e8f0 100%) !important;
-}
-@keyframes clouds-loop-1 { to { background-position: -1000px 0; } }
-@keyframes clouds-loop-2 { to { background-position: -1000px 0; } }
-@keyframes clouds-loop-3 { to { background-position: -1579px 0; } }
-.clouds { opacity:0.6; pointer-events:none; position:absolute; overflow:hidden; top:0; left:0; right:0; height:100%; z-index:10; }
-.clouds-1 { background-image:url("https://s.cdpn.io/15514/clouds_2.png"); background-repeat:repeat-x; position:absolute; top:0; left:0; right:0; height:500px; animation:clouds-loop-1 20s infinite linear; }
-.clouds-2 { background-image:url("https://s.cdpn.io/15514/clouds_1.png"); background-repeat:repeat-x; position:absolute; top:0; left:0; right:0; height:500px; animation:clouds-loop-2 15s infinite linear; }
-.clouds-3 { background-image:url("https://s.cdpn.io/15514/clouds_3.png"); background-repeat:repeat-x; position:absolute; top:0; left:0; right:0; height:500px; animation:clouds-loop-3 17s infinite linear; }
-
-/* ============================================================
-   RAIN — HEAVY STORM, DIAGONAL, ACTUALLY FALLING
-   ============================================================ */
-.synopsis-box {
-  display: none; position: relative; margin-top: 20px;
-  border: 1px solid var(--dark-red); overflow: hidden; min-height: 200px;
-}
-body.light-mode .synopsis-box { background: #fff; border: 1px solid #333; }
-
-.rain-container {
-  position: absolute;
-  top: -20px; left: -10%; 
-  width: 120%;
-  height: calc(100% + 40px);
-  pointer-events: none;
-  z-index: 10;
-  overflow: hidden;
-}
-
-/* Each drop falls diagonally using translateX + translateY together */
-.drop {
-  position: absolute;
-  top: -60px; /* start above box */
-  width: 1.5px;
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(150, 0, 0, 0.5) 40%,
-    rgba(200, 0, 0, 0.9) 100%
-  );
-  border-radius: 0 0 2px 2px;
-  animation: rainFall linear infinite;
-  transform-origin: top center;
-  /* Diagonal angle */
-  rotate: 18deg;
-}
-
-/* Day mode: black drops with stronger wind tilt */
-body.light-mode .drop {
-  background: linear-gradient(
-    to bottom,
-    transparent 0%,
-    rgba(0, 0, 0, 0.4) 40%,
-    rgba(0, 0, 0, 0.85) 100%
-  );
-  rotate: 28deg; /* more wind in day */
-  filter: blur(0.3px);
-}
-
-@keyframes rainFall {
-  0% {
-    transform: translate(0, 0);
-    opacity: 0;
-  }
-  5% {
-    opacity: 1;
-  }
-  95% {
-    opacity: 1;
-  }
-  100% {
-    transform: translate(var(--wind-x, 80px), var(--fall-y, 900px));
-    opacity: 0;
-  }
-}
-
-/* Synopsis content */
-.synopsis-content {
-  position: relative; z-index: 5; padding: 30px; text-align: left;
-  color: var(--text-color); font-size: 1rem; line-height: 1.7;
-  transition: color 0.3s, background 0.3s;
-  background: rgba(0,0,0,0.72);
-  border-radius: 8px;
-  text-shadow: 0 2px 4px rgba(0,0,0,0.8);
-}
-body.light-mode .synopsis-content {
-  color: #000; background: rgba(255,255,255,0.85); text-shadow: 0 1px 2px rgba(0,0,0,0.1);
-}
-.warning-blink { font-weight: bold; animation: blink 0.5s step-end infinite; color: var(--red); }
-@keyframes blink { 50% { opacity: 0; } }
-
-/* ============================================================
-   FLOATING RADIO — VINTAGE BROKEN-DOWN LOOK
-   ============================================================ */
+/* Floating Radio (legacy — kept for compatibility) */
 .floating-radio {
-  position: fixed;
-  bottom: 30px;
-  right: 30px;
-  z-index: 50;
-  width: 220px;
-
-  /* Weathered plastic body */
-  background: 
-    repeating-linear-gradient(
-      135deg,
-      rgba(255,255,255,0.015) 0px,
-      rgba(255,255,255,0.015) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    linear-gradient(160deg, #2a1a0a 0%, #1a1005 40%, #0d0800 100%);
-
-  border: 2px solid #3a2a10;
-  border-radius: 6px 6px 10px 10px;
-  padding: 14px 12px 16px;
-  box-shadow:
-    inset 0 1px 0 rgba(255,200,100,0.08),
-    inset 0 -2px 6px rgba(0,0,0,0.7),
-    0 4px 20px rgba(0,0,0,0.8),
-    0 0 40px rgba(255,60,0,0.08);
-
-  font-family: 'Space Mono', monospace;
-
-  /* Slight lean — like it's been knocked around */
+  position: fixed; bottom: 30px; right: 30px; z-index: 50; width: 220px;
+  background: linear-gradient(160deg, #2a1a0a 0%, #1a1005 40%, #0d0800 100%);
+  border: 2px solid #3a2a10; border-radius: 6px 6px 10px 10px;
+  padding: 14px 12px 16px; font-family: 'Space Mono', monospace;
   transform: rotate(-1deg);
 }
 
-/* Scratched top edge */
-.floating-radio::before {
-  content: '';
-  position: absolute;
-  top: 0; left: 8px; right: 8px; height: 2px;
-  background: linear-gradient(90deg, transparent, rgba(255,180,60,0.15), rgba(255,180,60,0.3), rgba(255,180,60,0.1), transparent);
-  border-radius: 2px;
+/* ── FOG OF MEDUSA — per-theme overrides ── */
+[data-theme="2"] body.fog-active::before {
+  background: #f0e8c0;
+  color: #5a4800;
+  border-bottom-color: #c8a800;
 }
-
-/* Worn speaker grille texture at bottom */
-.floating-radio::after {
-  content: '';
-  position: absolute;
-  bottom: 6px; left: 10px; right: 10px; height: 18px;
+[data-theme="4"] body.fog-active {
+  --fog-tint: rgba(100,180,0,0.04);
+}
+[data-theme="4"] body.fog-active::after {
   background: repeating-linear-gradient(
-    90deg,
-    rgba(0,0,0,0.6) 0px,
-    rgba(0,0,0,0.6) 2px,
-    rgba(255,150,30,0.06) 2px,
-    rgba(255,150,30,0.06) 5px
-  );
-  border-radius: 2px;
-  border-top: 1px solid rgba(255,150,30,0.12);
-}
-
-/* Display panel — cracked CRT look */
-.radio-display {
-  background: #000;
-  border: 2px solid #3a1a00;
-  border-radius: 3px;
-  padding: 8px 10px;
-  margin-bottom: 10px;
-  text-align: center;
-  position: relative;
-  box-shadow:
-    inset 0 0 12px rgba(255,40,0,0.25),
-    inset 0 0 3px rgba(0,0,0,0.9);
-}
-
-/* Screen crack overlay */
-.radio-display::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(
-    125deg,
-    transparent 45%,
-    rgba(255,100,0,0.04) 46%,
-    rgba(255,100,0,0.06) 47%,
-    transparent 48%
-  );
-  pointer-events: none;
-}
-
-/* ON AIR label row */
-.radio-on-air-row {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-
-/* The blinking red dot */
-.radio-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #ff2200;
-  box-shadow: 0 0 6px #ff2200, 0 0 12px rgba(255,34,0,0.5);
-  animation: slowBlink 2.4s ease-in-out infinite;
-  flex-shrink: 0;
-}
-
-/* ON AIR text */
-.radio-indicator {
-  font-size: 0.65rem;
-  font-weight: bold;
-  letter-spacing: 3px;
-  color: #cc2200;
-  text-shadow: 0 0 8px rgba(255,34,0,0.6);
-  animation: slowBlink 2.4s ease-in-out infinite;
-  font-family: 'Space Mono', monospace;
-}
-
-/* Slow synchronized blink for both dot and text */
-@keyframes slowBlink {
-  0%, 100% {
-    opacity: 1;
-  }
-  45%, 55% {
-    opacity: 0.08;
-  }
-}
-
-.radio-indicator.offline {
-  color: #333;
-  text-shadow: none;
-  animation: none;
-}
-.radio-indicator.offline + .radio-dot,
-.radio-dot.offline {
-  background: #333;
-  box-shadow: none;
-  animation: none;
-}
-
-/* Frequency display */
-.radio-freq {
-  font-size: 0.55rem;
-  color: #552200;
-  letter-spacing: 1px;
-  margin-top: 3px;
-  font-family: 'Space Mono', monospace;
-}
-
-/* Buttons row */
-.radio-buttons {
-  display: flex;
-  gap: 6px;
-  margin-bottom: 10px;
-}
-
-.radio-buttons button {
-  flex: 1;
-  /* Worn bakelite button look */
-  background: radial-gradient(circle at 35% 30%, #4a2800, #1a0e00);
-  border: 1px solid #5a3010;
-  border-bottom: 3px solid #0a0500;
-  color: #cc6600;
-  padding: 7px 4px;
-  border-radius: 3px;
-  cursor: pointer;
-  font-size: 0.85rem;
-  font-weight: bold;
-  transition: 0.15s;
-  font-family: 'Space Mono', monospace;
-  box-shadow: inset 0 1px 0 rgba(255,150,50,0.1);
-  text-shadow: 0 0 6px rgba(200,100,0,0.5);
-}
-.radio-buttons button:hover {
-  background: radial-gradient(circle at 35% 30%, #6a3800, #2a1500);
-  color: #ff8800;
-  text-shadow: 0 0 10px rgba(255,136,0,0.7);
-}
-.radio-buttons button:active {
-  transform: translateY(1px);
-  border-bottom-width: 1px;
-  box-shadow: none;
-}
-
-/* Track name display — like an old tape label */
-.radio-track {
-  background: #0a0500;
-  border: 1px solid #2a1500;
-  border-radius: 2px;
-  padding: 6px 8px;
-  text-align: center;
-  color: #884400;
-  font-size: 0.6rem;
-  text-transform: uppercase;
-  letter-spacing: 2px;
-  font-family: 'Space Mono', monospace;
-  /* Slightly worn text */
-  text-shadow: 0 0 4px rgba(136,68,0,0.4);
-  margin-bottom: 20px; /* space above speaker grille */
-  position: relative;
-}
-
-/* Light mode radio — dusty cream */
-body.light-mode .floating-radio {
-  background:
-    repeating-linear-gradient(
-      135deg,
-      rgba(0,0,0,0.02) 0px,
-      rgba(0,0,0,0.02) 1px,
-      transparent 1px,
-      transparent 6px
-    ),
-    linear-gradient(160deg, #d4c4a0 0%, #c0b080 40%, #b0a060 100%);
-  border-color: #8a7040;
-  box-shadow:
-    inset 0 1px 0 rgba(255,255,200,0.3),
-    inset 0 -2px 6px rgba(0,0,0,0.2),
-    0 4px 20px rgba(0,0,0,0.3);
-}
-body.light-mode .radio-display {
-  background: #1a1000;
-  border-color: #5a4020;
-}
-body.light-mode .radio-buttons button {
-  background: radial-gradient(circle at 35% 30%, #8a7040, #6a5030);
-  border-color: #4a3010;
-  color: #cc8800;
-}
-body.light-mode .radio-buttons button:hover {
-  background: radial-gradient(circle at 35% 30%, #aa9060, #8a7040);
-}
-body.light-mode .radio-track {
-  background: #2a1a00;
-  border-color: #4a3010;
-  /* stories.css — minimal companion to stories.html
-   Most styles are now self-contained in stories.html <style>
-   This file keeps only what might be needed by stories.js or external refs */
-
-/* Scan lines overlay */
-body::before {
-  content: '';
-  position: fixed; top:0; left:0; width:100%; height:100%;
-  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.025),rgba(0,0,0,0.025) 1px,transparent 1px,transparent 2px);
-  pointer-events: none; z-index: 9000;
-}
-body.light-mode::before {
-  background: repeating-linear-gradient(0deg,rgba(0,0,0,0.01),rgba(0,0,0,0.01) 1px,transparent 1px,transparent 2px);
-}
-
-/* Flash overlay */
-#flash-overlay {
-  position:fixed; inset:0; background:#fff; opacity:0;
-  pointer-events:none; z-index:9999;
-}
-.thunder-flash { animation: flashA 0.15s ease-out; }
-@keyframes flashA { 0%,100%{opacity:0} 50%{opacity:1} }
-  color: #996600;
+    0deg, transparent, transparent 2px,
+    rgba(100,180,0,0.025) 2px, rgba(100,180,0,0.025) 4px
+  ) !important;
 }
