@@ -1,23 +1,11 @@
-// mobile-universal.js — Siharu Archive Universal Mobile Layer v2
+// mobile-universal.js — Siharu Archive Universal Mobile Layer v3
 // Drop this as the FIRST script on every page:
 //   <script src="mobile-universal.js"></script>
 //
-// What it does (reliably, everywhere):
-//   1. Fixes viewport meta — adds viewport-fit=cover for notch support
-//   2. Sets --vh CSS variable to fix iOS 100vh bug
-//   3. Marks touch devices with .touch-device on <html>
-//   4. Makes touch/wheel events passive globally (scroll jank fix)
-//   5. Updates --vh when virtual keyboard opens (panels stay visible)
-//   6. Injects base CSS: overflow prevention, safe-area insets, input zoom fix,
-//      tap target floor, responsive image policy, focus ring, reduced motion
-//
-// What it does NOT do (and can't, without per-page work):
-//   - Fix page-specific layout bugs (e.g., hardcoded pixel widths in index.html)
-//   - Replace page-specific responsive CSS that each page needs itself
-//   - Guarantee every page looks perfect — it gives you the foundation
-//
-// For full mobile coverage, each page that has complex layouts needs its own
-// @media queries. This file handles the universal primitives only.
+// v3 FIXES:
+//   - Removed passive event override (was breaking touchmove preventDefault + scroll)
+//   - Removed overscroll-behavior-y:none from body (was blocking normal page scroll on Android)
+//   - Kept all layout, safe-area, vh, and touch-class features
 
 (function () {
   'use strict';
@@ -44,14 +32,14 @@
     /* Prevent horizontal bleed */
     html, body { max-width: 100%; overflow-x: hidden; }
 
-    /* iOS momentum scroll + prevent pull-to-refresh on body */
+    /* iOS text size & scroll — NO overscroll-behavior block on body (breaks Android scroll) */
     html {
       -webkit-text-size-adjust: 100%;
       text-size-adjust: 100%;
     }
     body {
       -webkit-overflow-scrolling: touch;
-      overscroll-behavior-y: none;
+      /* overscroll-behavior intentionally NOT set here — pages set their own */
     }
 
     /* Safe area insets — notch/home bar support */
@@ -105,7 +93,6 @@
     }
 
     /* ── PAGE-SPECIFIC MOBILE OVERRIDES ── */
-    /* These are best-effort — pages with hardcoded values need their own fixes */
     @media (max-width: 768px) {
 
       /* Hero */
@@ -145,12 +132,22 @@
       /* Cassette / retro TV */
       #cassette-player, #retro-tv-container { max-width: 100%; }
 
-      /* Classified / newspaper columns */
-      .classified-grid, .newspaper-columns { columns: 1 !important; }
+      /* Newspaper columns — MOBILE: force 1 column */
+      .classified-grid, .newspaper-columns,
+      .articles-grid { columns: 1 !important; column-count: 1 !important; }
 
-      /* Story/chapter reading */
-      .story-content, .chapter-body, .lore-section {
-        font-size: 15px; line-height: 1.75; padding: 0 16px;
+      /* Inline column-count overrides for newspaper hardcoded styles */
+      [style*="columns:2"], [style*="column-count:2"] {
+        columns: 1 !important;
+        column-count: 1 !important;
+      }
+
+      /* Story/chapter reading — comfortable mobile spacing */
+      .story-content, .chapter-body, .lore-section,
+      .synopsis-content {
+        font-size: 15px !important;
+        line-height: 1.8 !important;
+        padding: 0 16px !important;
       }
 
       /* Horizontal nav scroll */
@@ -167,6 +164,13 @@
 
       /* Flip phone decoder */
       #flip-phone, #flip-viewport { max-width: 100%; }
+
+      /* Credits panel */
+      #credits-panel {
+        width: min(95vw, 400px) !important;
+        max-height: 80dvh !important;
+        overflow-y: auto !important;
+      }
     }
 
     /* Tablet */
@@ -197,20 +201,12 @@
   const isTouch = 'ontouchstart' in window || navigator.maxTouchPoints > 0;
   document.documentElement.classList.add(isTouch ? 'touch-device' : 'no-touch');
 
-  /* ── 6. PASSIVE EVENTS ── */
-  // Makes touch/wheel listeners passive by default → eliminates scroll jank
-  const passiveTypes = new Set(['touchstart','touchmove','touchend','wheel','mousewheel']);
-  const _origAdd = EventTarget.prototype.addEventListener;
-  EventTarget.prototype.addEventListener = function(type, handler, opts) {
-    if (passiveTypes.has(type)) {
-      if (opts === undefined || opts === false || opts === true) {
-        opts = { passive: true, capture: typeof opts === 'boolean' ? opts : false };
-      } else if (typeof opts === 'object' && opts.passive === undefined) {
-        opts = { ...opts, passive: true };
-      }
-    }
-    return _origAdd.call(this, type, handler, opts);
-  };
+  /* ── 6. PASSIVE EVENTS — REMOVED in v3 ──
+     The previous override forced passive:true on ALL touchmove/wheel events,
+     which prevented preventDefault() from working in scrollable modals and
+     custom scroll containers. Each page now manages its own passive flags.
+     Standard touch/wheel scrolling works fine without this override.
+  */
 
   /* ── 7. VISUAL VIEWPORT (keyboard-aware --vh) ── */
   if ('visualViewport' in window) {
@@ -222,7 +218,6 @@
   }
 
   /* ── 8. DEV OVERFLOW AUDIT ── */
-  // In local/Vercel preview: logs elements wider than viewport so layout bugs surface
   if (window.location.hostname === 'localhost' || window.location.hostname.includes('vercel.app')) {
     window.addEventListener('load', () => {
       const wide = [...document.querySelectorAll('*')].filter(el => {
@@ -236,5 +231,5 @@
     }, { once: true });
   }
 
-  console.log('[mobile-universal] v2 loaded — viewport fixed, safe-area ready, passive events active');
+  console.log('[mobile-universal] v3 loaded — scroll fixed, viewport ready, passive events preserved');
 })();
