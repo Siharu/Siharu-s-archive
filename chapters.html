@@ -487,7 +487,87 @@
       background: var(--red);
       color: var(--bg);
     }
-  </style>
+  
+    /* ── READER OPTIONS PANEL ── */
+    #reader-opts-btn {
+      position: fixed;
+      top: calc(var(--header-h, 76px) + 10px);
+      right: 146px;
+      z-index: 200;
+      background: rgba(0,0,0,.88);
+      border: 1px solid #330000;
+      color: #550000;
+      font-family: 'Space Mono', monospace;
+      font-size: .38rem;
+      padding: 5px 9px;
+      cursor: pointer;
+      letter-spacing: 1px;
+      transition: .15s;
+      border-radius: 3px;
+    }
+    :root[data-theme="sepia"] #reader-opts-btn { background: rgba(253,246,227,.95); border-color: #c0a870; color: #886644; }
+    #reader-opts-btn:hover { border-color: var(--red); color: var(--red); }
+    @media(max-width:700px) { #reader-opts-btn { right: 130px; top: calc(var(--header-h,76px)+10px); } }
+
+    #reader-opts-panel {
+      display: none;
+      position: fixed;
+      top: calc(var(--header-h, 76px) + 48px);
+      right: 80px;
+      z-index: 500;
+      width: 240px;
+      background: rgba(3,0,0,.97);
+      border: 1px solid #330000;
+      border-top: 2px solid #880000;
+      padding: 14px;
+      font-family: 'Space Mono', monospace;
+      border-radius: 2px;
+    }
+    :root[data-theme="sepia"] #reader-opts-panel { background: rgba(253,246,227,.98); border-color: #c0a870; border-top-color: #8b0000; }
+    #reader-opts-panel.open { display: block; }
+    .ro-title { font-size: .38rem; color: #880000; letter-spacing: 2px; margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid #1a0000; }
+    :root[data-theme="sepia"] .ro-title { color: #8b0000; border-bottom-color: #c0a870; }
+    .ro-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .ro-label { font-size: .36rem; color: #663333; letter-spacing: 1px; }
+    :root[data-theme="sepia"] .ro-label { color: #7a4a2a; }
+    .ro-val { font-size: .36rem; color: #cc0000; letter-spacing: 1px; min-width: 30px; text-align: right; }
+    :root[data-theme="sepia"] .ro-val { color: #8b0000; }
+    .ro-slider { width: 100%; -webkit-appearance: none; appearance: none; height: 2px; background: #1a0000; outline: none; margin: 6px 0 10px; cursor: pointer; }
+    :root[data-theme="sepia"] .ro-slider { background: #c0a870; }
+    .ro-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 14px; height: 14px; background: #cc0000; border-radius: 50%; cursor: pointer; }
+    :root[data-theme="sepia"] .ro-slider::-webkit-slider-thumb { background: #8b0000; }
+    .ro-toggle-row { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .ro-toggle { position: relative; width: 36px; height: 18px; cursor: pointer; }
+    .ro-toggle input { opacity: 0; width: 0; height: 0; }
+    .ro-track { position: absolute; inset: 0; background: #1a0000; border-radius: 9px; transition: .3s; }
+    :root[data-theme="sepia"] .ro-track { background: #c0a870; }
+    .ro-track::before { content: ''; position: absolute; width: 12px; height: 12px; left: 3px; top: 3px; background: #440000; border-radius: 50%; transition: .3s; }
+    .ro-toggle input:checked + .ro-track { background: #cc0000; }
+    :root[data-theme="sepia"] .ro-toggle input:checked + .ro-track { background: #8b0000; }
+    .ro-toggle input:checked + .ro-track::before { transform: translateX(18px); background: #fff; }
+    .ro-divider { border: none; border-top: 1px solid #1a0000; margin: 10px 0; }
+    :root[data-theme="sepia"] .ro-divider { border-top-color: #c0a870; }
+    .ro-font-row { display: flex; gap: 5px; margin-bottom: 10px; }
+    .ro-font-btn { flex: 1; padding: 5px 4px; background: transparent; border: 1px solid #1a0000; color: #440000; font-family: 'Space Mono', monospace; font-size: .35rem; cursor: pointer; letter-spacing: 1px; transition: .15s; text-align: center; }
+    :root[data-theme="sepia"] .ro-font-btn { border-color: #c0a870; color: #7a4a2a; }
+    .ro-font-btn:hover, .ro-font-btn.active { border-color: #880000; color: var(--red); background: rgba(200,0,0,.07); }
+    .ro-section-lbl { font-size: .32rem; color: #440000; letter-spacing: 2px; margin-bottom: 6px; }
+    :root[data-theme="sepia"] .ro-section-lbl { color: #8b6f47; }
+
+    /* Reading mode body classes */
+    body.rm-justify #ch-body p { text-align: justify; }
+    body.rm-wide #main { max-width: 900px !important; }
+    body.rm-narrow #main { max-width: 520px !important; }
+    body.rm-focus #sidebar, body.rm-focus #toolbar, body.rm-focus #lamp-widget, body.rm-focus #reader-opts-btn { opacity: .05; transition: opacity .4s; }
+    body.rm-focus #sidebar:hover, body.rm-focus #toolbar:hover, body.rm-focus #lamp-widget:hover, body.rm-focus #reader-opts-btn:hover { opacity: 1; }
+    body.rm-lh-loose #ch-body { line-height: 2.4 !important; }
+    body.rm-lh-tight #ch-body { line-height: 1.6 !important; }
+
+    /* Font family options */
+    body.ff-serif #ch-body { font-family: 'Crimson Text', Georgia, serif !important; }
+    body.ff-mono #ch-body  { font-family: 'Space Mono', monospace !important; font-size: .9em !important; }
+    body.ff-sans #ch-body  { font-family: system-ui, -apple-system, sans-serif !important; }
+</style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Book","name":"Another Sky","author":{"@type":"Person","name":"Siharu"},"genre":["Psychological Horror","Cosmic Horror"],"description":"A man in Dhaka watches reality slowly drift.","url":"https://siharu.vercel.app/chapters.html"}
   </script>
@@ -526,6 +606,68 @@
 <div id="toolbar">
   <button class="tb-btn" onclick="changeFz(-1)" aria-label="Decrease font size">A−</button>
   <button class="tb-btn" onclick="changeFz(1)" aria-label="Increase font size">A+</button>
+</div>
+
+<!-- Reader Options Button -->
+<button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ READ</button>
+
+<!-- Reader Options Panel -->
+<div id="reader-opts-panel">
+  <div class="ro-title">// READER OPTIONS</div>
+
+  <div class="ro-section-lbl">FONT FAMILY</div>
+  <div class="ro-font-row">
+    <button class="ro-font-btn active" id="ff-serif-btn" onclick="setFont('serif')">SERIF</button>
+    <button class="ro-font-btn" id="ff-mono-btn" onclick="setFont('mono')">MONO</button>
+    <button class="ro-font-btn" id="ff-sans-btn" onclick="setFont('sans')">SANS</button>
+  </div>
+
+  <div class="ro-section-lbl">LINE HEIGHT</div>
+  <div class="ro-font-row">
+    <button class="ro-font-btn" id="lh-tight-btn" onclick="setLineHeight('tight')">TIGHT</button>
+    <button class="ro-font-btn active" id="lh-normal-btn" onclick="setLineHeight('normal')">NORMAL</button>
+    <button class="ro-font-btn" id="lh-loose-btn" onclick="setLineHeight('loose')">LOOSE</button>
+  </div>
+
+  <div class="ro-section-lbl">WIDTH</div>
+  <div class="ro-font-row">
+    <button class="ro-font-btn" id="w-narrow-btn" onclick="setWidth('narrow')">NARROW</button>
+    <button class="ro-font-btn active" id="w-normal-btn" onclick="setWidth('normal')">NORMAL</button>
+    <button class="ro-font-btn" id="w-wide-btn" onclick="setWidth('wide')">WIDE</button>
+  </div>
+
+  <hr class="ro-divider">
+
+  <div class="ro-toggle-row">
+    <span class="ro-label">JUSTIFY TEXT</span>
+    <label class="ro-toggle">
+      <input type="checkbox" id="ro-justify" onchange="toggleJustify(this.checked)">
+      <span class="ro-track"></span>
+    </label>
+  </div>
+  <div class="ro-toggle-row">
+    <span class="ro-label">FOCUS MODE</span>
+    <label class="ro-toggle">
+      <input type="checkbox" id="ro-focus" onchange="toggleFocusMode(this.checked)">
+      <span class="ro-track"></span>
+    </label>
+  </div>
+  <div class="ro-toggle-row">
+    <span class="ro-label">PAGE FLIP FX</span>
+    <label class="ro-toggle">
+      <input type="checkbox" id="ro-flip" onchange="toggleFlipFx(this.checked)" checked>
+      <span class="ro-track"></span>
+    </label>
+  </div>
+
+  <hr class="ro-divider">
+
+  <div class="ro-section-lbl">LETTER SPACING</div>
+  <div class="ro-row">
+    <span class="ro-label">SPACING</span>
+    <span class="ro-val" id="ls-val">0</span>
+  </div>
+  <input type="range" class="ro-slider" id="ls-slider" min="-1" max="4" step="0.5" value="0" oninput="setLetterSpacing(this.value)">
 </div>
 
 <!-- Lamp widget (fixed top-right) -->
@@ -812,6 +954,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   syncSels();
   setLabel();
   loadPrefs();
+  loadReaderOpts();
   await loadChapters();
   const ch = qp.get('ch');
   if (ch !== null) setTimeout(() => loadChapter(parseInt(ch)), 400);
@@ -1042,6 +1185,88 @@ function initReadingProgress() {
     document.getElementById('progress-bar').style.width = pct + '%';
   });
 }
+
+
+// ════════════════════════════════════════════════════════
+// READER OPTIONS
+// ════════════════════════════════════════════════════════
+let readerOpts = { font:'serif', lineHeight:'normal', width:'normal', justify:false, focus:false, flip:true, letterSpacing:0 };
+
+function loadReaderOpts() {
+  try {
+    const saved = JSON.parse(localStorage.getItem('ch_reader_opts') || '{}');
+    Object.assign(readerOpts, saved);
+    applyReaderOpts();
+    syncReaderUI();
+  } catch {}
+}
+function saveReaderOpts() {
+  localStorage.setItem('ch_reader_opts', JSON.stringify(readerOpts));
+}
+function applyReaderOpts() {
+  const b = document.body;
+  // Font
+  b.classList.toggle('ff-serif', readerOpts.font === 'serif');
+  b.classList.toggle('ff-mono',  readerOpts.font === 'mono');
+  b.classList.toggle('ff-sans',  readerOpts.font === 'sans');
+  // Line height
+  b.classList.toggle('rm-lh-tight', readerOpts.lineHeight === 'tight');
+  b.classList.toggle('rm-lh-loose', readerOpts.lineHeight === 'loose');
+  // Width
+  b.classList.toggle('rm-narrow', readerOpts.width === 'narrow');
+  b.classList.toggle('rm-wide',   readerOpts.width === 'wide');
+  // Justify
+  b.classList.toggle('rm-justify', readerOpts.justify);
+  // Focus
+  b.classList.toggle('rm-focus', readerOpts.focus);
+  // Letter spacing
+  const lsPx = readerOpts.letterSpacing + 'px';
+  document.querySelectorAll('#ch-body p, #ch-body-back p').forEach(p => p.style.letterSpacing = lsPx);
+  // Apply letter spacing via CSS var
+  document.documentElement.style.setProperty('--ls-body', lsPx);
+}
+function syncReaderUI() {
+  ['serif','mono','sans'].forEach(f => {
+    const btn = document.getElementById('ff-'+f+'-btn');
+    if (btn) btn.classList.toggle('active', readerOpts.font === f);
+  });
+  ['tight','normal','loose'].forEach(l => {
+    const btn = document.getElementById('lh-'+l+'-btn');
+    if (btn) btn.classList.toggle('active', readerOpts.lineHeight === l);
+  });
+  ['narrow','normal','wide'].forEach(w => {
+    const btn = document.getElementById('w-'+w+'-btn');
+    if (btn) btn.classList.toggle('active', readerOpts.width === w);
+  });
+  const j = document.getElementById('ro-justify'); if(j) j.checked = readerOpts.justify;
+  const f = document.getElementById('ro-focus');   if(f) f.checked = readerOpts.focus;
+  const fl = document.getElementById('ro-flip');   if(fl) fl.checked = readerOpts.flip;
+  const ls = document.getElementById('ls-slider'); if(ls) ls.value = readerOpts.letterSpacing;
+  const lv = document.getElementById('ls-val');    if(lv) lv.textContent = readerOpts.letterSpacing;
+}
+function toggleReaderOpts() {
+  document.getElementById('reader-opts-panel').classList.toggle('open');
+}
+function setFont(f) { readerOpts.font = f; applyReaderOpts(); syncReaderUI(); saveReaderOpts(); }
+function setLineHeight(l) { readerOpts.lineHeight = l; applyReaderOpts(); syncReaderUI(); saveReaderOpts(); }
+function setWidth(w) { readerOpts.width = w; applyReaderOpts(); syncReaderUI(); saveReaderOpts(); }
+function toggleJustify(v) { readerOpts.justify = v; applyReaderOpts(); saveReaderOpts(); }
+function toggleFocusMode(v) { readerOpts.focus = v; applyReaderOpts(); saveReaderOpts(); }
+function toggleFlipFx(v) { readerOpts.flip = v; saveReaderOpts(); }
+function setLetterSpacing(v) {
+  readerOpts.letterSpacing = parseFloat(v);
+  document.getElementById('ls-val').textContent = v;
+  applyReaderOpts(); saveReaderOpts();
+}
+
+// Close panel when clicking outside
+document.addEventListener('click', e => {
+  const panel = document.getElementById('reader-opts-panel');
+  const btn = document.getElementById('reader-opts-btn');
+  if (panel && panel.classList.contains('open') && !panel.contains(e.target) && e.target !== btn) {
+    panel.classList.remove('open');
+  }
+});
 
 // ════════════════════════════════════════════════════════
 // LAMP — SEPIA / DARK TOGGLE
@@ -1334,26 +1559,10 @@ function syncGlobalTheme() {
 window.addEventListener('DOMContentLoaded', syncGlobalTheme);
 const observer = new MutationObserver(syncGlobalTheme);
 observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-  // chapters-lamp-fix.js
-// Fixes the lamp in chapters.html to actually toggle dark/light mode
-// Also reads theme from localStorage (set by index.html)
-// Drop this into chapters.html before the closing 
-<script>
-// ── Reading progress bar ────────────────────────────────
-(function readingProgress() {
-  const bar = document.createElement('div');
-  bar.id = '_reading_bar';
-  bar.style.cssText = 'position:fixed;top:0;left:0;height:2px;width:0%;background:linear-gradient(90deg,#440000,#cc0000);z-index:99997;transition:width 0.15s linear;box-shadow:0 0 6px rgba(200,0,0,0.4);pointer-events:none;';
-  document.body.appendChild(bar);
-  window.addEventListener('scroll', () => {
-    const scrollTop = window.scrollY;
-    const docHeight = document.documentElement.scrollHeight - window.innerHeight;
-    bar.style.width = (docHeight > 0 ? (scrollTop / docHeight) * 100 : 0) + '%';
-  }, { passive: true });
-})();
 </script>
-</body> tag
 
+<!-- chapters-lamp-fix: theme-aware lamp and sepia persistence -->
+<script>
 (function() {
   'use strict';
 
