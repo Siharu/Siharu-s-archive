@@ -10,12 +10,11 @@
 
   // ── CREDITS DATA ──────────────────────────────────────────────
   const CREDITS = [
-    { role: 'ARCHIVE DIRECTOR',    name: 'Siharu' },
-    { role: 'STORY & LORE',        name: 'Siharu' },
-    { role: 'BROADCAST NETWORK',   name: 'WNCORE' },
+    { role: 'ARCHIVE DIRECTOR',    name: 'WNCORE BROADCASTING CO.' },
+    { role: 'BROADCAST NETWORK',   name: 'WNCORE INT.LTD' },
     { role: 'SIGNAL DESIGN',       name: 'NODE 09' },
     { role: 'FIELD TRANSMISSIONS', name: 'The Signal Chronicle' },
-    { role: 'SURVIVOR NETWORK',    name: 'Ongoing — add yourself via chat' },
+    { role: 'SURVIVOR NETWORK',    name: 'Not Known' },
     { role: 'FREQUENCY SOURCE',    name: '88.7 FM' },
   ];
 
