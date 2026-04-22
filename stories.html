@@ -221,33 +221,102 @@
     }
     .rain-layer { position:absolute !important; top:0 !important; left:0 !important; width:100% !important; height:100% !important; pointer-events:none !important; z-index:1 !important; overflow:hidden !important; }
 
-    /* Theme-aware rain drops */
+    /* ── RAIN SYSTEM — per theme ── */
     .drop {
       position:absolute; top:-100px; border-radius:0 0 2px 2px;
       animation:rFall linear infinite;
     }
+
+    /* Theme 1 default: blood-red heavy streaks */
     .drop.primary {
       width:1.5px;
       background:linear-gradient(to bottom,transparent 0%,var(--rain-mid) 35%,var(--rain-primary) 100%);
       rotate:var(--rain-angle);
     }
     .drop.secondary {
-      width:1.2px;
+      width:1px;
       background:linear-gradient(to bottom,transparent 0%,var(--rain-sec-mid) 35%,var(--rain-secondary) 100%);
       rotate:calc(var(--rain-angle) + 4deg);
     }
-    /* Legacy support */
-    .drop.black { width:1.2px; background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.5) 40%,rgba(10,10,20,.9) 100%); rotate:14deg; }
-    .drop.red { width:1.5px; background:linear-gradient(to bottom,transparent 0%,var(--rain-mid) 35%,var(--rain-primary) 100%); rotate:var(--rain-angle); }
+
+    /* Theme 2 (newsprint): narrow ink lines, near-vertical, monochrome */
+    [data-theme="2"] .drop.primary {
+      width:1px; border-radius:0;
+      background:linear-gradient(to bottom,transparent 0%,rgba(10,5,5,0.5) 30%,rgba(20,5,5,0.9) 100%);
+      rotate:21deg;
+    }
+    [data-theme="2"] .drop.secondary {
+      width:2px; height:3px !important; border-radius:50%;
+      background:rgba(30,8,8,0.7);
+      rotate:0deg;
+      animation-name:rSplat;
+    }
+
+    /* Theme 3 (library): golden ember sparks rising + falling ash */
+    [data-theme="3"] .drop.primary {
+      width:2px; height:4px !important; border-radius:50%;
+      background:radial-gradient(circle,rgba(220,160,40,0.9) 0%,rgba(180,80,10,0.4) 100%);
+      rotate:0deg;
+      animation-name:rEmber;
+      box-shadow:0 0 3px rgba(220,160,40,0.5);
+    }
+    [data-theme="3"] .drop.secondary {
+      width:1px;
+      background:linear-gradient(to bottom,transparent,rgba(160,100,20,0.6),rgba(100,60,10,0.3));
+      rotate:8deg;
+      animation-name:rAsh;
+    }
+
+    /* Theme 4 (gamer): cyan pixel columns + magenta sparks */
+    [data-theme="4"] .drop.primary {
+      width:1px; border-radius:0;
+      background:linear-gradient(to bottom,transparent 0%,rgba(0,180,220,0.3) 20%,rgba(0,245,255,0.9) 80%,transparent 100%);
+      rotate:0deg;
+      box-shadow:0 0 2px rgba(0,245,255,0.4);
+    }
+    [data-theme="4"] .drop.secondary {
+      width:2px; height:2px !important; border-radius:1px;
+      background:rgba(255,0,168,0.85);
+      rotate:0deg;
+      animation-name:rPixel;
+      box-shadow:0 0 4px rgba(255,0,168,0.6);
+    }
 
     body.light-mode .drop.primary { background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.4) 40%,rgba(0,0,0,.85) 100%); rotate:24deg; }
     body.light-mode .drop.secondary { background:linear-gradient(to bottom,transparent 0%,rgba(80,0,0,.35) 40%,rgba(160,0,0,.8) 100%); rotate:22deg; }
+
+    /* Legacy */
+    .drop.black { width:1.2px; background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.5) 40%,rgba(10,10,20,.9) 100%); rotate:14deg; }
+    .drop.red { width:1.5px; background:linear-gradient(to bottom,transparent 0%,var(--rain-mid) 35%,var(--rain-primary) 100%); rotate:var(--rain-angle); }
 
     @keyframes rFall {
       0%  { transform:translate(0,0); opacity:0; }
       4%  { opacity:1; }
       93% { opacity:1; }
       100%{ transform:translate(var(--wx,70px),var(--fy,1400px)); opacity:0; }
+    }
+    @keyframes rSplat {
+      0%  { transform:translate(0,0) scale(1); opacity:0; }
+      5%  { opacity:0.8; }
+      90% { opacity:0.7; }
+      100%{ transform:translate(var(--wx,20px),var(--fy,800px)) scale(1.5); opacity:0; }
+    }
+    @keyframes rEmber {
+      0%  { transform:translate(0,0) scale(1); opacity:0; }
+      10% { opacity:1; }
+      50% { transform:translate(calc(var(--wx,20px)*0.3), calc(var(--fy,600px)*-0.4)) scale(0.7); opacity:0.9; }
+      100%{ transform:translate(var(--wx,20px),calc(var(--fy,600px)*-0.7)) scale(0.2); opacity:0; }
+    }
+    @keyframes rAsh {
+      0%  { transform:translate(0,0); opacity:0; }
+      8%  { opacity:0.5; }
+      100%{ transform:translate(calc(var(--wx,30px)*1.5),var(--fy,800px)); opacity:0; }
+    }
+    @keyframes rPixel {
+      0%  { transform:translate(0,0) scaleY(1); opacity:0; }
+      5%  { opacity:1; }
+      95% { opacity:0.9; }
+      100%{ transform:translate(0,var(--fy,800px)) scaleY(2); opacity:0; }
     }
 
     /* ── THEME-AWARE CLOUDS ── */
@@ -256,26 +325,53 @@
       pointer-events:none;position:absolute;overflow:hidden;
       top:0;left:0;right:0;height:100%;z-index:1;
     }
-    /* Theme 2: sepia-tinted clouds */
-    [data-theme="2"] .clouds { filter: sepia(0.6) saturate(0.4) brightness(0.85); }
-    /* Theme 3: warm amber clouds */
-    [data-theme="3"] .clouds { filter: sepia(0.8) saturate(0.6) brightness(0.75) hue-rotate(-10deg); }
-    /* Theme 4: cyan-tinted clouds */
-    [data-theme="4"] .clouds { filter: hue-rotate(160deg) saturate(1.5) brightness(0.5); }
+    /* ── CLOUD SYSTEM — truly different per theme, no filters ── */
+    .clouds { pointer-events:none; position:absolute; overflow:hidden; top:0;left:0;right:0;height:100%; z-index:1; }
+    .clouds-1,.clouds-2,.clouds-3 { background-repeat:repeat-x; position:absolute; top:0; left:0; right:0; height:500px; }
 
-    /* Cloud tint overlay */
-    .clouds::after {
-      content:'';
-      position:absolute;inset:0;
-      background:var(--cloud-tint,transparent);
-      pointer-events:none;
-      z-index:2;
+    /* Theme 1 default — moody dark clouds */
+    .clouds-1 { background-image:url("https://s.cdpn.io/15514/clouds_2.png"); animation:cl1 20s infinite linear; opacity:0.55; }
+    .clouds-2 { background-image:url("https://s.cdpn.io/15514/clouds_1.png"); animation:cl2 15s infinite linear; opacity:0.40; }
+    .clouds-3 { background-image:url("https://s.cdpn.io/15514/clouds_3.png"); animation:cl3 17s infinite linear; opacity:0.30; }
+
+    /* Theme 2 — newsprint: dark ink-stained storm clouds, slow, heavy */
+    [data-theme="2"] .clouds-1 { opacity:0.18; animation-duration:28s; mix-blend-mode:multiply; }
+    [data-theme="2"] .clouds-2 { opacity:0.12; animation-duration:22s; mix-blend-mode:multiply; }
+    [data-theme="2"] .clouds-3 { opacity:0.08; animation-duration:24s; mix-blend-mode:multiply; }
+
+    /* Theme 3 — library: warm amber smoke, slow drift */
+    [data-theme="3"] .synopsis-box.clouds-bg::before {
+      content:''; position:absolute; inset:0; z-index:0;
+      background: radial-gradient(ellipse 120% 80% at 30% 40%, rgba(200,144,42,0.18) 0%, transparent 60%),
+                  radial-gradient(ellipse 90% 60% at 70% 20%, rgba(160,100,20,0.12) 0%, transparent 50%);
+      animation: amberDrift 8s ease-in-out infinite alternate; pointer-events:none;
+    }
+    [data-theme="3"] .clouds-1 { opacity:0.22; mix-blend-mode:screen; animation-duration:32s; }
+    [data-theme="3"] .clouds-2 { opacity:0.15; mix-blend-mode:screen; animation-duration:25s; }
+    [data-theme="3"] .clouds-3 { opacity:0.10; mix-blend-mode:screen; animation-duration:28s; }
+
+    /* Theme 4 — gamer: glowing plasma/nebula clouds, fast */
+    [data-theme="4"] .clouds-1 { opacity:0.45; mix-blend-mode:screen; animation-duration:10s; }
+    [data-theme="4"] .clouds-2 { opacity:0.35; mix-blend-mode:screen; animation-duration:7s; animation-direction:reverse; }
+    [data-theme="4"] .clouds-3 { opacity:0.25; mix-blend-mode:screen; animation-duration:9s; }
+
+    /* Plasma nebula overlay for theme 4 */
+    [data-theme="4"] .synopsis-box.clouds-bg::before {
+      content:''; position:absolute; inset:0; z-index:0;
+      background: radial-gradient(ellipse 80% 60% at 20% 50%, rgba(0,245,255,0.14) 0%, transparent 55%),
+                  radial-gradient(ellipse 70% 50% at 80% 30%, rgba(255,0,168,0.10) 0%, transparent 50%),
+                  radial-gradient(ellipse 60% 40% at 50% 80%, rgba(123,0,255,0.08) 0%, transparent 40%);
+      animation: nebulaPulse 5s ease-in-out infinite alternate; pointer-events:none;
+    }
+    @keyframes amberDrift {
+      from { transform: translateX(0) scale(1); }
+      to   { transform: translateX(14px) scale(1.04); }
+    }
+    @keyframes nebulaPulse {
+      from { opacity:0.7; transform:scale(1); }
+      to   { opacity:1;   transform:scale(1.05); }
     }
 
-    .clouds-1,.clouds-2,.clouds-3 { background-repeat:repeat-x;position:absolute;top:0;left:0;right:0;height:500px; }
-    .clouds-1 { background-image:url("https://s.cdpn.io/15514/clouds_2.png");animation:cl1 20s infinite linear; }
-    .clouds-2 { background-image:url("https://s.cdpn.io/15514/clouds_1.png");animation:cl2 15s infinite linear; }
-    .clouds-3 { background-image:url("https://s.cdpn.io/15514/clouds_3.png");animation:cl3 17s infinite linear; }
     @keyframes cl1{to{background-position:-1000px 0}} @keyframes cl2{to{background-position:-1000px 0}} @keyframes cl3{to{background-position:-1579px 0}}
 
     /* Synopsis box backgrounds — theme-aware */
@@ -443,16 +539,25 @@
     .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:#440000; letter-spacing:2px; }
     .const-close { background:transparent; border:1px solid #330000; color:#550000; font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
     .const-close:hover { border-color:var(--red); color:var(--red); }
-    .const-body { position:relative; flex:1; overflow:hidden; min-height:320px; }
+    .const-body { position:relative; flex:1; overflow:hidden; min-height:320px; background:#000408; }
+    /* Starfield canvas behind the image */
+    #const-starfield {
+      position:absolute; inset:0; width:100%; height:100%;
+      pointer-events:none; z-index:0;
+    }
     #const-img {
-      width:100%; height:100%; object-fit:cover;
+      position:relative; z-index:1;
+      width:100%; height:100%; object-fit:contain;
       display:block; transition:opacity .4s;
+      /* IAU SVG maps are white lines — invert them so they glow on dark */
+      filter: invert(1) hue-rotate(140deg) saturate(2) brightness(0.85);
     }
     .const-overlay {
-      position:absolute; inset:0;
-      background:linear-gradient(to bottom, transparent 50%, rgba(0,0,0,.9) 100%);
+      position:absolute; inset:0; z-index:2;
+      background:linear-gradient(to bottom, transparent 55%, rgba(0,0,0,.95) 100%);
       pointer-events:none;
     }
+    .const-info { z-index:3; }
     .const-info {
       position:absolute; bottom:0; left:0; right:0;
       padding:16px 18px; font-family:'Space Mono',monospace;
@@ -485,12 +590,16 @@
     }
     .const-loading.hidden { opacity:0; pointer-events:none; }
 
-    /* ── SIGNAL BARS ── */
-    .entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;}
-    .entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;}
+    /* ── SIGNAL BARS — clickable → constellation ── */
+    .entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;cursor:pointer;padding:2px 3px;border-radius:2px;transition:background .2s;}
+    .entry-signal-bars:hover{background:rgba(200,0,0,0.12);}
+    .entry-signal-bars::after{content:'★';position:absolute;right:-16px;top:50%;transform:translateY(-50%);font-size:8px;color:#440000;opacity:0;transition:opacity .2s;}
+    .entry-signal-bars:hover::after{opacity:1;}
+    .entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;pointer-events:none;}
     .entry-signal-bar.active{background:#cc0000;}
     .entry-signal-bar:nth-child(1){height:4px}.entry-signal-bar:nth-child(2){height:7px}.entry-signal-bar:nth-child(3){height:10px}.entry-signal-bar:nth-child(4){height:14px;}
     #entry-02 .entry-signal-bar.active{animation:_sig_flicker 3s steps(1) infinite;}
+  @keyframes phantomBlink { 0%,49%{opacity:1} 50%,100%{opacity:0} }
     @keyframes _sig_flicker{0%,90%,100%{background:#cc0000}92%{background:#330000}94%{background:#cc0000}96%{background:#220000}98%{background:#550000}}
 
     /* ── GHOST TRANSMISSION LAYER ── */
@@ -706,7 +815,7 @@
         </div>
         <div class="entry-tv-mini"><canvas id="tv-01"></canvas></div>
       </div>
-      <div class="entry-signal-bars">
+      <div class="entry-signal-bars" onclick="randomConstellation()" title="Tune into constellation signal">
         <div class="entry-signal-bar active"></div>
         <div class="entry-signal-bar active"></div>
         <div class="entry-signal-bar active"></div>
@@ -748,7 +857,7 @@
         </div>
         <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
       </div>
-      <div class="entry-signal-bars">
+      <div class="entry-signal-bars" onclick="randomConstellation()" title="Tune into constellation signal">
         <div class="entry-signal-bar active"></div>
         <div class="entry-signal-bar active"></div>
         <div class="entry-signal-bar"></div>
@@ -830,6 +939,7 @@
       <button class="const-close" onclick="closeConstellation()">✕ CLOSE</button>
     </div>
     <div class="const-body">
+      <canvas id="const-starfield"></canvas>
       <div class="const-loading" id="const-loading">ACQUIRING SIGNAL...</div>
       <img id="const-img" src="" alt="constellation" onload="constImgLoaded()" onerror="constImgError()">
       <div class="const-overlay"></div>
@@ -1062,6 +1172,7 @@ let constIdx = 0;
 function openConstellation() {
   document.getElementById('constellation-modal').classList.add('open');
   showConstellation(constIdx);
+  initStarfield();
 }
 
 function closeConstellation() {
@@ -1099,7 +1210,57 @@ function constImgError() {
 
 function nextConstellation()   { showConstellation(constIdx + 1); }
 function prevConstellation()   { showConstellation(constIdx - 1); }
-function randomConstellation() { showConstellation(Math.floor(Math.random() * CONSTELLATIONS.length)); }
+function randomConstellation() {
+  // open the modal if not already open, then show random
+  document.getElementById('constellation-modal').classList.add('open');
+  showConstellation(Math.floor(Math.random() * CONSTELLATIONS.length));
+  initStarfield();
+}
+
+/* ── STARFIELD CANVAS behind constellation image ── */
+let starfieldRunning = false;
+function initStarfield() {
+  const canvas = document.getElementById('const-starfield');
+  if (!canvas || starfieldRunning) return;
+  // Defer one frame so the modal has rendered and canvas has real dimensions
+  requestAnimationFrame(() => {
+  starfieldRunning = true;
+  const ctx = canvas.getContext('2d');
+  const W = canvas.offsetWidth || 700;
+  const H = canvas.offsetHeight || 340;
+  canvas.width = W; canvas.height = H;
+  const theme = parseInt(document.documentElement.getAttribute('data-theme') || '1');
+  const starColor = theme === 4 ? '#00f5ff' : theme === 3 ? '#c8902a' : theme === 2 ? '#333' : '#ffffff';
+  const bgColor   = theme === 4 ? '#020408' : theme === 3 ? '#0e0a06' : theme === 2 ? '#f0ece0' : '#000408';
+  const STARS = Array.from({length: 160}, () => ({
+    x: Math.random() * W, y: Math.random() * H,
+    r: 0.3 + Math.random() * 1.4,
+    a: 0.3 + Math.random() * 0.7,
+    twinkle: 0.005 + Math.random() * 0.02,
+    phase: Math.random() * Math.PI * 2
+  }));
+  let t = 0;
+  function drawStarfield() {
+    if (!document.getElementById('constellation-modal').classList.contains('open')) {
+      starfieldRunning = false; return;
+    }
+    ctx.fillStyle = bgColor;
+    ctx.fillRect(0, 0, W, H);
+    t += 0.02;
+    STARS.forEach(s => {
+      const alpha = s.a * (0.6 + 0.4 * Math.sin(t * s.twinkle * 60 + s.phase));
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+      ctx.fillStyle = starColor;
+      ctx.globalAlpha = alpha;
+      ctx.fill();
+    });
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(drawStarfield);
+  }
+  drawStarfield();
+  }); // end rAF defer
+}
 
 /* ═══════════════════════════════════════════════════════════
    STATIC CANVASES
@@ -1161,6 +1322,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // Title corruption
   initTitleCorruption();
 
+  // Synopsis heartbeat & scroll signal flicker & phantom cursor
+  initSynopsisHeartbeat();
+  initScrollSignalFlicker();
+  initPhantomCursor();
+
   // Idle ambience
   initIdleAmbience();
 });
@@ -1172,23 +1338,50 @@ function buildRain(containerId, type) {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.innerHTML = '';
+  const theme = parseInt(document.documentElement.getAttribute('data-theme') || '1');
   const isDay = document.body.classList.contains('light-mode');
   const boxH  = container.parentElement?.offsetHeight || 400;
-  // primary = heavier drops, secondary = finer drops
   const isPrimary = type === 'primary';
-  const count = Math.max(18, Math.floor(boxH * (isPrimary ? 0.038 : 0.045)));
+
+  // Per-theme particle counts and shapes
+  let count, durationBase, durationRange, heightBase, heightRange, wxBase, wxRange, fyBase;
+
+  if (theme === 2) {
+    // Newsprint: sparse ink lines + splat dots
+    count = isPrimary ? Math.max(14, Math.floor(boxH * 0.025)) : Math.max(10, Math.floor(boxH * 0.018));
+    durationBase = isPrimary ? 0.18 : 0.4; durationRange = isPrimary ? 0.18 : 0.3;
+    heightBase = isPrimary ? 22 : 3; heightRange = isPrimary ? 28 : 2;
+    wxBase = 8; wxRange = 18; fyBase = 900;
+  } else if (theme === 3) {
+    // Library: embers/ash — slower, more spread
+    count = isPrimary ? Math.max(16, Math.floor(boxH * 0.03)) : Math.max(12, Math.floor(boxH * 0.025));
+    durationBase = isPrimary ? 1.2 : 1.8; durationRange = isPrimary ? 1.0 : 1.2;
+    heightBase = isPrimary ? 4 : 12; heightRange = isPrimary ? 3 : 18;
+    wxBase = isPrimary ? -30 : -50; wxRange = isPrimary ? 60 : 80; fyBase = isPrimary ? 400 : 600;
+  } else if (theme === 4) {
+    // Gamer: fast pixel columns + sparks
+    count = isPrimary ? Math.max(22, Math.floor(boxH * 0.05)) : Math.max(18, Math.floor(boxH * 0.04));
+    durationBase = isPrimary ? 0.06 : 0.35; durationRange = isPrimary ? 0.08 : 0.25;
+    heightBase = isPrimary ? 30 : 3; heightRange = isPrimary ? 60 : 3;
+    wxBase = 0; wxRange = 2; fyBase = 1000;
+  } else {
+    // Theme 1 + light mode: original blood rain
+    count = Math.max(18, Math.floor(boxH * (isPrimary ? 0.038 : 0.045)));
+    durationBase = 0.12; durationRange = 0.26;
+    heightBase = isPrimary ? 18 : 14; heightRange = isPrimary ? 32 : 20;
+    wxBase = isDay ? 55 : 35; wxRange = isDay ? 80 : 55; fyBase = 1000;
+  }
 
   for (let i = 0; i < count; i++) {
     const d = document.createElement('div');
     d.className = 'drop ' + (isPrimary ? 'primary' : 'secondary');
-    d.style.left   = (Math.random() * 120 - 10) + '%';
-    d.style.height = (isPrimary ? 18 + Math.random() * 32 : 14 + Math.random() * 20) + 'px';
-    d.style.width  = (isPrimary ? 0.8 + Math.random() * 1.4 : 0.6 + Math.random() * 0.9) + 'px';
+    d.style.left   = (Math.random() * 115 - 8) + '%';
+    d.style.height = (heightBase + Math.random() * heightRange) + 'px';
     d.style.opacity = (isPrimary ? 0.5 + Math.random() * 0.5 : 0.3 + Math.random() * 0.5).toFixed(2);
-    d.style.animationDuration = (0.12 + Math.random() * 0.26).toFixed(3) + 's';
-    d.style.animationDelay   = (-Math.random() * 3.5).toFixed(3) + 's';
-    const wx = isDay ? 55 + Math.random() * 80 : 35 + Math.random() * 55;
-    const fy = 1000 + Math.random() * 600;
+    d.style.animationDuration = (durationBase + Math.random() * durationRange).toFixed(3) + 's';
+    d.style.animationDelay   = (-Math.random() * 4).toFixed(3) + 's';
+    const wx = wxBase + (Math.random() - (theme === 3 && isPrimary ? 0.5 : 0)) * wxRange;
+    const fy = fyBase + Math.random() * 400;
     d.style.setProperty('--wx', wx + 'px');
     d.style.setProperty('--fy', fy + 'px');
     d.style.willChange = 'transform';
@@ -1395,6 +1588,66 @@ function initTitleCorruption() {
     t.el.textContent = corrupted;
     setTimeout(() => { t.el.textContent = t.orig; }, 80 + Math.random() * 150);
   }, 2000);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SYNOPSIS HEARTBEAT — rare single-char corruption in synopsis text
+═══════════════════════════════════════════════════════════ */
+function initSynopsisHeartbeat() {
+  const GLITCH = ['█','▓','▒','░','▄','×','◆'];
+  setInterval(() => {
+    if (Math.random() > 0.12) return;
+    const paras = [...document.querySelectorAll('.entry-body p')].filter(p => p.textContent.length > 20);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const orig = para.textContent;
+    const idx = Math.floor(Math.random() * orig.length);
+    if (orig[idx] === ' ') return;
+    para.textContent = orig.slice(0, idx) + GLITCH[Math.floor(Math.random() * GLITCH.length)] + orig.slice(idx + 1);
+    setTimeout(() => { para.textContent = orig; }, 80 + Math.random() * 100);
+  }, 3500);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SCROLL SIGNAL FLICKER — signal bars drop when card enters view
+═══════════════════════════════════════════════════════════ */
+function initScrollSignalFlicker() {
+  const cards = document.querySelectorAll('.entry-card');
+  const seen = new Set();
+  const obs = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (!entry.isIntersecting || seen.has(entry.target)) return;
+      seen.add(entry.target);
+      const bars = [...entry.target.querySelectorAll('.entry-signal-bar.active')];
+      if (!bars.length) return;
+      // Drop all bars
+      bars.forEach(b => b.classList.remove('active'));
+      // Rebuild one by one
+      bars.forEach((b, i) => {
+        setTimeout(() => b.classList.add('active'), 180 + i * 140);
+      });
+    });
+  }, { threshold: 0.3 });
+  cards.forEach(card => obs.observe(card));
+}
+
+/* ═══════════════════════════════════════════════════════════
+   PHANTOM CURSOR — blinking _ at end of synopsis as if still typing
+═══════════════════════════════════════════════════════════ */
+function initPhantomCursor() {
+  setInterval(() => {
+    if (Math.random() > 0.08) return;
+    const paras = [...document.querySelectorAll('.entry-body p:last-of-type')];
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    if (para.querySelector('.phantom-cursor')) return;
+    const cursor = document.createElement('span');
+    cursor.className = 'phantom-cursor';
+    cursor.textContent = '_';
+    cursor.style.cssText = 'color:rgba(200,0,0,0.5);animation:phantomBlink 0.55s steps(1) infinite;font-family:monospace;margin-left:2px;';
+    para.appendChild(cursor);
+    setTimeout(() => { if (cursor.parentNode) cursor.remove(); }, 2000 + Math.random() * 1500);
+  }, 5000);
 }
 
 /* ═══════════════════════════════════════════════════════════

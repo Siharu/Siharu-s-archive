@@ -950,6 +950,12 @@ const STORY_NAMES = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
 // BOOT
 // ════════════════════════════════════════════════════════
 document.addEventListener('DOMContentLoaded', async () => {
+  // Track chapter visits for Library shortcut on index
+  (function trackChapterVisit() {
+    const key = '_ch_vc';
+    const n = parseInt(localStorage.getItem(key) || '0') + 1;
+    localStorage.setItem(key, String(n));
+  })();
   autoDetect();
   syncSels();
   setLabel();
@@ -1771,35 +1777,463 @@ observer.observe(document.documentElement, { attributes: true, attributeFilter: 
 </script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
-<!-- IDEA 7: Chapter text scrambles on scroll -->
+<!-- MYSTERIOUS TEXT EFFECTS: Eyes, Language Drift, Ink Bleed, Spectral Words -->
+<style>
+  /* ── Eye span that appears inline in text ── */
+  .ch-eye {
+    display: inline-block;
+    position: relative;
+    font-style: normal;
+    cursor: default;
+    user-select: none;
+    vertical-align: middle;
+  }
+  .ch-eye svg {
+    display: inline-block;
+    vertical-align: middle;
+    overflow: visible;
+    width: 2em; height: 1em;
+    margin: 0 1px;
+    animation: eyeFloat 2.2s ease-in-out infinite;
+  }
+  @keyframes eyeFloat {
+    0%,100% { transform: translateY(0); }
+    50%      { transform: translateY(-2px); }
+  }
+  /* ── Word that flickers into another language ── */
+  .ch-lang-flicker {
+    display: inline;
+    position: relative;
+    transition: color 0.15s;
+  }
+  .ch-lang-flicker.flickering {
+    color: var(--red, #ff0000) !important;
+    text-shadow: 0 0 6px rgba(200,0,0,0.4);
+  }
+  /* ── Ink bleed word ── */
+  .ch-ink-bleed {
+    display: inline;
+    transition: text-shadow 0.3s, letter-spacing 0.3s;
+  }
+  .ch-ink-bleed.bleeding {
+    text-shadow: 0 1px 8px rgba(100,0,0,0.7), 0 0 2px rgba(200,0,0,0.4);
+    letter-spacing: 0.06em;
+    color: var(--red, #cc0000);
+  }
+  /* ── Spectral word (fades in red ghost letters above) ── */
+  .ch-spectral {
+    position: relative;
+    display: inline;
+  }
+  .ch-spectral::after {
+    content: attr(data-ghost);
+    position: absolute;
+    top: -1.1em; left: 0;
+    font-size: 0.65em;
+    color: rgba(180,0,0,0.45);
+    letter-spacing: 0.08em;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s;
+    white-space: nowrap;
+    font-family: 'Space Mono', monospace;
+  }
+  .ch-spectral.haunting::after { opacity: 1; }
+  /* ── Redacted sentence ── */
+  .ch-redact {
+    display: inline;
+    background: #111;
+    color: transparent;
+    user-select: none;
+    border-radius: 1px;
+    transition: background 0.2s, color 0.2s;
+    letter-spacing: 0.02em;
+  }
+  :root[data-theme="sepia"] .ch-redact { background: #2a1a0a; }
+  /* ── Static burst paragraph ── */
+  .ch-static-burst {
+    color: rgba(200, 0, 0, 0.55) !important;
+    font-family: 'Space Mono', monospace !important;
+    letter-spacing: 0.04em;
+    transition: color 0.15s, letter-spacing 0.15s;
+  }
+  /* ── Margin annotation ── */
+  .ch-margin-note {
+    position: absolute;
+    left: -9em;
+    top: 0.1em;
+    width: 8em;
+    font-size: 0.58em;
+    color: rgba(180, 0, 0, 0.28);
+    font-family: 'Crimson Text', serif;
+    font-style: italic;
+    text-align: right;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.6s;
+    line-height: 1.3;
+    white-space: normal;
+    word-break: break-word;
+  }
+  :root[data-theme="sepia"] .ch-margin-note { color: rgba(100, 40, 0, 0.32); }
+  .ch-margin-note.visible { opacity: 1; }
+  /* ── Fake text selection highlight ── */
+  .ch-cursor-drift {
+    background: rgba(180, 0, 0, 0.18);
+    border-radius: 1px;
+    transition: background 0.2s;
+  }
+</style>
 <script>
-(function chapterGlitch() {
-  const GLITCH_CHARS = '█▓▒░╗╝╔╚╠╬╣╩╦┼│─┤├┬┴┐└┘┌';
-  let lastGlitchScroll = 0;
-  window.addEventListener('scroll', () => {
-    const scrollY = window.scrollY;
-    if (scrollY - lastGlitchScroll < 900) return;
-    lastGlitchScroll = scrollY;
-    if (Math.random() > 0.35) return;
-    const paras = [...document.querySelectorAll('#ch-body p')].filter(p => p.textContent.length > 60);
+(function mysteriousChapters() {
+  'use strict';
+
+  // ── FOREIGN LANGUAGE WORDS (translations of common English words) ──
+  const LANG_MAP = {
+    'the': ['le','die','el','il','の','그','那个','де','o'],
+    'and': ['et','und','y','е','og','и','及','καί'],
+    'sky': ['ciel','Himmel','cielo','снебо','하늘','天','ouranós'],
+    'him': ['lui','ihm','él','ему','彼','그','αυτόν'],
+    'her': ['elle','ihr','ella','её','彼女','그녀','αυτή'],
+    'dark': ['sombre','dunkel','oscuro','темный','暗い','暗','skoteinos'],
+    'light': ['lumière','Licht','luz','свет','光','빛','phos'],
+    'night': ['nuit','Nacht','noche','ночь','夜','밤','nyx'],
+    'eyes': ['yeux','Augen','ojos','глаза','目','눈','ommatia'],
+    'know': ['savoir','wissen','saber','знать','知る','알다','gignoskein'],
+    'wrong': ['faux','falsch','malo','неправильно','間違い','잘못','lathos'],
+    'real': ['réel','real','real','настоящий','本物','진짜','alethos'],
+    'fall': ['tomber','fallen','caer','падать','落ちる','떨어지다','piptein'],
+    'cold': ['froid','kalt','frío','холодный','寒い','차가운','psuchros'],
+    'door': ['porte','Tür','puerta','дверь','ドア','문','thura'],
+    'blood': ['sang','Blut','sangre','кровь','血','피','haima'],
+    'gone': ['parti','weg','ido','ушел','いなくなった','사라진','oikhetai'],
+    'still': ['encore','noch','aún','все еще','まだ','여전히','eti'],
+    'again': ['encore','wieder','otra vez','снова','また','다시','palin'],
+    'fire':  ['feu','Feuer','fuego','огонь','火','불','pyr'],
+    'run':   ['courir','laufen','correr','бежать','走る','달리다','trechein'],
+    'wait':  ['attendre','warten','esperar','ждать','待つ','기다리다','menein'],
+    'hear':  ['entendre','hören','oír','слышать','聞く','듣다','akouein'],
+    'see':   ['voir','sehen','ver','видеть','見る','보다','horan'],
+    'time':  ['temps','Zeit','tiempo','время','時間','시간','chronos'],
+    'lost':  ['perdu','verloren','perdido','потерян','失われた','잃었다','apolotos'],
+    'dead':  ['mort','tot','muerto','мертвый','死んだ','죽은','nekros'],
+    'fear':  ['peur','Angst','miedo','страх','恐怖','두려움','phobos'],
+    'void':  ['vide','Leere','vacío','пустота','虚空','공허','kenon'],
+    'soul':  ['âme','Seele','alma','душа','魂','영혼','psyche'],
+    'echo':  ['écho','Echo','eco','эхо','木霊','메아리','echo'],
+    'fade':  ['faner','verblassen','desvanecer','угаснуть','消える','사라지다','leiainein'],
+    'wake':  ['réveiller','erwachen','despertar','проснуться','目覚める','깨어나다','egeirin'],
+    'break': ['briser','brechen','romper','сломать','壊れる','부러지다','klaein'],
+    'truth': ['vérité','Wahrheit','verdad','правда','真実','진실','aletheia'],
+    'false': ['faux','falsch','falso','ложный','偽りの','거짓','pseudos'],
+    'white': ['blanc','weiß','blanco','белый','白','흰','leukos'],
+    'black': ['noir','schwarz','negro','черный','黒','검은','melas'],
+    'deep':  ['profond','tief','profundo','глубокий','深い','깊은','bathys'],
+    'shadow':['ombre','Schatten','sombra','тень','影','그림자','skia'],
+    'mirror':['miroir','Spiegel','espejo','зеркало','鏡','거울','katoptron'],
+    'close': ['fermer','schließen','cerrar','закрыть','閉じる','닫다','kleiein'],
+    'open':  ['ouvrir','öffnen','abrir','открыть','開く','열다','anoigein'],
+    'come':  ['venir','kommen','venir','прийти','来る','오다','erkhesthai'],
+    'leave': ['partir','verlassen','salir','уйти','去る','떠나다','leipein'],
+    'hold':  ['tenir','halten','sostener','держать','持つ','잡다','ekhein'],
+    'above': ['au-dessus','oben','encima','выше','上','위에','ano'],
+    'below': ['en-dessous','unten','debajo','ниже','下','아래','kato'],
+    'fall':  ['tomber','fallen','caer','падать','落ちる','떨어지다','piptein'],
+  };
+
+  // ── EYE SVG BUILDER ──
+  function makeEyeSVG(color) {
+    const c = color || '#cc0000';
+    // pupil can wander slightly
+    const px = -3 + Math.random() * 6;
+    const py = -2 + Math.random() * 4;
+    return `<svg viewBox="0 0 32 16" xmlns="http://www.w3.org/2000/svg">
+      <ellipse cx="16" cy="8" rx="15" ry="7" fill="none" stroke="${c}" stroke-width="1.2" opacity="0.85"/>
+      <ellipse cx="${16+px}" cy="${8+py}" rx="5.5" ry="5.5" fill="${c}" opacity="0.9"/>
+      <ellipse cx="${14+px}" cy="${6+py}" rx="1.6" ry="1.6" fill="#ffffff" opacity="0.55"/>
+      <ellipse cx="16" cy="8" rx="15" ry="7" fill="none" stroke="${c}" stroke-width="0.5" opacity="0.3"/>
+    </svg>`;
+  }
+
+  // ── SPAWN AN INLINE EYE replacing a short word ──
+  function spawnEye(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')];
     if (!paras.length) return;
-    const target = paras[Math.floor(Math.random() * paras.length)];
-    const original = target.textContent;
-    const words = original.split(' ');
-    const startWord = Math.floor(Math.random() * (words.length - 3));
-    let frame = 0;
-    const gi = setInterval(() => {
-      const scrambled = words.map((w, i) => {
-        if (i >= startWord && i < startWord + 3) {
-          return w.split('').map(c => Math.random() > 0.5
-            ? GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)] : c).join('');
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const text = para.innerHTML;
+    // find a 2-4 letter word not inside a tag
+    const match = text.match(/(?<![<a-zA-Z])([a-zA-Z]{2,4})(?![>a-zA-Z])/g);
+    if (!match) return;
+    const word = match[Math.floor(Math.random() * Math.min(match.length, 8))];
+    const eyeColor = document.documentElement.dataset.theme === 'sepia' ? '#8b0000' : '#cc0000';
+    const eyeSpan = `<span class="ch-eye" title="${word}">${makeEyeSVG(eyeColor)}</span>`;
+    // replace only first occurrence
+    const newHtml = text.replace(new RegExp(`(?<![<a-zA-Z])${word}(?![>a-zA-Z])`), eyeSpan);
+    if (newHtml !== text) {
+      para.innerHTML = newHtml;
+      // revert after 2-4s
+      setTimeout(() => {
+        if (para.isConnected) para.innerHTML = text;
+      }, 2000 + Math.random() * 2000);
+    }
+  }
+
+  // ── LANGUAGE FLICKER on a word ──
+  function spawnLangFlicker(bodyEl) {
+    const words = [...bodyEl.querySelectorAll('p')].reduce((acc, p) => {
+      const wds = p.textContent.toLowerCase().split(/\s+/);
+      const matches = wds.filter(w => LANG_MAP[w]);
+      if (matches.length) acc.push({ para: p, words: matches });
+      return acc;
+    }, []);
+    if (!words.length) return;
+    const chosen = words[Math.floor(Math.random() * words.length)];
+    const word = chosen.words[Math.floor(Math.random() * chosen.words.length)];
+    const translations = LANG_MAP[word];
+    const para = chosen.para;
+    const original = para.innerHTML;
+    let step = 0;
+    const maxSteps = 5 + Math.floor(Math.random() * 5);
+    const flicker = setInterval(() => {
+      if (!para.isConnected) { clearInterval(flicker); return; }
+      const foreign = translations[Math.floor(Math.random() * translations.length)];
+      // inject span with colored foreign word
+      const re = new RegExp(`\\b${word}\\b`, 'i');
+      const injected = original.replace(re, `<span class="ch-lang-flicker flickering">${foreign}</span>`);
+      para.innerHTML = injected;
+      if (++step >= maxSteps) {
+        clearInterval(flicker);
+        setTimeout(() => { if (para.isConnected) para.innerHTML = original; }, 350);
+      }
+    }, 110);
+  }
+
+  // ── INK BLEED on a word ──
+  function spawnInkBleed(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 40);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const original = para.innerHTML;
+    const textNode = para.textContent;
+    const words = textNode.split(' ').filter(w => w.length > 4);
+    if (!words.length) return;
+    const word = words[Math.floor(Math.random() * words.length)].replace(/[^\w]/g,'');
+    const re = new RegExp(`\\b${word}\\b`);
+    const injected = original.replace(re, `<span class="ch-ink-bleed bleeding">${word}</span>`);
+    if (injected !== original) {
+      para.innerHTML = injected;
+      setTimeout(() => { if (para.isConnected) para.innerHTML = original; }, 1800 + Math.random() * 1400);
+    }
+  }
+
+  // ── SPECTRAL GHOST WORD (translation hovers above) ──
+  function spawnSpectral(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 60);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const original = para.innerHTML;
+    const entries = Object.entries(LANG_MAP);
+    const [engWord, translations] = entries[Math.floor(Math.random() * entries.length)];
+    const ghost = translations[Math.floor(Math.random() * translations.length)];
+    const re = new RegExp(`\\b${engWord}\\b`, 'i');
+    if (!re.test(para.textContent)) return;
+    const injected = original.replace(re, match =>
+      `<span class="ch-spectral" data-ghost="${ghost}">${match}</span>`);
+    if (injected === original) return;
+    para.innerHTML = injected;
+    // trigger haunting class after brief delay
+    setTimeout(() => {
+      const el = para.querySelector('.ch-spectral');
+      if (el) el.classList.add('haunting');
+    }, 80);
+    setTimeout(() => { if (para.isConnected) para.innerHTML = original; }, 3500 + Math.random() * 2000);
+  }
+
+  // ── MASTER SCHEDULER ──
+  // ── REDACT: blacks out a full sentence ──
+  const REDACT_CHARS = '████████ ▓▓▓▓▓▓ ░░░░░░░░ ████████';
+  function spawnRedact(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 60);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const original = para.innerHTML;
+    // Find a sentence boundary
+    const sentences = para.textContent.match(/[^.!?]+[.!?]/g);
+    if (!sentences || sentences.length < 2) return;
+    const target = sentences[Math.floor(Math.random() * sentences.length)].trim();
+    if (target.length < 10) return;
+    const redacted = target.replace(/[a-zA-ZÀ-ɏ]+/g, m => '█'.repeat(m.length));
+    const injected = original.replace(target, `<span class="ch-redact">${redacted}</span>`);
+    if (injected === original) return;
+    para.innerHTML = injected;
+    setTimeout(() => { if (para.isConnected) para.innerHTML = original; }, 2800 + Math.random() * 1800);
+  }
+
+  // ── STATIC BURST: paragraph scrambles to glitch chars then restores ──
+  const STATIC_CHARS = ['█','▓','▒','░','▄','▌','▐','×','◆','◇','▲','△','◉','○'];
+  function spawnStaticBurst(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 50);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const original = para.innerHTML;
+    const originalText = para.textContent;
+    let step = 0, maxSteps = 4;
+    para.classList.add('ch-static-burst');
+    const iv = setInterval(() => {
+      if (!para.isConnected) { clearInterval(iv); return; }
+      // Replace ~30% of chars with static
+      para.textContent = [...originalText].map(ch =>
+        ch !== ' ' && Math.random() < 0.3
+          ? STATIC_CHARS[Math.floor(Math.random() * STATIC_CHARS.length)]
+          : ch
+      ).join('');
+      if (++step >= maxSteps) {
+        clearInterval(iv);
+        setTimeout(() => {
+          if (para.isConnected) {
+            para.innerHTML = original;
+            para.classList.remove('ch-static-burst');
+          }
+        }, 120);
+      }
+    }, 90);
+  }
+
+  // ── MARGIN NOTE: faint annotation beside a paragraph ──
+  const MARGIN_NOTES = [
+    "don't finish this", "he was watching", "this part — remember",
+    "stop reading", "someone crossed this out", "i left this for you",
+    "redacted in original", "not how it happened", "she knew",
+    "this line was different", "they erased him here", "trust nothing after this"
+  ];
+  function spawnMarginNote(bodyEl) {
+    // Only show on wide enough viewports
+    if (window.innerWidth < 900) return;
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 40);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    // Don't double-annotate
+    if (para.querySelector('.ch-margin-note')) return;
+    // para needs position:relative
+    const prevPos = para.style.position;
+    para.style.position = 'relative';
+    const note = document.createElement('span');
+    note.className = 'ch-margin-note';
+    note.textContent = MARGIN_NOTES[Math.floor(Math.random() * MARGIN_NOTES.length)];
+    para.appendChild(note);
+    requestAnimationFrame(() => { requestAnimationFrame(() => { note.classList.add('visible'); }); });
+    setTimeout(() => {
+      note.classList.remove('visible');
+      setTimeout(() => {
+        if (note.parentNode) note.remove();
+        para.style.position = prevPos;
+      }, 700);
+    }, 3500 + Math.random() * 2500);
+  }
+
+  // ── CURSOR DRIFT: fake selection highlight drifts over a word ──
+  function spawnCursorDrift(bodyEl) {
+    const paras = [...bodyEl.querySelectorAll('p')].filter(p => p.textContent.length > 40);
+    if (!paras.length) return;
+    const para = paras[Math.floor(Math.random() * paras.length)];
+    const original = para.innerHTML;
+    const words = para.textContent.split(/\s+/).filter(w => w.length > 4);
+    if (!words.length) return;
+    const word = words[Math.floor(Math.random() * words.length)].replace(/[^\w]/g, '');
+    const re = new RegExp(`\\b${word}\\b`);
+    const injected = original.replace(re, `<span class="ch-cursor-drift">${word}</span>`);
+    if (injected === original) return;
+    para.innerHTML = injected;
+    setTimeout(() => { if (para.isConnected) para.innerHTML = original; }, 1800 + Math.random() * 1200);
+  }
+
+  // ── LANG FLICKER WITH RELAPSE ──
+  function spawnLangFlickerRelapse(bodyEl) {
+    const words = [...bodyEl.querySelectorAll('p')].reduce((acc, p) => {
+      const wds = p.textContent.toLowerCase().split(/\s+/);
+      const matches = wds.filter(w => LANG_MAP[w]);
+      if (matches.length) acc.push({ para: p, words: matches });
+      return acc;
+    }, []);
+    if (!words.length) return;
+    const chosen = words[Math.floor(Math.random() * words.length)];
+    const word = chosen.words[Math.floor(Math.random() * chosen.words.length)];
+    const translations = LANG_MAP[word];
+    const para = chosen.para;
+
+    function doFlicker(steps, onDone) {
+      const original = para.innerHTML;
+      let step = 0;
+      const flicker = setInterval(() => {
+        if (!para.isConnected) { clearInterval(flicker); return; }
+        const foreign = translations[Math.floor(Math.random() * translations.length)];
+        const re = new RegExp(`\\b${word}\\b`, 'i');
+        para.innerHTML = original.replace(re, `<span class="ch-lang-flicker flickering">${foreign}</span>`);
+        if (++step >= steps) {
+          clearInterval(flicker);
+          setTimeout(() => {
+            if (para.isConnected) { para.innerHTML = original; if (onDone) onDone(original); }
+          }, 350);
         }
-        return w;
-      }).join(' ');
-      target.textContent = scrambled;
-      if (++frame >= 6) { clearInterval(gi); target.textContent = original; }
-    }, 50);
+      }, 110);
+    }
+
+    const steps = 5 + Math.floor(Math.random() * 5);
+    doFlicker(steps, () => {
+      // relapse — one more stutter 1.5s later
+      setTimeout(() => { if (para.isConnected) doFlicker(2, null); }, 1500);
+    });
+  }
+
+  const EFFECTS = [spawnEye, spawnLangFlickerRelapse, spawnInkBleed, spawnSpectral, spawnRedact, spawnStaticBurst, spawnMarginNote, spawnCursorDrift];
+  const WEIGHTS  = [0.18, 0.25, 0.20, 0.12, 0.10, 0.06, 0.05, 0.04]; // probability weights
+
+  function pickEffect() {
+    const r = Math.random();
+    let acc = 0;
+    for (let i = 0; i < WEIGHTS.length; i++) {
+      acc += WEIGHTS[i];
+      if (r < acc) return EFFECTS[i];
+    }
+    return EFFECTS[0];
+  }
+
+  let lastFire = 0;
+  // Fire effects on idle + on scroll
+  function maybeFireEffect() {
+    const bodyEl = document.getElementById('ch-body');
+    if (!bodyEl || bodyEl.offsetParent === null) return;
+    const now = Date.now();
+    if (now - lastFire < 2200) return; // min 2.2s between effects
+    lastFire = now;
+    pickEffect()(bodyEl);
+  }
+
+  // Scroll trigger
+  let lastScroll = 0;
+  window.addEventListener('scroll', () => {
+    const s = window.scrollY;
+    if (Math.abs(s - lastScroll) > 600) { lastScroll = s; maybeFireEffect(); }
   }, { passive: true });
+
+  // Idle timer — fires every 6-14s during reading
+  function scheduleIdle() {
+    const delay = 6000 + Math.random() * 8000;
+    setTimeout(() => { maybeFireEffect(); scheduleIdle(); }, delay);
+  }
+  scheduleIdle();
+
+  // Also wire into chapter load event — defer so applyChapter is guaranteed defined
+  document.addEventListener('DOMContentLoaded', () => {
+    const origApply = window.applyChapter;
+    if (typeof origApply === 'function') {
+      window.applyChapter = function(...args) {
+        origApply(...args);
+        lastFire = 0; // reset so first effect can fire sooner on new chapter
+      };
+    }
+  });
+
 })();
 </script>
 

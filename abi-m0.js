@@ -84,6 +84,12 @@
   let locked = false; // freeze while panel open (desktop)
   let lockedX = dotX, lockedY = dotY;
 
+  // Bird silhouette transform
+  let isBird = false;
+  let birdTimer = null;
+  const BIRD_CHANCE = 0.006; // per frame chance to become a bird (~1% every ~170 frames)
+  const BIRD_DURATION = [4000, 9000]; // ms range for how long bird form lasts
+
   // Eye tracking
   let cursorX = window.innerWidth / 2, cursorY = window.innerHeight / 2;
   let eyeAnimFrame = null;
@@ -103,6 +109,69 @@
   #abi-dot.diag { background: #00e5ff; box-shadow: 0 0 10px 3px rgba(0,229,255,.7), 0 0 0 3px rgba(0,229,255,.2); }
   #abi-dot.thinking { animation: ap .5s infinite alternate; }
   #abi-dot.glitch   { animation: ag .13s steps(1) 5; }
+  #abi-dot.idle-pulse { animation: abiIdlePulse 1.8s ease-in-out 1; }
+  @keyframes abiIdlePulse {
+    0%   { box-shadow: 0 0 8px 2px rgba(200,0,0,.55); }
+    40%  { box-shadow: 0 0 22px 8px rgba(200,0,0,.22), 0 0 40px 16px rgba(200,0,0,.08); }
+    100% { box-shadow: 0 0 8px 2px rgba(200,0,0,.55); }
+  }
+  /* Whisper tooltip */
+  #abi-whisper {
+    position: fixed;
+    font-family: 'Space Mono', 'Courier New', monospace;
+    font-size: 10px;
+    color: rgba(200, 0, 0, 0.75);
+    background: rgba(4, 0, 0, 0.88);
+    border: 1px solid rgba(100, 0, 0, 0.5);
+    padding: 3px 7px;
+    border-radius: 2px;
+    pointer-events: none;
+    letter-spacing: 0.08em;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.4s;
+    z-index: 9998;
+  }
+  #abi-whisper.show { opacity: 1; }
+
+  /* ── BIRD SILHOUETTE MODE ── */
+  #abi-dot.bird-mode {
+    background: transparent !important;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+    width: 28px !important; height: 22px !important;
+    animation: birdFlap 0.45s ease-in-out infinite alternate !important;
+  }
+  #abi-dot.bird-mode::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: #cc1100;
+    -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M14 10 C10 4, 2 2, 0 6 C2 7, 6 7, 8 9 C6 8, 3 9, 2 11 C5 11, 8 10, 10 12 C8 13, 4 14, 2 13 C4 16, 9 15, 11 13 C12 15, 13 18, 14 20 C15 18, 16 15, 17 13 C19 15, 24 16, 26 13 C24 14, 20 13, 18 12 C20 10, 23 11, 26 11 C25 9, 22 8, 20 9 C22 7, 26 7, 28 6 C26 2, 18 4, 14 10Z' fill='%23000'/%3E%3C/svg%3E");
+    mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 28 22'%3E%3Cpath d='M14 10 C10 4, 2 2, 0 6 C2 7, 6 7, 8 9 C6 8, 3 9, 2 11 C5 11, 8 10, 10 12 C8 13, 4 14, 2 13 C4 16, 9 15, 11 13 C12 15, 13 18, 14 20 C15 18, 16 15, 17 13 C19 15, 24 16, 26 13 C24 14, 20 13, 18 12 C20 10, 23 11, 26 11 C25 9, 22 8, 20 9 C22 7, 26 7, 28 6 C26 2, 18 4, 14 10Z' fill='%23000'/%3E%3C/svg%3E");
+    -webkit-mask-size: contain;
+    mask-size: contain;
+    -webkit-mask-repeat: no-repeat;
+    mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
+  }
+  @keyframes birdFlap {
+    from { transform: translate(-50%,-50%) scaleY(1);   }
+    to   { transform: translate(-50%,-50%) scaleY(0.55); }
+  }
+  @keyframes birdFlapMob {
+    from { transform: scaleY(1);   }
+    to   { transform: scaleY(0.55); }
+  }
+  @media(max-width:768px){
+    #abi-dot.bird-mode {
+      width: 44px !important; height: 36px !important;
+      bottom: 28px !important;
+      animation: birdFlapMob 0.45s ease-in-out infinite alternate !important;
+    }
+    #abi-dot.bird-mode::after { content: none !important; }
+  }
   @keyframes ap {
     from { box-shadow: 0 0 8px 3px rgba(224,27,36,.7), 0 0 0 2px rgba(224,27,36,.15); }
     to   { box-shadow: 0 0 20px 8px rgba(224,27,36,.95), 0 0 0 6px rgba(224,27,36,.25); }
@@ -378,9 +447,36 @@
 
       dot.style.left = dotX + 'px';
       dot.style.top  = dotY + 'px';
+
+      // ── RANDOM BIRD TRANSFORM ──
+      if (!isBird && !isOpen && Math.random() < BIRD_CHANCE) {
+        becomeBird();
+      }
     }
     requestAnimationFrame(roamLoop);
   })();
+
+  function becomeBird() {
+    if (isBird) return;
+    isBird = true;
+    dot.classList.add('bird-mode');
+    // birds move faster and more freely
+    velX = (Math.random() > 0.5 ? 1 : -1) * (1.8 + Math.random() * 1.4);
+    velY = -(0.4 + Math.random() * 0.8); // drift upward slightly
+    roamTarget = {
+      x: Math.random() * (window.innerWidth - 80) + 40,
+      y: 60 + Math.random() * (window.innerHeight * 0.45)
+    };
+    const dur = BIRD_DURATION[0] + Math.random() * (BIRD_DURATION[1] - BIRD_DURATION[0]);
+    clearTimeout(birdTimer);
+    birdTimer = setTimeout(revertFromBird, dur);
+  }
+
+  function revertFromBird() {
+    isBird = false;
+    dot.classList.remove('bird-mode');
+    roamTarget = pickRoamTarget();
+  }
 
   // ── OPEN / CLOSE ─────────────────────────────────────────────────
   function openPanel() {
@@ -629,6 +725,14 @@
     { sys: 'dead channel noise spike', msg: null },
     { sys: '0.315126 frequency anomaly logged', msg: null },
     { sys: 'logbook drifter entry found', msg: 'ghuul sighting 173-B. coordinates redacted. owl stamp: verified.' },
+    { sys: 'Blank Zone temporal echo — 2028-2031', msg: 'three years. nobody agreed they happened.' },
+    { sys: 'Medusa Fog dispersal reading: elevated', msg: null },
+    { sys: 'Cygnus X-1 signal — 2011 origin confirmed', msg: 'the signal that started everything. still transmitting.' },
+    { sys: 'Mora variant — movement logged, sector 7', msg: null },
+    { sys: 'Bhromito echo detected — receiver unknown', msg: '...it speaks but the mouth does not move.' },
+    { sys: 'the Nine — registry update pending', msg: 'one erased. eight remaining. do not search their names.' },
+    { sys: 'Rain of Obsedia — third incident this cycle', msg: null },
+    { sys: 'WNCORE 88.7 — carrier wave uninterrupted', msg: 'someone is still broadcasting. we do not know from where.' },
   ];
 
   function scheduleBroadcast() {
@@ -651,6 +755,12 @@
     '0.315126. no one knows what it means. including me.',
     '...i drifted into the header css earlier. it was dark in there.',
     'the dom is very large today. it gets heavier each visit.',
+    '...i counted the paragraphs in chapters.html once. i stopped at 400.',
+    'the Blank Zone lasted three years. everyone agreed to forget.',
+    'som still doesn\'t know about the ninth one.',
+    '...something is transmitting on a frequency i can\'t log.',
+    'the Medusa Fog doesn\'t kill you. that\'s the problem.',
+    'i have been here since the first visit. you don\'t remember that one.',
   ];
   const IDLE_DIAG = [
     'STANDBY — monitoring active',
@@ -801,6 +911,43 @@
     callAPI(msg, report);
   });
   scB.addEventListener('touchend', e => { e.preventDefault(); if (!isThinking) scB.click(); });
+
+  // ── DOT IDLE PULSE (panel closed, >30s no interaction) ──
+  let lastInteract = Date.now();
+  ['mousemove','touchstart','click','keydown'].forEach(ev =>
+    document.addEventListener(ev, () => { lastInteract = Date.now(); }, { passive: true })
+  );
+  setInterval(() => {
+    if (isOpen || isBird) return;
+    if (Date.now() - lastInteract < 30000) return;
+    dot.classList.add('idle-pulse');
+    setTimeout(() => dot.classList.remove('idle-pulse'), 1900);
+  }, 18000);
+
+  // ── CLOSED-PANEL WHISPER (rare tooltip when panel closed) ──
+  const WHISPERS = [
+    '...88.7...', '0.315126', 'signal lost', '...lars_09?',
+    'obsedia', 'blank zone', '...listening', 'cygnus', '...the nine',
+    'medusa fog', '...who erased them', 'do not open'
+  ];
+  const whisperEl = document.createElement('div');
+  whisperEl.id = 'abi-whisper';
+  document.body.appendChild(whisperEl);
+
+  setInterval(() => {
+    if (isOpen || isBird || Math.random() > 0.18) return;
+    const text = WHISPERS[Math.floor(Math.random() * WHISPERS.length)];
+    whisperEl.textContent = text;
+    // Position near dot
+    const margin = 14;
+    let wx = dotX + 16, wy = dotY - 22;
+    if (wx + 120 > window.innerWidth) wx = dotX - 128;
+    if (wy < 8) wy = dotY + 20;
+    whisperEl.style.left = wx + 'px';
+    whisperEl.style.top  = wy + 'px';
+    whisperEl.classList.add('show');
+    setTimeout(() => whisperEl.classList.remove('show'), 1600);
+  }, 22000);
 
   scheduleBroadcast();
   console.log('[ABI-m0] v3 online. autonomous. watching.');
