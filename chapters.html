@@ -227,6 +227,7 @@ user-select:none;
 overflow:visible;
 display:block;
 filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));
+pointer-events:none;
 }
 .lw-cord{stroke:#555;stroke-width:1.5;fill:none;stroke-linecap:round;}
 .lw-arm{stroke:#777;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;}
@@ -416,7 +417,7 @@ box-shadow:0 0 16px rgba(100,0,0,.25);transition:.2s;
 :root[data-theme="sepia"] .entity-message-entity{border-left-color:#8b6600;color:#8b7755;}
 .entity-connection-msg{font-size:.38rem;color:#ffaa66;text-align:center;padding:20px;}
 :root[data-theme="sepia"] .entity-connection-msg{color:#8b7755;}
-#htrig{position:fixed;bottom:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#1a0000;cursor:pointer;z-index:100;transition:.3s;}
+#htrig{position:fixed;bottom:8px;right:8px;width:8px;height:8px;border-radius:50%;background:#1a0000;cursor:pointer;z-index:350;transition:.3s;}
 :root[data-theme="sepia"] #htrig{background:#ddd0b8;}
 #htrig:hover{background:#440000;}
 :root[data-theme="sepia"] #htrig:hover{background:#c0a870;}
@@ -467,7 +468,7 @@ color:var(--bg);
 position:fixed;
 top:calc(var(--header-h,76px) + 10px);
 right:84px;
-z-index:200;
+z-index:350;
 background:rgba(0,0,0,.88);
 border:1px solid #330000;
 color:#550000;
@@ -1720,20 +1721,18 @@ sbEntityBtn.classList.toggle('active', !!(ENTITIES && ENTITIES.currentEntity));
 });</script>
 
 <!-- UNIVERSAL THEME SYNC -->
-<script>function syncGlobalTheme() {
-const theme = parseInt(document.documentElement.getAttribute('data-theme')) || 1;
-if (theme === 3) {
-document.documentElement.setAttribute('data-theme', 'sepia');
-} else {
-document.documentElement.removeAttribute('data-theme');
-if (theme > 1) {
-document.documentElement.setAttribute('data-theme', theme);
-}
-}
-}
-window.addEventListener('DOMContentLoaded', syncGlobalTheme);
-const observer = new MutationObserver(syncGlobalTheme);
-observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });</script>
+<script>
+// Safe theme sync — reads wncore_theme from localStorage, applies it ONCE on load.
+// Does NOT use a MutationObserver (which caused infinite loops when data-theme was mutated).
+(function applyChaptersTheme() {
+  var saved = localStorage.getItem('wncore_theme') || '1';
+  // chapters-lamp-fix will handle sepia separately; just set numeric theme here
+  var sepiaOn = localStorage.getItem('chapters_sepia') === '1';
+  if (!sepiaOn) {
+    document.documentElement.setAttribute('data-theme', saved);
+  }
+})();
+</script>
 
 <!-- chapters-lamp-fix: theme-aware lamp and sepia persistence -->
 <script>(function() {

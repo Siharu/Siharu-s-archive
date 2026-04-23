@@ -831,7 +831,7 @@
     </div>
     <div class="const-body">
       <div class="const-loading" id="const-loading">ACQUIRING SIGNAL...</div>
-      <img id="const-img" src="" alt="constellation" onload="constImgLoaded()" onerror="constImgError()">
+      <img id="const-img" src="" alt="constellation" referrerpolicy="no-referrer" crossorigin="anonymous" onload="constImgLoaded()" onerror="constImgError()">
       <div class="const-overlay"></div>
       <div class="const-info">
         <div class="const-name" id="const-name">—</div>
@@ -1010,50 +1010,50 @@ const CONSTELLATIONS = [
   {
     name: 'CYGNUS — THE SWAN',
     lore: 'Source of SIGNAL_KAGE. Transmission first detected 2011. Cygnus X-1. The signal that started everything.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Cygnus_constellation_map.svg/1280px-Cygnus_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic0601a.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'ORION — THE HUNTER',
     lore: 'Belt coordinates appear in WNCORE encrypted logs. Three stars. Three survivors. Coincidence: unlikely.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Orion_constellation_map.svg/1280px-Orion_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic0601b.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'SCORPIUS — THE SCORPION',
     lore: 'Antares burns red at its heart. The Blank Zone was mapped against Scorpius during the 2028 cover-up.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Scorpius_constellation_map.svg/1280px-Scorpius_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic0402a.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'CASSIOPEIA — THE QUEEN',
     lore: 'W-shape. Five stars. The Moon Dome transmits on a frequency aligned to Cassiopeia\'s declination.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Cassiopeia_constellation_map.svg/1280px-Cassiopeia_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/opo9919a.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'URSA MAJOR — THE GREAT BEAR',
     lore: 'Navigator\'s constellation. Dmitri_15 used it from the oil rig. North is where the signal grows louder.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Ursa_Major_constellation_map.svg/1280px-Ursa_Major_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic0611b.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'LYRA — THE HARP',
     lore: 'Vega. Magnitude 0.03. The WNCORE frequency 88.7 FM is tuned to Vega\'s resonance pattern. Coincidence.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Lyra_constellation_map.svg/1280px-Lyra_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic1307a.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'PERSEUS — THE HERO',
     lore: 'Double cluster. Algol — the Demon Star — blinks every 2.87 days. The same interval as the Obsedia rain cycle.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Perseus_constellation_map.svg/1280px-Perseus_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic0515a.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
   {
     name: 'AQUILA — THE EAGLE',
     lore: 'Altair rotates so fast it flattens at the poles. Node 09 found this significant. Reason: classified.',
-    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Aquila_constellation_map.svg/1280px-Aquila_constellation_map.svg.png',
-    credit: 'IAU / Sky & Telescope · Public Domain'
+    img: 'https://esahubble.org/static/archives/images/screen/heic9902b.jpg',
+    credit: 'NASA / ESA / Hubble Heritage · Public Domain'
   },
 ];
 
@@ -1073,6 +1073,13 @@ function showConstellation(idx) {
   const c = CONSTELLATIONS[constIdx];
   const img = document.getElementById('const-img');
   const loading = document.getElementById('const-loading');
+  // Clear any fallback canvas from a previous error
+  const fb = document.getElementById('_const_fallback');
+  if (fb) fb.remove();
+  img.style.display = '';
+  loading.style.flexDirection = '';
+  loading.style.gap = '';
+  loading.textContent = 'ACQUIRING SIGNAL...';
   loading.classList.remove('hidden');
   img.style.opacity = '0';
   img.src = c.img;
@@ -1094,7 +1101,44 @@ function constImgLoaded() {
   document.getElementById('const-img').style.opacity = '1';
 }
 function constImgError() {
-  document.getElementById('const-loading').textContent = 'SIGNAL LOST — RETRY';
+  // Fallback: draw a procedural starfield on the const-body
+  const loading = document.getElementById('const-loading');
+  const img = document.getElementById('const-img');
+  img.style.display = 'none';
+  loading.classList.remove('hidden');
+  loading.style.flexDirection = 'column';
+  loading.style.gap = '12px';
+
+  // Create a canvas starfield fallback
+  const existing = document.getElementById('_const_fallback');
+  if (existing) existing.remove();
+  const cv = document.createElement('canvas');
+  cv.id = '_const_fallback';
+  cv.width = 640; cv.height = 360;
+  cv.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;object-fit:cover;';
+  const ctx2 = cv.getContext('2d');
+  ctx2.fillStyle = '#000';
+  ctx2.fillRect(0, 0, 640, 360);
+  const c = CONSTELLATIONS[constIdx];
+  // Draw ~200 random stars
+  for (let i = 0; i < 200; i++) {
+    const x = Math.random() * 640, y = Math.random() * 360;
+    const r = Math.random() * 1.5 + 0.3;
+    const a = Math.random() * 0.6 + 0.4;
+    ctx2.beginPath();
+    ctx2.arc(x, y, r, 0, Math.PI * 2);
+    ctx2.fillStyle = `rgba(255,${180 + Math.floor(Math.random()*75)},${180 + Math.floor(Math.random()*75)},${a})`;
+    ctx2.fill();
+  }
+  // Label
+  ctx2.font = 'bold 14px monospace';
+  ctx2.fillStyle = 'rgba(200,0,0,0.6)';
+  ctx2.textAlign = 'center';
+  ctx2.fillText('// SIGNAL ACQUIRED — ' + (c ? c.name : ''), 320, 340);
+
+  const constBody = document.querySelector('.const-body');
+  if (constBody) constBody.appendChild(cv);
+  loading.classList.add('hidden');
 }
 
 function nextConstellation()   { showConstellation(constIdx + 1); }
