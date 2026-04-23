@@ -1555,7 +1555,7 @@ isAdmin = true;
 localStorage.setItem('chapters_admin_user', u);
 showFab(); closeLogin(); openUpload();
 } else {
-document.getElementById('li-err').textContent = '
+document.getElementById('li-err').textContent = '// ACCESS DENIED';
 document.getElementById('li-pass').value = '';
 setTimeout(() => document.getElementById('li-err').textContent = '', 2200);
 }
@@ -1623,7 +1623,7 @@ const body = document.getElementById('u-body').value.trim();
 const sid = document.getElementById('u-story').value;
 const stat = document.getElementById('u-status');
 const ibs = collectIBs();
-if (!num || !title || !body) { stat.textContent = '
+if (!num || !title || !body) { stat.textContent = '// All fields required.'; return; }
 stat.textContent = 'Publishing...';
 const { error } = await sb.from('chapters').insert({
 story_id: sid, chapter_num: num, title, content: body,
@@ -1631,8 +1631,8 @@ image_blocks: ibs.length ? ibs : null,
 published_at: new Date().toISOString(),
 published_by: localStorage.getItem('chapters_admin_user') || 'operator',
 });
-if (error) { stat.textContent = '
-stat.textContent = '
+if (error) { stat.textContent = '// Error: ' + error.message; return; }
+stat.textContent = '// Published.';
 document.getElementById('u-ttl').value = '';
 document.getElementById('u-body').value = '';
 document.getElementById('ib-list').innerHTML = ''; ibCount = 0;
@@ -1661,11 +1661,11 @@ if (!editId || !isAdmin) return;
 const title = document.getElementById('e-ttl').value.trim();
 const body = document.getElementById('e-body').value.trim();
 const stat = document.getElementById('e-status');
-if (!title || !body) { stat.textContent = '
+if (!title || !body) { stat.textContent = '// All fields required.'; return; }
 stat.textContent = 'Saving...';
 const { error } = await sb.from('chapters').update({ title, content: body }).eq('id', editId);
-if (error) { stat.textContent = '
-stat.textContent = '
+if (error) { stat.textContent = '// Error: ' + error.message; return; }
+stat.textContent = '// Saved.';
 await loadChapters();
 setTimeout(closeUpload, 1200);
 }
@@ -1673,7 +1673,7 @@ async function deleteChapter() {
 if (!editId || !isAdmin) return;
 if (!confirm('Delete this chapter? Cannot be undone.')) return;
 const { error } = await sb.from('chapters').delete().eq('id', editId);
-if (error) { document.getElementById('e-status').textContent = '
+if (error) { document.getElementById('e-status').textContent = '// Delete failed.'; return; }
 await loadChapters(); closeUpload();
 }
 function openEntityChat() {
