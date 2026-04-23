@@ -273,32 +273,50 @@ color:#660000;
 border-color:#ddd0b8;
 }
 #lamp-widget:hover #lamp-tip{opacity:1;}
-#toolbar{
-position:fixed;
-top:calc(var(--header-h,76px) + 10px);
-right:80px;
-z-index:200;
-display:flex;
-flex-direction:column;
-gap:4px;
-background:rgba(0,0,0,.88);
-border:1px solid #330000;
-padding:6px 5px;
-border-radius:3px;
-transition:background .5s,border-color .5s;
-}
-:root[data-theme="sepia"] #toolbar{background:rgba(253,246,227,.95);border-color:#c0a870;}
-.tb-btn{
-background:transparent;border:1px solid #330000;color:#550000;
-font-family:'Space Mono',monospace;font-size:.38rem;
-padding:5px 7px;cursor:pointer;letter-spacing:1px;transition:.15s;white-space:nowrap;
-}
-:root[data-theme="sepia"] .tb-btn{border:1px solid #c0a870;color:#886644;}
-.tb-btn:hover,.tb-btn.on{border-color:var(--red);color:var(--red);background:rgba(200,0,0,.08);}
 #mob-bar{display:none;padding:8px 12px;background:var(--sb);border-bottom:1px solid var(--brd);gap:8px;align-items:center;}
 #mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:.48rem;padding:8px;outline:none;-webkit-appearance:none;}
-@media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}#toolbar{right:70px;}}
+@media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}}
 @media(min-width:701px){#mob-bar{display:none !important;}}
+/* Entity contact button in sidebar bottom */
+#sb-entity-btn{
+display:none;width:calc(100% - 20px);margin:0 10px 10px;
+padding:8px 10px;background:transparent;
+border:1px solid #331100;color:#664400;
+font-family:'Space Mono',monospace;font-size:.38rem;
+cursor:pointer;letter-spacing:1px;transition:.15s;text-align:left;
+}
+:root[data-theme="sepia"] #sb-entity-btn{border-color:#c0a870;color:#8b6f47;}
+#sb-entity-btn:hover{border-color:#ff6600;color:#ff6600;background:rgba(255,102,0,.06);}
+#sb-entity-btn.active{border-color:#ff6600;color:#ff6600;background:rgba(255,102,0,.08);}
+/* Translator dropdown in reader panel */
+#ro-lang-row{margin-bottom:10px;}
+#ro-lang-select{
+width:100%;background:#000;border:none;border-bottom:1px solid #440000;
+color:#cc8888;font-family:'Space Mono',monospace;font-size:.38rem;
+padding:6px 4px;outline:none;letter-spacing:0.5px;cursor:pointer;
+-webkit-appearance:none;box-sizing:border-box;
+}
+:root[data-theme="sepia"] #ro-lang-select{background:#fdf6e3;border-bottom-color:#ddd0b8;color:#2a1a0a;}
+#ro-translate-status{font-size:.32rem;color:#550000;letter-spacing:1px;margin-top:5px;min-height:14px;}
+:root[data-theme="sepia"] #ro-translate-status{color:#8b6f47;}
+#ro-translate-revert{
+display:none;width:100%;margin-top:6px;padding:5px;
+background:transparent;border:1px dashed #440000;color:#663300;
+font-family:'Space Mono',monospace;font-size:.34rem;cursor:pointer;letter-spacing:1px;
+}
+:root[data-theme="sepia"] #ro-translate-revert{border-color:#c0a870;color:#8b6f47;}
+#ro-translate-revert:hover{border-color:#cc0000;color:#cc0000;}
+/* Font size row inside reader panel */
+.ro-fz-row{display:flex;align-items:center;gap:6px;margin-bottom:10px;}
+.ro-fz-btn{
+padding:4px 10px;background:transparent;border:1px solid #1a0000;color:#440000;
+font-family:'Space Mono',monospace;font-size:.38rem;cursor:pointer;
+letter-spacing:1px;transition:.15s;flex-shrink:0;
+}
+:root[data-theme="sepia"] .ro-fz-btn{border-color:#c0a870;color:#7a4a2a;}
+.ro-fz-btn:hover{border-color:#880000;color:var(--red);background:rgba(200,0,0,.07);}
+.ro-fz-val{flex:1;text-align:center;font-size:.34rem;color:#663333;letter-spacing:1px;}
+:root[data-theme="sepia"] .ro-fz-val{color:#7a4a2a;}
 #afab{
 display:none;position:fixed;bottom:24px;left:24px;z-index:500;
 background:#060000;border:1px solid #550000;color:#770000;
@@ -448,7 +466,7 @@ color:var(--bg);
 #reader-opts-btn{
 position:fixed;
 top:calc(var(--header-h,76px) + 10px);
-right:146px;
+right:84px;
 z-index:200;
 background:rgba(0,0,0,.88);
 border:1px solid #330000;
@@ -463,7 +481,7 @@ border-radius:3px;
 }
 :root[data-theme="sepia"] #reader-opts-btn{background:rgba(253,246,227,.95);border-color:#c0a870;color:#886644;}
 #reader-opts-btn:hover{border-color:var(--red);color:var(--red);}
-@media(max-width:700px){#reader-opts-btn{right:130px;top:calc(var(--header-h,76px)+10px);}}
+@media(max-width:700px){#reader-opts-btn{right:84px;top:calc(var(--header-h,76px)+10px);}}
 #reader-opts-panel{
 display:none;
 position:fixed;
@@ -511,8 +529,8 @@ border-radius:2px;
 body.rm-justify #ch-body p{text-align:justify;}
 body.rm-wide #main{max-width:900px !important;}
 body.rm-narrow #main{max-width:520px !important;}
-body.rm-focus #sidebar,body.rm-focus #toolbar,body.rm-focus #lamp-widget,body.rm-focus #reader-opts-btn{opacity:.05;transition:opacity .4s;}
-body.rm-focus #sidebar:hover,body.rm-focus #toolbar:hover,body.rm-focus #lamp-widget:hover,body.rm-focus #reader-opts-btn:hover{opacity:1;}
+body.rm-focus #sidebar,body.rm-focus #lamp-widget,body.rm-focus #reader-opts-btn{opacity:.05;transition:opacity .4s;}
+body.rm-focus #sidebar:hover,body.rm-focus #lamp-widget:hover,body.rm-focus #reader-opts-btn:hover{opacity:1;}
 #ch-picker-overlay{
 position:fixed;inset:0;z-index:2000;
 background:rgba(2,0,0,0.82);
@@ -737,11 +755,6 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
   </select>
 </div>
 
-<!-- Font size toolbar -->
-<div id="toolbar">
-  <button class="tb-btn" onclick="changeFz(-1)" aria-label="Decrease font size">A−</button>
-  <button class="tb-btn" onclick="changeFz(1)" aria-label="Increase font size">A+</button>
-</div>
 
 <!-- Reader Options Button -->
 <button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ READ</button>
@@ -749,6 +762,13 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
 <!-- Reader Options Panel -->
 <div id="reader-opts-panel">
   <div class="ro-title">// READER OPTIONS</div>
+
+  <div class="ro-section-lbl">FONT SIZE</div>
+  <div class="ro-fz-row">
+    <button class="ro-fz-btn" onclick="changeFz(-1)" aria-label="Decrease font size">A−</button>
+    <span class="ro-fz-val" id="ro-fz-val">NORMAL</span>
+    <button class="ro-fz-btn" onclick="changeFz(1)" aria-label="Increase font size">A+</button>
+  </div>
 
   <div class="ro-section-lbl">FONT FAMILY</div>
   <div class="ro-font-row">
@@ -803,6 +823,49 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     <span class="ro-val" id="ls-val">0</span>
   </div>
   <input type="range" class="ro-slider" id="ls-slider" min="-1" max="4" step="0.5" value="0" oninput="setLetterSpacing(this.value)">
+
+  <hr class="ro-divider">
+
+  <div class="ro-section-lbl">TRANSLATE CHAPTER</div>
+  <div id="ro-lang-row">
+    <select id="ro-lang-select" onchange="translateChapter(this.value)" aria-label="Select language">
+      <option value="">— SELECT LANGUAGE —</option>
+      <option value="ar">Arabic</option>
+      <option value="zh-CN">Chinese (Simplified)</option>
+      <option value="zh-TW">Chinese (Traditional)</option>
+      <option value="hr">Croatian</option>
+      <option value="cs">Czech</option>
+      <option value="da">Danish</option>
+      <option value="nl">Dutch</option>
+      <option value="fi">Finnish</option>
+      <option value="fr">French</option>
+      <option value="de">German</option>
+      <option value="el">Greek</option>
+      <option value="hi">Hindi</option>
+      <option value="hu">Hungarian</option>
+      <option value="id">Indonesian</option>
+      <option value="it">Italian</option>
+      <option value="ja">Japanese</option>
+      <option value="ko">Korean</option>
+      <option value="ms">Malay</option>
+      <option value="no">Norwegian</option>
+      <option value="pl">Polish</option>
+      <option value="pt">Portuguese</option>
+      <option value="ro">Romanian</option>
+      <option value="ru">Russian</option>
+      <option value="sr">Serbian</option>
+      <option value="sk">Slovak</option>
+      <option value="es">Spanish</option>
+      <option value="sv">Swedish</option>
+      <option value="tl">Tagalog</option>
+      <option value="th">Thai</option>
+      <option value="tr">Turkish</option>
+      <option value="uk">Ukrainian</option>
+      <option value="vi">Vietnamese</option>
+    </select>
+    <div id="ro-translate-status"></div>
+    <button id="ro-translate-revert" onclick="revertTranslation()">✕ RESTORE ORIGINAL</button>
+  </div>
 </div>
 
 <!-- Lamp widget (fixed top-right) -->
@@ -880,6 +943,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     </div>
     <div class="sb-title" id="sb-title">ANOTHER SKY</div>
     <div class="sb-list"><div id="ch-list"></div></div>
+    <button id="sb-entity-btn" onclick="openEntityChat()" title="Contact dimensional survivor">📡 DIMENSIONAL CONTACT</button>
   </nav>
 
   <main id="main">
@@ -1464,7 +1528,12 @@ function savePrefs() {
 localStorage.setItem('ch_prefs', JSON.stringify({ sepia: sepiaOn, fz }));
 }
 function changeFz(d) { fz = Math.max(0, Math.min(3, fz+d)); applyFz(); savePrefs(); }
-function applyFz() { ['fs0','fs1','fs2','fs3'].forEach((c,i) => document.body.classList.toggle(c, i===fz)); }
+function applyFz() {
+['fs0','fs1','fs2','fs3'].forEach((c,i) => document.body.classList.toggle(c, i===fz));
+const labels = ['SMALL','NORMAL','LARGE','X-LARGE'];
+const lbl = document.getElementById('ro-fz-val');
+if (lbl) lbl.textContent = labels[fz] || 'NORMAL';
+}
 function showFab() { document.getElementById('afab').style.display = 'block'; }
 function openLogin() {
 if (isAdmin) { openUpload(); return; }
@@ -1643,14 +1712,10 @@ document.getElementById('entity-chat-area').innerHTML = '';
 document.getElementById('entity-chat-area').appendChild(connectDiv);
 }
 document.addEventListener('DOMContentLoaded', () => {
-if (document.getElementById('toolbar')) {
-const chatBtn = document.createElement('button');
-chatBtn.className = 'tb-btn';
-chatBtn.textContent = '📡';
-chatBtn.title = 'Contact dimensional survivor';
-chatBtn.onclick = openEntityChat;
-chatBtn.style.cssText = 'color:#ff6600;border-color:#ff6600!important;';
-document.getElementById('toolbar').appendChild(chatBtn);
+const sbEntityBtn = document.getElementById('sb-entity-btn');
+if (sbEntityBtn) {
+sbEntityBtn.style.display = 'block';
+sbEntityBtn.classList.toggle('active', !!(ENTITIES && ENTITIES.currentEntity));
 }
 });</script>
 
@@ -2232,6 +2297,114 @@ lastFire = 0;
 };
 }
 });
+})();</script>
+<!-- Chapter Translator (free Google Translate, no branding) -->
+<script>(function(){
+'use strict';
+let _originalHTML = null;
+let _translating = false;
+
+function setStatus(msg, isErr) {
+const el = document.getElementById('ro-translate-status');
+if (!el) return;
+el.textContent = msg;
+el.style.color = isErr ? '#cc0000' : '#556655';
+}
+
+function getChapterBody() {
+return document.getElementById('ch-body');
+}
+
+async function translateNode(node, targetLang) {
+// Collect all text nodes from the chapter body
+const walker = document.createTreeWalker(node, NodeFilter.SHOW_TEXT, {
+acceptNode: n => n.nodeValue.trim() ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT
+});
+const textNodes = [];
+while (walker.nextNode()) textNodes.push(walker.currentNode);
+if (!textNodes.length) return;
+
+// Batch texts (join with sentinel to preserve boundaries)
+const SENTINEL = '\n|||SEP|||\n';
+// Split into chunks of max 4500 chars to stay inside URL limits
+const chunks = [];
+let buf = [], bufLen = 0;
+for (const tn of textNodes) {
+const t = tn.nodeValue;
+if (bufLen + t.length > 4500 && buf.length) {
+chunks.push(buf.slice());
+buf = []; bufLen = 0;
+}
+buf.push(tn);
+bufLen += t.length;
+}
+if (buf.length) chunks.push(buf);
+
+for (let ci = 0; ci < chunks.length; ci++) {
+const group = chunks[ci];
+const joined = group.map(n => n.nodeValue).join(SENTINEL);
+const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
+setStatus(`TRANSLATING… (${ci+1}/${chunks.length})`);
+const res = await fetch(url);
+if (!res.ok) throw new Error('translate fetch failed');
+const data = await res.json();
+// data[0] is array of [translatedSegment, originalSegment, ...]
+const translated = data[0].map(s => s[0]).join('');
+const parts = translated.split('|||SEP|||');
+group.forEach((tn, i) => { tn.nodeValue = (parts[i] !== undefined ? parts[i] : tn.nodeValue); });
+}
+}
+
+window.translateChapter = async function(lang) {
+if (_translating) return;
+const body = getChapterBody();
+if (!body) return;
+// Reset to original first
+if (_originalHTML !== null) {
+body.innerHTML = _originalHTML;
+_originalHTML = null;
+document.getElementById('ro-translate-revert').style.display = 'none';
+document.getElementById('ro-translate-status').textContent = '';
+}
+if (!lang) return; // user selected placeholder
+_translating = true;
+_originalHTML = body.innerHTML;
+document.getElementById('ro-translate-revert').style.display = 'block';
+try {
+await translateNode(body, lang);
+const langName = document.getElementById('ro-lang-select').options[document.getElementById('ro-lang-select').selectedIndex].text;
+setStatus('✓ TRANSLATED TO ' + langName.toUpperCase());
+} catch(e) {
+setStatus('TRANSLATION FAILED — TRY AGAIN', true);
+// revert silently
+body.innerHTML = _originalHTML;
+_originalHTML = null;
+document.getElementById('ro-translate-revert').style.display = 'none';
+document.getElementById('ro-lang-select').value = '';
+}
+_translating = false;
+};
+
+window.revertTranslation = function() {
+const body = getChapterBody();
+if (!body || _originalHTML === null) return;
+body.innerHTML = _originalHTML;
+_originalHTML = null;
+document.getElementById('ro-translate-revert').style.display = 'none';
+document.getElementById('ro-translate-status').textContent = '';
+document.getElementById('ro-lang-select').value = '';
+};
+
+// Auto-revert when chapter changes
+const origApply = window.applyChapter;
+if (typeof origApply === 'function') {
+window.applyChapter = function(...args) {
+revertTranslation();
+return origApply(...args);
+};
+}
+// Also hook chapter navigation events in case applyChapter is defined later
+document.addEventListener('chapterchange', () => { window.revertTranslation && window.revertTranslation(); });
 })();</script>
 
 </body>
