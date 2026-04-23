@@ -8,6 +8,7 @@
   <meta name="description" content="Read the psychological horror novel Another Sky chapter by chapter. Follow Som through Dhaka as reality slowly unravels around him.">
   <meta name="keywords" content="psychological horror novel, cosmic horror fiction, ARG story, Another Sky, Siharu archive, Dhaka horror">
   <title>Chapters — LOGBOOK DRIFTERS Archives</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="mobile-universal.js"></script>
   <link rel="stylesheet" href="style.css">
   <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
@@ -1203,8 +1204,7 @@ pickerPendingIdx = idx;
 document.getElementById('ch-picker-num').textContent = `CHAPTER ${String(ch.chapter_num).padStart(2,'0')}`;
 document.getElementById('ch-picker-title').textContent = ch.title;
 const raw = (ch.content || '').replace(/\[IMG[^\]]*\]/gi, '').trim();
-const sentences = raw.match(/[^.!?
-]+[.!?]/g) || [];
+const sentences = raw.match(/[^.!?\n]+[.!?]/g) || [];
 const teaser = sentences.slice(0, 2).join(' ').trim() || raw.slice(0, 180);
 document.getElementById('ch-picker-teaser').textContent = teaser || '— no preview available —';
 const dateStr = ch.published_at ? new Date(ch.published_at).toDateString().toUpperCase() : '';
