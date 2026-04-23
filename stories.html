@@ -2,9 +2,11 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
+  <meta name="color-scheme" content="dark light">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="description" content="Survivor dossiers and lore documents from the SIHARU ARG. Explore characters, transmissions, and hidden lore from the Another Sky universe.">
   <title>Stories — WNcore Archives</title>
+  <script src="mobile-universal.js"></script>
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="stories.css">
   <link rel="stylesheet" href="stories-theme.css">
@@ -16,7 +18,7 @@
   <script src="world.js"></script>
   <script src="lore.js"></script>
   <script src="accessibility.js"></script>
-  <script src="wrongness.js"></script>
+  <script src="wrongness.js" defer></script>
   <script>
     (function() {
       var saved = parseInt(localStorage.getItem('wncore_theme') || '1');
@@ -24,26 +26,17 @@
     })();
   </script>
 
+  <!-- 23.8103° N, 90.4125° E — BLANK ZONE GRID REF — SECTOR 7-B — NODE 09 ACTIVE -->
+
   <style>
     /* ═══════════════════════════════════════════════════════════
        STORIES.HTML INLINE STYLE — SINGLE SOURCE OF TRUTH
-       
-       RULE: This block owns ONLY:
-         1. CSS custom property definitions (:root + theme vars)
-         2. Base structural rules unique to this page
-         3. light-mode overrides
-         4. @media responsive fixes
-       
-       ALL [data-theme] overrides for named classes live in
-       stories-theme.css. Never duplicate them here.
     ═══════════════════════════════════════════════════════════ */
 
-    /* ── CSS VARIABLES — 4 themes ── */
     :root, [data-theme="1"] {
       --red:#ff0000; --dred:#440000; --bg:#040000; --text:#ccbbbb;
       --card-bg:#080000; --card-border:#cc0000; --heading-color:#ffffff;
       --syn-bg:rgba(0,0,0,0.25); --syn-text:#ffffff; --accent:#ff0000;
-      /* cassette tokens — used by stories.css, themed in stories-theme.css */
       --cass-bg: linear-gradient(135deg,#1c1c1c 0%,#111 50%,#181818 100%);
       --cass-border: #2a2a2a;
       --cass-btn-from:#2a2a2a; --cass-btn-to:#111;
@@ -57,6 +50,15 @@
       --cass-freq-color:#440000;
       --cass-label-color:#440000; --cass-label-border:#440000;
       --cass-status-color:#440000;
+      /* rain tokens */
+      --rain-primary: rgba(210,0,0,0.95);
+      --rain-mid: rgba(120,0,0,0.45);
+      --rain-angle: 18deg;
+      --rain-secondary: rgba(180,0,0,0.9);
+      --rain-sec-mid: rgba(100,0,0,0.4);
+      /* cloud tokens */
+      --cloud-tint: rgba(0,0,0,0.0);
+      --cloud-opacity: 0.6;
     }
     [data-theme="2"] {
       --red:#c8001e; --dred:#7d000f; --bg:#f4f1eb; --text:#1a1a1a;
@@ -75,6 +77,15 @@
       --cass-freq-color:#7d000f;
       --cass-label-color:#7d000f; --cass-label-border:#d0ccc4;
       --cass-status-color:#7d000f;
+      /* rain — dark ink on newsprint, diagonal */
+      --rain-primary: rgba(30,10,10,0.88);
+      --rain-mid: rgba(80,20,20,0.5);
+      --rain-angle: 22deg;
+      --rain-secondary: rgba(200,0,30,0.7);
+      --rain-sec-mid: rgba(120,0,20,0.35);
+      /* clouds — sepia tinted */
+      --cloud-tint: rgba(200,180,140,0.18);
+      --cloud-opacity: 0.55;
     }
     [data-theme="3"] {
       --red:#c8902a; --dred:#6b4c2a; --bg:#1c1410; --text:#e8dcc8;
@@ -93,6 +104,15 @@
       --cass-freq-color:#6b4c2a;
       --cass-label-color:#6b4c2a; --cass-label-border:#3a2010;
       --cass-status-color:#6b4c2a;
+      /* rain — amber/golden streaks */
+      --rain-primary: rgba(200,144,42,0.9);
+      --rain-mid: rgba(120,80,20,0.45);
+      --rain-angle: 16deg;
+      --rain-secondary: rgba(180,120,30,0.7);
+      --rain-sec-mid: rgba(100,60,10,0.35);
+      /* clouds — warm amber tint */
+      --cloud-tint: rgba(200,144,42,0.12);
+      --cloud-opacity: 0.5;
     }
     [data-theme="4"] {
       --red:#ff00a8; --dred:#7b00ff; --bg:#020408; --text:#e0f4ff;
@@ -111,13 +131,24 @@
       --cass-freq-color:#0a4050;
       --cass-label-color:#00f5ff; --cass-label-border:#0a4050;
       --cass-status-color:#0a4050;
+      /* rain — cyan/magenta neon streaks */
+      --rain-primary: rgba(0,245,255,0.85);
+      --rain-mid: rgba(0,120,180,0.4);
+      --rain-angle: 14deg;
+      --rain-secondary: rgba(255,0,168,0.65);
+      --rain-sec-mid: rgba(120,0,80,0.3);
+      /* clouds — cyan tint */
+      --cloud-tint: rgba(0,245,255,0.08);
+      --cloud-opacity: 0.35;
     }
     body.light-mode {
       --bg:#f2eded; --text:#1a0000; --card-bg:#fdf7f7; --card-border:#cc0000;
       --syn-bg:rgba(255,250,250,0.35); --syn-text:#000000;
+      --rain-primary: rgba(0,0,0,0.82); --rain-mid: rgba(0,0,0,0.4);
+      --rain-angle: 24deg;
+      --rain-secondary: rgba(100,0,0,0.7); --rain-sec-mid: rgba(60,0,0,0.3);
     }
 
-    /* ── BASE BODY (theme 1 default, themes 2/3/4 in stories-theme.css) ── */
     body {
       background:var(--bg); color:var(--text);
       font-family:'Space Mono',monospace;
@@ -130,17 +161,14 @@
     body.light-mode::before { background:repeating-linear-gradient(0deg,rgba(0,0,0,.01),rgba(0,0,0,.01) 1px,transparent 1px,transparent 2px); }
     #flash-overlay { position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9999; }
 
-    /* ── HEADER ── */
     .logo-siharu { font-family:'Anton',sans-serif;letter-spacing:4px;font-size:1.8rem;color:var(--heading-color);transition:color .3s; }
     body.light-mode .logo-siharu { color:#1a0000; }
     .logo-link { text-decoration:none; }
 
-    /* ── MAIN SECTION ── */
     #stories { padding: 24px 32px 200px; }
     .archive-header h3 { color:var(--red); font-size:.65rem; margin-bottom:8px; letter-spacing:2px; }
     body.light-mode .archive-header h3 { color:#8b0000; }
 
-    /* ── ENTRY CARDS (base — theme fonts in stories-theme.css) ── */
     .entry-card { width:100%; margin-bottom:32px; font-family:'Space Mono',monospace; position:relative; will-change:contents; }
     .entry-title-bar {
       background:var(--card-bg); border:2px solid var(--card-border); border-bottom:none;
@@ -192,32 +220,92 @@
       min-height:320px; will-change:display;
     }
     .rain-layer { position:absolute !important; top:0 !important; left:0 !important; width:100% !important; height:100% !important; pointer-events:none !important; z-index:1 !important; overflow:hidden !important; }
-    .drop { position:absolute; top:-100px; border-radius:0 0 2px 2px; animation:rFall linear infinite; }
+
+    /* Theme-aware rain drops */
+    .drop {
+      position:absolute; top:-100px; border-radius:0 0 2px 2px;
+      animation:rFall linear infinite;
+    }
+    .drop.primary {
+      width:1.5px;
+      background:linear-gradient(to bottom,transparent 0%,var(--rain-mid) 35%,var(--rain-primary) 100%);
+      rotate:var(--rain-angle);
+    }
+    .drop.secondary {
+      width:1.2px;
+      background:linear-gradient(to bottom,transparent 0%,var(--rain-sec-mid) 35%,var(--rain-secondary) 100%);
+      rotate:calc(var(--rain-angle) + 4deg);
+    }
+    /* Legacy support */
     .drop.black { width:1.2px; background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.5) 40%,rgba(10,10,20,.9) 100%); rotate:14deg; }
-    .drop.red { width:1.5px; background:linear-gradient(to bottom,transparent 0%,rgba(120,0,0,.45) 35%,rgba(210,0,0,.95) 100%); rotate:18deg; }
-    body.light-mode .drop.black { background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.35) 40%,rgba(0,0,0,.82) 100%); rotate:24deg; }
-    body.light-mode .drop.red { background:linear-gradient(to bottom,transparent 0%,rgba(80,0,0,.35) 40%,rgba(160,0,0,.8) 100%); rotate:22deg; }
+    .drop.red { width:1.5px; background:linear-gradient(to bottom,transparent 0%,var(--rain-mid) 35%,var(--rain-primary) 100%); rotate:var(--rain-angle); }
+
+    body.light-mode .drop.primary { background:linear-gradient(to bottom,transparent 0%,rgba(0,0,0,.4) 40%,rgba(0,0,0,.85) 100%); rotate:24deg; }
+    body.light-mode .drop.secondary { background:linear-gradient(to bottom,transparent 0%,rgba(80,0,0,.35) 40%,rgba(160,0,0,.8) 100%); rotate:22deg; }
+
     @keyframes rFall {
       0%  { transform:translate(0,0); opacity:0; }
       4%  { opacity:1; }
       93% { opacity:1; }
       100%{ transform:translate(var(--wx,70px),var(--fy,1400px)); opacity:0; }
     }
-    #moon-canvas { position:absolute; top:12px; right:16px; z-index:2; pointer-events:none; border-radius:50%; }
-    .synopsis-box.clouds-bg { background:linear-gradient(180deg,#1a1a2a 0%,#2a2a3a 40%,#1a1a28 100%); }
-    body.light-mode .synopsis-box.clouds-bg { background:linear-gradient(180deg,#b8d4f1 0%,#e8f4f8 40%,#d4e8f0 100%); }
-    .clouds { opacity:.6;pointer-events:none;position:absolute;overflow:hidden;top:0;left:0;right:0;height:100%;z-index:1; }
+
+    /* ── THEME-AWARE CLOUDS ── */
+    .clouds {
+      opacity:var(--cloud-opacity,0.6);
+      pointer-events:none;position:absolute;overflow:hidden;
+      top:0;left:0;right:0;height:100%;z-index:1;
+    }
+    /* Theme 2: sepia-tinted clouds */
+    [data-theme="2"] .clouds { filter: sepia(0.6) saturate(0.4) brightness(0.85); }
+    /* Theme 3: warm amber clouds */
+    [data-theme="3"] .clouds { filter: sepia(0.8) saturate(0.6) brightness(0.75) hue-rotate(-10deg); }
+    /* Theme 4: cyan-tinted clouds */
+    [data-theme="4"] .clouds { filter: hue-rotate(160deg) saturate(1.5) brightness(0.5); }
+
+    /* Cloud tint overlay */
+    .clouds::after {
+      content:'';
+      position:absolute;inset:0;
+      background:var(--cloud-tint,transparent);
+      pointer-events:none;
+      z-index:2;
+    }
+
     .clouds-1,.clouds-2,.clouds-3 { background-repeat:repeat-x;position:absolute;top:0;left:0;right:0;height:500px; }
     .clouds-1 { background-image:url("https://s.cdpn.io/15514/clouds_2.png");animation:cl1 20s infinite linear; }
     .clouds-2 { background-image:url("https://s.cdpn.io/15514/clouds_1.png");animation:cl2 15s infinite linear; }
     .clouds-3 { background-image:url("https://s.cdpn.io/15514/clouds_3.png");animation:cl3 17s infinite linear; }
     @keyframes cl1{to{background-position:-1000px 0}} @keyframes cl2{to{background-position:-1000px 0}} @keyframes cl3{to{background-position:-1579px 0}}
+
+    /* Synopsis box backgrounds — theme-aware */
+    .synopsis-box.clouds-bg {
+      background:linear-gradient(180deg,#1a1a2a 0%,#2a2a3a 40%,#1a1a28 100%);
+    }
+    [data-theme="2"] .synopsis-box.clouds-bg {
+      background:linear-gradient(180deg,#e8e0d0 0%,#f0e8d8 40%,#ece4d0 100%) !important;
+    }
+    [data-theme="3"] .synopsis-box.clouds-bg {
+      background:linear-gradient(180deg,#1c1208 0%,#2a1c10 40%,#1c1208 100%) !important;
+    }
+    [data-theme="4"] .synopsis-box.clouds-bg {
+      background:linear-gradient(180deg,#000408 0%,#020810 40%,#000408 100%) !important;
+    }
+    body.light-mode .synopsis-box.clouds-bg { background:linear-gradient(180deg,#b8d4f1 0%,#e8f4f8 40%,#d4e8f0 100%); }
+
+    #moon-canvas { position:absolute; top:12px; right:16px; z-index:2; pointer-events:none; border-radius:50%; }
     .synopsis-content {
       position:relative; z-index:10;
       padding:26px 28px; text-align:left;
       color:var(--syn-text); font-size:.95rem; line-height:1.75;
       background:var(--syn-bg); transition:background .3s,color .3s; margin:0;
     }
+    /* Theme 2: ensure readable text on light backgrounds */
+    [data-theme="2"] .synopsis-content {
+      background:rgba(255,252,248,0.96) !important;
+      color:#0d0d0d !important;
+    }
+    [data-theme="2"] .synopsis-content strong { color:#c8001e !important; }
     .synopsis-content p { margin-bottom:12px; }
     .synopsis-content strong { color:var(--red); }
     body.light-mode .synopsis-content strong { color:#8b0000; }
@@ -231,10 +319,52 @@
     .chapters-link-btn:hover, .chapters-link-btn:active { background:rgba(200,0,0,.22);box-shadow:0 0 12px rgba(255,0,0,.3); }
     body.light-mode .chapters-link-btn { border-color:#8b0000;color:#8b0000; }
 
-    /* ── GAME TV (base — themes in stories-theme.css) ── */
+    /* ── CASSETTE ── */
+    #cassette-player {
+      position:fixed !important; bottom:24px !important; right:20px !important;
+      z-index:200 !important; cursor:pointer !important;
+      transition:transform .3s cubic-bezier(.23,1,.32,1) !important;
+      transform-style:preserve-3d !important;
+    }
+    #cassette-player:hover { transform:rotateY(-8deg) scale(1.08) !important; }
+    .cass-body {
+      width:clamp(110px,14vw,140px) !important;
+      background:var(--cass-bg) !important; border:3px solid var(--cass-border) !important;
+      border-radius:6px 6px 10px 10px !important; padding:8px !important;
+      box-shadow:inset 0 0 6px rgba(255,0,0,.1),0 6px 24px rgba(0,0,0,.92),0 0 16px rgba(255,0,0,.08) !important;
+      transform:perspective(280px) rotateY(-14deg) rotateX(2deg) !important;
+      position:relative !important;
+    }
+    .cass-glare { position:absolute !important;inset:0 !important;background:linear-gradient(215deg,rgba(255,255,255,.08) 0%,transparent 40%,transparent 60%,rgba(255,255,255,.02) 100%) !important;border-radius:6px 6px 10px 10px !important;pointer-events:none !important; }
+    .cass-label { text-align:center !important;font-size:.28rem !important;color:var(--cass-label-color) !important;letter-spacing:2px !important;margin-bottom:5px !important;padding-bottom:3px !important;border-bottom:1px solid var(--cass-label-border) !important;text-transform:uppercase !important;opacity:.8 !important; }
+    .cass-window { background:#050505 !important;border:2px solid var(--cass-window-border) !important;border-radius:3px !important;padding:6px !important;margin-bottom:5px !important;position:relative !important;overflow:hidden !important;min-height:48px !important;display:flex !important;flex-direction:column !important;justify-content:center !important; }
+    .cass-reels { display:flex !important;justify-content:space-between !important;align-items:center !important;padding:0 4px !important;gap:8px !important; }
+    .cass-reel-container { display:flex !important;flex-direction:column !important;align-items:center !important;gap:2px !important; }
+    .cass-reel { width:18px !important;height:18px !important;border-radius:50% !important;border:2px solid var(--cass-reel-border) !important;background:radial-gradient(circle at 30% 30%,var(--cass-reel-from),var(--cass-reel-mid),var(--cass-reel-to)) !important;animation:reelSpin 2.2s linear infinite !important;animation-play-state:paused !important;position:relative !important; }
+    .cass-reel.spinning { animation-play-state:running !important; }
+    .cass-reel::before { content:'' !important;position:absolute !important;inset:3px !important;border:1px dashed #333 !important;border-radius:50% !important;opacity:.6 !important; }
+    .cass-tape-line { height:1px !important;background:linear-gradient(90deg,transparent,var(--cass-tape-color),transparent) !important;width:16px !important; }
+    .cass-status { display:flex !important;align-items:center !important;justify-content:center !important;gap:6px !important;margin-top:3px !important;font-size:.26rem !important;color:var(--cass-status-color) !important;letter-spacing:1px !important; }
+    .cass-dot { width:5px !important;height:5px !important;border-radius:50% !important;background:var(--red) !important;box-shadow:0 0 5px var(--red),inset 0 0 3px rgba(255,255,255,.3) !important;animation:dp 2.2s ease-in-out infinite !important; }
+    .cass-dot.off { background:#1a1a1a !important;box-shadow:none !important;animation:none !important;opacity:.4 !important; }
+    .cass-track-name { font-size:.44rem !important;color:#fff !important;letter-spacing:.5px !important;text-align:center !important;font-weight:bold !important;text-transform:uppercase !important;overflow:hidden !important;white-space:nowrap !important;text-overflow:ellipsis !important;max-width:58px !important;background:rgba(0,0,0,.65) !important;padding:4px 7px !important;border-radius:2px !important;line-height:1 !important; }
+    .cass-freq { font-size:.26rem !important;color:var(--cass-freq-color) !important;letter-spacing:1px !important;text-align:center !important;margin-top:4px !important;display:flex !important;align-items:center !important;justify-content:center !important;gap:4px !important; }
+    .freq-bar { height:6px !important;width:2px !important;background:var(--cass-freq-color) !important;border-radius:1px !important;animation:freqBounce .4s ease-in-out infinite !important;opacity:.6 !important; }
+    .freq-bar:nth-child(1){animation-delay:0s !important}.freq-bar:nth-child(2){animation-delay:.1s !important}.freq-bar:nth-child(3){animation-delay:.2s !important}.freq-bar:nth-child(4){animation-delay:.1s !important}
+    .cass-controls { display:flex !important;gap:3px !important;margin-top:5px !important; }
+    .cass-btn { flex:1 !important;padding:5px 3px !important;font-size:.55rem !important;font-weight:bold !important;background:linear-gradient(180deg,var(--cass-btn-from) 0%,var(--cass-btn-to) 100%) !important;border:2px outset var(--cass-btn-border) !important;border-radius:3px !important;color:var(--cass-btn-color) !important;cursor:pointer !important;transition:all .1s !important;text-transform:uppercase !important;letter-spacing:.5px !important;box-shadow:0 2px 4px rgba(0,0,0,.6) !important;-webkit-tap-highlight-color:transparent !important; }
+    .cass-btn:hover { background:linear-gradient(180deg,#3a3a3a 0%,#1a1a1a 100%) !important;border-color:var(--red) !important;box-shadow:0 2px 6px rgba(0,0,0,.8),0 0 8px rgba(255,0,0,.2) !important;transform:translateY(-1px) !important; }
+    .cass-btn:active { border-style:inset !important;transform:translateY(0) !important;box-shadow:inset 0 2px 4px rgba(0,0,0,.6),0 0 4px rgba(255,0,0,.1) !important; }
+
+    @keyframes reelSpin { from{transform:rotate(0deg)} to{transform:rotate(360deg)} }
+    @keyframes dp { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:.4;transform:scale(.8)} }
+    @keyframes freqBounce { 0%,100%{height:2px !important} 50%{height:8px !important} }
+    body.light-mode .cass-track-name { color:#6a5010 !important; }
+
+    /* ── STORY TV ── */
     #story-tv { position:fixed;bottom:24px;left:20px;z-index:200;cursor:pointer;transition:transform .2s,filter .2s; }
     #story-tv:hover { transform:scale(1.05);filter:brightness(1.18); }
-    .stv-body { width:clamp(82px,11vw,100px);background:linear-gradient(135deg,var(--dred),var(--dred),rgba(26,5,5,0.8));border:3px solid var(--card-border);border-radius:8px 8px 12px 12px;padding:6px;box-shadow:inset 0 0 8px rgba(255,0,0,.1),0 4px 20px rgba(0,0,0,.9);transform:perspective(200px) rotateY(-10deg);position:relative; }
+    .stv-body { width:clamp(82px,11vw,100px);background:linear-gradient(135deg,var(--dred),var(--dred),rgba(26,5,5,.8));border:3px solid var(--card-border);border-radius:8px 8px 12px 12px;padding:6px;box-shadow:inset 0 0 8px rgba(255,0,0,.1),0 4px 20px rgba(0,0,0,.9);transform:perspective(200px) rotateY(-10deg);position:relative; }
     .stv-badge { position:absolute;top:-6px;right:-6px;background:var(--red);color:#000;font-family:'Space Mono',monospace;font-size:.28rem;padding:2px 5px;font-weight:bold;letter-spacing:1px;box-shadow:0 0 6px rgba(255,0,0,.8);animation:bp 2s infinite; }
     @keyframes bp{0%,100%{opacity:1}50%{opacity:.5}}
     .stv-screen { background:#000;border:2px solid var(--card-border);border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
@@ -242,15 +372,13 @@
     .stv-glare { position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,transparent 50%);pointer-events:none; }
     .stv-label { text-align:center;font-family:'Space Mono',monospace;font-size:.26rem;color:var(--dred);letter-spacing:2px;margin-top:3px; }
 
-    /* ── FLIP PHONE TRIGGER (base) ── */
+    /* ── FLIP PHONE ── */
     #flip-phone-trigger { position:fixed;left:20px;bottom:clamp(110px,18vh,160px);z-index:200;cursor:pointer;transition:transform .15s; }
     #flip-phone-trigger:hover { transform:scale(1.04); }
     .fpt-body { background:var(--bg);border:1px solid var(--card-border);border-top:2px solid var(--red);border-radius:2px;padding:5px 8px;text-align:center;box-shadow:0 0 8px rgba(255,0,0,.1);min-width:54px; }
     .fpt-label { font-size:.3rem;color:var(--dred);letter-spacing:2px;display:block;margin-bottom:1px; }
     .fpt-icon { display:none; }
     .fpt-blink { font-size:.28rem;color:var(--red);letter-spacing:1px;animation:bp 1.8s infinite;display:block; }
-
-    /* ── FLIP PHONE MODAL (base) ── */
     #flip-phone-modal { display:none;position:fixed;inset:0;z-index:9000;background:rgba(0,0,0,.96);align-items:center;justify-content:center;padding:16px; }
     #flip-phone-modal.open { display:flex; }
     .flip-phone-shell { width:min(260px,90vw);background:var(--bg);border:1px solid var(--card-border);border-top:2px solid var(--red);border-radius:2px;box-shadow:0 0 24px rgba(255,0,0,.18);overflow:hidden; }
@@ -264,22 +392,16 @@
     .fp-bottom { padding:10px 14px;background:#040000; }
     .fp-label { font-size:.34rem;color:var(--dred);letter-spacing:2px;margin-bottom:5px;display:block; }
     .fp-input-row { display:flex;gap:6px; }
-    #fp-code-input {
-      flex:1;background:#000;border:none;border-bottom:1px solid var(--dred);
-      color:var(--red);font-family:'Space Mono',monospace;
-      font-size:16px;
-      padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;
-      -webkit-appearance: none;
-    }
+    #fp-code-input { flex:1;background:#000;border:none;border-bottom:1px solid var(--dred);color:var(--red);font-family:'Space Mono',monospace;font-size:16px;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;-webkit-appearance:none; }
     #fp-code-input:focus { border-bottom-color:var(--red); }
     #fp-code-input::placeholder { color:var(--dred);font-size:.45rem; }
     .fp-submit { background:transparent;border:1px solid var(--dred);color:var(--dred);font-family:'Space Mono',monospace;font-size:.5rem;padding:7px 12px;cursor:pointer;transition:.15s; }
     .fp-submit:hover { border-color:var(--red);color:var(--red); }
     .fp-close-row { text-align:center;padding:6px;background:#030000;border-top:1px solid #1a0000; }
-    .fp-close-btn { background:transparent;border:none;color:var(--dred);font-family:'Space Mono',monospace;font-size:.36rem;cursor:pointer;letter-spacing:1px; padding:8px 16px; }
+    .fp-close-btn { background:transparent;border:none;color:var(--dred);font-family:'Space Mono',monospace;font-size:.36rem;cursor:pointer;letter-spacing:1px;padding:8px 16px; }
     .fp-close-btn:hover { color:var(--red); }
 
-    /* ── GAME MODAL (base) ── */
+    /* ── GAME MODAL ── */
     #game-modal { display:none;position:fixed;inset:0;z-index:8000;background:rgba(0,0,0,.97);align-items:center;justify-content:center;padding:12px; }
     #game-modal.open { display:flex; }
     #game-box { width:min(520px,98vw);max-height:96dvh;background:var(--bg);border:2px solid var(--card-border);border-top:3px solid var(--red);display:flex;flex-direction:column;overflow:hidden; }
@@ -288,8 +410,8 @@
     .gm-close { background:transparent;border:1px solid var(--dred);color:var(--dred);font-family:'Space Mono',monospace;font-size:.42rem;padding:5px 12px;cursor:pointer;transition:.15s; }
     .gm-close:hover { border-color:var(--red);color:var(--red); }
     #gm-menu { flex:1;overflow-y:auto;padding:10px;display:flex;flex-direction:column;gap:7px; }
-    .gm-btn { padding:13px 14px;background:rgba(255,0,0,0.05);border:1px solid var(--card-border);border-left:3px solid transparent;color:var(--dred);font-family:'Space Mono',monospace;font-size:.46rem;cursor:pointer;text-align:left;transition:.15s;letter-spacing:1px; -webkit-tap-highlight-color:transparent; }
-    .gm-btn:hover, .gm-btn:active { border-color:var(--red);border-left-color:var(--red);color:var(--red);background:rgba(255,0,0,0.1); }
+    .gm-btn { padding:13px 14px;background:rgba(255,0,0,.05);border:1px solid var(--card-border);border-left:3px solid transparent;color:var(--dred);font-family:'Space Mono',monospace;font-size:.46rem;cursor:pointer;text-align:left;transition:.15s;letter-spacing:1px;-webkit-tap-highlight-color:transparent; }
+    .gm-btn:hover,.gm-btn:active { border-color:var(--red);border-left-color:var(--red);color:var(--red);background:rgba(255,0,0,.1); }
     .gm-tag { font-size:.32rem;color:var(--dred);display:block;margin-bottom:3px;letter-spacing:2px; }
     .gm-desc { font-size:.36rem;color:var(--dred);display:block;margin-top:3px;line-height:1.5; }
     #gm-loading { display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;min-height:200px; }
@@ -298,81 +420,199 @@
     #gm-game-shell { flex:1;position:relative;display:none; }
     #city-game-canvas { width:100%;height:100%;display:block; }
 
-    /* ════════════════════════════════════════════════════════
-       MOBILE FIXES
-    ════════════════════════════════════════════════════════ */
-    @media (max-width: 600px) {
-      .logo-siharu { font-size: 1.2rem !important; letter-spacing: 2px !important; }
-      #stories { padding: 16px 12px 220px !important; }
-      .archive-header h3 { font-size: .5rem !important; letter-spacing: 1px !important; }
-      .entry-main-title { font-size: clamp(1.1rem, 7vw, 1.5rem) !important; letter-spacing: 1px !important; }
-      [data-theme="4"] .entry-main-title { letter-spacing: 0px !important; }
-      .entry-label { font-size:.28rem !important; letter-spacing: 1px !important; }
-      .entry-subtitle { font-size:.32rem !important; letter-spacing: 1px !important; }
-      .entry-title-text-block { padding: 10px 12px !important; }
-      .entry-tv-mini { display: none !important; }
-      .entry-action-btn { padding: 12px 2px !important; font-size: .32rem !important; letter-spacing: 0.5px !important; }
-      .synopsis-content { padding: 16px 14px !important; font-size: .82rem !important; line-height: 1.65 !important; }
-      [data-theme="2"] .synopsis-content { font-size:.88rem !important; }
-      [data-theme="3"] .synopsis-content { font-size:.88rem !important; }
-      .synopsis-content p { margin-bottom: 10px !important; }
-      .chapters-link-btn { font-size: .5rem !important; padding: 10px 14px !important; display: block !important; text-align: center !important; letter-spacing: 1px !important; }
-      #moon-canvas { width: 50px !important; height: 50px !important; top: 8px !important; right: 8px !important; }
-      #cassette-player { width: 88px !important; right: 10px !important; bottom: 10px !important; padding: 4px 4px 6px !important; }
-      .cass-label { font-size: .22rem !important; }
-      .cass-reel { width: 12px !important; height: 12px !important; }
-      .cass-track-name { font-size: .22rem !important; max-width: 50px !important; }
-      .cass-btn { font-size: .5rem !important; padding: 3px 1px !important; }
-      .cass-freq { font-size: .2rem !important; }
-      #story-tv { bottom: 10px !important; left: 10px !important; }
-      .stv-body { width: 64px !important; padding: 4px !important; }
-      .stv-label { font-size: .2rem !important; }
-      #flip-phone-trigger { left: 10px !important; bottom: 90px !important; }
-      .fpt-body { padding: 4px 6px !important; min-width: 44px !important; }
-      .fpt-label { font-size: .24rem !important; }
-      .fpt-blink { font-size: .22rem !important; }
-      #globe-trigger { top: auto !important; bottom: 90px !important; left: 50% !important; transform: translateX(-50%) !important; }
-      #globe-trigger .globe-mini { width: 26px !important; height: 26px !important; }
-      .globe-label { font-size: .24rem !important; }
-      #site-logs-tab { display: none !important; }
-      .flip-phone-shell { width: min(320px, 96vw) !important; }
-      #fp-output { font-size: .42rem !important; }
-      .fp-submit { font-size: .42rem !important; padding: 10px !important; }
-      #game-box { width: 100vw !important; max-height: 100dvh !important; border-radius: 0 !important; }
-      .gm-btn { padding: 12px 10px !important; font-size: .38rem !important; }
-      .gm-tag { font-size: .28rem !important; }
-      .gm-desc { font-size: .30rem !important; }
-      .gm-hdr span { font-size: .36rem !important; }
+    /* ── CONSTELLATION VIEWER ── */
+    #constellation-modal {
+      display:none; position:fixed; inset:0; z-index:9100;
+      background:rgba(0,0,0,.97); align-items:center; justify-content:center;
+      flex-direction:column; padding:20px;
+    }
+    #constellation-modal.open { display:flex; }
+    .const-shell {
+      width:min(700px,96vw); max-height:90dvh;
+      background:#000; border:1px solid var(--card-border);
+      border-top:2px solid var(--red); display:flex; flex-direction:column;
+      overflow:hidden;
+    }
+    .const-hdr {
+      display:flex; justify-content:space-between; align-items:center;
+      padding:8px 14px; background:#050000; border-bottom:1px solid #1a0000;
+      flex-shrink:0;
+    }
+    .const-hdr-left { display:flex; flex-direction:column; gap:2px; }
+    .const-title { font-family:'Space Mono',monospace; font-size:.42rem; color:var(--red); letter-spacing:3px; }
+    .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:#440000; letter-spacing:2px; }
+    .const-close { background:transparent; border:1px solid #330000; color:#550000; font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
+    .const-close:hover { border-color:var(--red); color:var(--red); }
+    .const-body { position:relative; flex:1; overflow:hidden; min-height:320px; }
+    #const-img {
+      width:100%; height:100%; object-fit:cover;
+      display:block; transition:opacity .4s;
+    }
+    .const-overlay {
+      position:absolute; inset:0;
+      background:linear-gradient(to bottom, transparent 50%, rgba(0,0,0,.9) 100%);
+      pointer-events:none;
+    }
+    .const-info {
+      position:absolute; bottom:0; left:0; right:0;
+      padding:16px 18px; font-family:'Space Mono',monospace;
+    }
+    .const-name { font-size:.6rem; color:var(--red); letter-spacing:3px; margin-bottom:4px; text-transform:uppercase; }
+    .const-lore { font-size:.36rem; color:#886666; letter-spacing:1px; line-height:1.7; }
+    .const-credit { font-size:.26rem; color:#332222; letter-spacing:1px; margin-top:6px; }
+    .const-nav {
+      display:flex; gap:6px; padding:10px 14px;
+      background:#040000; border-top:1px solid #1a0000; flex-shrink:0;
+    }
+    .const-nav-btn {
+      flex:1; padding:10px 6px; background:transparent; border:1px solid #220000;
+      color:#440000; font-family:'Space Mono',monospace; font-size:.4rem;
+      cursor:pointer; letter-spacing:1px; transition:.15s;
+      -webkit-tap-highlight-color:transparent;
+    }
+    .const-nav-btn:hover { border-color:var(--red); color:var(--red); background:rgba(255,0,0,.06); }
+    .const-signal-bar {
+      display:flex; gap:3px; align-items:center; justify-content:center;
+      padding:4px 0; font-size:.28rem; color:#330000; letter-spacing:2px;
+    }
+    .const-dot { width:4px; height:4px; border-radius:50%; background:#330000; }
+    .const-dot.active { background:var(--red); box-shadow:0 0 4px var(--red); }
+    .const-loading {
+      position:absolute; inset:0; background:#000;
+      display:flex; align-items:center; justify-content:center;
+      font-family:'Space Mono',monospace; font-size:.42rem; color:#330000; letter-spacing:3px;
+      transition:opacity .3s;
+    }
+    .const-loading.hidden { opacity:0; pointer-events:none; }
+
+    /* ── SIGNAL BARS ── */
+    .entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;}
+    .entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;}
+    .entry-signal-bar.active{background:#cc0000;}
+    .entry-signal-bar:nth-child(1){height:4px}.entry-signal-bar:nth-child(2){height:7px}.entry-signal-bar:nth-child(3){height:10px}.entry-signal-bar:nth-child(4){height:14px;}
+    #entry-02 .entry-signal-bar.active{animation:_sig_flicker 3s steps(1) infinite;}
+    @keyframes _sig_flicker{0%,90%,100%{background:#cc0000}92%{background:#330000}94%{background:#cc0000}96%{background:#220000}98%{background:#550000}}
+
+    /* ── GHOST TRANSMISSION LAYER ── */
+    #ghost-transmission {
+      position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+      width:min(500px,90vw); pointer-events:none; z-index:50;
+      font-family:'Space Mono',monospace; font-size:.3rem;
+      color:rgba(180,0,0,0.05); letter-spacing:2px; line-height:2;
+      text-align:center; padding-bottom:8px;
+      white-space:nowrap; overflow:hidden;
+    }
+    [data-theme="2"] #ghost-transmission { color:rgba(200,0,30,0.06); }
+    [data-theme="3"] #ghost-transmission { color:rgba(200,144,42,0.06); }
+    [data-theme="4"] #ghost-transmission { color:rgba(0,245,255,0.06); }
+
+    /* ── CURSOR TRAIL ── */
+    .cursor-trail-dot {
+      position:fixed; width:4px; height:4px; border-radius:50%;
+      background:var(--red); pointer-events:none; z-index:9998;
+      transition:opacity .6s; opacity:.7;
     }
 
-    @media (max-width: 380px) {
-      .entry-main-title { font-size: clamp(0.95rem, 7vw, 1.2rem) !important; }
-      #stories { padding: 12px 10px 220px !important; }
-      .synopsis-content { font-size: .78rem !important; }
+    /* ── TYPEWRITER GHOST TEXT ── */
+    #ghost-typewriter {
+      position:fixed; bottom:10px; left:50%; transform:translateX(-50%);
+      font-family:'Space Mono',monospace; font-size:.28rem;
+      color:rgba(120,0,0,0.08); letter-spacing:3px;
+      pointer-events:none; z-index:49; white-space:nowrap;
+      max-width:90vw; overflow:hidden; text-align:center;
+    }
+    [data-theme="4"] #ghost-typewriter { color:rgba(0,245,255,0.07); }
+    [data-theme="3"] #ghost-typewriter { color:rgba(200,144,42,0.07); }
+
+    /* ── HIDDEN MIDNIGHT ENTRY ── */
+    #entry-midnight {
+      display:none; /* shown only 2am-3am or 7th visit */
+    }
+    #entry-midnight .entry-main-title {
+      animation:midnight-flicker 4s steps(1) infinite;
+    }
+    @keyframes midnight-flicker {
+      0%,85%,100%{opacity:1}
+      87%{opacity:0}89%{opacity:1}91%{opacity:0}93%{opacity:1}
     }
 
-    @media (min-width: 601px) and (max-width: 900px) {
-      #stories { padding: 20px 20px 160px !important; }
-      .entry-main-title { font-size: clamp(1.4rem, 4vw, 2rem) !important; }
-      .entry-action-btn { font-size: .36rem !important; }
-      .synopsis-content { font-size: .9rem !important; }
-      #story-tv { left: 14px !important; }
-      #flip-phone-trigger { left: 14px !important; }
-      .stv-body { width: 74px !important; }
+    /* ── MOBILE ── */
+    @media(max-width:600px){
+      .logo-siharu{font-size:1.2rem !important;letter-spacing:2px !important}
+      #stories{padding:16px 12px 220px !important}
+      .archive-header h3{font-size:.5rem !important;letter-spacing:1px !important}
+      .entry-main-title{font-size:clamp(1.1rem,7vw,1.5rem) !important;letter-spacing:1px !important}
+      [data-theme="4"] .entry-main-title{letter-spacing:0px !important}
+      .entry-label{font-size:.28rem !important;letter-spacing:1px !important}
+      .entry-subtitle{font-size:.32rem !important;letter-spacing:1px !important}
+      .entry-title-text-block{padding:10px 12px !important}
+      .entry-tv-mini{display:none !important}
+      .entry-action-btn{padding:12px 2px !important;font-size:.32rem !important;letter-spacing:.5px !important}
+      .synopsis-content{padding:16px 14px !important;font-size:.82rem !important;line-height:1.65 !important}
+      [data-theme="2"] .synopsis-content{font-size:.88rem !important}
+      [data-theme="3"] .synopsis-content{font-size:.88rem !important}
+      .synopsis-content p{margin-bottom:10px !important}
+      .chapters-link-btn{font-size:.5rem !important;padding:10px 14px !important;display:block !important;text-align:center !important;letter-spacing:1px !important}
+      #moon-canvas{width:50px !important;height:50px !important;top:8px !important;right:8px !important}
+      #cassette-player{width:88px !important;right:10px !important;bottom:10px !important;padding:4px 4px 6px !important}
+      .cass-label{font-size:.22rem !important}
+      .cass-reel{width:12px !important;height:12px !important}
+      .cass-track-name{font-size:.22rem !important;max-width:50px !important}
+      .cass-btn{font-size:.5rem !important;padding:3px 1px !important}
+      .cass-freq{font-size:.2rem !important}
+      #story-tv{bottom:10px !important;left:10px !important}
+      .stv-body{width:64px !important;padding:4px !important}
+      .stv-label{font-size:.2rem !important}
+      #flip-phone-trigger{left:10px !important;bottom:90px !important}
+      .fpt-body{padding:4px 6px !important;min-width:44px !important}
+      .fpt-label{font-size:.24rem !important}
+      .fpt-blink{font-size:.22rem !important}
+      #globe-trigger{top:auto !important;bottom:90px !important;left:50% !important;transform:translateX(-50%) !important}
+      #site-logs-tab{display:none !important}
+      .flip-phone-shell{width:min(320px,96vw) !important}
+      #fp-output{font-size:.42rem !important}
+      .fp-submit{font-size:.42rem !important;padding:10px !important}
+      #game-box{width:100vw !important;max-height:100dvh !important;border-radius:0 !important}
+      .gm-btn{padding:12px 10px !important;font-size:.38rem !important}
+      .gm-tag{font-size:.28rem !important}
+      .gm-desc{font-size:.30rem !important}
+      .gm-hdr span{font-size:.36rem !important}
+      .const-shell{width:100vw !important;max-height:100dvh !important}
+      .const-name{font-size:.5rem !important}
+      .const-lore{font-size:.32rem !important}
     }
-
-    @media (max-width: 900px) and (orientation: landscape) and (max-height: 500px) {
-      #stories { padding: 12px 14px 120px !important; }
-      .synopsis-box { min-height: 200px !important; }
-      .synopsis-content { padding: 12px 14px !important; font-size: .78rem !important; }
-      #story-tv { bottom: 8px !important; }
-      #cassette-player { bottom: 8px !important; }
+    @media(max-width:380px){
+      .entry-main-title{font-size:clamp(.95rem,7vw,1.2rem) !important}
+      #stories{padding:12px 10px 220px !important}
+      .synopsis-content{font-size:.78rem !important}
+    }
+    @media(min-width:601px) and (max-width:900px){
+      #stories{padding:20px 20px 160px !important}
+      .entry-main-title{font-size:clamp(1.4rem,4vw,2rem) !important}
+      .entry-action-btn{font-size:.36rem !important}
+      .synopsis-content{font-size:.9rem !important}
+    }
+    @media(max-width:900px) and (orientation:landscape) and (max-height:500px){
+      #stories{padding:12px 14px 120px !important}
+      .synopsis-box{min-height:200px !important}
+      .synopsis-content{padding:12px 14px !important;font-size:.78rem !important}
     }
   </style>
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="twitter:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="twitter:card" content="summary_large_image">
 </head>
 <body>
 
 <div id="flash-overlay"></div>
+
+<!-- Ghost typewriter — barely visible at bottom -->
+<div id="ghost-typewriter"></div>
+
+<!-- Ghost transmission watermark -->
+<div id="ghost-transmission"></div>
 
 <header>
   <div class="header-container">
@@ -399,6 +639,7 @@
 <section id="stories">
   <div class="archive-header"><h3>DECRYPTED_ENTRIES</h3></div>
 
+  <!-- CASSETTE PLAYER -->
   <div id="cassette-player">
     <div class="cass-body">
       <div class="cass-glare"></div>
@@ -427,8 +668,8 @@
         <div class="freq-bar"></div>
       </div>
       <div class="cass-controls">
-        <button class="cass-btn" id="cass-play" onclick="cassToggle()" title="Play/Pause">▶</button>
-        <button class="cass-btn" onclick="cassNext()" title="Next Track">⏭</button>
+        <button class="cass-btn" id="cass-play" title="Play/Pause">▶</button>
+        <button class="cass-btn" id="cass-next" title="Next Track">⏭</button>
       </div>
     </div>
   </div>
@@ -460,21 +701,27 @@
         <div class="entry-num-badge"></div>
         <div class="entry-title-text-block">
           <span class="entry-label">ENTRY_01 · CLASSIFIED · ANOTHER SKY UNIVERSE</span>
-          <div class="entry-main-title">ANOTHER SKY</div>
+          <div class="entry-main-title" id="title-another-sky">ANOTHER SKY</div>
           <span class="entry-subtitle">The sky knows. They know. He does not.</span>
         </div>
         <div class="entry-tv-mini"><canvas id="tv-01"></canvas></div>
+      </div>
+      <div class="entry-signal-bars">
+        <div class="entry-signal-bar active"></div>
+        <div class="entry-signal-bar active"></div>
+        <div class="entry-signal-bar active"></div>
+        <div class="entry-signal-bar active"></div>
       </div>
     </div>
     <div class="entry-actions">
       <button class="entry-action-btn" onclick="toggleEntry('entry-01','rain')">▶ SYNOPSIS</button>
       <button class="entry-action-btn" onclick="location.href='chapters.html?story=another-sky'">📖 CHAPTERS</button>
-      <button class="entry-action-btn" onclick="toggleEntry('entry-01','rain');startCass()">🔊 SIGNAL</button>
+      <button class="entry-action-btn" onclick="openConstellation()">✦ SIGNAL</button>
       <button class="entry-action-btn" onclick="location.href='characters.html'">👤 SURVIVORS</button>
     </div>
     <div class="synopsis-box" id="syn-01">
-      <div class="rain-layer" id="rain-black-01"></div>
-      <div class="rain-layer" id="rain-red-01"></div>
+      <div class="rain-layer" id="rain-primary-01"></div>
+      <div class="rain-layer" id="rain-secondary-01"></div>
       <canvas id="moon-canvas" width="80" height="80"></canvas>
       <div class="synopsis-content">
         <p><strong>Another Sky — The Sky Knows. They Know. He Does Not.</strong></p>
@@ -496,10 +743,16 @@
         <div class="entry-num-badge"></div>
         <div class="entry-title-text-block">
           <span class="entry-label">ENTRY_02 · CLASSIFIED · SIMULUNAS UNIVERSE</span>
-          <div class="entry-main-title">SIMULUNAS</div>
+          <div class="entry-main-title" id="title-simulunas">SIMULUNAS</div>
           <span class="entry-subtitle">The earth split. The machines remained.</span>
         </div>
         <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
+      </div>
+      <div class="entry-signal-bars">
+        <div class="entry-signal-bar active"></div>
+        <div class="entry-signal-bar active"></div>
+        <div class="entry-signal-bar"></div>
+        <div class="entry-signal-bar"></div>
       </div>
     </div>
     <div class="entry-actions">
@@ -514,6 +767,38 @@
         <p>The EVA androids moved without pause. They did not flinch, did not mourn. Where humanity collapsed, machines flourished.</p>
         <p>Only the machines remained — silent inheritors of a world that had forgotten what life once meant.</p>
         <a class="chapters-link-btn" href="chapters.html?story=simulunas">READ THE CHAPTERS →</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN MIDNIGHT ENTRY — appears 2am-3am or on 7th visit -->
+  <div class="entry-card" id="entry-midnight">
+    <div class="entry-title-bar" onclick="toggleEntry('entry-midnight','rain')">
+      <div class="title-bleed"></div>
+      <div class="entry-title-inner">
+        <div class="entry-num-badge" style="background:#0a0a0a;"></div>
+        <div class="entry-title-text-block">
+          <span class="entry-label" style="color:#220000;">ENTRY_?? · CLEARANCE UNKNOWN · ████████ UNIVERSE</span>
+          <div class="entry-main-title" style="color:#1a0000;text-shadow:none;">████████████</div>
+          <span class="entry-subtitle" style="color:#110000;">Signal detected. Source: unknown. Do not open.</span>
+        </div>
+      </div>
+      <div class="entry-signal-bars">
+        <div class="entry-signal-bar active" style="animation:_sig_flicker 1.5s steps(1) infinite;"></div>
+        <div class="entry-signal-bar" style="animation:_sig_flicker 2s steps(1) infinite;"></div>
+        <div class="entry-signal-bar" style="animation:_sig_flicker 1.8s steps(1) infinite;"></div>
+        <div class="entry-signal-bar"></div>
+      </div>
+    </div>
+    <div class="entry-actions">
+      <button class="entry-action-btn" style="color:#220000;">?? UNKNOWN</button>
+      <button class="entry-action-btn" style="color:#220000;cursor:not-allowed;">LOCKED</button>
+    </div>
+    <div class="synopsis-box" id="syn-midnight" style="min-height:160px;">
+      <div class="synopsis-content" style="background:rgba(0,0,0,0.95);color:#330000;">
+        <p style="color:#220000;">You were not supposed to find this.</p>
+        <p style="color:#1a0000;">████ is not ████. The Cygnus signal contains ████████. The nine who were erased ████████████████████████.</p>
+        <p style="color:#150000;">If you are reading this: do not trust the sky.</p>
       </div>
     </div>
   </div>
@@ -533,6 +818,35 @@
     <div class="entry-actions"><button class="entry-action-btn" style="cursor:not-allowed;">LOCKED</button></div>
   </div>
 </section>
+
+<!-- CONSTELLATION MODAL -->
+<div id="constellation-modal">
+  <div class="const-shell">
+    <div class="const-hdr">
+      <div class="const-hdr-left">
+        <div class="const-title">✦ SIGNAL FREQUENCY — STELLAR ARCHIVE</div>
+        <div class="const-subtitle">WNCORE NODE 09 · CYGNUS TRANSMISSION · FM 88.7</div>
+      </div>
+      <button class="const-close" onclick="closeConstellation()">✕ CLOSE</button>
+    </div>
+    <div class="const-body">
+      <div class="const-loading" id="const-loading">ACQUIRING SIGNAL...</div>
+      <img id="const-img" src="" alt="constellation" onload="constImgLoaded()" onerror="constImgError()">
+      <div class="const-overlay"></div>
+      <div class="const-info">
+        <div class="const-name" id="const-name">—</div>
+        <div class="const-lore" id="const-lore">—</div>
+        <div class="const-credit" id="const-credit">NASA / ESA / Hubble · Public Domain</div>
+      </div>
+    </div>
+    <div class="const-signal-bar" id="const-signal-bar"></div>
+    <div class="const-nav">
+      <button class="const-nav-btn" onclick="prevConstellation()">← PREV SIGNAL</button>
+      <button class="const-nav-btn" onclick="randomConstellation()">⟳ RANDOM FREQ</button>
+      <button class="const-nav-btn" onclick="nextConstellation()">NEXT SIGNAL →</button>
+    </div>
+  </div>
+</div>
 
 <!-- GAME MODAL -->
 <div id="game-modal">
@@ -596,86 +910,204 @@
   </div>
 </div>
 
-<audio id="track-abo"    src="audio/Abo_ang_Kalibutan.mp3" class="wncore-audio-track"></audio>
+<!-- AUDIO TRACKS -->
+<audio id="track-abo"    src="audio/Abo_ang_Kalibutan.mp3"       class="wncore-audio-track"></audio>
 <audio id="track-lament" src="audio/Another_Sky_WWIII_Lament.mp3" class="wncore-audio-track"></audio>
-<audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3" class="wncore-audio-track"></audio>
-<audio id="track-echoes" src="audio/Echoes of a family.mp3" class="wncore-audio-track"></audio>
+<audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3"          class="wncore-audio-track"></audio>
+<audio id="track-echoes" src="audio/Echoes of a family.mp3"       class="wncore-audio-track"></audio>
 
 <script src="ticker.js"></script>
-<script> 
-/* ═══════════════════════════════════════════════
-   CASSETTE PLAYER — Dynamic Track Loading
-═══════════════════════════════════════════════ */
+<script>
+/* ═══════════════════════════════════════════════════════════
+   CASSETTE PLAYER — fixed: no double event binding
+═══════════════════════════════════════════════════════════ */
 function loadAudioTracks() {
   const audioElements = document.querySelectorAll('audio.wncore-audio-track');
-  const TRACKS = [];
+  const list = [];
   audioElements.forEach((el) => {
-    const filename = el.src.split('/').pop();
+    const filename = decodeURIComponent(el.src.split('/').pop());
     const displayName = filename
       .replace(/\.mp3$/i, '')
       .replace(/_/g, ' ')
       .replace(/^(\w)/, ch => ch.toUpperCase());
-    TRACKS.push({ el: el, name: displayName });
+    list.push({ el, name: displayName });
     el.volume = 0.6;
-    el.addEventListener('ended', () => cassNext());
   });
-  return TRACKS;
+  return list;
 }
+
 const TRACKS = loadAudioTracks();
-let cassIdx=0, cassPlaying=false;
-TRACKS.forEach((t)=>{ if(t.el){t.el.volume=.6;t.el.addEventListener('ended',()=>cassNext());} });
+let cassIdx = 0, cassPlaying = false;
 
-function cassUI(){
-  const dot=document.getElementById('cass-dot');
-  const nm=document.getElementById('cass-track-name');
-  const pl=document.getElementById('cass-play');
-  const rl=document.getElementById('reel-l');
-  const rr=document.getElementById('reel-r');
-  if(nm && TRACKS[cassIdx]) nm.textContent=TRACKS[cassIdx].name;
-  if(pl) pl.textContent=cassPlaying?'⏸':'▶';
-  if(dot) dot.className='cass-dot'+(cassPlaying?'':' off');
-  [rl,rr].forEach(r=>{if(r)r.classList.toggle('spinning',cassPlaying);});
-}
-function startCass(){if(cassPlaying)return;cassPlaying=true;TRACKS[cassIdx].el?.play().catch(()=>{});cassUI();}
-window.cassToggle=function(){
-  if(!TRACKS || TRACKS.length===0) return;
-  const t=TRACKS[cassIdx]?.el;
-  if(!t) return;
-  try {
-    if(t.paused){
-      t.play().catch(()=>{});
-      cassPlaying=true;
-    }else{
-      t.pause();
-      cassPlaying=false;
-    }
-    cassUI();
-  }catch(e){}
-};
-window.cassNext=function(){
-  if(!TRACKS || TRACKS.length===0) return;
-  TRACKS[cassIdx].el?.pause();
-  if(TRACKS[cassIdx].el) TRACKS[cassIdx].el.currentTime=0;
-  cassIdx=(cassIdx+1)%TRACKS.length;
-  if(cassPlaying) TRACKS[cassIdx].el?.play().catch(()=>{});
-  cassUI();
-};
-
-/* ═══════════════════════════════════════════════
-   STATIC CANVASES
-═══════════════════════════════════════════════ */
-const staticAnimations = {};
-function runStatic(id){
-  const c=document.getElementById(id); if(!c)return;
-  const x=c.getContext('2d');
-  let lastFrameId = null;
-  const parentEntry = c.closest('.entry-card');
-  
-  function isVisible() {
-    if (!parentEntry) return true;
-    const box = parentEntry.querySelector('.synopsis-box');
-    return box && box.style.display === 'block';
+// Bind ended listeners ONCE here only
+TRACKS.forEach((t, i) => {
+  if (t.el) {
+    t.el.addEventListener('ended', () => {
+      cassIdx = (cassIdx + 1) % TRACKS.length;
+      if (cassPlaying && TRACKS[cassIdx]?.el) {
+        TRACKS[cassIdx].el.play().catch(() => {});
+      }
+      cassUI();
+    });
   }
+});
+
+function cassUI() {
+  const dot = document.getElementById('cass-dot');
+  const nm  = document.getElementById('cass-track-name');
+  const pl  = document.getElementById('cass-play');
+  const rl  = document.getElementById('reel-l');
+  const rr  = document.getElementById('reel-r');
+  if (nm && TRACKS[cassIdx]) nm.textContent = TRACKS[cassIdx].name;
+  if (pl) pl.textContent = cassPlaying ? '⏸' : '▶';
+  if (dot) dot.className = 'cass-dot' + (cassPlaying ? '' : ' off');
+  [rl, rr].forEach(r => { if (r) r.classList.toggle('spinning', cassPlaying); });
+
+  // Occasional cassette name glitch → SIGNAL_KAGE
+  if (cassPlaying && Math.random() < 0.03) {
+    const orig = nm?.textContent;
+    if (nm) {
+      nm.textContent = 'SIGNAL_KAGE';
+      setTimeout(() => { if (nm) nm.textContent = orig; }, 180 + Math.random() * 120);
+    }
+  }
+}
+
+function startCass() {
+  if (cassPlaying) return;
+  cassPlaying = true;
+  TRACKS[cassIdx]?.el?.play().catch(() => {});
+  cassUI();
+}
+
+document.getElementById('cass-play').addEventListener('click', () => {
+  if (!TRACKS || TRACKS.length === 0) return;
+  const t = TRACKS[cassIdx]?.el;
+  if (!t) return;
+  if (t.paused) {
+    t.play().catch(() => {});
+    cassPlaying = true;
+  } else {
+    t.pause();
+    cassPlaying = false;
+  }
+  cassUI();
+});
+
+document.getElementById('cass-next').addEventListener('click', () => {
+  if (!TRACKS || TRACKS.length === 0) return;
+  TRACKS[cassIdx]?.el?.pause();
+  if (TRACKS[cassIdx]?.el) TRACKS[cassIdx].el.currentTime = 0;
+  cassIdx = (cassIdx + 1) % TRACKS.length;
+  if (cassPlaying) TRACKS[cassIdx]?.el?.play().catch(() => {});
+  cassUI();
+});
+
+/* ═══════════════════════════════════════════════════════════
+   CONSTELLATION VIEWER — NASA/ESA public domain images
+═══════════════════════════════════════════════════════════ */
+const CONSTELLATIONS = [
+  {
+    name: 'CYGNUS — THE SWAN',
+    lore: 'Source of SIGNAL_KAGE. Transmission first detected 2011. Cygnus X-1. The signal that started everything.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/9a/Cygnus_constellation_map.svg/1280px-Cygnus_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'ORION — THE HUNTER',
+    lore: 'Belt coordinates appear in WNCORE encrypted logs. Three stars. Three survivors. Coincidence: unlikely.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/4/4d/Orion_constellation_map.svg/1280px-Orion_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'SCORPIUS — THE SCORPION',
+    lore: 'Antares burns red at its heart. The Blank Zone was mapped against Scorpius during the 2028 cover-up.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/Scorpius_constellation_map.svg/1280px-Scorpius_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'CASSIOPEIA — THE QUEEN',
+    lore: 'W-shape. Five stars. The Moon Dome transmits on a frequency aligned to Cassiopeia\'s declination.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/8/85/Cassiopeia_constellation_map.svg/1280px-Cassiopeia_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'URSA MAJOR — THE GREAT BEAR',
+    lore: 'Navigator\'s constellation. Dmitri_15 used it from the oil rig. North is where the signal grows louder.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/0/06/Ursa_Major_constellation_map.svg/1280px-Ursa_Major_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'LYRA — THE HARP',
+    lore: 'Vega. Magnitude 0.03. The WNCORE frequency 88.7 FM is tuned to Vega\'s resonance pattern. Coincidence.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/a/a6/Lyra_constellation_map.svg/1280px-Lyra_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'PERSEUS — THE HERO',
+    lore: 'Double cluster. Algol — the Demon Star — blinks every 2.87 days. The same interval as the Obsedia rain cycle.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/e/ef/Perseus_constellation_map.svg/1280px-Perseus_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+  {
+    name: 'AQUILA — THE EAGLE',
+    lore: 'Altair rotates so fast it flattens at the poles. Node 09 found this significant. Reason: classified.',
+    img: 'https://upload.wikimedia.org/wikipedia/commons/thumb/c/c4/Aquila_constellation_map.svg/1280px-Aquila_constellation_map.svg.png',
+    credit: 'IAU / Sky & Telescope · Public Domain'
+  },
+];
+
+let constIdx = 0;
+
+function openConstellation() {
+  document.getElementById('constellation-modal').classList.add('open');
+  showConstellation(constIdx);
+}
+
+function closeConstellation() {
+  document.getElementById('constellation-modal').classList.remove('open');
+}
+
+function showConstellation(idx) {
+  constIdx = ((idx % CONSTELLATIONS.length) + CONSTELLATIONS.length) % CONSTELLATIONS.length;
+  const c = CONSTELLATIONS[constIdx];
+  const img = document.getElementById('const-img');
+  const loading = document.getElementById('const-loading');
+  loading.classList.remove('hidden');
+  img.style.opacity = '0';
+  img.src = c.img;
+  document.getElementById('const-name').textContent = c.name;
+  document.getElementById('const-lore').textContent = c.lore;
+  document.getElementById('const-credit').textContent = c.credit;
+  // signal dots
+  const bar = document.getElementById('const-signal-bar');
+  bar.innerHTML = '';
+  CONSTELLATIONS.forEach((_, i) => {
+    const d = document.createElement('div');
+    d.className = 'const-dot' + (i === constIdx ? ' active' : '');
+    bar.appendChild(d);
+  });
+}
+
+function constImgLoaded() {
+  document.getElementById('const-loading').classList.add('hidden');
+  document.getElementById('const-img').style.opacity = '1';
+}
+function constImgError() {
+  document.getElementById('const-loading').textContent = 'SIGNAL LOST — RETRY';
+}
+
+function nextConstellation()   { showConstellation(constIdx + 1); }
+function prevConstellation()   { showConstellation(constIdx - 1); }
+function randomConstellation() { showConstellation(Math.floor(Math.random() * CONSTELLATIONS.length)); }
+
+/* ═══════════════════════════════════════════════════════════
+   STATIC CANVASES
+═══════════════════════════════════════════════════════════ */
+function runStatic(id) {
+  const c = document.getElementById(id); if (!c) return;
+  const x = c.getContext('2d');
+  let lastFrameId = null;
 
   function getStaticColor() {
     const t = parseInt(document.documentElement.getAttribute('data-theme') || '1');
@@ -684,29 +1116,29 @@ function runStatic(id){
     if (t === 4) return [0, 245, 255];
     return [180, 0, 0];
   }
-  
-  function d(){
-    if (!isVisible()) { lastFrameId = requestAnimationFrame(d); return; }
-    c.width=c.offsetWidth||60;c.height=c.offsetHeight||46;
-    const im=x.createImageData(c.width,c.height);
+
+  function d() {
+    c.width = c.offsetWidth || 60;
+    c.height = c.offsetHeight || 46;
+    const im = x.createImageData(c.width, c.height);
     const rgb = getStaticColor();
-    for(let i=0;i<im.data.length;i+=4){
-      const v=Math.random()>.5?Math.floor(Math.random()*75):0;
-      im.data[i]=v?Math.min(v+65,rgb[0]+65):0;
-      im.data[i+1]=v?Math.min(v*0.3,rgb[1]*0.3):0;
-      im.data[i+2]=v?Math.min(v*0.3,rgb[2]*0.3):0;
-      im.data[i+3]=200;
+    for (let i = 0; i < im.data.length; i += 4) {
+      const v = Math.random() > .5 ? Math.floor(Math.random() * 75) : 0;
+      im.data[i]   = v ? Math.min(v + 65, rgb[0] + 65) : 0;
+      im.data[i+1] = v ? Math.min(v * 0.3, rgb[1] * 0.3) : 0;
+      im.data[i+2] = v ? Math.min(v * 0.3, rgb[2] * 0.3) : 0;
+      im.data[i+3] = 200;
     }
-    x.putImageData(im,0,0);
+    x.putImageData(im, 0, 0);
     lastFrameId = requestAnimationFrame(d);
   }
-  staticAnimations[id] = () => { if(lastFrameId) cancelAnimationFrame(lastFrameId); };
   d();
 }
-document.addEventListener('DOMContentLoaded',()=>{
-  ['tv-01','tv-02','st-01','st-02','stv-canvas'].forEach(runStatic);
-  setTimeout(()=>toggleEntry('entry-01','rain'),600);
-  
+
+document.addEventListener('DOMContentLoaded', () => {
+  ['tv-01', 'tv-02', 'st-01', 'st-02', 'stv-canvas'].forEach(runStatic);
+  setTimeout(() => toggleEntry('entry-01', 'rain'), 600);
+
   const lampToggle = document.getElementById('lamp-toggle');
   if (lampToggle) {
     lampToggle.addEventListener('click', () => {
@@ -716,47 +1148,63 @@ document.addEventListener('DOMContentLoaded',()=>{
       localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
     });
   }
+
+  // Check for midnight entry visibility
+  checkMidnightEntry();
+
+  // Ghost typewriter
+  startGhostTypewriter();
+
+  // Cursor trail
+  initCursorTrail();
+
+  // Title corruption
+  initTitleCorruption();
+
+  // Idle ambience
+  initIdleAmbience();
 });
 
-/* ═══════════════════════════════════════════════
-   RAIN
-═══════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   THEME-AWARE RAIN
+═══════════════════════════════════════════════════════════ */
 function buildRain(containerId, type) {
   const container = document.getElementById(containerId);
   if (!container) return;
   container.innerHTML = '';
   const isDay = document.body.classList.contains('light-mode');
   const boxH  = container.parentElement?.offsetHeight || 400;
-  const count = Math.max(15, Math.floor(boxH * (type==='red' ? 0.035 : 0.04)));
+  // primary = heavier drops, secondary = finer drops
+  const isPrimary = type === 'primary';
+  const count = Math.max(18, Math.floor(boxH * (isPrimary ? 0.038 : 0.045)));
 
   for (let i = 0; i < count; i++) {
     const d = document.createElement('div');
-    d.className = 'drop ' + type;
+    d.className = 'drop ' + (isPrimary ? 'primary' : 'secondary');
     d.style.left   = (Math.random() * 120 - 10) + '%';
-    d.style.height = (type==='red' ? 18+Math.random()*32 : 14+Math.random()*20) + 'px';
-    d.style.width  = (type==='red' ? .8+Math.random()*1.4 : .6+Math.random()*.9) + 'px';
-    d.style.opacity = (type==='red' ? .4+Math.random()*.6 : .2+Math.random()*.5).toFixed(2);
-    d.style.animationDuration = (.15+Math.random()*.28).toFixed(3) + 's';
-    d.style.animationDelay   = (-Math.random()*3.5).toFixed(3)     + 's';
-    const wx = isDay ? 55+Math.random()*80 : 35+Math.random()*55;
-    const fy = 1000+Math.random()*600;
-    d.style.setProperty('--wx', wx+'px');
-    d.style.setProperty('--fy', fy+'px');
+    d.style.height = (isPrimary ? 18 + Math.random() * 32 : 14 + Math.random() * 20) + 'px';
+    d.style.width  = (isPrimary ? 0.8 + Math.random() * 1.4 : 0.6 + Math.random() * 0.9) + 'px';
+    d.style.opacity = (isPrimary ? 0.5 + Math.random() * 0.5 : 0.3 + Math.random() * 0.5).toFixed(2);
+    d.style.animationDuration = (0.12 + Math.random() * 0.26).toFixed(3) + 's';
+    d.style.animationDelay   = (-Math.random() * 3.5).toFixed(3) + 's';
+    const wx = isDay ? 55 + Math.random() * 80 : 35 + Math.random() * 55;
+    const fy = 1000 + Math.random() * 600;
+    d.style.setProperty('--wx', wx + 'px');
+    d.style.setProperty('--fy', fy + 'px');
     d.style.willChange = 'transform';
     container.appendChild(d);
   }
 }
 
-/* ═══════════════════════════════════════════════
-   MOON
-═══════════════════════════════════════════════ */
+/* ═══════════════════════════════════════════════════════════
+   MOON CANVAS
+═══════════════════════════════════════════════════════════ */
 let moonFrame;
 function startMoon() {
   const c = document.getElementById('moon-canvas');
   if (!c) return;
   const ctx = c.getContext('2d');
-  let t = 0;
-  let glitchCounter = 0;
+  let t = 0, glitchCounter = 0;
 
   function getMoonColor() {
     const theme = parseInt(document.documentElement.getAttribute('data-theme') || '1');
@@ -767,22 +1215,21 @@ function startMoon() {
   }
 
   function draw() {
-    ctx.clearRect(0,0,80,80);
-    t += 0.008;
-    glitchCounter++;
+    ctx.clearRect(0, 0, 80, 80);
+    t += 0.008; glitchCounter++;
     const yOff = Math.sin(t) * 3;
-    const [r,g,b] = getMoonColor();
-    const grad = ctx.createRadialGradient(40,38+yOff,2, 40,38+yOff,36);
+    const [r, g, b] = getMoonColor();
+    const grad = ctx.createRadialGradient(40, 38 + yOff, 2, 40, 38 + yOff, 36);
     grad.addColorStop(0, 'rgba(255,255,240,0.92)');
-    grad.addColorStop(.4,`rgba(${Math.min(r+55,255)},${Math.min(g+20,220)},${Math.min(b+20,210)},0.80)`);
-    grad.addColorStop(.8,`rgba(${r},${g},${b},0.40)`);
-    grad.addColorStop(1, `rgba(${Math.floor(r*.6)},${Math.floor(g*.2)},${Math.floor(b*.2)},0.0)`);
-    ctx.beginPath(); ctx.arc(40, 38+yOff, 34, 0, Math.PI*2); ctx.fillStyle = grad; ctx.fill();
-    const halo = ctx.createRadialGradient(40,38+yOff,28, 40,38+yOff,40);
-    halo.addColorStop(0,`rgba(${r},${g},${b},0)`);
-    halo.addColorStop(.6,`rgba(${r},${g},${b},0.08)`);
-    halo.addColorStop(1,`rgba(${r},${g},${b},0.22)`);
-    ctx.beginPath(); ctx.arc(40,38+yOff,40,0,Math.PI*2); ctx.fillStyle = halo; ctx.fill();
+    grad.addColorStop(.4, `rgba(${Math.min(r+55,255)},${Math.min(g+20,220)},${Math.min(b+20,210)},0.80)`);
+    grad.addColorStop(.8, `rgba(${r},${g},${b},0.40)`);
+    grad.addColorStop(1,  `rgba(${Math.floor(r*.6)},${Math.floor(g*.2)},${Math.floor(b*.2)},0.0)`);
+    ctx.beginPath(); ctx.arc(40, 38 + yOff, 34, 0, Math.PI*2); ctx.fillStyle = grad; ctx.fill();
+    const halo = ctx.createRadialGradient(40, 38+yOff, 28, 40, 38+yOff, 40);
+    halo.addColorStop(0, `rgba(${r},${g},${b},0)`);
+    halo.addColorStop(.6, `rgba(${r},${g},${b},0.08)`);
+    halo.addColorStop(1,  `rgba(${r},${g},${b},0.22)`);
+    ctx.beginPath(); ctx.arc(40, 38+yOff, 40, 0, Math.PI*2); ctx.fillStyle = halo; ctx.fill();
     if (glitchCounter % 60 === 0 && Math.random() < .015) {
       ctx.fillStyle = `rgba(${r},${g},${b},${Math.random()*.35})`;
       ctx.beginPath(); ctx.arc(40+Math.random()*6-3, 38+yOff+Math.random()*6-3, 34, 0, Math.PI*2); ctx.fill();
@@ -791,93 +1238,242 @@ function startMoon() {
   }
   draw();
 }
-function stopMoon() { if(moonFrame) cancelAnimationFrame(moonFrame); moonFrame = null; }
+function stopMoon() { if (moonFrame) cancelAnimationFrame(moonFrame); moonFrame = null; }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    RESIZE OBSERVER
-═══════════════════════════════════════════════ */
+═══════════════════════════════════════════════════════════ */
 let resizeTimeout;
 const RO = new ResizeObserver(entries => {
   clearTimeout(resizeTimeout);
   resizeTimeout = setTimeout(() => {
     for (const e of entries) {
       if (e.target.style.display !== 'block') continue;
-      const id = e.target.id.replace('syn-','');
-      buildRain('rain-black-'+id,'black');
-      buildRain('rain-red-'+id,'red');
+      const id = e.target.id.replace('syn-', '');
+      buildRain('rain-primary-' + id, 'primary');
+      buildRain('rain-secondary-' + id, 'secondary');
     }
   }, 150);
 });
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    ENTRY TOGGLE
-═══════════════════════════════════════════════ */
+═══════════════════════════════════════════════════════════ */
 function toggleEntry(id, effect) {
-  const num = id.split('-')[1];
-  const box = document.getElementById('syn-'+num);
+  const num = id.replace('entry-', '');
+  const box = document.getElementById('syn-' + num);
+  if (!box) return;
   const open = box.style.display === 'block';
 
   if (!open) {
     box.style.display = 'block';
-    box.classList.add('active');
     if (effect === 'rain') {
-      buildRain('rain-black-'+num,'black');
-      buildRain('rain-red-'+num,'red');
+      buildRain('rain-primary-' + num, 'primary');
+      buildRain('rain-secondary-' + num, 'secondary');
       startMoon();
     }
     RO.observe(box);
-    startCass();
+    if (id !== 'entry-midnight') startCass();
   } else {
     box.style.display = 'none';
-    box.classList.remove('active');
-    ['rain-black-','rain-red-'].forEach(p=>{ const el=document.getElementById(p+num); if(el)el.innerHTML=''; });
+    ['rain-primary-', 'rain-secondary-'].forEach(p => {
+      const el = document.getElementById(p + num);
+      if (el) el.innerHTML = '';
+    });
     if (effect === 'rain') stopMoon();
     RO.unobserve(box);
   }
 }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
+   MIDNIGHT ENTRY — shown 2am-3am local time OR 7th+ visit
+═══════════════════════════════════════════════════════════ */
+function checkMidnightEntry() {
+  const visits = parseInt(localStorage.getItem('_w_vc') || '0');
+  const hour = new Date().getHours();
+  const isMidnight = hour >= 2 && hour < 3;
+  const isSeventhVisit = visits >= 7;
+  const el = document.getElementById('entry-midnight');
+  if (el && (isMidnight || isSeventhVisit)) {
+    el.style.display = 'block';
+    // Flicker it in slowly
+    el.style.opacity = '0';
+    setTimeout(() => {
+      el.style.transition = 'opacity 3s';
+      el.style.opacity = '0.7';
+    }, 2000);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════
+   GHOST TYPEWRITER — barely visible at bottom
+═══════════════════════════════════════════════════════════ */
+const GHOST_LINES = [
+  '// SIGNAL_KAGE ACTIVE — FM 88.7 — DO NOT TUNE AWAY',
+  '// NINE OF THEM. ONLY S REMEMBERS.',
+  '// THE BLANK ZONE WAS DELIBERATE.',
+  '// CYGNUS X-1 // 0.315126 // ZAHARA CARRIES THE CHIPS',
+  '// MARCH 31 WAS NOT AN ACCIDENT',
+  '// THEY LIED TO US',
+  '// THE MOON DOME FINISHED 2029 — NO ONE REMEMBERS CONSTRUCTION',
+  '// DO NOT TRUST THE SKY',
+  '// NODE 09 STILL TRANSMITTING',
+  '// 23.8103N 90.4125E — BLANK ZONE GRID REF',
+];
+
+function startGhostTypewriter() {
+  const el = document.getElementById('ghost-typewriter');
+  if (!el) return;
+  let lineIdx = 0;
+
+  function typeLine(text, cb) {
+    let i = 0;
+    el.textContent = '';
+    const interval = setInterval(() => {
+      el.textContent += text[i++];
+      if (i >= text.length) {
+        clearInterval(interval);
+        setTimeout(() => {
+          // Erase
+          const eraseInterval = setInterval(() => {
+            el.textContent = el.textContent.slice(0, -1);
+            if (!el.textContent) { clearInterval(eraseInterval); cb && cb(); }
+          }, 30);
+        }, 4000);
+      }
+    }, 55);
+  }
+
+  function nextLine() {
+    lineIdx = (lineIdx + Math.floor(Math.random() * 3) + 1) % GHOST_LINES.length;
+    setTimeout(() => typeLine(GHOST_LINES[lineIdx], nextLine), 2000 + Math.random() * 3000);
+  }
+
+  setTimeout(() => typeLine(GHOST_LINES[0], nextLine), 8000);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   CURSOR TRAIL — fading red dots
+═══════════════════════════════════════════════════════════ */
+function initCursorTrail() {
+  if (window.matchMedia('(pointer: coarse)').matches) return; // skip on touch
+  document.addEventListener('mousemove', (e) => {
+    if (Math.random() > 0.3) return; // throttle
+    const dot = document.createElement('div');
+    dot.className = 'cursor-trail-dot';
+    dot.style.left = e.clientX - 2 + 'px';
+    dot.style.top  = e.clientY - 2 + 'px';
+    document.body.appendChild(dot);
+    requestAnimationFrame(() => {
+      dot.style.opacity = '0';
+      setTimeout(() => dot.remove(), 600);
+    });
+  });
+}
+
+/* ═══════════════════════════════════════════════════════════
+   TITLE CORRUPTION — random char glitch in entry titles
+═══════════════════════════════════════════════════════════ */
+const GLITCH_CHARS = ['█', '▓', '▒', '░', '▄', '■', '▀', '▌', '▐', '×'];
+
+function corruptText(original) {
+  const idx = Math.floor(Math.random() * original.length);
+  return original.slice(0, idx) + GLITCH_CHARS[Math.floor(Math.random() * GLITCH_CHARS.length)] + original.slice(idx + 1);
+}
+
+function initTitleCorruption() {
+  const titles = [
+    { el: document.getElementById('title-another-sky'), orig: 'ANOTHER SKY' },
+    { el: document.getElementById('title-simulunas'),   orig: 'SIMULUNAS'   },
+  ];
+
+  setInterval(() => {
+    if (Math.random() > 0.15) return; // low probability
+    const t = titles[Math.floor(Math.random() * titles.length)];
+    if (!t.el) return;
+    const corrupted = corruptText(t.orig);
+    t.el.textContent = corrupted;
+    setTimeout(() => { t.el.textContent = t.orig; }, 80 + Math.random() * 150);
+  }, 2000);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   IDLE AMBIENT AUDIO — 90s no interaction
+═══════════════════════════════════════════════════════════ */
+function initIdleAmbience() {
+  let idleTimer, ambienceEl;
+  const IDLE_MS = 90000;
+
+  function resetIdle() {
+    clearTimeout(idleTimer);
+    if (ambienceEl) { ambienceEl.pause(); ambienceEl.currentTime = 0; }
+    idleTimer = setTimeout(playAmbience, IDLE_MS);
+  }
+
+  function playAmbience() {
+    if (document.hidden) return;
+    if (!ambienceEl) {
+      ambienceEl = new Audio('audio/Another_Sky_WWIII_Lament.mp3');
+      ambienceEl.volume = 0.04;
+      ambienceEl.loop = false;
+    }
+    ambienceEl.play().catch(() => {});
+  }
+
+  ['mousemove', 'keydown', 'scroll', 'touchstart', 'click'].forEach(ev => {
+    document.addEventListener(ev, resetIdle, { passive: true });
+  });
+  resetIdle();
+}
+
+/* ═══════════════════════════════════════════════════════════
    GAME MODAL
-═══════════════════════════════════════════════ */
-const GAME_URLS = { rpg:'' };
+═══════════════════════════════════════════════════════════ */
+const GAME_URLS = { rpg: '' };
 
 function openGame()  { document.getElementById('game-modal').classList.add('open'); }
 function closeGame() {
   document.getElementById('game-modal').classList.remove('open');
-  document.getElementById('gm-iframe').src='';
-  document.getElementById('gm-iframe').style.display='none';
-  document.getElementById('gm-game-shell').style.display='none';
-  document.getElementById('gm-menu').style.display='flex';
-  document.getElementById('gm-loading').style.display='none';
+  document.getElementById('gm-iframe').src = '';
+  document.getElementById('gm-iframe').style.display = 'none';
+  document.getElementById('gm-game-shell').style.display = 'none';
+  document.getElementById('gm-menu').style.display = 'flex';
+  document.getElementById('gm-loading').style.display = 'none';
   stopCityGame();
 }
 
 function launchGame(key) {
-  if (key==='scanner' && typeof createSignalScanner==='function') { closeGame(); setTimeout(createSignalScanner,150); return; }
-  if (key==='logbook') { closeGame(); openLogbookGame(); return; }
-  if (key==='signal')  { closeGame(); openSignalGame(); return; }
-  if (key==='city')    { openCityGame(); return; }
+  if (key === 'scanner' && typeof createSignalScanner === 'function') { closeGame(); setTimeout(createSignalScanner, 150); return; }
+  if (key === 'logbook') { closeGame(); openLogbookGame(); return; }
+  if (key === 'signal')  { closeGame(); openSignalGame(); return; }
+  if (key === 'city')    { openCityGame(); return; }
   const url = GAME_URLS[key];
-  const menu=document.getElementById('gm-menu'), loading=document.getElementById('gm-loading'), iframe=document.getElementById('gm-iframe');
-  menu.style.display='none'; loading.style.display='flex';
-  if(!url){setTimeout(()=>{loading.querySelector('.gm-load-txt').textContent='GAME NOT YET UPLOADED';setTimeout(()=>{loading.style.display='none';menu.style.display='flex';},2000);},1000);return;}
-  iframe.onload=()=>{loading.style.display='none';iframe.style.display='block';};
-  iframe.src=url;
+  const menu = document.getElementById('gm-menu'), loading = document.getElementById('gm-loading'), iframe = document.getElementById('gm-iframe');
+  menu.style.display = 'none'; loading.style.display = 'flex';
+  if (!url) {
+    setTimeout(() => {
+      loading.querySelector('.gm-load-txt').textContent = 'GAME NOT YET UPLOADED';
+      setTimeout(() => { loading.style.display = 'none'; menu.style.display = 'flex'; }, 2000);
+    }, 1000);
+    return;
+  }
+  iframe.onload = () => { loading.style.display = 'none'; iframe.style.display = 'block'; };
+  iframe.src = url;
 }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    OUTBREAK CITY GAME
-═══════════════════════════════════════════════ */
-let cityAF=null, cityState=null;
+═══════════════════════════════════════════════════════════ */
+let cityAF = null;
 
 function openCityGame() {
-  document.getElementById('gm-menu').style.display='none';
-  document.getElementById('gm-game-shell').style.display='flex';
-  document.getElementById('gm-game-shell').style.flexDirection='column';
+  document.getElementById('gm-menu').style.display = 'none';
+  document.getElementById('gm-game-shell').style.display = 'flex';
+  document.getElementById('gm-game-shell').style.flexDirection = 'column';
   initCityGame();
 }
 
-function stopCityGame() { if(cityAF){cancelAnimationFrame(cityAF);cityAF=null;} }
+function stopCityGame() { if (cityAF) { cancelAnimationFrame(cityAF); cityAF = null; } }
 
 function initCityGame() {
   const canvas = document.getElementById('city-game-canvas');
@@ -887,19 +1483,20 @@ function initCityGame() {
   const W = canvas.width, H = canvas.height;
 
   const VARIANTS = [
-    { name:'SKROK',    desc:'Standard undead. Stumbling gait.', color:'#884444', speed:.6, emoji:'💀' },
-    { name:'WHITE',    desc:'Pale, fast. Nearly unkillable.',    color:'#ccccee', speed:2.2, emoji:'👁' },
-    { name:'GHUUL',    desc:'Shiro Oni. 173 worldwide. RUN.',    color:'#ffffff', speed:3.0, emoji:'🔴' },
-    { name:'INFECTED', desc:'Conscious. Can speak. Unpredictable.',color:'#44aa66',speed:1.1,emoji:'⚠️' },
-    { name:'JAWIE',    desc:'Dhaka-specific. Avoid.',            color:'#cc8844', speed:.9,  emoji:'🦷' },
+    { name:'SKROK',    color:'#884444', speed:.6,  emoji:'💀' },
+    { name:'WHITE',    color:'#ccccee', speed:2.2,  emoji:'👁' },
+    { name:'GHUUL',    color:'#ffffff', speed:3.0,  emoji:'🔴' },
+    { name:'INFECTED', color:'#44aa66', speed:1.1,  emoji:'⚠️' },
+    { name:'JAWIE',    color:'#cc8844', speed:.9,   emoji:'🦷' },
   ];
 
   let score=0, lives=3, wave=1, gameOver=false, roundCode='CITY-'+Math.floor(Math.random()*9000+1000);
-  let entities=[], spawnTimer=0, identified=null, showMsg='', msgTimer=0;
+  let entities=[], spawnTimer=0, showMsg='', msgTimer=0;
+  let buttons=[];
 
   function spawnEntity() {
-    const v = VARIANTS[Math.floor(Math.random()*VARIANTS.length)];
-    entities.push({ x:W+50, y:H*0.6+Math.random()*60-30, vx:-(v.speed+wave*0.2), variant:v, w:28, h:36, flash:0 });
+    const v = VARIANTS[Math.floor(Math.random() * VARIANTS.length)];
+    entities.push({ x:W+50, y:H*.6+Math.random()*60-30, vx:-(v.speed+wave*.2), variant:v, w:28, h:36, flash:0 });
   }
 
   function drawCity() {
@@ -912,10 +1509,7 @@ function initCityGame() {
     ctx.fillStyle=mg; ctx.fill();
     for(let i=0;i<30;i++){ctx.fillStyle=`rgba(255,255,255,${.3+Math.random()*.5})`;ctx.fillRect((i*97)%W,(i*53)%(H*.5),1,1);}
     const bldgs=[{x:0,w:70,h:180},{x:60,w:55,h:140},{x:100,w:90,h:220},{x:180,w:60,h:160},{x:230,w:80,h:200},{x:300,w:50,h:130},{x:340,w:100,h:190},{x:420,w:60,h:150}];
-    bldgs.forEach(b=>{
-      ctx.fillStyle='#0a0006'; ctx.fillRect(b.x,H*.55-b.h,b.w,b.h);
-      ctx.strokeStyle='#220011'; ctx.lineWidth=1; ctx.strokeRect(b.x,H*.55-b.h,b.w,b.h);
-    });
+    bldgs.forEach(b=>{ctx.fillStyle='#0a0006';ctx.fillRect(b.x,H*.55-b.h,b.w,b.h);ctx.strokeStyle='#220011';ctx.lineWidth=1;ctx.strokeRect(b.x,H*.55-b.h,b.w,b.h);});
     const grd=ctx.createLinearGradient(0,H*.75,0,H);
     grd.addColorStop(0,'#1a000a'); grd.addColorStop(1,'#0a0005');
     ctx.fillStyle=grd; ctx.fillRect(0,H*.75,W,H*.25);
@@ -933,7 +1527,6 @@ function initCityGame() {
     ctx.restore();
   }
 
-  let buttons=[];
   function drawButtons() {
     buttons=[];
     const bw=Math.min(70,W/VARIANTS.length-4),bh=24,gap=4;
@@ -941,87 +1534,66 @@ function initCityGame() {
     VARIANTS.forEach((v,i)=>{
       const bx=startX+i*(bw+gap),by=H-36;
       buttons.push({x:bx,y:by,w:bw,h:bh,variant:v});
-      ctx.fillStyle='rgba(20,0,8,.9)';
-      ctx.strokeStyle=v.color; ctx.lineWidth=1;
+      ctx.fillStyle='rgba(20,0,8,.9)'; ctx.strokeStyle=v.color; ctx.lineWidth=1;
       ctx.fillRect(bx,by,bw,bh); ctx.strokeRect(bx,by,bw,bh);
       ctx.fillStyle=v.color; ctx.font='bold 7px Space Mono,monospace';
       ctx.textAlign='center'; ctx.fillText(v.name,bx+bw/2,by+16);
     });
   }
 
-  canvas.addEventListener('click',e=>{
-    if(gameOver) return;
-    const r=canvas.getBoundingClientRect();
-    const mx=(e.clientX-r.left)*(W/r.width);
-    const my=(e.clientY-r.top)*(H/r.height);
+  function handleClick(mx, my) {
+    if (gameOver) return;
     buttons.forEach(b=>{
       if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){
         const nearest=entities.reduce((a,en)=>en.x<a.x?en:a,{x:W+999});
         if(nearest&&nearest.x<W+100){
           if(nearest.variant.name===b.variant.name){score++;showMsg='✓ '+nearest.variant.name;msgTimer=60;entities=entities.filter(en=>en!==nearest);}
           else{lives--;showMsg='✗ WRONG: was '+nearest.variant.name;msgTimer=90;nearest.flash=30;}
-          identified=null;
         }
       }
     });
-  });
+  }
 
-  // Touch support for game
-  canvas.addEventListener('touchend', e => {
+  canvas.addEventListener('click', e=>{
+    const r=canvas.getBoundingClientRect();
+    handleClick((e.clientX-r.left)*(W/r.width),(e.clientY-r.top)*(H/r.height));
+  });
+  canvas.addEventListener('touchend', e=>{
     e.preventDefault();
-    const touch = e.changedTouches[0];
-    const r = canvas.getBoundingClientRect();
-    const mx = (touch.clientX - r.left) * (W / r.width);
-    const my = (touch.clientY - r.top) * (H / r.height);
-    const fakeEvent = { clientX: touch.clientX, clientY: touch.clientY };
-    buttons.forEach(b => {
-      if(mx>=b.x&&mx<=b.x+b.w&&my>=b.y&&my<=b.y+b.h){
-        const nearest=entities.reduce((a,en)=>en.x<a.x?en:a,{x:W+999});
-        if(nearest&&nearest.x<W+100){
-          if(nearest.variant.name===b.variant.name){score++;showMsg='✓ '+nearest.variant.name;msgTimer=60;entities=entities.filter(en=>en!==nearest);}
-          else{lives--;showMsg='✗ WRONG: was '+nearest.variant.name;msgTimer=90;nearest.flash=30;}
-        }
-      }
-    });
-  }, { passive: false });
+    const t=e.changedTouches[0],r=canvas.getBoundingClientRect();
+    handleClick((t.clientX-r.left)*(W/r.width),(t.clientY-r.top)*(H/r.height));
+  },{passive:false});
 
   function loop(){
     cityAF=requestAnimationFrame(loop);
     ctx.clearRect(0,0,W,H);
     drawCity();
     if(gameOver){
-      ctx.fillStyle='rgba(0,0,0,.8)'; ctx.fillRect(0,0,W,H);
-      ctx.fillStyle='#cc0000'; ctx.font='bold 22px Anton,sans-serif';
-      ctx.textAlign='center'; ctx.fillText('SIGNAL LOST',W/2,H/2-30);
-      ctx.fillStyle='#880000'; ctx.font='12px Space Mono,monospace';
-      ctx.fillText('Score: '+score,W/2,H/2);
+      ctx.fillStyle='rgba(0,0,0,.8)';ctx.fillRect(0,0,W,H);
+      ctx.fillStyle='#cc0000';ctx.font='bold 22px Anton,sans-serif';ctx.textAlign='center';ctx.fillText('SIGNAL LOST',W/2,H/2-30);
+      ctx.fillStyle='#880000';ctx.font='12px Space Mono,monospace';ctx.fillText('Score: '+score,W/2,H/2);
       if(score>=10){ctx.fillStyle='#ff0000';ctx.font='10px Space Mono,monospace';ctx.fillText('DECODER CODE: '+roundCode,W/2,H/2+24);}
       return;
     }
-    spawnTimer++;
-    const spawnRate=Math.max(60,180-wave*15);
-    if(spawnTimer>=spawnRate){spawnTimer=0;spawnEntity();}
+    spawnTimer++; if(spawnTimer>=Math.max(60,180-wave*15)){spawnTimer=0;spawnEntity();}
     entities.forEach(e=>{e.x+=e.vx;});
     entities=entities.filter(e=>{if(e.x<-30){lives--;showMsg='REACHED PERIMETER!';msgTimer=80;return false;}return true;});
-    entities.forEach(drawEntity);
-    drawButtons();
+    entities.forEach(drawEntity); drawButtons();
     if(score>0&&score%8===0){wave=Math.min(wave+1,6);}
-    ctx.fillStyle='rgba(0,0,0,.65)'; ctx.fillRect(0,0,W,28);
-    ctx.fillStyle='#cc0000'; ctx.font='bold 11px Space Mono,monospace'; ctx.textAlign='left';
-    ctx.fillText('SCORE: '+score,10,18);
-    ctx.textAlign='center'; ctx.fillText('WAVE '+wave,W/2,18);
-    ctx.textAlign='right'; ctx.fillStyle=lives>1?'#cc6600':'#ff0000';
-    ctx.fillText('LIVES: '+'█'.repeat(Math.max(0,lives))+'░'.repeat(Math.max(0,3-lives)),W-10,18);
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(0,0,W,28);
+    ctx.fillStyle='#cc0000';ctx.font='bold 11px Space Mono,monospace';ctx.textAlign='left';ctx.fillText('SCORE: '+score,10,18);
+    ctx.textAlign='center';ctx.fillText('WAVE '+wave,W/2,18);
+    ctx.textAlign='right';ctx.fillStyle=lives>1?'#cc6600':'#ff0000';ctx.fillText('LIVES: '+'█'.repeat(Math.max(0,lives))+'░'.repeat(Math.max(0,3-lives)),W-10,18);
     if(msgTimer>0){ctx.globalAlpha=Math.min(1,msgTimer/20);ctx.fillStyle=showMsg.startsWith('✓')?'#00cc44':'#ff0000';ctx.font='bold 14px Space Mono,monospace';ctx.textAlign='center';ctx.fillText(showMsg,W/2,H*.5);ctx.globalAlpha=1;msgTimer--;}
     if(lives<=0) gameOver=true;
   }
   loop();
 }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    LOGBOOK GAME
-═══════════════════════════════════════════════ */
-function openLogbookGame(){
+═══════════════════════════════════════════════════════════ */
+function openLogbookGame() {
   const ENTRIES=[
     {desc:'Pale white skin and hair. Teleport-fast. 173 known worldwide. Drawn to Obsedia rain. Nearly unkillable.',ans:'GHUUL',hint:'Also: Shiro Oni (JP), Shada Bhuture (BD), Snow Demons (US)'},
     {desc:'Standard undead. Shuffling gait. Brain shots do NOT stop them. Called Meatbags in the US.',ans:'SKROK',hint:'Also: Mora (BD), Yurei (JP)'},
@@ -1047,10 +1619,10 @@ function openLogbookGame(){
   render();
 }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    SIGNAL INTERCEPT GAME
-═══════════════════════════════════════════════ */
-function openSignalGame(){
+═══════════════════════════════════════════════════════════ */
+function openSignalGame() {
   const SIGS=[
     {enc:'VEhFWSBMSUVEIFRPIFVT',dec:'THEY LIED TO US',lore:'Cygnus signal decoded 2011. Origin: Cygnus X-1. Meaning unknown.'},
     {enc:'MURCH 31 WAS NOT AN ACCIDENT',dec:'MARCH 31 WAS NOT AN ACCIDENT',lore:'The sky glitch was deliberate. Someone transferred S intentionally.'},
@@ -1075,64 +1647,67 @@ function openSignalGame(){
   render();
 }
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    FLIP PHONE
-═══════════════════════════════════════════════ */
-const FLIP_CODES={
-  '887':{title:'WNCORE 88.7 — SIGNAL_KAGE',text:'0.315126. The number is a courier designation. Zahara carries the chips. Alaska is not safe. The Remaining Governments plan to burn everything. March 31st gave them the excuse they needed.'},
-  '913':{title:'LOST SCIENTIST BROADCAST',text:'The prion theory is real. The brain is being overwritten by a signal. Not a virus. The source is still transmitting. The outbreak started before April 5th — it started when the signal changed on March 31st.'},
-  '999':{title:'MOON DOME — INTERCEPTED LOG',text:'Built 2012. The cleaning product company is a front. Billionaires knew. Politicians knew. They had 20 years to prepare while the Cygnus signal sat in a lab being "studied." They built their escape first. Then waited.'},
+═══════════════════════════════════════════════════════════ */
+const FLIP_CODES = {
+  '887': {title:'WNCORE 88.7 — SIGNAL_KAGE',text:'0.315126. The number is a courier designation. Zahara carries the chips. Alaska is not safe. The Remaining Governments plan to burn everything. March 31st gave them the excuse they needed.'},
+  '913': {title:'LOST SCIENTIST BROADCAST',text:'The prion theory is real. The brain is being overwritten by a signal. Not a virus. The source is still transmitting. The outbreak started before April 5th — it started when the signal changed on March 31st.'},
+  '999': {title:'MOON DOME — INTERCEPTED LOG',text:'Built 2012. The cleaning product company is a front. Billionaires knew. Politicians knew. They had 20 years to prepare while the Cygnus signal sat in a lab being "studied." They built their escape first. Then waited.'},
   '1035':{title:'FRAGMENTED — SUBJECT S',text:'S. You are not supposed to be here. This is not your world. The nine people you remember — they exist. Somewhere. The sky did not erase them. It moved them. The question is: where did they go when you arrived here?'},
   '1071':{title:'SIGNAL_KAGE TRANSMISSION',text:'88.7. They knew in 2011. The signal from Cygnus was not a warning. It was instructions. "They lied to us" — who is "us"? Not humans. "Send help." Help came. This is what help looks like.'},
   'LOGBOOK-NODE-':{title:'LOGBOOK DRIFTER — FIELD VALIDATION',text:'Classification confirmed. Mateo_23 reviewed your entries. The Ghuuls are coordinating now. Three incidents this week.',partial:true},
-  'BLANK-3-ZONE':{title:'BLANK ZONE — PARTIAL',text:'2028-2031. Three years erased. Not just memory — records. Photos. Footage. All blank. Dmitri_15\'s theory: the prion signal works backwards.'},
-  'BLANK-4-ZONE':{title:'BLANK ZONE — EXTENDED',text:'The Moon Dome finished in 2029. During the Blank Zone. Nobody remembers construction.'},
-  'BLANK-5-ZONE':{title:'BLANK ZONE — CLASSIFIED',text:'S is not the only one who was transferred. There were nine others. Each one lost different people.'},
-  'CITY-':{title:'OUTBREAK SURVIVOR — FIELD RECORD',text:'You survived the streets. The variants are becoming more organized.',partial:true},
+  'BLANK-3-ZONE': {title:'BLANK ZONE — PARTIAL',text:'2028-2031. Three years erased. Not just memory — records. Photos. Footage. All blank. Dmitri_15\'s theory: the prion signal works backwards.'},
+  'BLANK-4-ZONE': {title:'BLANK ZONE — EXTENDED',text:'The Moon Dome finished in 2029. During the Blank Zone. Nobody remembers construction.'},
+  'BLANK-5-ZONE': {title:'BLANK ZONE — CLASSIFIED',text:'S is not the only one who was transferred. There were nine others. Each one lost different people.'},
+  'CITY-':         {title:'OUTBREAK SURVIVOR — FIELD RECORD',text:'You survived the streets. The variants are becoming more organized.',partial:true},
 };
 
-function openFlipPhone(){document.getElementById('flip-phone-modal').classList.add('open');document.getElementById('fp-output').innerHTML='Awaiting code...<span class="fp-cursor"></span>';}
-function closeFlipPhone(){document.getElementById('flip-phone-modal').classList.remove('open');}
+function openFlipPhone()  { document.getElementById('flip-phone-modal').classList.add('open'); document.getElementById('fp-output').innerHTML='Awaiting code...<span class="fp-cursor"></span>'; }
+function closeFlipPhone() { document.getElementById('flip-phone-modal').classList.remove('open'); }
 
-window.submitFlipCode=function(){
-  const raw=(document.getElementById('fp-code-input').value||'').trim().toUpperCase().replace(/\s+/g,'');
-  const out=document.getElementById('fp-output');
-  document.getElementById('fp-code-input').value='';
-  if(!raw)return;
-  let result=FLIP_CODES[raw];
-  if(!result){for(const[k,v]of Object.entries(FLIP_CODES)){if(v.partial&&raw.startsWith(k.toUpperCase())){result=v;break;}}}
-  if(result){
-    out.innerHTML=`<div style="color:var(--red);font-size:.5rem;letter-spacing:2px;margin-bottom:8px;">✓ ${result.title}</div><div style="font-size:.42rem;line-height:1.8;">${result.text}</div>`;
-  }else{
-    out.innerHTML=`<div style="font-size:.44rem;">// CODE NOT RECOGNIZED<br>Keep searching.<span class="fp-cursor"></span></div>`;
+window.submitFlipCode = function() {
+  const raw = (document.getElementById('fp-code-input').value || '').trim().toUpperCase().replace(/\s+/g, '');
+  const out = document.getElementById('fp-output');
+  document.getElementById('fp-code-input').value = '';
+  if (!raw) return;
+  let result = FLIP_CODES[raw];
+  if (!result) {
+    for (const [k, v] of Object.entries(FLIP_CODES)) {
+      if (v.partial && raw.startsWith(k.toUpperCase())) { result = v; break; }
+    }
+  }
+  if (result) {
+    out.innerHTML = `<div style="color:var(--red);font-size:.5rem;letter-spacing:2px;margin-bottom:8px;">✓ ${result.title}</div><div style="font-size:.42rem;line-height:1.8;">${result.text}</div>`;
+  } else {
+    out.innerHTML = `<div style="font-size:.44rem;">// CODE NOT RECOGNIZED<br>Keep searching.<span class="fp-cursor"></span></div>`;
   }
 };
-document.getElementById('fp-code-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')submitFlipCode();});
+document.getElementById('fp-code-input')?.addEventListener('keydown', e => { if (e.key === 'Enter') submitFlipCode(); });
 
-/* ═══════════════════════════════════════════════
+/* ═══════════════════════════════════════════════════════════
    THEME SYSTEM
-═══════════════════════════════════════════════ */
+═══════════════════════════════════════════════════════════ */
 function applyStoredTheme() {
   const saved = parseInt(localStorage.getItem('wncore_theme') || '1');
   document.documentElement.setAttribute('data-theme', saved);
   const fontMap = { 1:"'Space Mono',monospace", 2:"'IBM Plex Mono',monospace", 3:"'IBM Plex Mono',monospace", 4:"'Share Tech Mono',monospace" };
   document.body.style.fontFamily = fontMap[saved] || fontMap[1];
 
-  // Theme names — logo shows the current theme name on non-default themes
   const themeNames = { 1:'SIHARU', 2:'PALE NODE PAPERS', 3:'AMBER FREQUENCY', 4:'DEAD CHANNEL' };
   const logoEl = document.getElementById('stories-logo');
   if (logoEl) logoEl.textContent = themeNames[saved] || 'SIHARU';
 
   const tickerColors = {
     1: { bg:'#050000', labelBg:'#cc0000', labelColor:'#000', text:'#bb2222', border:'#2a0000' },
-    2: { bg:'#0d0d0d', labelBg:'#c8001e', labelColor:'#fff', text:'#888', border:'#333' },
+    2: { bg:'#0d0d0d', labelBg:'#c8001e', labelColor:'#fff', text:'#888',    border:'#333' },
     3: { bg:'#100c08', labelBg:'#c8902a', labelColor:'#100c08', text:'#8a7060', border:'#3a2010' },
     4: { bg:'#020408', labelBg:'#ff00a8', labelColor:'#020408', text:'#3a6878', border:'#0a2030' },
   };
   const tc = tickerColors[saved] || tickerColors[1];
   const wrap = document.getElementById('news-ticker-wrap');
   const label = document.querySelector('.ticker-label');
-  if (wrap) { wrap.style.background = tc.bg; wrap.style.borderBottomColor = tc.border; }
+  if (wrap)  { wrap.style.background = tc.bg; wrap.style.borderBottomColor = tc.border; }
   if (label) { label.style.background = tc.labelBg; label.style.color = tc.labelColor; }
   document.querySelectorAll('.ticker-item').forEach(el => el.style.color = tc.text);
 
@@ -1153,22 +1728,19 @@ window.addEventListener('load', () => {
 
 document.addEventListener('DOMContentLoaded', () => {
   applyStoredTheme();
-  // Ensure cassette buttons are wired up
-  const playBtn=document.getElementById('cass-play');
-  if(playBtn && !playBtn.onclick) playBtn.onclick=()=>cassToggle();
-  const nextBtn=document.querySelector('.cass-controls .cass-btn:nth-child(2)');
-  if(nextBtn && !nextBtn.onclick) nextBtn.onclick=()=>cassNext();
 });
 
 const _tickerObs = new MutationObserver(() => applyStoredTheme());
 const _tickerEl = document.getElementById('ticker-inner');
 if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
 </script>
+
 <script src="arg-system.js"></script>
 <script src="clearance.js"></script>
 <script src="lunas-engine-patches.js"></script>
-<!-- IDEA 8: Ghost "locked" story cards -->
+
 <script>
+/* Ghost "locked" story cards */
 (function ghostCards() {
   const inner = document.getElementById('stories');
   if (!inner) return;
@@ -1187,6 +1759,31 @@ if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
     </div>
   `;
   inner.insertAdjacentHTML('beforeend', ghostHTML);
+})();
+
+/* Fog of Medusa banner — after 3rd visit */
+(function fogBanner() {
+  const visits = parseInt(localStorage.getItem('_w_vc') || '0');
+  if (visits < 3) return;
+  if (localStorage.getItem('_fog_dismissed')) return;
+  const banner = document.createElement('div');
+  banner.style.cssText = [
+    'background:#0a0000','border:1px solid #550000','border-left:4px solid #cc0000',
+    'padding:10px 16px','font-family:\'Space Mono\',monospace','font-size:.38rem',
+    'color:#aa2222','letter-spacing:1px','display:flex',
+    'justify-content:space-between','align-items:center','margin-bottom:16px',
+  ].join(';');
+  banner.innerHTML = [
+    '<span>⚠ ENVIRONMENTAL ADVISORY — MEDUSA-CLASS ATMOSPHERIC EVENT IN SECTOR 7-B — ',
+    'Yellow particulate fog reported — avoid ground level — seek elevation</span>',
+    '<span style="display:flex;gap:12px;flex-shrink:0;margin-left:16px;">',
+    '<a href="transmission-log.html" style="color:#550000;text-decoration:none;border:1px solid #330000;padding:3px 8px;font-size:.34rem;">MORE INFO →</a>',
+    '<button onclick="this.parentElement.parentElement.remove();localStorage.setItem(\'_fog_dismissed\',\'1\')" ',
+    'style="background:none;border:1px solid #330000;color:#440000;cursor:pointer;padding:3px 8px;font-family:inherit;font-size:.34rem;">DISMISS</button>',
+    '</span>',
+  ].join('');
+  const container = document.getElementById('stories') || document.body;
+  container.insertBefore(banner, container.firstChild);
 })();
 </script>
 </body>
