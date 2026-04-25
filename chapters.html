@@ -223,6 +223,11 @@ right:16px;
 z-index:300;
 cursor:pointer;
 user-select:none;
+-webkit-transform: translateZ(0);
+transform: translateZ(0);
+will-change: transform;
+touch-action: manipulation;
+-webkit-tap-highlight-color: transparent;
 }
 #lamp-svg-el{
 overflow:visible;
@@ -279,17 +284,7 @@ border-color:#ddd0b8;
 #mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:.48rem;padding:8px;outline:none;-webkit-appearance:none;}
 @media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}}
 @media(min-width:701px){#mob-bar{display:none !important;}}
-/* Entity contact button in sidebar bottom */
-#sb-entity-btn{
-display:none;width:calc(100% - 20px);margin:0 10px 10px;
-padding:8px 10px;background:transparent;
-border:1px solid #331100;color:#664400;
-font-family:'Space Mono',monospace;font-size:.38rem;
-cursor:pointer;letter-spacing:1px;transition:.15s;text-align:left;
-}
-:root[data-theme="sepia"] #sb-entity-btn{border-color:#c0a870;color:#8b6f47;}
-#sb-entity-btn:hover{border-color:#ff6600;color:#ff6600;background:rgba(255,102,0,.06);}
-#sb-entity-btn.active{border-color:#ff6600;color:#ff6600;background:rgba(255,102,0,.08);}
+
 /* Translator dropdown in reader panel */
 #ro-lang-row{margin-bottom:10px;}
 #ro-lang-select{
@@ -759,7 +754,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
 
 
 <!-- Reader Options Button -->
-<button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ READ</button>
+<button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ EDIT</button>
 
 <!-- Reader Options Panel -->
 <div id="reader-opts-panel">
@@ -868,6 +863,11 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     <div id="ro-translate-status"></div>
     <button id="ro-translate-revert" onclick="revertTranslation()">✕ RESTORE ORIGINAL</button>
   </div>
+
+  <hr class="ro-divider">
+  <div style="text-align:center;margin-top:2px;">
+    <button onclick="openEntityChat()" style="width:100%;background:transparent;border:1px solid #330000;color:#663333;font-family:'Space Mono',monospace;font-size:.34rem;padding:7px 10px;cursor:pointer;letter-spacing:2px;transition:.2s;" onmouseover="this.style.borderColor='#880000';this.style.color='#cc0000';" onmouseout="this.style.borderColor='#330000';this.style.color='#663333';">📡 DIMENSIONAL CONTACT</button>
+  </div>
 </div>
 
 <!-- Lamp widget (fixed top-right) -->
@@ -945,7 +945,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     </div>
     <div class="sb-title" id="sb-title">ANOTHER SKY</div>
     <div class="sb-list"><div id="ch-list"></div></div>
-    <button id="sb-entity-btn" onclick="openEntityChat()" title="Contact dimensional survivor"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> DIMENSIONAL CONTACT</button>
+
   </nav>
 
   <main id="main">
@@ -1207,7 +1207,7 @@ const raw = (ch.content || '').replace(/\[IMG[^\]]*\]/gi, '').trim();
 const sentences = raw.match(/[^.!?\n]+[.!?]/g) || [];
 const teaser = sentences.slice(0, 2).join(' ').trim() || raw.slice(0, 180);
 document.getElementById('ch-picker-teaser').textContent = teaser || '— no preview available —';
-const dateStr = ch.published_at ? new Date(ch.published_at).toDateString().toUpperCase() : '';
+const dateStr = loreDate(ch.published_at);
 const words = raw.split(/\s+/).filter(Boolean).length;
 const mins = Math.max(1, Math.round(words / 200));
 document.getElementById('ch-picker-meta').textContent =
@@ -1237,12 +1237,11 @@ document.addEventListener('keydown', e => {
 if (e.key === 'Escape') closeChapterPicker();
 });
 });
-function buildChapterContent(ch, bodyEl, metaEl, titleEl, dateEl) {
-metaEl.textContent = `CHAPTER ${ch.chapter_num} · ${STORY_NAMES[storyId]||storyId.toUpperCase()}`;
-titleEl.textContent = ch.title;
-dateEl.textContent = ch.published_at ? new Date(ch.published_at).toDateString().toUpperCase() : '';
-renderChapterBody(ch, bodyEl);
-revealChapterText(bodyEl);
+function loreDate(isoStr) {
+  if (!isoStr) return '';
+  const d = new Date(isoStr);
+  d.setFullYear(d.getFullYear() + 6);
+  return d.toDateString().toUpperCase();
 }
 function revealChapterText(containerEl) {
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1713,11 +1712,6 @@ document.getElementById('entity-chat-area').innerHTML = '';
 document.getElementById('entity-chat-area').appendChild(connectDiv);
 }
 document.addEventListener('DOMContentLoaded', () => {
-const sbEntityBtn = document.getElementById('sb-entity-btn');
-if (sbEntityBtn) {
-sbEntityBtn.style.display = 'block';
-sbEntityBtn.classList.toggle('active', !!(ENTITIES && ENTITIES.currentEntity));
-}
 });</script>
 
 <!-- UNIVERSAL THEME SYNC -->
@@ -2406,26 +2400,6 @@ return origApply(...args);
 document.addEventListener('chapterchange', () => { window.revertTranslation && window.revertTranslation(); });
 })();</script>
 
-<script>
-/* DIMENSIONAL CONTACT — glitching number display */
-(function() {
-  const el = document.getElementById('dim-glitch-num');
-  if (!el) return;
-  const chars = '0123456789';
-  let base = [8,8,7,0,3,1];
-  function rand() { return chars[Math.floor(Math.random()*chars.length)]; }
-  function render() {
-    // Most digits stable, 1-2 randomly flickering at any moment
-    const out = base.map((d,i) => Math.random() < 0.18 ? rand() : d);
-    el.textContent = out.join('');
-    // Occasionally fully scramble for a frame
-    if (Math.random() < 0.04) {
-      el.textContent = Array.from({length:6}, rand).join('');
-    }
-  }
-  setInterval(render, 80);
-  render();
-})();
-</script>
+
 </body>
 </html>

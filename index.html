@@ -96,8 +96,6 @@
   --text:#ffffff; --text2:#ccbbbb; --text3:#664444; --text4:#331111;
   --border:#330000; --border2:#1a0000;
   --header-bg:rgba(0,0,0,0.97);
-  --ticker-bg:#050000; --ticker-label:#cc0000; --ticker-label-c:#000;
-  --ticker-text:#bb2222; --ticker-sep:#440000; --ticker-border:#2a0000;
   --btn-border:#cc0000; --btn-text:#cc0000; --btn-hover-bg:rgba(200,0,0,0.1);
   --logo-color:#ffffff; --logo-font:'Space Mono',monospace;
   --logo-size:1.4rem; --logo-spacing:6px;
@@ -122,8 +120,6 @@
   --text:#0d0d0d; --text2:#2a2a2a; --text3:#666666; --text4:#999999;
   --border:#d0ccc4; --border2:#e8e4dc;
   --header-bg:#ffffff;
-  --ticker-bg:#0d0d0d; --ticker-label:#c8001e; --ticker-label-c:#ffffff;
-  --ticker-text:#dddddd; --ticker-sep:#555555; --ticker-border:#333333;
   --btn-border:#0d0d0d; --btn-text:#0d0d0d; --btn-hover-bg:rgba(0,0,0,0.08);
   --logo-color:#0d0d0d; --logo-font:'Playfair Display',Georgia,serif;
   --logo-size:1.6rem; --logo-spacing:2px;
@@ -147,8 +143,6 @@
   --text:#e8dcc8; --text2:#c8b898; --text3:#8a7060; --text4:#5a4030;
   --border:#4a3020; --border2:#3a2010;
   --header-bg:rgba(28,20,16,0.98);
-  --ticker-bg:#100c08; --ticker-label:#c8902a; --ticker-label-c:#100c08;
-  --ticker-text:#8a7060; --ticker-sep:#4a3020; --ticker-border:#3a2010;
   --btn-border:#c8902a; --btn-text:#c8902a; --btn-hover-bg:rgba(200,144,42,0.1);
   --logo-color:#e8dcc8; --logo-font:'Crimson Pro',Georgia,serif;
   --logo-size:2rem; --logo-spacing:4px;
@@ -173,8 +167,6 @@
   --text:#e0f4ff; --text2:#80c8e0; --text3:#3a6878; --text4:#1a3040;
   --border:#0a2030; --border2:#050f18;
   --header-bg:rgba(2,4,8,0.98);
-  --ticker-bg:#020408; --ticker-label:#ff00a8; --ticker-label-c:#020408;
-  --ticker-text:#00f5ff; --ticker-sep:#0a2030; --ticker-border:#0a2030;
   --btn-border:#00f5ff; --btn-text:#00f5ff; --btn-hover-bg:rgba(0,245,255,0.08);
   --logo-color:#00f5ff; --logo-font:'Orbitron',sans-serif;
   --logo-size:1.2rem; --logo-spacing:4px;
@@ -263,50 +255,8 @@ header {
   95%{ text-shadow:0 0 20px var(--accent); }
 }
 
-/* ── TICKER ── */
-#news-ticker-wrap {
-  width: 100%; height: 22px;
-  background: var(--ticker-bg) !important;
-  border-bottom: 1px solid var(--ticker-border) !important;
-  display: flex; align-items: center; overflow: hidden; flex-shrink: 0;
-  transition: background 0.5s;
-}
-.ticker-label {
-  flex-shrink: 0;
-  background: var(--ticker-label) !important;
-  color: var(--ticker-label-c) !important;
-  font-family: var(--mono-font) !important;
-  font-size: 0.44rem !important;
-  font-weight: bold !important;
-  padding: 0 8px !important;
-  letter-spacing: 1.5px !important;
-  height: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  white-space: nowrap !important;
-  transition: all 0.5s;
-}
-.ticker-track { flex: 1 !important; overflow: hidden !important; height: 100% !important; }
-.ticker-inner {
-  display: inline-flex !important; align-items: center !important;
-  height: 100% !important; white-space: nowrap !important;
-  animation: tickerScrollFull 160s linear infinite !important;
-  will-change: transform !important;
-}
-.ticker-item {
-  font-family: var(--mono-font) !important;
-  font-size: 0.48rem !important;
-  color: var(--ticker-text) !important;
-  padding: 0 20px !important;
-  letter-spacing: 0.3px !important;
-  display: inline-block !important;
-  white-space: nowrap !important;
-  transition: color 0.5s;
-}
-.ticker-sep { color: var(--ticker-sep) !important; display: inline-block !important; }
-@keyframes tickerScrollFull {
-  0%   { transform:translate3d(0,0,0); }
-  100% { transform:translate3d(-33.3333%,0,0); }
+
+100% { transform:translate3d(-33.3333%,0,0); }
 }
 
 /* ── THEME BADGE ── */
@@ -617,11 +567,7 @@ header {
   .header-container { padding: 10px 16px !important; min-height: 46px !important; }
   .logo-siharu { font-size: clamp(1rem, 5vw, 1.3rem) !important; letter-spacing: 2px !important; }
   #theme-badge { display: none !important; }
-  #news-ticker-wrap { height: 20px !important; }
-  .ticker-label { font-size: 0.3rem !important; padding: 0 5px !important; }
-  .ticker-item { font-size: 0.35rem !important; padding: 0 12px !important; }
-  .ticker-inner { animation-duration: 90s !important; }
-  .boot-title { font-size: 9px !important; }
+.boot-title { font-size: 9px !important; }
   .loader-text { font-size: 9px !important; }
   .loader-percent { font-size: 9px !important; }
   .loader-bracket { font-size: 8px !important; }
@@ -744,10 +690,6 @@ header {
       <button onclick="setTheme(4)" title="GAMER" aria-label="Theme 4: Gamer Hub"></button>
     </div>
   </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-label" id="ticker-label-el">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
 </header>
 
 <!-- ═══ HERO ═══ -->
@@ -848,7 +790,7 @@ header {
 
 const THEME_COPY = {
   1: {
-    bootLabel:'CONNECTING TO ARCHIVES...', tickerLabel:'WNCORE',
+    bootLabel:'CONNECTING TO ARCHIVES...',
     heroTitle:'TRANSMISSION CONNECTED', heroSub:'Explore the archives',
     enterBtn:'Enter Archives', acTitle:'IDENTIFY YOURSELF',
     acSub:'// SELECT YOUR ACCESS LEVEL', card1:'Part of the Network',
@@ -860,7 +802,7 @@ const THEME_COPY = {
     themeLabel:'MODE 1', logoText:'SIHARU', headerTitle:'WNCORE RADIO',
   },
   2: {
-    bootLabel:'ACCESSING THE PALE NODE...', tickerLabel:'CONVERGENCE',
+    bootLabel:'ACCESSING THE PALE NODE...',
     heroTitle:'The Pale Node', heroSub:'WHERE WORLDS INTERSECT AND REALITIES BLUR',
     enterBtn:'Enter the Node', acTitle:'Identify Access Level',
     acSub:'NODE AUTHENTICATION PROTOCOL', card1:'Established Network',
@@ -872,7 +814,7 @@ const THEME_COPY = {
     themeLabel:'NODE', logoText:'SIHARU', headerTitle:'World Chronicles',
   },
   3: {
-    bootLabel:'Opening the Archives...', tickerLabel:'MANIFEST',
+    bootLabel:'Opening the Archives...',
     heroTitle:'Archive of Enders', heroSub:'Records of civilizations lost and worlds forgotten',
     enterBtn:'Consult the Archives', acTitle:'Who Seeks this Knowledge?',
     acSub:'restricted access — credentials required', card1:'Keeper',
@@ -884,7 +826,7 @@ const THEME_COPY = {
     themeLabel:'ARCHIVE', logoText:'SIHARU', headerTitle:'Archive of Enders',
   },
   4: {
-    bootLabel:'> INITIALIZING NETWORK...', tickerLabel:'WNCORE.EXE',
+    bootLabel:'> INITIALIZING NETWORK...',
     heroTitle:'Beyonders_Hub', heroSub:'[ SURVIVOR NETWORK ONLINE ] [ UPTIME: 99.3% ] [ NODES: 173 ]',
     enterBtn:'> LAUNCH HUB', acTitle:'SELECT USER TYPE',
     acSub:'AUTHENTICATION PROTOCOL v2.1', card1:'RETURNING OPERATIVE',
@@ -906,7 +848,6 @@ function applyThemeCopy(t) {
   const safe = (id, val) => { const el=document.getElementById(id); if(el) el.innerHTML=val; };
   safe('boot-label', c.bootLabel);
   safe('loader-text-el', t===4 ? '> LOADING MODULES...' : 'Loading...');
-  safe('ticker-label-el', c.tickerLabel);
   safe('welcome-text', c.heroTitle);
   safe('hero-sub', c.heroSub);
   const enterBtn = document.getElementById('enter-archive');
@@ -1264,7 +1205,7 @@ console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch act
 <script src="survivors.js"></script>
 <script src="webllm-chat.js"></script>
 <script src="wrongness.js" defer></script>
-<script src="ticker.js"></script>
+
 <script src="arg-system.js"></script>
 <script src="currentnews-globe.js"></script>
 <script src="disclaimer.js"></script>

@@ -196,9 +196,9 @@
     }
     body.light-mode .entry-main-title { color:#1a0000;text-shadow:none; }
     .entry-subtitle { font-size:.44rem;color:var(--dred);letter-spacing:2px;font-style:italic; }
-    .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid #1a0000;background:#000;padding:8px; }
+    .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--dred);background:var(--card-bg);padding:8px; }
     body.light-mode .entry-tv-mini { background:#f0e8e8;border-left-color:#ddd; }
-    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid #330000; will-change:auto; }
+    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid var(--dred); will-change:auto; }
     .entry-actions { display:flex;border:2px solid var(--card-border);border-top:1px solid #330000;background:var(--card-bg);transition:background .3s; }
     body.light-mode .entry-actions { border-top-color:#e0c0c0; }
     .entry-action-btn {
@@ -367,7 +367,7 @@
     .stv-body { width:clamp(82px,11vw,100px);background:linear-gradient(135deg,var(--dred),var(--dred),rgba(26,5,5,.8));border:3px solid var(--card-border);border-radius:8px 8px 12px 12px;padding:6px;box-shadow:inset 0 0 8px rgba(255,0,0,.1),0 4px 20px rgba(0,0,0,.9);transform:perspective(200px) rotateY(-10deg);position:relative; }
     .stv-badge { position:absolute;top:-6px;right:-6px;background:var(--red);color:#000;font-family:'Space Mono',monospace;font-size:.28rem;padding:2px 5px;font-weight:bold;letter-spacing:1px;box-shadow:0 0 6px rgba(255,0,0,.8);animation:bp 2s infinite; }
     @keyframes bp{0%,100%{opacity:1}50%{opacity:.5}}
-    .stv-screen { background:#000;border:2px solid var(--card-border);border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
+    .stv-screen { background:var(--card-bg);border:2px solid var(--card-border);border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
     #stv-canvas { width:100%;height:100%;display:block; }
     .stv-glare { position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,transparent 50%);pointer-events:none; }
     .stv-label { text-align:center;font-family:'Space Mono',monospace;font-size:.26rem;color:var(--dred);letter-spacing:2px;margin-top:3px; }
@@ -383,7 +383,7 @@
     #flip-phone-modal.open { display:flex; }
     .flip-phone-shell { width:min(260px,90vw);background:var(--bg);border:1px solid var(--card-border);border-top:2px solid var(--red);border-radius:2px;box-shadow:0 0 24px rgba(255,0,0,.18);overflow:hidden; }
     .fp-top { background:#060000;border-bottom:1px solid #1a0000;padding:12px 14px; }
-    .fp-screen { background:#000;border:1px solid #1a0000;border-radius:1px;min-height:120px;padding:10px;position:relative; }
+    .fp-screen { background:var(--card-bg);border:1px solid var(--dred);border-radius:1px;min-height:120px;padding:10px;position:relative; }
     .fp-screen::before { content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,0,0,.018) 0px,rgba(255,0,0,.018) 1px,transparent 1px,transparent 3px);pointer-events:none; }
     .fp-header { font-size:.32rem;color:var(--dred);letter-spacing:2px;margin-bottom:5px; }
     #fp-output { font-size:.46rem;color:var(--red);min-height:50px;line-height:1.7;word-break:break-word; }
@@ -392,7 +392,7 @@
     .fp-bottom { padding:10px 14px;background:#040000; }
     .fp-label { font-size:.34rem;color:var(--dred);letter-spacing:2px;margin-bottom:5px;display:block; }
     .fp-input-row { display:flex;gap:6px; }
-    #fp-code-input { flex:1;background:#000;border:none;border-bottom:1px solid var(--dred);color:var(--red);font-family:'Space Mono',monospace;font-size:16px;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;-webkit-appearance:none; }
+    #fp-code-input { flex:1;background:var(--card-bg);border:none;border-bottom:1px solid var(--dred);color:var(--red);font-family:'Space Mono',monospace;font-size:16px;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;-webkit-appearance:none; }
     #fp-code-input:focus { border-bottom-color:var(--red); }
     #fp-code-input::placeholder { color:var(--dred);font-size:.45rem; }
     .fp-submit { background:transparent;border:1px solid var(--dred);color:var(--dred);font-family:'Space Mono',monospace;font-size:.5rem;padding:7px 12px;cursor:pointer;transition:.15s; }
@@ -416,7 +416,7 @@
     .gm-desc { font-size:.36rem;color:var(--dred);display:block;margin-top:3px;line-height:1.5; }
     #gm-loading { display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;min-height:200px; }
     .gm-load-txt { font-family:'Space Mono',monospace;font-size:.48rem;color:var(--red);letter-spacing:2px;animation:bp 1.5s infinite; }
-    #gm-iframe { flex:1;border:none;background:#000;display:none; }
+    #gm-iframe { flex:1;border:none;background:var(--card-bg);display:none; }
     #gm-game-shell { flex:1;position:relative;display:none; }
     #city-game-canvas { width:100%;height:100%;display:block; }
 
@@ -429,19 +429,19 @@
     #constellation-modal.open { display:flex; }
     .const-shell {
       width:min(700px,96vw); max-height:90dvh;
-      background:#000; border:1px solid var(--card-border);
+      background:var(--card-bg); border:1px solid var(--card-border);
       border-top:2px solid var(--red); display:flex; flex-direction:column;
       overflow:hidden;
     }
     .const-hdr {
       display:flex; justify-content:space-between; align-items:center;
-      padding:8px 14px; background:#050000; border-bottom:1px solid #1a0000;
+      padding:8px 14px; background:var(--card-bg); border-bottom:1px solid var(--dred);
       flex-shrink:0;
     }
     .const-hdr-left { display:flex; flex-direction:column; gap:2px; }
     .const-title { font-family:'Space Mono',monospace; font-size:.42rem; color:var(--red); letter-spacing:3px; }
-    .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:#440000; letter-spacing:2px; }
-    .const-close { background:transparent; border:1px solid #330000; color:#550000; font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
+    .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:var(--dred); letter-spacing:2px; }
+    .const-close { background:transparent; border:1px solid var(--dred); color:var(--dred); font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
     .const-close:hover { border-color:var(--red); color:var(--red); }
     .const-body { position:relative; flex:1; overflow:hidden; min-height:320px; }
     #const-img {
@@ -487,11 +487,11 @@
 
     /* ── SIGNAL BARS ── */
     .entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;}
-    .entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;}
-    .entry-signal-bar.active{background:#cc0000;}
+    .entry-signal-bar{width:3px;background:var(--dred);border-radius:1px;transition:background .3s;}
+    .entry-signal-bar.active{background:var(--red);}
     .entry-signal-bar:nth-child(1){height:4px}.entry-signal-bar:nth-child(2){height:7px}.entry-signal-bar:nth-child(3){height:10px}.entry-signal-bar:nth-child(4){height:14px;}
     #entry-02 .entry-signal-bar.active{animation:_sig_flicker 3s steps(1) infinite;}
-    @keyframes _sig_flicker{0%,90%,100%{background:#cc0000}92%{background:#330000}94%{background:#cc0000}96%{background:#220000}98%{background:#550000}}
+    @keyframes _sig_flicker{0%,90%,100%{background:var(--red)}92%{background:var(--dred)}94%{background:var(--red)}96%{background:var(--dred)}98%{background:var(--red)}}
 
     /* ══════════════════════════════════════════════════════
        LOST ARCHIVE + WNCORE MEDIA CARDS
@@ -734,7 +734,7 @@
     /* WNCORE media overlay */
     #wncore-media-overlay {
       display:none;position:fixed;inset:0;z-index:9700;
-      background:#000;overflow:hidden;cursor:pointer;
+      background:rgba(0,0,0,0.97);overflow:hidden;cursor:pointer;
     }
     #wncore-media-canvas { position:absolute;inset:0;width:100%;height:100%; }
     .wm-ui {
@@ -773,9 +773,29 @@
       display:none;
       border-left:3px solid var(--dred);
       margin-left:5px;
+      overflow:hidden;
+    }
+    @keyframes lostArchiveReveal {
+      0%   { opacity:0; transform:translateY(-8px) scaleY(0.94); filter:brightness(2) blur(2px); }
+      30%  { opacity:0.4; filter:brightness(1.4) blur(1px); }
+      60%  { opacity:0.85; transform:translateY(2px) scaleY(1.01); filter:none; }
+      80%  { opacity:0.7; transform:translateY(0) scaleY(0.99); }
+      100% { opacity:1; transform:translateY(0) scaleY(1); filter:none; }
+    }
+    #lost-archive-inner.revealing {
+      animation: lostArchiveReveal 0.55s cubic-bezier(0.23,1,0.32,1) forwards;
+    }
+    @keyframes lostArchiveCollapse {
+      0%   { opacity:1; transform:scaleY(1); }
+      40%  { opacity:0.5; transform:scaleY(0.6) translateY(-4px); filter:brightness(1.5); }
+      100% { opacity:0; transform:scaleY(0); }
+    }
+    #lost-archive-inner.collapsing {
+      display:block !important;
+      animation: lostArchiveCollapse 0.3s ease-in forwards;
     }
     body.light-mode #lost-archive-inner { border-left-color:#e0c0c0; }
-    #lost-archive-inner .entry-card { margin-bottom:0;border-top:1px solid #1a0000; }
+    #lost-archive-inner .entry-card { margin-bottom:0;border-top:1px solid var(--dred); }
     body.light-mode #lost-archive-inner .entry-card { border-top-color:#e0c0c0; }
 
     /* mobile tweaks for portal cards */
@@ -922,10 +942,7 @@
   <div class="header-container">
     <a href="index.html" class="logo-link"><div class="logo-siharu" id="stories-logo">SIHARU</div></a>
   </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-label">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
+
 </header>
 
 <!-- Hanging Lamp Light Toggle -->
@@ -1300,7 +1317,7 @@
 <audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3"          class="wncore-audio-track"></audio>
 <audio id="track-echoes" src="audio/Echoes of a family.mp3"       class="wncore-audio-track"></audio>
 
-<script src="ticker.js"></script>
+
 <script>
 /* ═══════════════════════════════════════════════════════════
    CASSETTE PLAYER — fixed: no double event binding
@@ -2126,19 +2143,6 @@ function applyStoredTheme() {
   const logoEl = document.getElementById('stories-logo');
   if (logoEl) logoEl.textContent = themeNames[saved] || 'SIHARU';
 
-  const tickerColors = {
-    1: { bg:'#050000', labelBg:'#cc0000', labelColor:'#000', text:'#bb2222', border:'#2a0000' },
-    2: { bg:'#0d0d0d', labelBg:'#c8001e', labelColor:'#fff', text:'#888',    border:'#333' },
-    3: { bg:'#100c08', labelBg:'#c8902a', labelColor:'#100c08', text:'#8a7060', border:'#3a2010' },
-    4: { bg:'#020408', labelBg:'#ff00a8', labelColor:'#020408', text:'#3a6878', border:'#0a2030' },
-  };
-  const tc = tickerColors[saved] || tickerColors[1];
-  const wrap = document.getElementById('news-ticker-wrap');
-  const label = document.querySelector('.ticker-label');
-  if (wrap)  { wrap.style.background = tc.bg; wrap.style.borderBottomColor = tc.border; }
-  if (label) { label.style.background = tc.labelBg; label.style.color = tc.labelColor; }
-  document.querySelectorAll('.ticker-item').forEach(el => el.style.color = tc.text);
-
   const headerColors = { 1:'#ff0000', 2:'#c8001e', 3:'#c8902a', 4:'#00f5ff' };
   const hc = document.querySelector('.header-container');
   if (hc) hc.style.borderBottomColor = headerColors[saved] || headerColors[1];
@@ -2158,9 +2162,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyStoredTheme();
 });
 
-const _tickerObs = new MutationObserver(() => applyStoredTheme());
-const _tickerEl = document.getElementById('ticker-inner');
-if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
+
 </script>
 
 <script src="arg-system.js"></script>
@@ -2296,14 +2298,35 @@ function toggleLostArchive() {
   var inner = document.getElementById('lost-archive-inner');
   var btn   = document.getElementById('lost-archive-btn');
   if (!inner) return;
-  _lostOpen = !_lostOpen;
-  inner.style.display = _lostOpen ? 'block' : 'none';
-  if (btn) btn.innerHTML = _lostOpen ? '&#9660; CLOSE ARCHIVE' : '&#9654; ENTER ARCHIVE';
-  if (_lostOpen && typeof runStatic === 'function') {
-    ['st-01','st-02'].forEach(function(id) {
-      var el = document.getElementById(id);
-      if (el && !el._ran) { el._ran = true; runStatic(id); }
+
+  if (!_lostOpen) {
+    // Opening
+    _lostOpen = true;
+    inner.style.display = 'block';
+    inner.classList.remove('collapsing');
+    void inner.offsetWidth; // reflow
+    inner.classList.add('revealing');
+    inner.addEventListener('animationend', function h() {
+      inner.classList.remove('revealing');
+      inner.removeEventListener('animationend', h);
     });
+    if (btn) btn.innerHTML = '&#9660; CLOSE ARCHIVE';
+    if (typeof runStatic === 'function') {
+      ['st-01','st-02'].forEach(function(id) {
+        var el = document.getElementById(id);
+        if (el && !el._ran) { el._ran = true; runStatic(id); }
+      });
+    }
+  } else {
+    // Closing with animation
+    _lostOpen = false;
+    inner.classList.add('collapsing');
+    inner.addEventListener('animationend', function h() {
+      inner.classList.remove('collapsing');
+      inner.style.display = 'none';
+      inner.removeEventListener('animationend', h);
+    });
+    if (btn) btn.innerHTML = '&#9654; ENTER ARCHIVE';
   }
 }
 

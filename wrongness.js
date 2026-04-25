@@ -1113,7 +1113,222 @@
     }, { passive: true });
   })();
 
+  // ══════════════════════════════════════════════════════════════════
+  // NEW ARG HORRORS — ADDED TO V4
+  // ══════════════════════════════════════════════════════════════════
+
+  // HORROR 1: Phantom scroll — page scrolls a few px by itself then snaps back
+  function initPhantomScroll() {
+    if (W.isMobile) return;
+    every(rand(40000, 90000), () => {
+      if (!coin(0.18)) return;
+      const orig = window.scrollY;
+      const drift = ri(30, 120) * (coin() ? 1 : -1);
+      window.scrollBy({ top: drift, behavior: 'smooth' });
+      after(rand(600, 1400), () => {
+        window.scrollTo({ top: Math.max(0, orig), behavior: 'smooth' });
+      });
+    });
+  }
+
+  // HORROR 2: "Something is watching" — a pair of eyes blinks in from an edge
+  function initEdgeWatcher() {
+    if (!coin(0.3)) return;
+    after(rand(30000, 120000), () => {
+      const watcher = document.createElement('div');
+      const side = coin() ? 'left:0' : 'right:0';
+      watcher.style.cssText = `position:fixed;${side};top:${rand(25,65)}%;transform:translateY(-50%);font-size:${rand(18,28)}px;opacity:0;pointer-events:none;z-index:9999;transition:opacity 1.8s;filter:drop-shadow(0 0 6px rgba(200,0,0,0.6));`;
+      watcher.textContent = '👁';
+      document.body.appendChild(watcher);
+      requestAnimationFrame(() => { watcher.style.opacity = (rand(0.12, 0.28)).toFixed(2); });
+      after(rand(4000, 10000), () => {
+        watcher.style.opacity = '0';
+        after(1900, () => watcher.remove());
+      });
+    });
+  }
+
+  // HORROR 3: Corrupted paragraph — one paragraph briefly becomes static noise
+  function initTextCorruption() {
+    if (W.driftLevel < 1) return;
+    const GLITCH_CHARS = '░▒▓█▄▀■□▪▫◆◇○●◌◉⌂⌘⌛⌚⌁⌇⌀⌂';
+    every(rand(50000, 100000), () => {
+      if (!coin(0.2)) return;
+      const candidates = Array.from(document.querySelectorAll('p, .ac-card-desc, .entry-excerpt, .synopsis-content p, #ch-body p'));
+      if (!candidates.length) return;
+      const el = candidates[ri(0, candidates.length)];
+      if (el._corrupting) return;
+      el._corrupting = true;
+      const orig = el.textContent;
+      const origStyle = el.style.cssText;
+      let frame = 0;
+      const maxFrames = ri(6, 14);
+      el.style.cssText += ';color:rgba(200,0,0,0.5)!important;font-family:"Space Mono",monospace!important;letter-spacing:1px!important;';
+      const corrupt = () => {
+        el.textContent = Array.from(orig).map(c =>
+          c === ' ' ? ' ' : coin(0.35) ? GLITCH_CHARS[ri(0, GLITCH_CHARS.length)] : c
+        ).join('');
+        if (++frame < maxFrames) after(rand(60, 180), corrupt);
+        else {
+          el.textContent = orig;
+          el.style.cssText = origStyle;
+          el._corrupting = false;
+        }
+      };
+      corrupt();
+    });
+  }
+
+  // HORROR 4: A "SIGNAL LOST" screen flash — brief fullscreen red flicker
+  function initSignalLostFlash() {
+    if (W.driftLevel < 2 || !coin(0.25)) return;
+    every(rand(70000, 180000), () => {
+      if (!coin(0.12)) return;
+      const flash = document.createElement('div');
+      flash.style.cssText = `position:fixed;inset:0;z-index:999999;pointer-events:none;display:flex;align-items:center;justify-content:center;opacity:0;transition:opacity 0.08s;`;
+      flash.innerHTML = `<div style="font-family:'Space Mono',monospace;font-size:clamp(1rem,4vw,2rem);color:rgba(200,0,0,0.9);letter-spacing:6px;text-transform:uppercase;text-shadow:0 0 20px rgba(255,0,0,0.8);">SIGNAL LOST</div>`;
+      flash.style.background = 'rgba(4,0,0,0.92)';
+      document.body.appendChild(flash);
+      requestAnimationFrame(() => { flash.style.opacity = '1'; });
+      after(rand(200, 500), () => { flash.style.opacity = '0'; after(200, () => flash.remove()); });
+    });
+  }
+
+  // HORROR 5: Mouse trail becomes blood drops briefly
+  function initBloodTrail() {
+    if (W.isMobile || W.driftLevel < 2 || !coin(0.2)) return;
+    let active = false;
+    every(rand(80000, 200000), () => {
+      if (active || !coin(0.15)) return;
+      active = true;
+      const onMove = (e) => {
+        const drop = document.createElement('div');
+        const size = rand(2, 5);
+        drop.style.cssText = `position:fixed;left:${e.clientX - size/2}px;top:${e.clientY}px;width:${size}px;height:${size * rand(1.5,3)}px;border-radius:50% 50% 60% 60%;background:rgba(180,0,0,${rand(0.4,0.8).toFixed(2)});pointer-events:none;z-index:9998;transition:top 0.6s ease-in,opacity 0.8s;`;
+        document.body.appendChild(drop);
+        requestAnimationFrame(() => { drop.style.top = (e.clientY + rand(8,24)) + 'px'; drop.style.opacity = '0'; });
+        after(900, () => drop.remove());
+      };
+      document.addEventListener('mousemove', onMove, { passive: true });
+      after(rand(5000, 12000), () => { document.removeEventListener('mousemove', onMove); active = false; });
+    });
+  }
+
+  // HORROR 6: A "THEY KNOW" whisper — text appears at bottom edge, very faint
+  function initWhisper() {
+    const WHISPERS = [
+      'they know you are reading this.',
+      'nine. nine. nine.',
+      'the blank zone was not an accident.',
+      'you have been here 0.315126 times too many.',
+      'siharu is still transmitting.',
+      'march 31st. you know what happened.',
+      'ghuul count: 173. still rising.',
+      'node 09 remembers you.',
+      'she asked about you.',
+      'the sky saw everything.',
+      'the archive does not forget.',
+    ];
+    every(rand(25000, 60000), () => {
+      if (!coin(W.driftLevel >= 2 ? 0.3 : 0.12)) return;
+      const el = document.createElement('div');
+      el.textContent = WHISPERS[ri(0, WHISPERS.length)];
+      el.style.cssText = `position:fixed;bottom:3px;left:50%;transform:translateX(-50%);font-family:'Space Mono',monospace;font-size:8px;color:rgba(${W.driftLevel >= 2 ? '180,0,0' : '100,0,0'},${rand(0.25, 0.45).toFixed(2)});letter-spacing:3px;pointer-events:none;z-index:9990;white-space:nowrap;opacity:0;transition:opacity 1.2s;`;
+      document.body.appendChild(el);
+      requestAnimationFrame(() => { el.style.opacity = '1'; });
+      after(rand(3000, 7000), () => { el.style.opacity = '0'; after(1300, () => el.remove()); });
+    });
+  }
+
+  // HORROR 7: The logo briefly spells something wrong
+  function initLogoMutation() {
+    if (W.driftLevel < 1) return;
+    const WRONG_NAMES = ['SIHА̮RU', 'S̴I̵H̶A̷R̸U̴', 'NODE 09', 'S.I.H.A.R.U', 'śíhàrú', '§IHARU', 'SÏHÃRÛ', 'siharu_', '— SIHARU —', 'S1HARU'];
+    every(rand(40000, 90000), () => {
+      if (!coin(0.15)) return;
+      const logos = document.querySelectorAll('.logo-siharu, #stories-logo, #logo-siharu');
+      if (!logos.length) return;
+      const el = logos[ri(0, logos.length)];
+      const orig = el.textContent;
+      el.textContent = WRONG_NAMES[ri(0, WRONG_NAMES.length)];
+      el.style.color = `rgba(200,0,0,${rand(0.6,0.9).toFixed(2)})`;
+      after(rand(600, 2000), () => { el.textContent = orig; el.style.color = ''; });
+    });
+  }
+
+  // HORROR 8: Scrollbar briefly turns into a red glitch stripe with "WARNING"
+  function initScrollbarHorror() {
+    if (W.isMobile || W.driftLevel < 2 || !coin(0.3)) return;
+    every(rand(90000, 200000), () => {
+      if (!coin(0.1)) return;
+      const s = document.createElement('style');
+      s.id = '_w_sb_horror';
+      s.textContent = `
+        ::-webkit-scrollbar { width: 18px !important; }
+        ::-webkit-scrollbar-track { background: #040000 !important; }
+        ::-webkit-scrollbar-thumb { background: repeating-linear-gradient(45deg,#cc0000,#cc0000 4px,#000 4px,#000 8px) !important; border: none !important; }
+      `;
+      document.head.appendChild(s);
+      after(rand(2000, 5000), () => { s.remove(); });
+    });
+  }
+
+  // HORROR 9: Cursor briefly replaced by a crosshair that "locks on" to text elements
+  function initTargetLock() {
+    if (W.isMobile || W.driftLevel < 2 || !coin(0.25)) return;
+    every(rand(60000, 150000), () => {
+      if (!coin(0.12)) return;
+      const targets = document.querySelectorAll('h1,h2,.ac-card-title,.archive-card-title,.logo-siharu');
+      if (!targets.length) return;
+      const el = targets[ri(0, targets.length)];
+      const rect = el.getBoundingClientRect();
+      const reticle = document.createElement('div');
+      reticle.style.cssText = `position:fixed;left:${rect.left + rect.width/2}px;top:${rect.top + rect.height/2}px;transform:translate(-50%,-50%);width:40px;height:40px;border:1px solid rgba(200,0,0,0.7);border-radius:50%;pointer-events:none;z-index:99999;box-shadow:0 0 12px rgba(200,0,0,0.3);animation:_w_target_spin 1s linear infinite;`;
+      const innerH = document.createElement('div');
+      innerH.style.cssText = `position:absolute;top:50%;left:0;right:0;height:1px;background:rgba(200,0,0,0.5);transform:translateY(-50%);`;
+      const innerV = document.createElement('div');
+      innerV.style.cssText = `position:absolute;left:50%;top:0;bottom:0;width:1px;background:rgba(200,0,0,0.5);transform:translateX(-50%);`;
+      reticle.appendChild(innerH); reticle.appendChild(innerV);
+      const ks = document.createElement('style');
+      ks.textContent = `@keyframes _w_target_spin{to{transform:translate(-50%,-50%) rotate(90deg);}}`;
+      document.head.appendChild(ks);
+      document.body.appendChild(reticle);
+      after(rand(1200, 3000), () => { reticle.remove(); ks.remove(); });
+    });
+  }
+
+  // HORROR 10: "Someone else is here" — a second scroll-progress bar appears briefly
+  function initGhostProgress() {
+    if (W.driftLevel < 2 || !coin(0.25)) return;
+    every(rand(70000, 160000), () => {
+      if (!coin(0.12)) return;
+      const bar = document.createElement('div');
+      const pct = rand(15, 80);
+      bar.style.cssText = `position:fixed;top:0;left:0;height:2px;width:${pct}%;background:rgba(180,0,0,0.5);z-index:10001;pointer-events:none;transition:width 3s ease;box-shadow:0 0 6px rgba(200,0,0,0.4);`;
+      document.body.appendChild(bar);
+      after(rand(2000, 5000), () => {
+        bar.style.width = rand(pct + 5, 100) + '%';
+        after(rand(2000, 4000), () => { bar.style.opacity = '0'; after(500, () => bar.remove()); });
+      });
+    });
+  }
+
+  // Init all new horrors
+  after(rand(3000, 8000), initPhantomScroll);
+  after(rand(5000, 15000), initEdgeWatcher);
+  after(rand(2000, 6000), initTextCorruption);
+  after(rand(8000, 20000), initSignalLostFlash);
+  after(rand(5000, 12000), initBloodTrail);
+  after(rand(1000, 4000), initWhisper);
+  after(rand(3000, 9000), initLogoMutation);
+  after(rand(6000, 15000), initScrollbarHorror);
+  after(rand(8000, 18000), initTargetLock);
+  after(rand(4000, 12000), initGhostProgress);
+
+  // Schedule recurrence for edge watcher (it only fires once internally)
+  every(rand(90000, 240000), initEdgeWatcher);
+
   window._wrongness = { driftLevel: W.driftLevel, visitCount: W.visitCount, isNight, isMobile: W.isMobile, version: 4 };
-  console.log(`%c[WRONGNESS v4] drift:${W.driftLevel} mobile:${W.isMobile} night:${isNight} +langGlitch`, 'color:#330000;font-family:monospace;font-size:9px');
+  console.log(`%c[WRONGNESS v4] drift:${W.driftLevel} mobile:${W.isMobile} night:${isNight} +langGlitch +10newHorrors`, 'color:#330000;font-family:monospace;font-size:9px');
 
 })();
