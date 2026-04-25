@@ -798,6 +798,216 @@
     #lost-archive-inner .entry-card { margin-bottom:0;border-top:1px solid var(--dred); }
     body.light-mode #lost-archive-inner .entry-card { border-top-color:#e0c0c0; }
 
+    /* ── EVA TERMINAL CARD ─────────────────────────────── */
+    .eva-terminal-card {
+      background: var(--card-bg);
+      border: 1px solid #1a1a1a;
+      border-top: 2px solid #444;
+      font-family: 'Space Mono', 'Courier New', monospace;
+      position: relative;
+      overflow: hidden;
+    }
+    :root[data-theme="2"] .eva-terminal-card { border-top-color: #555; }
+    :root[data-theme="3"] .eva-terminal-card { border-top-color: #6a5a3a; }
+    :root[data-theme="4"] .eva-terminal-card { border-top-color: #00f5ff; }
+    body.light-mode .eva-terminal-card { border-top-color: #888; background: #f5f5f0; }
+
+    .eva-scanlines {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 3px
+      );
+    }
+    body.light-mode .eva-scanlines { background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 3px); }
+
+    .eva-terminal-header {
+      position: relative; z-index: 1;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #1e1e1e;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    body.light-mode .eva-terminal-header { border-bottom-color: #ccc; }
+
+    .eva-term-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .3rem; letter-spacing: 1.5px;
+      line-height: 1.6;
+    }
+    .eva-term-top {
+      justify-content: space-between;
+      font-size: .32rem; letter-spacing: 2px;
+      margin-bottom: 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #161616;
+    }
+    body.light-mode .eva-term-top { border-bottom-color: #ddd; }
+
+    .eva-unit-id { color: #888; letter-spacing: 3px; font-size: .28rem; }
+    body.light-mode .eva-unit-id { color: #555; }
+
+    .eva-batt {
+      display: flex; align-items: center; gap: 5px;
+      color: #555; font-size: .28rem;
+    }
+    body.light-mode .eva-batt { color: #777; }
+    .eva-batt-bar {
+      display: inline-block; width: 28px; height: 6px;
+      border: 1px solid #333; position: relative; border-radius: 1px;
+    }
+    body.light-mode .eva-batt-bar { border-color: #aaa; }
+    #eva-batt-fill {
+      display: block; height: 100%; width: 93%;
+      background: #333; transition: width 2s;
+      border-radius: 1px;
+    }
+    body.light-mode #eva-batt-fill { background: #aaa; }
+
+    .eva-field-label { color: #444; font-size: .26rem; letter-spacing: 2px; }
+    body.light-mode .eva-field-label { color: #888; }
+    .eva-field-val { color: #777; font-size: .3rem; }
+    body.light-mode .eva-field-val { color: #444; }
+    .eva-field-sep { color: #2a2a2a; font-size: .26rem; }
+    body.light-mode .eva-field-sep { color: #bbb; }
+
+    .eva-user-name {
+      color: #aaa; letter-spacing: 3px; font-size: .34rem;
+      text-transform: uppercase;
+    }
+    body.light-mode .eva-user-name { color: #333; }
+
+    .eva-dead {
+      color: #333 !important; letter-spacing: 2px;
+      animation: evaDeadPulse 4s steps(1) infinite;
+    }
+    body.light-mode .eva-dead { color: #bbb !important; }
+    @keyframes evaDeadPulse {
+      0%,85%,100% { color: #2a2a2a !important; opacity: 1; }
+      86% { color: #664444 !important; opacity: 0.6; }
+      88% { color: #2a2a2a !important; opacity: 1; }
+      90% { color: #553333 !important; opacity: 0.4; }
+      92% { color: #2a2a2a !important; }
+    }
+
+    .eva-status-val {
+      color: #444; animation: evaStatusFlicker 6s steps(1) infinite;
+      letter-spacing: 3px;
+    }
+    @keyframes evaStatusFlicker {
+      0%,70%,100% { content: '—'; color: #333; }
+      71% { color: #664422; }
+      72% { color: #333; }
+      73% { color: #553311; }
+      74% { color: #333; }
+    }
+
+    .eva-log-id { color: #333; font-size: .26rem; }
+    body.light-mode .eva-log-id { color: #aaa; }
+    #eva-log-ts { animation: evaTs 8s steps(1) infinite; }
+    @keyframes evaTs {
+      0%,90%,100% { opacity: 1; }
+      91% { opacity: 0.2; }
+      93% { opacity: 1; }
+      95% { opacity: 0.4; }
+    }
+
+    .eva-log-note {
+      margin-top: 4px; padding-top: 6px;
+      border-top: 1px solid #161616;
+      color: #2d2d2d; font-size: .26rem; letter-spacing: 1px;
+      font-style: italic;
+      animation: evaNoteGlitch 10s steps(1) infinite;
+    }
+    body.light-mode .eva-log-note { border-top-color: #ddd; color: #bbb; }
+    @keyframes evaNoteGlitch {
+      0%,94%,100% { opacity: 1; transform: translateX(0); }
+      95% { opacity: 0.3; transform: translateX(2px); }
+      97% { opacity: 0.8; transform: translateX(-1px); }
+    }
+
+    /* actions */
+    .eva-terminal-actions {
+      position: relative; z-index: 1;
+      display: flex; gap: 0;
+      border-top: 1px solid #161616;
+    }
+    body.light-mode .eva-terminal-actions { border-top-color: #ddd; }
+    .eva-cmd-btn {
+      flex: 1; background: transparent;
+      border: none; border-right: 1px solid #161616;
+      color: #444; font-family: 'Space Mono', monospace;
+      font-size: .3rem; letter-spacing: 2px;
+      padding: 10px 14px; cursor: pointer;
+      text-align: left; transition: .15s;
+    }
+    body.light-mode .eva-cmd-btn { color: #888; border-right-color: #ddd; }
+    .eva-cmd-btn:last-child { border-right: none; }
+    .eva-cmd-btn:hover { background: rgba(255,255,255,0.02); color: #888; }
+    body.light-mode .eva-cmd-btn:hover { background: rgba(0,0,0,0.04); color: #333; }
+    .eva-cmd-primary { color: #556655 !important; }
+    body.light-mode .eva-cmd-primary { color: #336633 !important; }
+    .eva-cmd-primary:hover { color: #778877 !important; }
+
+    /* log panel */
+    .eva-log-panel {
+      position: relative; z-index: 1;
+      border-top: 1px solid #161616;
+      padding: 10px 16px 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    body.light-mode .eva-log-panel { border-top-color: #ddd; }
+    .eva-log-entry {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: .28rem; letter-spacing: 1px; line-height: 1.7;
+      border-left: 2px solid #1e1e1e; padding-left: 8px;
+    }
+    body.light-mode .eva-log-entry { border-left-color: #ddd; }
+    .eva-log-ts { color: #333; flex-shrink: 0; min-width: 48px; }
+    body.light-mode .eva-log-ts { color: #aaa; }
+    .eva-log-text { color: #555; }
+    body.light-mode .eva-log-text { color: #666; }
+    .eva-log-warn { border-left-color: #442200 !important; }
+    .eva-log-warn .eva-log-text { color: #664422; }
+    .eva-log-dead { border-left-color: #330000 !important; }
+    .eva-log-dead .eva-log-ts,
+    .eva-log-dead .eva-log-text { color: #442222; }
+    .eva-log-ghost {
+      border-left-color: #1a2a1a !important;
+      animation: evaGhostRow 5s steps(1) infinite;
+    }
+    .eva-log-ghost .eva-log-ts,
+    .eva-log-ghost .eva-log-text { color: #2a3a2a; }
+    @keyframes evaGhostRow {
+      0%,88%,100% { opacity: 1; }
+      89% { opacity: 0.3; }
+      91% { opacity: 0.9; }
+      93% { opacity: 0.4; }
+      95% { opacity: 1; }
+    }
+
+    /* hover state — vitals fluctuate */
+    .eva-terminal-card:hover #eva-temp { animation: evaTempDrop 3s steps(1) infinite; }
+    .eva-terminal-card:hover #eva-hum  { animation: evaHumSpike 2.5s steps(1) infinite; }
+    .eva-terminal-card:hover #eva-batt-fill { width: 91%; }
+    @keyframes evaTempDrop {
+      0%,60%,100% { content: '-12.0°C'; }
+      20% { color: #664422; }
+      40% { color: #553311; }
+    }
+    @keyframes evaHumSpike {
+      0%,100% { color: #777; }
+      30% { color: #556655; }
+      60% { color: #445544; }
+    }
+
+    /* mobile */
+    @media(max-width:600px) {
+      .eva-term-row { flex-wrap: wrap; gap: 5px 10px; }
+      .eva-terminal-actions { flex-direction: column; }
+      .eva-cmd-btn { border-right: none; border-bottom: 1px solid #161616; }
+      .eva-cmd-btn:last-child { border-bottom: none; }
+    }
+
     /* mobile tweaks for portal cards */
     @media(max-width:600px) {
       .pcard-title { font-size:clamp(1.1rem,6vw,1.6rem) !important; letter-spacing:1px !important; }
@@ -1089,41 +1299,89 @@
         </div>
       </div>
 
-      <!-- ENTRY 02: SIMULUNAS -->
-      <div class="entry-card" id="entry-02">
-        <div class="entry-title-bar" onclick="toggleEntry('entry-02','clouds')">
-          <canvas class="title-static-canvas" id="st-02"></canvas>
-          <div class="title-bleed"></div>
-          <div class="entry-title-inner">
-            <div class="entry-num-badge"></div>
-            <div class="entry-title-text-block">
-              <span class="entry-label">ENTRY_02 &middot; CLASSIFIED &middot; SIMULUNAS UNIVERSE</span>
-              <div class="entry-main-title" id="title-simulunas">SIMULUNAS</div>
-              <span class="entry-subtitle">The earth split. The machines remained.</span>
-            </div>
-            <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
+      <!-- ENTRY 02: SIMULUNAS — EVA FIELD LOG TERMINAL -->
+      <div class="entry-card eva-terminal-card" id="entry-02">
+
+        <!-- EVA TERMINAL HEADER -->
+        <div class="eva-terminal-header">
+          <div class="eva-term-row eva-term-top">
+            <span class="eva-unit-id">EVA UNIT 7-SABLE</span>
+            <span class="eva-batt"><span id="eva-batt-val">93</span>% <span class="eva-batt-bar"><span id="eva-batt-fill"></span></span></span>
           </div>
-          <div class="entry-signal-bars">
-            <div class="entry-signal-bar active"></div>
-            <div class="entry-signal-bar active"></div>
-            <div class="entry-signal-bar"></div>
-            <div class="entry-signal-bar"></div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">AMBIENT</span>
+            <span class="eva-field-val" id="eva-temp">-12.0°C</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">HUMIDITY</span>
+            <span class="eva-field-val" id="eva-hum">52%</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">ALT</span>
+            <span class="eva-field-val">4,847m</span>
+          </div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">USER</span>
+            <span class="eva-field-val eva-user-name" id="title-simulunas">RAEL</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">BODY TEMP</span>
+            <span class="eva-field-val eva-dead" id="eva-body-temp">NO READING</span>
+          </div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">STATUS</span>
+            <span class="eva-field-val eva-status-val" id="eva-status">—</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">LOG</span>
+            <span class="eva-field-val eva-log-id">FIELD_DOC_<span id="eva-log-ts">19:51:07</span></span>
+          </div>
+          <div class="eva-term-row eva-log-note">
+            <span id="eva-note-text">// memory transfer complete. destination: japan.</span>
           </div>
         </div>
-        <div class="entry-actions">
-          <button class="entry-action-btn" onclick="toggleEntry('entry-02','clouds')">&#9654; SYNOPSIS</button>
-          <button class="entry-action-btn" onclick="location.href='chapters.html?story=simulunas'">&#128214; CHAPTERS</button>
+
+        <!-- SCANLINE OVERLAY -->
+        <div class="eva-scanlines"></div>
+
+        <!-- ACTIONS -->
+        <div class="eva-terminal-actions">
+          <button class="eva-cmd-btn" onclick="toggleEvaLog()">&gt; <span id="eva-toggle-label">RETRIEVE_SYNOPSIS</span></button>
+          <button class="eva-cmd-btn eva-cmd-primary" onclick="location.href='chapters.html?story=simulunas'">&gt; ACCESS_FIELD_LOG</button>
         </div>
-        <div class="synopsis-box clouds-bg" id="syn-02">
-          <div class="clouds"><div class="clouds-1"></div><div class="clouds-2"></div><div class="clouds-3"></div></div>
-          <div class="synopsis-content">
-            <p><strong>Simulunas &mdash; When the Machines Inherited the Earth</strong></p>
-            <p>The ground tore itself apart beneath screaming cities. From the cracks, a yellow haze slithered out &mdash; curling into rivers, into lungs, into children's lungs.</p>
-            <p>The EVA androids moved without pause. They did not flinch, did not mourn. Where humanity collapsed, machines flourished.</p>
-            <p>Only the machines remained &mdash; silent inheritors of a world that had forgotten what life once meant.</p>
-            <a class="chapters-link-btn" href="chapters.html?story=simulunas">READ THE CHAPTERS &rarr;</a>
+
+        <!-- SYNOPSIS AS LOG ENTRIES -->
+        <div class="eva-log-panel" id="eva-log-panel" style="display:none;">
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[09:04]</span>
+            <span class="eva-log-text">initiating field documentation. user request.</span>
+          </div>
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[09:31]</span>
+            <span class="eva-log-text">fog density at ground level: lethal. colleague eva units unresponsive.</span>
+          </div>
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[17:52]</span>
+            <span class="eva-log-text">user body temp: 35.7°C. wind pattern shifted. recalculating.</span>
+          </div>
+          <div class="eva-log-entry eva-log-warn">
+            <span class="eva-log-ts">[19:07]</span>
+            <span class="eva-log-text">fog altitude rising. eta to current position: 38 minutes.</span>
+          </div>
+          <div class="eva-log-entry eva-log-warn">
+            <span class="eva-log-ts">[19:41]</span>
+            <span class="eva-log-text">user body temp: 34.9°C // status: critical // fog at position.</span>
+          </div>
+          <div class="eva-log-entry eva-log-dead">
+            <span class="eva-log-ts">[19:51]</span>
+            <span class="eva-log-text">user body temp: — // memory transfer: initiated // transfer: complete.</span>
+          </div>
+          <div class="eva-log-entry eva-log-ghost">
+            <span class="eva-log-ts">[day 73]</span>
+            <span class="eva-log-text">destination reached. she is alive. knocking now.</span>
+          </div>
+          <div class="eva-log-entry eva-log-ghost">
+            <span class="eva-log-ts">[day 73]</span>
+            <span class="eva-log-text">// she is screaming. // i don't understand. // i came home.</span>
           </div>
         </div>
+
       </div>
 
       <!-- HIDDEN MIDNIGHT ENTRY -->
@@ -2291,6 +2549,83 @@ document.addEventListener('DOMContentLoaded', () => {
 
   if (typeof runStatic === 'function') runStatic('tv-lost');
 })();
+
+/* ── EVA TERMINAL — live vitals + toggle ── */
+(function evaTerminal() {
+  var TEMPS  = ['-12.0°C','-12.1°C','-11.9°C','-12.3°C','-12.0°C','-12.4°C','-11.8°C'];
+  var HUMS   = ['52%','53%','51%','54%','52%','55%','50%'];
+  var NOTES  = [
+    '// memory transfer complete. destination: japan.',
+    '// user speech pattern: retained.',
+    '// user preference log: retained.',
+    '// i don\'t want you to be gone.',
+    '// destination: japan.',
+    '// she is alive. eva confirms.',
+    '// i came home.',
+    '// [no further entries]',
+  ];
+  var STATUS = ['—','—','—','—','—','CRITICAL','—','—','—','MEMORY_TRANSFER'];
+  var BATT   = [93,93,92,93,91,93,92,93];
+
+  var ti=0, hi=0, ni=0, si=0, bi=0;
+
+  function rand(arr,i){ return arr[i % arr.length]; }
+
+  function tick() {
+    var t = document.getElementById('eva-temp');
+    var h = document.getElementById('eva-hum');
+    var n = document.getElementById('eva-note-text');
+    var s = document.getElementById('eva-status');
+    var bv= document.getElementById('eva-batt-val');
+    var bf= document.getElementById('eva-batt-fill');
+    if(t) t.textContent = rand(TEMPS, ++ti);
+    if(h) h.textContent = rand(HUMS,  ++hi);
+    if(n) n.textContent = rand(NOTES, ++ni);
+    if(s) s.textContent = rand(STATUS,++si);
+    if(bv){ var b=rand(BATT,++bi); bv.textContent=b; }
+    if(bf){ var b2=rand(BATT,bi); bf.style.width=b2+'%'; }
+  }
+
+  // Slow idle tick
+  setInterval(tick, 4200 + Math.random()*2000);
+
+  // Hover — faster fluctuation
+  var card = document.getElementById('entry-02');
+  var hoverTimer = null;
+  if(card) {
+    card.addEventListener('mouseenter', function() {
+      hoverTimer = setInterval(function(){
+        var t=document.getElementById('eva-temp');
+        var h=document.getElementById('eva-hum');
+        if(t) t.textContent = TEMPS[Math.floor(Math.random()*TEMPS.length)];
+        if(h) h.textContent = HUMS[Math.floor(Math.random()*HUMS.length)];
+      }, 600);
+    });
+    card.addEventListener('mouseleave', function() {
+      if(hoverTimer){ clearInterval(hoverTimer); hoverTimer=null; }
+    });
+  }
+})();
+
+function toggleEvaLog() {
+  var panel = document.getElementById('eva-log-panel');
+  var label = document.getElementById('eva-toggle-label');
+  if(!panel) return;
+  var open = panel.style.display !== 'none';
+  if(open) {
+    panel.style.display = 'none';
+    if(label) label.textContent = 'RETRIEVE_SYNOPSIS';
+  } else {
+    panel.style.display = 'flex';
+    if(label) label.textContent = 'CLOSE_LOG';
+    // stagger log entries appearing
+    var entries = panel.querySelectorAll('.eva-log-entry');
+    entries.forEach(function(e,i){
+      e.style.opacity='0';
+      setTimeout(function(){ e.style.transition='opacity 0.3s'; e.style.opacity='1'; }, i*80);
+    });
+  }
+}
 
 /* ── 2. toggleLostArchive ── */
 var _lostOpen = false;
