@@ -902,6 +902,205 @@
       .synopsis-content{padding:12px 14px !important;font-size:.78rem !important}
     }
   </style>
+
+  <!-- ═══════════════════════════════════════
+       STORIES ENHANCEMENT PACK CSS
+  ═══════════════════════════════════════ -->
+  <style>
+  /* CASSETTE PLAYER hover lift */
+  #cassette-player { transition: transform 0.25s, box-shadow 0.25s; }
+  #cassette-player:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,0,0,0.15); }
+
+  /* PORTAL CARD hover: scanline sweep */
+  @keyframes _pSweep {
+    0%   { top: -4px; opacity: 0; }
+    5%   { opacity: 0.6; }
+    95%  { opacity: 0.3; }
+    100% { top: 100%; opacity: 0; }
+  }
+  .pcard-bar { position: relative; overflow: hidden; }
+  .pcard-bar::before {
+    content: '';
+    position: absolute;
+    left: 0; right: 0;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, rgba(200,0,0,0.5), transparent);
+    top: -4px;
+    animation: _pSweep 3.5s linear infinite;
+    pointer-events: none;
+    z-index: 10;
+  }
+
+  /* ENTRY CARD: neon top strip pulse on hover */
+  @keyframes _entryGlow {
+    0%,100% { opacity: 0.7; }
+    50%     { opacity: 1; box-shadow: 0 0 12px rgba(200,0,0,0.4); }
+  }
+  .entry-card:hover .entry-title-bar { border-color: rgba(200,0,0,0.4); }
+
+  /* SYNOPSIS BOX: atmospheric flicker */
+  @keyframes _synFlicker {
+    0%,92%,100% { opacity: 1; }
+    93%  { opacity: 0.92; }
+    95%  { opacity: 1; }
+    97%  { opacity: 0.95; }
+  }
+  .synopsis-box.open { animation: _synFlicker 8s steps(1) infinite; }
+
+  /* PROGRESS BAR — story reading progress */
+  #story-read-progress {
+    position: fixed;
+    top: 0; left: 0;
+    height: 2px;
+    width: 0%;
+    background: var(--red, #c00);
+    z-index: 9999;
+    pointer-events: none;
+    transition: width 0.1s linear;
+    box-shadow: 0 0 6px rgba(200,0,0,0.5);
+  }
+
+  /* BACK TO TOP button */
+  #back-to-top {
+    position: fixed;
+    bottom: 80px;
+    right: 18px;
+    z-index: 8000;
+    background: var(--bg2, #0d0000);
+    border: 1px solid rgba(200,0,0,0.4);
+    color: rgba(200,0,0,0.8);
+    font-family: 'Space Mono', monospace;
+    font-size: .28rem;
+    letter-spacing: 2px;
+    padding: 6px 10px;
+    cursor: pointer;
+    opacity: 0;
+    transform: translateY(8px);
+    transition: opacity 0.3s, transform 0.3s, border-color 0.2s;
+    pointer-events: none;
+  }
+  #back-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
+  #back-to-top:hover { border-color: rgba(200,0,0,0.9); color: var(--red,#c00); }
+
+  /* TRANSMISSION LOG — sticky lore note that appears mid-scroll */
+  #tx-intercept {
+    position: fixed;
+    right: 18px;
+    top: 50%;
+    transform: translateY(-50%) translateX(120px);
+    z-index: 7000;
+    background: var(--bg2, #0d0000);
+    border: 1px solid rgba(200,0,0,0.3);
+    border-left: 3px solid rgba(200,0,0,0.7);
+    padding: 10px 14px;
+    font-family: 'Space Mono', monospace;
+    font-size: .3rem;
+    color: rgba(200,0,0,0.7);
+    letter-spacing: 1px;
+    line-height: 1.8;
+    max-width: 180px;
+    opacity: 0;
+    transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.5s;
+    pointer-events: none;
+  }
+  #tx-intercept.show { transform: translateY(-50%) translateX(0); opacity: 1; }
+  #tx-intercept-close {
+    display: block;
+    margin-top: 8px;
+    font-size: .24rem;
+    color: rgba(200,0,0,0.4);
+    cursor: pointer;
+    pointer-events: auto;
+    letter-spacing: 2px;
+  }
+  #tx-intercept-close:hover { color: rgba(200,0,0,0.9); }
+
+  /* LAMP FLICKER enhanced */
+  @keyframes _lampFlicker {
+    0%,95%,100% { opacity: 1; }
+    96% { opacity: 0.7; }
+    97% { opacity: 1; }
+    98% { opacity: 0.5; }
+    99% { opacity: 0.9; }
+  }
+  #lamp-container .light { animation: _lampFlicker 6s steps(1) infinite !important; }
+
+  /* ENTRY ACTION BTN hover spark */
+  .entry-action-btn { position: relative; overflow: hidden; }
+  .entry-action-btn::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, rgba(200,0,0,0.12) 50%, transparent 100%);
+    background-size: 200% 100%;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .entry-action-btn:hover::after { opacity: 1; animation: _clearShimmer 0.6s linear; }
+  @keyframes _clearShimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
+
+  /* SIGNAL INTERCEPT badge on lost archive */
+  .intercept-badge {
+    display: inline-block;
+    font-family: 'Space Mono', monospace;
+    font-size: .24rem;
+    letter-spacing: 2px;
+    color: rgba(200,0,0,0.8);
+    border: 1px solid rgba(200,0,0,0.35);
+    padding: 1px 6px;
+    margin-left: 8px;
+    vertical-align: middle;
+    animation: _transmitBlink 2s ease-in-out infinite;
+  }
+  @keyframes _transmitBlink { 0%,100%{opacity:0.8} 50%{opacity:0.2} }
+
+  /* CHAPTER LINKS: underline wipe */
+  .chapters-link-btn { position: relative; }
+  .chapters-link-btn::after {
+    content: '';
+    position: absolute;
+    bottom: 0; left: 0;
+    width: 0%; height: 1px;
+    background: var(--red, #c00);
+    transition: width 0.3s ease;
+  }
+  .chapters-link-btn:hover::after { width: 100%; }
+
+  /* WRONGNESS: portrait twitch on the pcard-eyes */
+  @keyframes _eyeTwitch {
+    0%,96%,100% { transform: none; }
+    97% { transform: translateX(3px); }
+    98% { transform: translateX(-2px); }
+    99% { transform: translateX(1px); }
+  }
+  .pcard-eyes { animation: _eyeTwitch 7s steps(1) infinite; }
+
+  /* STORY TIMER — how long you've been reading */
+  #session-timer {
+    position: fixed;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    font-family: 'Space Mono', monospace;
+    font-size: .24rem;
+    color: rgba(80,0,0,0.4);
+    letter-spacing: 2px;
+    pointer-events: none;
+    z-index: 6000;
+    white-space: nowrap;
+  }
+
+  /* GLITCH: entry card title shiver on mount */
+  @keyframes _titleShiver {
+    0%  { letter-spacing: normal; }
+    20% { letter-spacing: 4px; }
+    40% { letter-spacing: 0px; }
+    60% { letter-spacing: 2px; }
+    80% { letter-spacing: 1px; }
+    100%{ letter-spacing: normal; }
+  }
+  .entry-main-title.shiver { animation: _titleShiver 0.4s ease-out forwards; }
+  </style>
   <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -2544,6 +2743,191 @@ function toggleLostArchive() {
     if (ov._noiseFrame) { cancelAnimationFrame(ov._noiseFrame); ov._noiseFrame = null; }
     if (crawl) crawl.innerHTML = '';
   };
+})();
+</script>
+
+<!-- ═══════════════════════════════════════════════════
+     STORIES ENHANCEMENT PACK JS
+═══════════════════════════════════════════════════ -->
+<div id="story-read-progress"></div>
+<button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ TOP</button>
+<div id="tx-intercept">
+  <span id="tx-text">// INTERCEPT ACTIVE</span>
+  <span id="tx-intercept-close" onclick="document.getElementById('tx-intercept').classList.remove('show')">[ DISMISS ]</span>
+</div>
+<div id="session-timer"></div>
+
+<script>
+(function() {
+  var rand  = function(a,b){return Math.random()*(b-a)+a;};
+  var ri    = function(a,b){return Math.floor(rand(a,b));};
+  var coin  = function(p){return Math.random()<(p==null?0.5:p);};
+  var after = function(ms,fn){return setTimeout(fn,ms);};
+
+  /* 1. SCROLL PROGRESS BAR */
+  var prog = document.getElementById('story-read-progress');
+  window.addEventListener('scroll', function() {
+    var h = document.documentElement.scrollHeight - window.innerHeight;
+    prog.style.width = (h > 0 ? (window.scrollY/h*100) : 0) + '%';
+  }, {passive:true});
+
+  /* 2. BACK TO TOP button */
+  var btt = document.getElementById('back-to-top');
+  window.addEventListener('scroll', function() {
+    btt.classList.toggle('visible', window.scrollY > 400);
+  }, {passive:true});
+
+  /* 3. TRANSMISSION INTERCEPT — appears at mid-scroll randomly */
+  var TX_LINES = [
+    '// SIGNAL INTERCEPT\nNODE 09 ONLINE\nFreq: 88.7 FM\n— KAGE',
+    '// ENCRYPTED PACKET\nSender: Lars_09\n"She came back."\n— 3h ago',
+    '// ARCHIVE ANOMALY\nBlank Zone record\nDate: REDACTED\nSize: 0.315126MB',
+    '// WNCORE ALERT\nGhuul count: 173\nStatus: RISING\n— Auto-report',
+    '// TRANSMISSION\nSom still alive.\nSignal fading.\n88.7 FM gone.',
+    '// INTERCEPTED MSG\nFrom: Suhana.28\n"Do not trust the\nMoon Dome data."',
+  ];
+  var txShown = false;
+  var txEl = document.getElementById('tx-intercept');
+  var txText = document.getElementById('tx-text');
+  window.addEventListener('scroll', function() {
+    if (txShown) return;
+    var pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
+    if (pct > 0.35 && coin(0.4)) {
+      txShown = true;
+      txText.style.whiteSpace = 'pre';
+      txText.textContent = TX_LINES[ri(0,TX_LINES.length)];
+      txEl.classList.add('show');
+      after(12000, function() { txEl.classList.remove('show'); });
+    }
+  }, {passive:true});
+
+  /* 4. SESSION TIMER */
+  var sessionStart = Date.now();
+  var timerEl = document.getElementById('session-timer');
+  setInterval(function() {
+    var sec = Math.floor((Date.now()-sessionStart)/1000);
+    var m = Math.floor(sec/60), s = sec%60;
+    timerEl.textContent = '// SESSION: ' + m + ':' + String(s).padStart(2,'0') + ' — NODE 09';
+  }, 1000);
+
+  /* 5. ENTRY TITLE SHIVER on portal card click */
+  document.querySelectorAll('.entry-main-title').forEach(function(el) {
+    var observer = new MutationObserver(function() {
+      el.classList.remove('shiver');
+      void el.offsetWidth; // reflow
+      el.classList.add('shiver');
+      after(500, function() { el.classList.remove('shiver'); });
+    });
+    observer.observe(el.closest('.entry-card') || document.body, {childList:false, attributes:true, subtree:false});
+  });
+
+  /* 6. INTERCEPT BADGE on lost archive header */
+  var lostLabel = document.getElementById('lost-label');
+  if (lostLabel) {
+    var badge = document.createElement('span');
+    badge.className = 'intercept-badge';
+    badge.textContent = 'LIVE';
+    lostLabel.parentElement.appendChild(badge);
+  }
+
+  /* 7. PCARD-BAR: random subtitle word glitch on hover */
+  document.querySelectorAll('.pcard-bar').forEach(function(bar) {
+    bar.addEventListener('mouseenter', function() {
+      var sub = bar.querySelector('.pcard-sub');
+      if (!sub || sub._g) return;
+      sub._g = true;
+      var orig = sub.textContent;
+      var gc = '!#@01░▒▓';
+      var f = 0;
+      var iv = setInterval(function() {
+        sub.textContent = Array.from(orig).map(function(c) {
+          return c !== ' ' && Math.random()<0.25 ? gc[ri(0,gc.length)] : c;
+        }).join('');
+        if (++f > 6) { clearInterval(iv); sub.textContent = orig; sub._g = false; }
+      }, 48);
+    });
+  });
+
+  /* 8. SYNOPSIS BOX: ambient noise sound (visual) — brief static flicker */
+  document.querySelectorAll('.entry-title-bar').forEach(function(bar) {
+    bar.addEventListener('click', function() {
+      var entryId = (bar.closest('.entry-card')||{}).id;
+      if (!entryId) return;
+      var box = document.getElementById('syn-'+entryId.replace('entry-',''));
+      if (!box) return;
+      // Add scanline overlay briefly
+      var overlay = document.createElement('div');
+      overlay.style.cssText = 'position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(200,0,0,0.03) 0px,rgba(200,0,0,0.03) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:10;opacity:0;transition:opacity 0.3s;';
+      box.style.position = 'relative';
+      box.appendChild(overlay);
+      after(100, function(){ overlay.style.opacity='1'; });
+      after(1800, function(){ overlay.style.opacity='0'; after(400,function(){ overlay.remove(); }); });
+    });
+  });
+
+  /* 9. WRONGNESS: random pcard-eye blink out of sync glitch */
+  setInterval(function() {
+    if (!coin(0.15)) return;
+    var eyes = document.querySelectorAll('.pcard-eye');
+    if (!eyes.length) return;
+    var eye = eyes[ri(0,eyes.length)];
+    var orig = eye.textContent;
+    eye.textContent = '⬛';
+    after(ri(80,250), function() { eye.textContent = orig; });
+  }, 8000);
+
+  /* 10. LAMP STRING click: extra screen flash */
+  var lamp = document.getElementById('lamp-toggle');
+  if (lamp) {
+    lamp.addEventListener('click', function() {
+      var flash = document.createElement('div');
+      flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9000;transition:opacity 0.06s;';
+      document.body.appendChild(flash);
+      after(10, function(){ flash.style.opacity='0.08'; });
+      after(80, function(){ flash.style.opacity='0'; after(100, function(){ flash.remove(); }); });
+    });
+  }
+
+  /* 11. KEYBOARD SHORTCUTS */
+  document.addEventListener('keydown', function(e) {
+    // L = toggle lamp
+    if (e.key === 'l' || e.key === 'L') {
+      var lt = document.getElementById('lamp-toggle');
+      if (lt && e.target.tagName !== 'INPUT') lt.click();
+    }
+    // A = open lost archive
+    if (e.key === 'a' || e.key === 'A') {
+      if (e.target.tagName !== 'INPUT' && typeof toggleLostArchive === 'function') {
+        toggleLostArchive();
+      }
+    }
+  });
+
+  /* 12. GLITCH: entry card hover — text shadow shift */
+  document.querySelectorAll('.entry-main-title').forEach(function(el) {
+    el.addEventListener('mouseenter', function() {
+      el.style.textShadow = (rand(-3,3)).toFixed(1)+'px 0 rgba(200,0,0,0.5), '+(rand(-2,2)).toFixed(1)+'px 0 rgba(0,200,200,0.2)';
+    });
+    el.addEventListener('mouseleave', function() { el.style.textShadow = ''; });
+  });
+
+  /* 13. WRONGNESS: random title tab change */
+  var origTitle = document.title;
+  var fakeTitles = ['SIGNAL LOST','88.7 FM — WNCORE','// DECRYPTING...','ARCHIVE_01','NODE 09 ACTIVE','...'];
+  setInterval(function() {
+    if (!coin(0.06)) return;
+    document.title = fakeTitles[ri(0,fakeTitles.length)];
+    after(rand(1000,3000), function() { document.title = origTitle; });
+  }, 40000);
+
+  /* 14. WRONGNESS console for stories page */
+  after(rand(3000,8000), function() {
+    console.log('%c[LOST ARCHIVE] Decryption in progress... 12% complete', 'color:#440000;font-family:monospace;font-size:9px');
+    after(rand(8000,20000), function() {
+      console.log('%c[WNCORE] Broadcast from SIGNAL_KAGE detected on 88.7 FM. Recording failed. Timestamp: NULL', 'color:#330000;font-family:monospace;font-size:9px');
+    });
+  });
+
 })();
 </script>
 </body>
