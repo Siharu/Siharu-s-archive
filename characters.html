@@ -142,8 +142,7 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .contact-btn{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.32rem;padding:5px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;flex:1;text-align:center;}
 .contact-btn:hover{border-color:var(--red);color:var(--red);}
 .kage .contact-btn:hover{border-color:var(--kage-border);color:var(--kage-color);}
-.card-expand{display:none;padding:14px 16px;border-top:1px solid var(--border);background:var(--bg3);}
-.card-expand.open{display:block;}
+
 .expand-section{margin-bottom:14px;}
 .expand-label{font-size:.3rem;color:var(--text3);letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;}
 .expand-text{font-size:.42rem;color:var(--text2);line-height:1.75;}
@@ -224,7 +223,42 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
   position: absolute;
   top: 0; left: 0;
   transform: rotateY(180deg);
+  width: 100%;
 }
+/* When flipped, make back visible and scrollable */
+.portrait-card.flipped .portrait-back {
+  position: relative;
+  top: auto; left: auto;
+}
+.portrait-card.flipped .portrait-front {
+  position: absolute;
+  top: 0; left: 0;
+  pointer-events: none;
+}
+/* Dossier back card: scrollable content */
+.portrait-back .dossier-card {
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--bg2);
+}
+.portrait-back .dossier-card::-webkit-scrollbar { width: 4px; }
+.portrait-back .dossier-card::-webkit-scrollbar-track { background: var(--bg2); }
+.portrait-back .dossier-card::-webkit-scrollbar-thumb { background: var(--red); }
+/* card-expand also scrollable */
+.card-expand {
+  display: none;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg3);
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--bg3);
+}
+.card-expand::-webkit-scrollbar { width: 3px; }
+.card-expand::-webkit-scrollbar-thumb { background: var(--red); }
 /* === FACE CARD (front) === */
 .portrait-face {
   background: var(--card-bg);
