@@ -752,7 +752,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     <option value="another-sky">ANOTHER SKY</option>
     <option value="simulunas">SIMULUNAS</option>
   </select>
-  <select id="mob-ch" onchange="if(!isNaN(parseInt(this.value)))openChapterPicker(parseInt(this.value))">
+  <select id="mob-ch" onchange="if(!isNaN(parseInt(this.value)))loadChapter(parseInt(this.value))">
     <option value="">CHAPTER...</option>
   </select>
 </div>
@@ -945,7 +945,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     </div>
     <div class="sb-title" id="sb-title">ANOTHER SKY</div>
     <div class="sb-list"><div id="ch-list"></div></div>
-    <button id="sb-entity-btn" onclick="openEntityChat()" title="Contact dimensional survivor">📡 DIMENSIONAL CONTACT</button>
+    <button id="sb-entity-btn" onclick="openEntityChat()" title="Contact dimensional survivor"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> DIMENSIONAL CONTACT</button>
   </nav>
 
   <main id="main">
@@ -2406,5 +2406,26 @@ return origApply(...args);
 document.addEventListener('chapterchange', () => { window.revertTranslation && window.revertTranslation(); });
 })();</script>
 
+<script>
+/* DIMENSIONAL CONTACT — glitching number display */
+(function() {
+  const el = document.getElementById('dim-glitch-num');
+  if (!el) return;
+  const chars = '0123456789';
+  let base = [8,8,7,0,3,1];
+  function rand() { return chars[Math.floor(Math.random()*chars.length)]; }
+  function render() {
+    // Most digits stable, 1-2 randomly flickering at any moment
+    const out = base.map((d,i) => Math.random() < 0.18 ? rand() : d);
+    el.textContent = out.join('');
+    // Occasionally fully scramble for a frame
+    if (Math.random() < 0.04) {
+      el.textContent = Array.from({length:6}, rand).join('');
+    }
+  }
+  setInterval(render, 80);
+  render();
+})();
+</script>
 </body>
 </html>

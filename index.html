@@ -657,19 +657,25 @@ header {
   .archive-card-label { font-size: 0.3rem !important; letter-spacing: 2px !important; }
   .archive-card-title { font-size: 1.2rem !important; letter-spacing: 2px !important; }
   .archive-card-desc { font-size: 0.34rem !important; }
-  /* hidden-signal: NEVER show on mobile — override everything */
+  /* hidden-signal: NEVER show on mobile */
   .hidden-signal { display: none !important; }
   .fx-msg { font-size: clamp(7px, 3vw, 11px) !important; padding: 12px !important; }
   .countdown-clock { font-size: clamp(40px, 20vw, 80px) !important; }
   .countdown-label { font-size: clamp(5px, 2.5vw, 7px) !important; }
+  /* Chat toggle — bottom left, clear of ABI dot */
   #chat-toggle-btn { left: 12px !important; top: auto !important; bottom: 16px !important; transform: none !important; width: 38px !important; height: 44px !important; }
   #chat-panel { left: 0 !important; top: auto !important; bottom: 0 !important; transform: none !important; width: 100vw !important; height: 85dvh !important; max-height: 85dvh !important; border-radius: 10px 10px 0 0 !important; }
   #chat-panel.chat-hidden { transform: translateY(100%) !important; opacity: 1 !important; }
   #chat-panel.chat-visible { transform: translateY(0) !important; opacity: 1 !important; }
-  #globe-trigger { top: auto !important; bottom: 70px !important; left: 50% !important; transform: translateX(-50%) !important; }
-  #retro-tv { right: 10px !important; top: calc(var(--header-h, 66px) + 8px) !important; transform: none !important; }
+  /* Globe trigger — center bottom, above chat btn */
+  #globe-trigger { top: auto !important; bottom: 68px !important; left: 50% !important; transform: translateX(-50%) !important; }
+  /* Retro TV — top right, smaller */
+  #retro-tv { right: 8px !important; top: calc(var(--header-h, 66px) + 6px) !important; transform: none !important; }
   #retro-tv:hover { transform: scale(1.04) !important; }
-  #retro-tv .tv-body { width: 56px !important; }
+  #retro-tv .tv-body { width: 48px !important; }
+  /* Nav links — hide on very small screens to reduce header clutter */
+  #idx-nav { display: none !important; }
+  #idx-nav-sep { display: none !important; }
 }
 
 @media (max-width: 380px) {

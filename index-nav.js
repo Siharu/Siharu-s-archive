@@ -1,9 +1,6 @@
 (function indexNav() {
 'use strict';
 const NAV_ITEMS = [
-{ label: 'CLASSIFIED', href: 'classified.html', title: 'Classified files archive' },
-{ label: 'BLACK RAIN', href: 'blackrain.html', title: 'Black Rain incident logs' },
-{ label: 'DEAD CHANNEL', href: 'dead-channel.html', title: 'Dead channel transmission' },
 { label: 'SIGNAL CHRONICLE', href: 'newspaper.html', title: 'The Signal Chronicle' },
 ];
 const style = document.createElement('style');

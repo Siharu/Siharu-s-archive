@@ -152,12 +152,12 @@ to { box-shadow: 0 0 20px 8px rgba(224,27,36,.95), 0 0 0 6px rgba(224,27,36,.25)
 #abi-dot {
 bottom:20px!important; right:20px!important;
 top:auto!important; left:auto!important;
-transform:none!important; width:46px!important; height:46px!important;
-box-shadow:0 0 0 3px rgba(224,27,36,.3),0 4px 20px rgba(224,27,36,.5)!important;
+transform:none!important; width:26px!important; height:26px!important;
+box-shadow:0 0 0 2px rgba(224,27,36,.25),0 2px 10px rgba(224,27,36,.45)!important;
 display:flex!important; align-items:center; justify-content:center;
 }
-#abi-dot.diag { box-shadow:0 0 0 3px rgba(0,229,255,.3),0 4px 20px rgba(0,229,255,.5)!important; }
-#abi-dot::after { content:'ABI'; font-family:'Courier New',monospace; font-size:8px; font-weight:bold; letter-spacing:.04em; color:#fff; pointer-events:none; }
+#abi-dot.diag { box-shadow:0 0 0 2px rgba(0,229,255,.25),0 2px 10px rgba(0,229,255,.45)!important; }
+#abi-dot::after { content:''; }
 }
 #abi-panel {
 position:fixed; width:272px; background:#080808;
