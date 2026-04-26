@@ -223,6 +223,9 @@ right:16px;
 z-index:300;
 cursor:pointer;
 user-select:none;
+-webkit-transform:translateZ(0);
+transform:translateZ(0);
+will-change:transform;
 }
 #lamp-svg-el{
 overflow:visible;
@@ -279,9 +282,9 @@ border-color:#ddd0b8;
 #mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:.48rem;padding:8px;outline:none;-webkit-appearance:none;}
 @media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}}
 @media(min-width:701px){#mob-bar{display:none !important;}}
-/* Entity contact button in sidebar bottom */
+/* Entity contact button — now inside ⚙EDIT panel */
 #sb-entity-btn{
-display:none;width:calc(100% - 20px);margin:0 10px 10px;
+display:block;width:100%;
 padding:8px 10px;background:transparent;
 border:1px solid #331100;color:#664400;
 font-family:'Space Mono',monospace;font-size:.38rem;
@@ -759,7 +762,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
 
 
 <!-- Reader Options Button -->
-<button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ READ</button>
+<button id="reader-opts-btn" onclick="toggleReaderOpts()" aria-label="Reader options">⚙ EDIT</button>
 
 <!-- Reader Options Panel -->
 <div id="reader-opts-panel">
@@ -868,6 +871,11 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     <div id="ro-translate-status"></div>
     <button id="ro-translate-revert" onclick="revertTranslation()">✕ RESTORE ORIGINAL</button>
   </div>
+
+  <hr class="ro-divider">
+
+  <div class="ro-section-lbl">DIMENSIONAL CONTACT</div>
+  <button id="sb-entity-btn" onclick="openEntityChat(); toggleReaderOpts();" title="Contact dimensional survivor" style="width:100%;padding:9px 10px;background:transparent;border:1px solid #331100;color:#664400;font-family:'Space Mono',monospace;font-size:.38rem;cursor:pointer;letter-spacing:1px;transition:.15s;text-align:left;margin-top:4px;"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> 📡 DIMENSIONAL CONTACT</button>
 </div>
 
 <!-- Lamp widget (fixed top-right) -->
@@ -923,8 +931,6 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     <polygon points="20,28 17,44 21,44 24,28" fill="#000" opacity="0.13"/>
     <polygon points="40,28 43,44 39,44 36,28" fill="#000" opacity="0.09"/>
 
-    <!-- cord -->
-    <path class="lw-cord" d="M30,28 Q31,22 30,16"/>
 
     <!-- bulb sits near shade bottom opening -->
     <ellipse id="lw-bulb" cx="30" cy="41" rx="5" ry="6" fill="#2a2a2a" style="transition:fill 0.35s;"/>
@@ -945,7 +951,6 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
     </div>
     <div class="sb-title" id="sb-title">ANOTHER SKY</div>
     <div class="sb-list"><div id="ch-list"></div></div>
-    <button id="sb-entity-btn" onclick="openEntityChat()" title="Contact dimensional survivor"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> DIMENSIONAL CONTACT</button>
   </nav>
 
   <main id="main">
