@@ -142,8 +142,7 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .contact-btn{background:transparent;border:1px solid var(--border);color:var(--text3);font-family:'Space Mono',monospace;font-size:.32rem;padding:5px 10px;cursor:pointer;letter-spacing:1px;transition:.15s;flex:1;text-align:center;}
 .contact-btn:hover{border-color:var(--red);color:var(--red);}
 .kage .contact-btn:hover{border-color:var(--kage-border);color:var(--kage-color);}
-.card-expand{display:none;padding:14px 16px;border-top:1px solid var(--border);background:var(--bg3);}
-.card-expand.open{display:block;}
+
 .expand-section{margin-bottom:14px;}
 .expand-label{font-size:.3rem;color:var(--text3);letter-spacing:3px;margin-bottom:8px;border-bottom:1px solid var(--border);padding-bottom:4px;}
 .expand-text{font-size:.42rem;color:var(--text2);line-height:1.75;}
@@ -224,7 +223,42 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
   position: absolute;
   top: 0; left: 0;
   transform: rotateY(180deg);
+  width: 100%;
 }
+/* When flipped, make back visible and scrollable */
+.portrait-card.flipped .portrait-back {
+  position: relative;
+  top: auto; left: auto;
+}
+.portrait-card.flipped .portrait-front {
+  position: absolute;
+  top: 0; left: 0;
+  pointer-events: none;
+}
+/* Dossier back card: scrollable content */
+.portrait-back .dossier-card {
+  max-height: 520px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--bg2);
+}
+.portrait-back .dossier-card::-webkit-scrollbar { width: 4px; }
+.portrait-back .dossier-card::-webkit-scrollbar-track { background: var(--bg2); }
+.portrait-back .dossier-card::-webkit-scrollbar-thumb { background: var(--red); }
+/* card-expand also scrollable */
+.card-expand {
+  display: none;
+  padding: 14px 16px;
+  border-top: 1px solid var(--border);
+  background: var(--bg3);
+  max-height: 300px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  scrollbar-color: var(--red) var(--bg3);
+}
+.card-expand::-webkit-scrollbar { width: 3px; }
+.card-expand::-webkit-scrollbar-thumb { background: var(--red); }
 /* === FACE CARD (front) === */
 .portrait-face {
   background: var(--card-bg);
@@ -391,6 +425,226 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 .portrait-back .dossier-card {
   border-top-color: var(--red);
 }
+
+/* ═══════════════════════════════════════════════
+   ENHANCEMENT PACK — characters.html
+═══════════════════════════════════════════════ */
+
+/* HEARTBEAT PULSE — stat badge glow on hover */
+@keyframes _statHeartbeat {
+  0%,100% { box-shadow: none; }
+  50% { box-shadow: 0 0 10px rgba(200,0,0,0.3), inset 0 0 6px rgba(200,0,0,0.08); }
+}
+.stat-badge:hover { animation: _statHeartbeat 0.9s ease-in-out infinite; }
+
+/* SCAN PULSE — portrait-face idle scan line */
+@keyframes _faceScan {
+  0%   { top: -4px; opacity: 0; }
+  10%  { opacity: 0.7; }
+  90%  { opacity: 0.4; }
+  100% { top: 100%; opacity: 0; }
+}
+.portrait-face::after {
+  content: '';
+  position: absolute;
+  left: 0; right: 0;
+  height: 2px;
+  background: linear-gradient(90deg, transparent, rgba(200,0,0,0.35), transparent);
+  top: -4px;
+  pointer-events: none;
+  animation: _faceScan 4s linear infinite;
+  z-index: 5;
+}
+
+/* SIGNAL STRENGTH BARS — shown in expanded section */
+.sig-bars { display: flex; align-items: flex-end; gap: 2px; height: 16px; }
+.sig-bar {
+  width: 4px;
+  background: var(--red);
+  opacity: 0.25;
+  border-radius: 1px;
+  transition: opacity 0.4s;
+}
+.sig-bar.active { opacity: 0.9; }
+.sig-bar:nth-child(1) { height: 4px; }
+.sig-bar:nth-child(2) { height: 7px; }
+.sig-bar:nth-child(3) { height: 10px; }
+.sig-bar:nth-child(4) { height: 13px; }
+.sig-bar:nth-child(5) { height: 16px; }
+
+/* REDACTION LIFT — hover on REDACTED text reveals partial lore */
+.lore-redacted {
+  background: var(--text);
+  color: transparent;
+  cursor: help;
+  border-radius: 1px;
+  transition: all 0.3s;
+  user-select: none;
+  letter-spacing: 0;
+}
+.lore-redacted:hover {
+  background: transparent;
+  color: var(--red);
+  letter-spacing: 1px;
+  text-shadow: 0 0 6px rgba(200,0,0,0.4);
+}
+
+/* CARD PING — a brief glow pulse when the card first appears */
+@keyframes _cardPing {
+  0%   { box-shadow: 0 0 0 0 rgba(200,0,0,0.4); }
+  70%  { box-shadow: 0 0 0 12px rgba(200,0,0,0); }
+  100% { box-shadow: 0 0 0 0 rgba(200,0,0,0); }
+}
+.portrait-card.just-loaded .portrait-face { animation: _cardPing 0.8s ease-out forwards; }
+
+/* LIVE INDICATOR DOT — pulsing dot next to ACTIVE status */
+@keyframes _liveDot {
+  0%,100% { opacity: 1; transform: scale(1); }
+  50%     { opacity: 0.3; transform: scale(0.7); }
+}
+.live-dot {
+  display: inline-block;
+  width: 5px; height: 5px;
+  border-radius: 50%;
+  background: #00cc44;
+  margin-right: 4px;
+  vertical-align: middle;
+  animation: _liveDot 1.4s ease-in-out infinite;
+}
+.live-dot.kage-dot { background: var(--kage-color); }
+.live-dot.danger-dot { background: var(--red); }
+
+/* FREQUENCY OSCILLOSCOPE — in expanded section */
+.freq-osc {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  gap: 1px;
+  padding: 0 4px;
+  background: var(--bg2);
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+.freq-osc-bar {
+  width: 2px;
+  background: var(--red);
+  border-radius: 1px;
+  flex-shrink: 0;
+}
+@keyframes _oscBounce { 0%,100% { transform: scaleY(1); } 50% { transform: scaleY(var(--h)); } }
+
+/* CLEARANCE SHIMMER — glow sweep on the you-clearance-track */
+@keyframes _clearShimmer {
+  0%   { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.you-clearance-fill {
+  background-image: linear-gradient(90deg,
+    transparent 0%, rgba(255,255,255,0.15) 50%, transparent 100%);
+  background-size: 200% 100%;
+  animation: _clearShimmer 2.5s linear infinite;
+}
+
+/* DATA-STREAM — scrolling hex bytes in expand section header */
+.data-stream {
+  font-size: .26rem;
+  color: var(--text3);
+  letter-spacing: 2px;
+  overflow: hidden;
+  white-space: nowrap;
+  opacity: 0.6;
+  font-family: 'Space Mono', monospace;
+}
+
+/* GHOST PING — occasional ripple on the portrait card */
+@keyframes _ghostRipple {
+  0%   { transform: scale(0.95); opacity: 0.8; }
+  100% { transform: scale(1.12); opacity: 0; }
+}
+.ghost-ripple {
+  position: absolute;
+  inset: 0;
+  border: 1px solid rgba(200,0,0,0.5);
+  pointer-events: none;
+  border-radius: 1px;
+  animation: _ghostRipple 1s ease-out forwards;
+  z-index: 10;
+}
+
+/* TRANSMITTING LABEL — replaces "loading" messages with lore flavor */
+.transmitting-label {
+  font-size: .3rem;
+  color: var(--red);
+  letter-spacing: 2px;
+  opacity: 0.7;
+}
+@keyframes _transmitBlink { 0%,100%{opacity:0.7} 50%{opacity:0.2} }
+.transmitting-label { animation: _transmitBlink 1.2s ease-in-out infinite; }
+
+/* KAGE special card border pulse */
+@keyframes _kageBorderPulse {
+  0%,100% { border-top-color: var(--kage-border); box-shadow: 0 0 12px rgba(123,0,255,0.1); }
+  50%     { border-top-color: rgba(180,0,255,0.9); box-shadow: 0 0 28px rgba(123,0,255,0.25); }
+}
+.portrait-back .dossier-card.kage { animation: _kageBorderPulse 2.8s ease-in-out infinite; }
+
+/* STAT VALUE glitch on hover */
+.stat-badge-value { position: relative; }
+.stat-badge:hover .stat-badge-value::after {
+  content: attr(data-value);
+  position: absolute;
+  left: 1px; top: 1px;
+  color: rgba(200,0,0,0.35);
+  clip-path: polygon(0 30%, 100% 30%, 100% 50%, 0 50%);
+}
+
+/* SCROLL FADE — top and bottom of scrollable dossier */
+.portrait-back .dossier-card {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 3%, black 97%, transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0%, black 3%, black 97%, transparent 100%);
+}
+
+/* SEARCH input glow */
+#search-input:focus {
+  outline: none;
+  border-color: var(--red) !important;
+  box-shadow: 0 0 12px rgba(200,0,0,0.2);
+}
+
+/* FILTER button active state improvement */
+.filter-btn.active {
+  position: relative;
+  overflow: hidden;
+}
+.filter-btn.active::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(200,0,0,0.08), transparent);
+  animation: _clearShimmer 1.8s linear infinite;
+  background-size: 200% 100%;
+}
+
+/* TOOLTIP on contact button */
+.contact-btn[data-tip] { position: relative; }
+.contact-btn[data-tip]::after {
+  content: attr(data-tip);
+  position: absolute;
+  bottom: calc(100% + 5px);
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: .26rem;
+  background: var(--bg2);
+  color: var(--text3);
+  border: 1px solid var(--border);
+  padding: 2px 6px;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s;
+  letter-spacing: 1px;
+}
+.contact-btn[data-tip]:hover::after { opacity: 1; }
 </style>
 </head>
 <body>
@@ -978,7 +1232,6 @@ function openChat(name){
   document.getElementById('chat-messages').innerHTML='';
   document.getElementById('chat-typing').textContent='';
   document.getElementById('chat-input').value='';
-  chatHistory=[];
   document.getElementById('chat-modal').classList.add('open');
   setTimeout(()=>{
     const r=CHAT_RESPONSES[name]||[["// No response. Signal lost."]];
@@ -993,56 +1246,12 @@ async function sendChat(){
   input.value='';addChatMsg(msg,'you');
   const typing=document.getElementById('chat-typing');
   typing.textContent=currentChat.name+' is transmitting...';
-
-  // Use static responses for characters that have them (faster, lore-accurate)
-  const staticBank = CHAT_RESPONSES[currentChat.name];
-  if (staticBank) {
-    const delay = currentChat.kage ? 600+Math.random()*1400 : 800+Math.random()*1200;
-    setTimeout(()=>{
-      typing.textContent='';
-      typeMessages(staticBank[Math.floor(Math.random()*staticBank.length)], currentChat.kage);
-    }, delay);
-    return;
-  }
-
-  // For custom characters or SIGNAL_KAGE extended mode — use AI via Groq proxy
-  try {
-    const systemPrompt = currentChat.lore && currentChat.lore !== '// NO DATA'
-      ? currentChat.lore
-      : `You are ${currentChat.name}, a survivor in the Another Sky post-apocalyptic world (2032). ${currentChat.personality || ''} Your role: ${currentChat.role}. Location: ${currentChat.location}. Respond in short, fragmented, terse lines — 1-3 sentences max. Dark, tense, survivalist tone. Never break character. Never mention AI.`;
-
-    const res = await fetch('/api/chat-groq', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        messages: [...(chatHistory || []), { role: 'user', content: msg }],
-        system: systemPrompt,
-        character: currentChat.name
-      }),
-      signal: AbortSignal.timeout(12000)
-    });
-
-    if (!res.ok) throw new Error('Signal lost');
-    const data = await res.json();
-    const reply = data.choices?.[0]?.message?.content || data.content || '// Signal lost.';
-    typing.textContent = '';
-    // Update history for context
-    chatHistory = [...(chatHistory||[]),
-      { role:'user', content: msg },
-      { role:'assistant', content: reply }
-    ].slice(-10);
-    // Split on newlines or ". " for dramatic multi-line delivery
-    const lines = reply.split(/
-+/).filter(l => l.trim());
-    typeMessages(lines, currentChat.kage);
-  } catch(e) {
-    typing.textContent = '';
-    // Fallback to atmosphere-appropriate error lines
-    const fallback = currentChat.kage
-      ? ['88.7.', '...', 'signal interrupted.']
-      : ['// Connection lost.', 'Try again.'];
-    typeMessages(fallback, currentChat.kage);
-  }
+  const delay=currentChat.kage?600+Math.random()*1400:800+Math.random()*1200;
+  setTimeout(()=>{
+    typing.textContent='';
+    const r=CHAT_RESPONSES[currentChat.name]||[["// Signal lost."]];
+    typeMessages(r[Math.floor(Math.random()*r.length)],currentChat.kage);
+  },delay);
 }
 function typeMessages(lines,isKage){let d=0;lines.forEach(l=>{setTimeout(()=>addChatMsg(l,isKage?'kage':'them'),d);d+=600+Math.random()*400;});}
 function addChatMsg(text,type){
@@ -1055,7 +1264,6 @@ function addChatMsg(text,type){
 }
 document.getElementById('chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 document.getElementById('chat-modal').addEventListener('click',e=>{if(e.target===document.getElementById('chat-modal'))closeChat();});
-document.addEventListener('keydown', e => { if (e.key === 'Escape') closeChat(); });
 
 // ── RENDER ──────────────────────────────────────────────
 async function renderAll(){
@@ -1069,27 +1277,216 @@ async function renderAll(){
   if(sb) await loadCustomCharacters();
   grid.appendChild(buildYouCard());
   ALL_CHARACTERS.forEach(char=>grid.appendChild(buildCard(char)));
-  // Fix: update count AFTER custom chars are merged in
-  const updateCount = () => {
-    document.getElementById('page-count').textContent=`SHOWING ${ALL_CHARACTERS.length+1} OF ${ALL_CHARACTERS.length+1} DOSSIERS`;
-  };
-  updateCount();
+  document.getElementById('page-count').textContent=`SHOWING ${ALL_CHARACTERS.length+1} OF ${ALL_CHARACTERS.length+1} DOSSIERS`;
   requestAnimationFrame(()=>requestAnimationFrame(animateStatBars));
-  // Staggered card entrance animation
-  const cards = document.querySelectorAll('.dossier-card');
-  cards.forEach((card, i) => {
-    card.style.opacity = '0';
-    card.style.transform = 'translateY(8px)';
-    card.style.transition = `opacity 0.4s ease ${i*40}ms, transform 0.4s ease ${i*40}ms`;
-    requestAnimationFrame(() => requestAnimationFrame(() => {
-      card.style.opacity = '';
-      card.style.transform = '';
-    }));
-  });
   if(sb){for(const char of ALL_CHARACTERS) await fillMessages(char);}
-  if(sb) updateCount();
+  // Run enhancements after render
+  setTimeout(initCharEnhancements, 400);
 }
 document.addEventListener('DOMContentLoaded',renderAll);
+
+/* ═══════════════════════════════════════════════════════
+   ENHANCEMENT PACK JS — characters.html
+═══════════════════════════════════════════════════════ */
+function initCharEnhancements() {
+  const rand = (a,b) => Math.random()*(b-a)+a;
+  const ri = (a,b) => Math.floor(rand(a,b));
+  const coin = (p=0.5) => Math.random()<p;
+
+  /* 1. CARD PING on load — brief ripple on each card */
+  document.querySelectorAll('.portrait-card').forEach((card, i) => {
+    setTimeout(() => {
+      card.classList.add('just-loaded');
+      setTimeout(() => card.classList.remove('just-loaded'), 900);
+    }, i * 80);
+  });
+
+  /* 2. GHOST RIPPLES — random card gets a ripple every 15-30s */
+  setInterval(() => {
+    const cards = document.querySelectorAll('.portrait-face');
+    if (!cards.length) return;
+    const el = cards[ri(0, cards.length)];
+    const ripple = document.createElement('div');
+    ripple.className = 'ghost-ripple';
+    el.style.position = 'relative';
+    el.appendChild(ripple);
+    setTimeout(() => ripple.remove(), 1100);
+  }, rand(12000, 28000));
+
+  /* 3. LIVE DOTS — inject before status badges */
+  document.querySelectorAll('.card-status').forEach(el => {
+    const txt = el.textContent.trim();
+    if (txt === 'ACTIVE') {
+      const dot = document.createElement('span');
+      dot.className = 'live-dot';
+      el.insertBefore(dot, el.firstChild);
+    } else if (txt === 'UNKNOWN' || txt === 'SIGNAL_KAGE') {
+      const dot = document.createElement('span');
+      dot.className = 'live-dot kage-dot';
+      el.insertBefore(dot, el.firstChild);
+    } else if (txt === 'CRITICAL' || txt === 'DANGER') {
+      const dot = document.createElement('span');
+      dot.className = 'live-dot danger-dot';
+      el.insertBefore(dot, el.firstChild);
+    }
+  });
+
+  /* 4. SIGNAL BARS in expanded sections */
+  document.querySelectorAll('.card-expand').forEach(exp => {
+    const freqEl = exp.querySelector('.freq-display');
+    if (!freqEl) return;
+    const wrapper = document.createElement('div');
+    wrapper.style.cssText = 'display:flex;align-items:center;gap:8px;margin-top:6px;';
+    const bars = document.createElement('div');
+    bars.className = 'sig-bars';
+    const strength = ri(2, 6);
+    for (let i = 0; i < 5; i++) {
+      const b = document.createElement('div');
+      b.className = 'sig-bar' + (i < strength ? ' active' : '');
+      bars.appendChild(b);
+    }
+    const label = document.createElement('span');
+    label.style.cssText = 'font-size:.28rem;color:var(--text3);letter-spacing:1px;';
+    label.textContent = strength >= 4 ? '// STRONG' : strength >= 2 ? '// WEAK' : '// LOST';
+    wrapper.appendChild(bars);
+    wrapper.appendChild(label);
+    freqEl.parentElement.appendChild(wrapper);
+    // Animate bars randomly to simulate live signal
+    setInterval(() => {
+      const newStr = ri(1, 6);
+      bars.querySelectorAll('.sig-bar').forEach((b,i) => {
+        b.classList.toggle('active', i < newStr);
+      });
+    }, rand(1800, 3500));
+  });
+
+  /* 5. OSCILLOSCOPE in expanded CLASSIFIED NOTES */
+  document.querySelectorAll('.card-expand .expand-section:first-child').forEach(sec => {
+    const osc = document.createElement('div');
+    osc.className = 'freq-osc';
+    osc.style.marginTop = '8px';
+    const barCount = 40;
+    const oscBars = [];
+    for (let i = 0; i < barCount; i++) {
+      const b = document.createElement('div');
+      b.className = 'freq-osc-bar';
+      const h = ri(4, 28);
+      b.style.height = h + 'px';
+      b.style.setProperty('--h', (rand(0.2,1.0)).toFixed(2));
+      b.style.animation = `_oscBounce ${rand(0.4,1.4).toFixed(2)}s ease-in-out ${rand(0,0.8).toFixed(2)}s infinite`;
+      osc.appendChild(b);
+      oscBars.push(b);
+    }
+    sec.appendChild(osc);
+  });
+
+  /* 6. DATA STREAM HEX ticker in card-expand labels */
+  document.querySelectorAll('.expand-label').forEach(el => {
+    const stream = document.createElement('div');
+    stream.className = 'data-stream';
+    function updateHex() {
+      stream.textContent = Array.from({length:16}, () =>
+        Math.floor(Math.random()*256).toString(16).padStart(2,'0').toUpperCase()
+      ).join(' ');
+    }
+    updateHex();
+    setInterval(updateHex, 1200 + Math.random()*800);
+    el.parentElement.insertBefore(stream, el.nextSibling);
+  });
+
+  /* 7. REDACTION LIFT — make lore text partially hover-revealable */
+  document.querySelectorAll('.expand-text').forEach(el => {
+    const txt = el.textContent;
+    if (txt.includes('[REDACTED]') || txt.includes('// REDACTED')) {
+      el.innerHTML = txt.replace(/\[REDACTED\]|\/\/ REDACTED/g, match => {
+        const hints = ['Fragment lost', 'Blank Zone data', 'Erased 2028', 'Node 07 override', '0.315126', 'March 31'];
+        return `<span class="lore-redacted" title="${hints[ri(0,hints.length)]}">${match}</span>`;
+      });
+    }
+  });
+
+  /* 8. CONTACT BUTTON tooltips */
+  document.querySelectorAll('.contact-btn').forEach(btn => {
+    if (btn.textContent.includes('CHANNEL')) btn.setAttribute('data-tip', '// Opens AI chat relay');
+    if (btn.textContent.includes('CONTACT')) btn.setAttribute('data-tip', '// KAGE frequency unstable');
+    if (btn.textContent.includes('✕')) btn.setAttribute('data-tip', '// Flip back');
+  });
+
+  /* 9. PORTRAIT FACE random glitch on hover leave */
+  document.querySelectorAll('.portrait-face').forEach(face => {
+    face.addEventListener('mouseleave', () => {
+      if (!coin(0.2)) return;
+      const origFilter = face.style.filter;
+      face.style.filter = `hue-rotate(${ri(-20,20)}deg) brightness(${rand(0.7,1.5).toFixed(2)})`;
+      face.style.transition = 'none';
+      setTimeout(() => { face.style.filter = origFilter; face.style.transition = ''; }, 80);
+    });
+  });
+
+  /* 10. TRANSMITTING label — replace the loading message */
+  document.querySelectorAll('.msg-item.loading').forEach(el => {
+    el.className = 'msg-item transmitting-label';
+    el.textContent = '// SIGNAL SCAN IN PROGRESS...';
+  });
+
+  /* 11. KEYBOARD SHORTCUT — / to focus search */
+  document.addEventListener('keydown', e => {
+    if (e.key === '/' && e.target.tagName !== 'INPUT') {
+      e.preventDefault();
+      const s = document.getElementById('search-input');
+      if (s) { s.focus(); s.select(); }
+    }
+    if (e.key === 'Escape') {
+      const s = document.getElementById('search-input');
+      if (s && document.activeElement === s) {
+        s.blur();
+        s.value = '';
+        if (typeof searchCards === 'function') searchCards('');
+      }
+    }
+  });
+
+  /* 12. WRONGNESS: random card personality text glitch */
+  const glitchChars = '░▒▓!@#01';
+  setInterval(() => {
+    if (!coin(0.08)) return;
+    const texts = document.querySelectorAll('.card-personality');
+    if (!texts.length) return;
+    const el = texts[ri(0,texts.length)];
+    if (el._glitching) return;
+    el._glitching = true;
+    const orig = el.textContent;
+    let frame = 0;
+    const iv = setInterval(() => {
+      el.textContent = Array.from(orig).map(c =>
+        c !== ' ' && coin(0.12) ? glitchChars[ri(0,glitchChars.length)] : c
+      ).join('');
+      if (++frame > 5) { clearInterval(iv); el.textContent = orig; el._glitching = false; }
+    }, 55);
+  }, 18000);
+
+  /* 13. CARD COUNT live update label glitch */
+  const countEl = document.getElementById('page-count');
+  if (countEl) {
+    setInterval(() => {
+      if (!coin(0.06)) return;
+      const orig = countEl.textContent;
+      countEl.textContent = orig.replace(/\d+/g, n => Math.random()<0.4 ? ri(0,999) : n);
+      setTimeout(() => { countEl.textContent = orig; }, 120);
+    }, 20000);
+  }
+
+  /* 14. WRONGNESS console messages specific to characters page */
+  const names = ['Lars_09','Suhana.28','Yuki.12','Finn_22','Amara_21','Dmitri_15'];
+  setTimeout(() => {
+    console.log('%c[WNCORE DOSSIERS] Accessing survivor records...', 'color:#440000;font-family:monospace;font-size:9px');
+    setTimeout(() => {
+      const name = names[ri(0,names.length)];
+      console.log(`%c[NODE 09] Last ping from ${name}: ${ri(2,48)}h ago — signal ${coin()?'stable':'degrading'}`, 'color:#330000;font-family:monospace;font-size:9px');
+    }, rand(5000,20000));
+  }, 2000);
+}
+
 </script>
 <script src="lunas-engine-patches.js"></script>
 </body>
