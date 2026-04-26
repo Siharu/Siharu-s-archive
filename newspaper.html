@@ -522,7 +522,8 @@ header {
   <div class="masthead-top">
     <div class="masthead-meta" id="masthead-left">
       VOL. CLXXXVII · NO. <span id="issue-num">—</span><br>
-      EST. IN THE BLANK ZONE
+      EST. IN THE BLANK ZONE<br>
+      <span id="live-readers" style="color:var(--redink);font-size:.42rem;"></span>
     </div>
     <div class="masthead-title">The Signal Chronicle</div>
     <div class="masthead-meta" style="text-align:right;" id="masthead-right">
@@ -530,7 +531,7 @@ header {
       PRICE: ONE TRANSMISSION
     </div>
   </div>
-  <div class="masthead-tagline">
+  <div class="masthead-tagline" id="masthead-tagline">
     "THEY LIED TO US · SEND HELP · ANY WAY POSSIBLE · NO MATTER WHO IS OUT THERE"
   </div>
   <div class="masthead-rule"></div>
@@ -861,12 +862,16 @@ function renderArticles(section, articles) {
   articles.forEach((art, i) => {
     const card = document.createElement('div');
     card.className = 'article' + (i === 0 ? ' featured' : '');
+    const bodyText = art.body || art.description || '';
+    const wordCount = bodyText.split(/\s+/).filter(Boolean).length;
+    const readMins = Math.max(1, Math.round(wordCount / 200));
     card.innerHTML = `
       <div class="article-category">${esc(art.category || section.toUpperCase())}</div>
       <div class="article-headline">${esc(art.headline || art.title || 'UNTITLED')}</div>
-      <div class="article-body">${esc(art.body || art.description || '')}</div>
+      <div class="article-body">${esc(bodyText)}</div>
       <div class="article-byline">
         <span>${esc(art.byline || 'Staff Reporter')}</span>
+        <span style="font-size:.36rem;color:rgba(10,0,5,.3);font-style:normal;">${readMins} min</span>
         <span class="article-source">${esc(art.source || 'THE SIGNAL CHRONICLE')}</span>
       </div>
     `;
@@ -882,7 +887,8 @@ function openArticle(art) {
   document.getElementById('modal-byline').textContent = `By ${art.byline || 'Staff Reporter'}`;
   document.getElementById('modal-date').textContent = art.date ? new Date(art.date).toDateString().toUpperCase() : '';
   document.getElementById('modal-source').textContent = art.source || '';
-  document.getElementById('modal-text').textContent = art.body || art.description || '';
+  const rawBody = art.body || art.description || '';
+  document.getElementById('modal-text').innerHTML = rawBody.replace(/\n\n/g,'</p><p>').replace(/\n/g,'<br>');
   const link = document.getElementById('modal-link');
   link.href = art.url || '#';
   link.style.display = (!art.url || art.url === '#') ? 'none' : 'block';
@@ -954,8 +960,42 @@ function esc(s) {
 
 // ── BOOT ──────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
-  // Auto-load mystery section on page load
   fetchSection('mystery');
+
+  // Simulated live reader count (ARG flavor)
+  const base = 173 + Math.floor(Date.now() / 600000) % 47;
+  const readerEl = document.getElementById('live-readers');
+  if (readerEl) {
+    readerEl.textContent = `${base} READERS CONNECTED`;
+    setInterval(() => {
+      const delta = Math.random() > 0.5 ? 1 : -1;
+      const current = parseInt(readerEl.textContent) || base;
+      readerEl.textContent = `${Math.max(100, current + delta)} READERS CONNECTED`;
+    }, 7000 + Math.random() * 5000);
+  }
+
+  // Rotating masthead taglines (ARG lore fragments)
+  const taglines = [
+    '"THEY LIED TO US · SEND HELP · ANY WAY POSSIBLE · NO MATTER WHO IS OUT THERE"',
+    '"THE BLANK ZONE WAS NOT AN ACCIDENT · 2028-2031 · RECORDS UNAVAILABLE"',
+    '"0.315126 · SIGNAL KAGE TRANSMISSION COUNT: UNKNOWN · 88.7 FM ACTIVE"',
+    '"IF YOU REMEMBER NINE PEOPLE NOBODY ELSE DOES — YOU ARE NOT ALONE"',
+    '"THE SKY WAS WRONG. THE SKY WAS WRONG AND THEN THEY WEREN'T HERE."',
+    '"MARCH 31ST · WATCH THE SKY · THIS IS THE SECOND TIME"',
+  ];
+  let tIdx = 0;
+  const tagEl = document.getElementById('masthead-tagline');
+  if (tagEl) {
+    setInterval(() => {
+      tIdx = (tIdx + 1) % taglines.length;
+      tagEl.style.transition = 'opacity 0.4s';
+      tagEl.style.opacity = '0';
+      setTimeout(() => {
+        tagEl.textContent = taglines[tIdx];
+        tagEl.style.opacity = '1';
+      }, 420);
+    }, 12000);
+  }
 });
 </script>
 
@@ -995,8 +1035,8 @@ const ARG_HEADLINES = [
   const breaking = document.createElement('div');
   breaking.style.cssText = 'border-top:2px solid #cc0000;padding:8px 0;font-size:.44rem;color:#cc0000;letter-spacing:1px;margin:12px 0;';
   breaking.innerHTML = `<span style="background:#cc0000;color:#000;padding:1px 5px;margin-right:6px;font-weight:bold;">DEVELOPING</span>${h}`;
-  const firstSection = document.querySelector('section,article,.newspaper-section');
-  if (firstSection) firstSection.prepend(breaking);
+  const firstGrid = document.getElementById('articles-mystery');
+  if (firstGrid) firstGrid.prepend(breaking);
 
   const paras = [...document.querySelectorAll('p,li')].filter(el => el.textContent.length > 50);
   paras.sort(() => 0.5 - Math.random()).slice(0, 2).forEach(p => {

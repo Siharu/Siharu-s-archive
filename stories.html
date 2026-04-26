@@ -1573,7 +1573,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const isLight = document.body.classList.toggle('light-mode');
       const lampFixture = document.querySelector('.lamp-fixture');
       if (lampFixture) lampFixture.classList.toggle('lamp-container--on', isLight);
+      // Unified key — stories_theme for light/dark, wncore_theme stays for palette
       localStorage.setItem('stories_theme', isLight ? 'day' : 'night');
+      // Trigger glitch flash on theme change
+      const flash = document.createElement('div');
+      flash.style.cssText = 'position:fixed;inset:0;z-index:99999;pointer-events:none;background:rgba(180,0,0,0.08);animation:themeFlash 0.4s steps(3) forwards;';
+      document.body.appendChild(flash);
+      setTimeout(() => flash.remove(), 420);
     });
   }
 
@@ -2152,6 +2158,12 @@ window.addEventListener('load', () => {
     const lf = document.querySelector('.lamp-fixture');
     if (lf) lf.classList.add('lamp-container--on');
   }
+  // Inject themeFlash keyframe once
+  const kf = document.createElement('style');
+  kf.textContent = `@keyframes themeFlash{0%{opacity:.7}33%{opacity:.1}66%{opacity:.5}100%{opacity:0}}`;
+  document.head.appendChild(kf);
+  // Start random page-level corruption pulses
+  initPageCorruption();
 });
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -2161,6 +2173,83 @@ document.addEventListener('DOMContentLoaded', () => {
 const _tickerObs = new MutationObserver(() => applyStoredTheme());
 const _tickerEl = document.getElementById('ticker-inner');
 if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
+
+// ── PAGE-LEVEL CORRUPTION PULSES ──────────────────────────
+function initPageCorruption() {
+  const pulse = document.createElement('div');
+  pulse.id = 'pg-corrupt-pulse';
+  pulse.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:9998;opacity:0;mix-blend-mode:screen;';
+  document.body.appendChild(pulse);
+
+  function corrupt() {
+    // Random interval 8-40 seconds
+    const delay = 8000 + Math.random() * 32000;
+    setTimeout(() => {
+      const type = Math.floor(Math.random() * 3);
+      if (type === 0) {
+        // Horizontal tear lines
+        const numLines = 2 + Math.floor(Math.random() * 3);
+        pulse.innerHTML = '';
+        for (let i = 0; i < numLines; i++) {
+          const line = document.createElement('div');
+          const top = 10 + Math.random() * 80;
+          const h = 1 + Math.random() * 4;
+          line.style.cssText = `position:absolute;left:0;right:0;top:${top}%;height:${h}px;background:rgba(200,0,0,${0.08 + Math.random()*0.12});`;
+          pulse.appendChild(line);
+        }
+        pulse.style.opacity = '1';
+        setTimeout(() => { pulse.style.opacity = '0'; pulse.innerHTML = ''; }, 80 + Math.random() * 120);
+      } else if (type === 1) {
+        // Full-screen flicker
+        pulse.style.background = `rgba(180,0,0,0.04)`;
+        pulse.style.opacity = '1';
+        let flicks = 0;
+        const flicker = setInterval(() => {
+          pulse.style.opacity = flicks % 2 === 0 ? '0' : '1';
+          if (++flicks > 5) { clearInterval(flicker); pulse.style.opacity = '0'; pulse.style.background = ''; }
+        }, 40);
+      } else {
+        // Scanline shift
+        const cards = document.querySelectorAll('.entry-card, .pcard-bar, .synopsis-box');
+        const victim = cards[Math.floor(Math.random() * cards.length)];
+        if (victim) {
+          const orig = victim.style.transform;
+          victim.style.transform = `translateX(${Math.random() > 0.5 ? 2 : -2}px) skewX(${(Math.random()-0.5)*0.8}deg)`;
+          setTimeout(() => { victim.style.transform = orig; }, 60 + Math.random() * 80);
+        }
+      }
+      corrupt();
+    }, delay);
+  }
+  corrupt();
+}
+
+// ── CARD BORDER TEAR ON HOVER ─────────────────────────────
+document.addEventListener('DOMContentLoaded', () => {
+  const tearStyle = document.createElement('style');
+  tearStyle.textContent = `
+    .entry-title-bar { position: relative; overflow: hidden; }
+    .entry-title-bar::after {
+      content: '';
+      position: absolute;
+      top: 0; left: -100%; width: 100%; height: 100%;
+      background: linear-gradient(90deg, transparent, rgba(200,0,0,0.06), transparent);
+      transform: skewX(-20deg);
+      transition: none;
+    }
+    .entry-card:hover .entry-title-bar::after {
+      animation: cardTear 0.5s ease forwards;
+    }
+    @keyframes cardTear {
+      0% { left: -100%; }
+      100% { left: 200%; }
+    }
+    .entry-card:hover .entry-title-bar {
+      border-left: 2px solid var(--red);
+    }
+  `;
+  document.head.appendChild(tearStyle);
+});
 </script>
 
 <script src="arg-system.js"></script>

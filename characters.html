@@ -978,6 +978,7 @@ function openChat(name){
   document.getElementById('chat-messages').innerHTML='';
   document.getElementById('chat-typing').textContent='';
   document.getElementById('chat-input').value='';
+  chatHistory=[];
   document.getElementById('chat-modal').classList.add('open');
   setTimeout(()=>{
     const r=CHAT_RESPONSES[name]||[["// No response. Signal lost."]];
@@ -992,12 +993,56 @@ async function sendChat(){
   input.value='';addChatMsg(msg,'you');
   const typing=document.getElementById('chat-typing');
   typing.textContent=currentChat.name+' is transmitting...';
-  const delay=currentChat.kage?600+Math.random()*1400:800+Math.random()*1200;
-  setTimeout(()=>{
-    typing.textContent='';
-    const r=CHAT_RESPONSES[currentChat.name]||[["// Signal lost."]];
-    typeMessages(r[Math.floor(Math.random()*r.length)],currentChat.kage);
-  },delay);
+
+  // Use static responses for characters that have them (faster, lore-accurate)
+  const staticBank = CHAT_RESPONSES[currentChat.name];
+  if (staticBank) {
+    const delay = currentChat.kage ? 600+Math.random()*1400 : 800+Math.random()*1200;
+    setTimeout(()=>{
+      typing.textContent='';
+      typeMessages(staticBank[Math.floor(Math.random()*staticBank.length)], currentChat.kage);
+    }, delay);
+    return;
+  }
+
+  // For custom characters or SIGNAL_KAGE extended mode — use AI via Groq proxy
+  try {
+    const systemPrompt = currentChat.lore && currentChat.lore !== '// NO DATA'
+      ? currentChat.lore
+      : `You are ${currentChat.name}, a survivor in the Another Sky post-apocalyptic world (2032). ${currentChat.personality || ''} Your role: ${currentChat.role}. Location: ${currentChat.location}. Respond in short, fragmented, terse lines — 1-3 sentences max. Dark, tense, survivalist tone. Never break character. Never mention AI.`;
+
+    const res = await fetch('/api/chat-groq', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        messages: [...(chatHistory || []), { role: 'user', content: msg }],
+        system: systemPrompt,
+        character: currentChat.name
+      }),
+      signal: AbortSignal.timeout(12000)
+    });
+
+    if (!res.ok) throw new Error('Signal lost');
+    const data = await res.json();
+    const reply = data.choices?.[0]?.message?.content || data.content || '// Signal lost.';
+    typing.textContent = '';
+    // Update history for context
+    chatHistory = [...(chatHistory||[]),
+      { role:'user', content: msg },
+      { role:'assistant', content: reply }
+    ].slice(-10);
+    // Split on newlines or ". " for dramatic multi-line delivery
+    const lines = reply.split(/
++/).filter(l => l.trim());
+    typeMessages(lines, currentChat.kage);
+  } catch(e) {
+    typing.textContent = '';
+    // Fallback to atmosphere-appropriate error lines
+    const fallback = currentChat.kage
+      ? ['88.7.', '...', 'signal interrupted.']
+      : ['// Connection lost.', 'Try again.'];
+    typeMessages(fallback, currentChat.kage);
+  }
 }
 function typeMessages(lines,isKage){let d=0;lines.forEach(l=>{setTimeout(()=>addChatMsg(l,isKage?'kage':'them'),d);d+=600+Math.random()*400;});}
 function addChatMsg(text,type){
@@ -1010,6 +1055,7 @@ function addChatMsg(text,type){
 }
 document.getElementById('chat-input')?.addEventListener('keydown',e=>{if(e.key==='Enter')sendChat();});
 document.getElementById('chat-modal').addEventListener('click',e=>{if(e.target===document.getElementById('chat-modal'))closeChat();});
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeChat(); });
 
 // ── RENDER ──────────────────────────────────────────────
 async function renderAll(){
@@ -1023,9 +1069,25 @@ async function renderAll(){
   if(sb) await loadCustomCharacters();
   grid.appendChild(buildYouCard());
   ALL_CHARACTERS.forEach(char=>grid.appendChild(buildCard(char)));
-  document.getElementById('page-count').textContent=`SHOWING ${ALL_CHARACTERS.length+1} OF ${ALL_CHARACTERS.length+1} DOSSIERS`;
+  // Fix: update count AFTER custom chars are merged in
+  const updateCount = () => {
+    document.getElementById('page-count').textContent=`SHOWING ${ALL_CHARACTERS.length+1} OF ${ALL_CHARACTERS.length+1} DOSSIERS`;
+  };
+  updateCount();
   requestAnimationFrame(()=>requestAnimationFrame(animateStatBars));
+  // Staggered card entrance animation
+  const cards = document.querySelectorAll('.dossier-card');
+  cards.forEach((card, i) => {
+    card.style.opacity = '0';
+    card.style.transform = 'translateY(8px)';
+    card.style.transition = `opacity 0.4s ease ${i*40}ms, transform 0.4s ease ${i*40}ms`;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      card.style.opacity = '';
+      card.style.transform = '';
+    }));
+  });
   if(sb){for(const char of ALL_CHARACTERS) await fillMessages(char);}
+  if(sb) updateCount();
 }
 document.addEventListener('DOMContentLoaded',renderAll);
 </script>
