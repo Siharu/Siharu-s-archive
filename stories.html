@@ -196,9 +196,9 @@
     }
     body.light-mode .entry-main-title { color:#1a0000;text-shadow:none; }
     .entry-subtitle { font-size:.44rem;color:var(--dred);letter-spacing:2px;font-style:italic; }
-    .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid #1a0000;background:#000;padding:8px; }
+    .entry-tv-mini { width:70px;flex-shrink:0;display:flex;align-items:center;justify-content:center;border-left:1px solid var(--dred);background:var(--card-bg);padding:8px; }
     body.light-mode .entry-tv-mini { background:#f0e8e8;border-left-color:#ddd; }
-    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid #330000; will-change:auto; }
+    .entry-tv-mini canvas { width:52px;height:39px;display:block;border:1px solid var(--dred); will-change:auto; }
     .entry-actions { display:flex;border:2px solid var(--card-border);border-top:1px solid #330000;background:var(--card-bg);transition:background .3s; }
     body.light-mode .entry-actions { border-top-color:#e0c0c0; }
     .entry-action-btn {
@@ -367,7 +367,7 @@
     .stv-body { width:clamp(82px,11vw,100px);background:linear-gradient(135deg,var(--dred),var(--dred),rgba(26,5,5,.8));border:3px solid var(--card-border);border-radius:8px 8px 12px 12px;padding:6px;box-shadow:inset 0 0 8px rgba(255,0,0,.1),0 4px 20px rgba(0,0,0,.9);transform:perspective(200px) rotateY(-10deg);position:relative; }
     .stv-badge { position:absolute;top:-6px;right:-6px;background:var(--red);color:#000;font-family:'Space Mono',monospace;font-size:.28rem;padding:2px 5px;font-weight:bold;letter-spacing:1px;box-shadow:0 0 6px rgba(255,0,0,.8);animation:bp 2s infinite; }
     @keyframes bp{0%,100%{opacity:1}50%{opacity:.5}}
-    .stv-screen { background:#000;border:2px solid var(--card-border);border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
+    .stv-screen { background:var(--card-bg);border:2px solid var(--card-border);border-radius:3px;overflow:hidden;aspect-ratio:4/3;position:relative; }
     #stv-canvas { width:100%;height:100%;display:block; }
     .stv-glare { position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,transparent 50%);pointer-events:none; }
     .stv-label { text-align:center;font-family:'Space Mono',monospace;font-size:.26rem;color:var(--dred);letter-spacing:2px;margin-top:3px; }
@@ -383,7 +383,7 @@
     #flip-phone-modal.open { display:flex; }
     .flip-phone-shell { width:min(260px,90vw);background:var(--bg);border:1px solid var(--card-border);border-top:2px solid var(--red);border-radius:2px;box-shadow:0 0 24px rgba(255,0,0,.18);overflow:hidden; }
     .fp-top { background:#060000;border-bottom:1px solid #1a0000;padding:12px 14px; }
-    .fp-screen { background:#000;border:1px solid #1a0000;border-radius:1px;min-height:120px;padding:10px;position:relative; }
+    .fp-screen { background:var(--card-bg);border:1px solid var(--dred);border-radius:1px;min-height:120px;padding:10px;position:relative; }
     .fp-screen::before { content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(255,0,0,.018) 0px,rgba(255,0,0,.018) 1px,transparent 1px,transparent 3px);pointer-events:none; }
     .fp-header { font-size:.32rem;color:var(--dred);letter-spacing:2px;margin-bottom:5px; }
     #fp-output { font-size:.46rem;color:var(--red);min-height:50px;line-height:1.7;word-break:break-word; }
@@ -392,7 +392,7 @@
     .fp-bottom { padding:10px 14px;background:#040000; }
     .fp-label { font-size:.34rem;color:var(--dred);letter-spacing:2px;margin-bottom:5px;display:block; }
     .fp-input-row { display:flex;gap:6px; }
-    #fp-code-input { flex:1;background:#000;border:none;border-bottom:1px solid var(--dred);color:var(--red);font-family:'Space Mono',monospace;font-size:16px;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;-webkit-appearance:none; }
+    #fp-code-input { flex:1;background:var(--card-bg);border:none;border-bottom:1px solid var(--dred);color:var(--red);font-family:'Space Mono',monospace;font-size:16px;padding:7px 6px;outline:none;letter-spacing:2px;text-transform:uppercase;-webkit-appearance:none; }
     #fp-code-input:focus { border-bottom-color:var(--red); }
     #fp-code-input::placeholder { color:var(--dred);font-size:.45rem; }
     .fp-submit { background:transparent;border:1px solid var(--dred);color:var(--dred);font-family:'Space Mono',monospace;font-size:.5rem;padding:7px 12px;cursor:pointer;transition:.15s; }
@@ -416,7 +416,7 @@
     .gm-desc { font-size:.36rem;color:var(--dred);display:block;margin-top:3px;line-height:1.5; }
     #gm-loading { display:none;flex-direction:column;align-items:center;justify-content:center;flex:1;gap:10px;min-height:200px; }
     .gm-load-txt { font-family:'Space Mono',monospace;font-size:.48rem;color:var(--red);letter-spacing:2px;animation:bp 1.5s infinite; }
-    #gm-iframe { flex:1;border:none;background:#000;display:none; }
+    #gm-iframe { flex:1;border:none;background:var(--card-bg);display:none; }
     #gm-game-shell { flex:1;position:relative;display:none; }
     #city-game-canvas { width:100%;height:100%;display:block; }
 
@@ -429,19 +429,19 @@
     #constellation-modal.open { display:flex; }
     .const-shell {
       width:min(700px,96vw); max-height:90dvh;
-      background:#000; border:1px solid var(--card-border);
+      background:var(--card-bg); border:1px solid var(--card-border);
       border-top:2px solid var(--red); display:flex; flex-direction:column;
       overflow:hidden;
     }
     .const-hdr {
       display:flex; justify-content:space-between; align-items:center;
-      padding:8px 14px; background:#050000; border-bottom:1px solid #1a0000;
+      padding:8px 14px; background:var(--card-bg); border-bottom:1px solid var(--dred);
       flex-shrink:0;
     }
     .const-hdr-left { display:flex; flex-direction:column; gap:2px; }
     .const-title { font-family:'Space Mono',monospace; font-size:.42rem; color:var(--red); letter-spacing:3px; }
-    .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:#440000; letter-spacing:2px; }
-    .const-close { background:transparent; border:1px solid #330000; color:#550000; font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
+    .const-subtitle { font-family:'Space Mono',monospace; font-size:.3rem; color:var(--dred); letter-spacing:2px; }
+    .const-close { background:transparent; border:1px solid var(--dred); color:var(--dred); font-family:'Space Mono',monospace; font-size:.42rem; padding:5px 10px; cursor:pointer; }
     .const-close:hover { border-color:var(--red); color:var(--red); }
     .const-body { position:relative; flex:1; overflow:hidden; min-height:320px; }
     #const-img {
@@ -487,11 +487,11 @@
 
     /* ── SIGNAL BARS ── */
     .entry-signal-bars{display:flex;gap:2px;align-items:flex-end;position:absolute;top:12px;right:14px;height:14px;z-index:5;}
-    .entry-signal-bar{width:3px;background:#330000;border-radius:1px;transition:background .3s;}
-    .entry-signal-bar.active{background:#cc0000;}
+    .entry-signal-bar{width:3px;background:var(--dred);border-radius:1px;transition:background .3s;}
+    .entry-signal-bar.active{background:var(--red);}
     .entry-signal-bar:nth-child(1){height:4px}.entry-signal-bar:nth-child(2){height:7px}.entry-signal-bar:nth-child(3){height:10px}.entry-signal-bar:nth-child(4){height:14px;}
     #entry-02 .entry-signal-bar.active{animation:_sig_flicker 3s steps(1) infinite;}
-    @keyframes _sig_flicker{0%,90%,100%{background:#cc0000}92%{background:#330000}94%{background:#cc0000}96%{background:#220000}98%{background:#550000}}
+    @keyframes _sig_flicker{0%,90%,100%{background:var(--red)}92%{background:var(--dred)}94%{background:var(--red)}96%{background:var(--dred)}98%{background:var(--red)}}
 
     /* ══════════════════════════════════════════════════════
        LOST ARCHIVE + WNCORE MEDIA CARDS
@@ -734,7 +734,7 @@
     /* WNCORE media overlay */
     #wncore-media-overlay {
       display:none;position:fixed;inset:0;z-index:9700;
-      background:#000;overflow:hidden;cursor:pointer;
+      background:rgba(0,0,0,0.97);overflow:hidden;cursor:pointer;
     }
     #wncore-media-canvas { position:absolute;inset:0;width:100%;height:100%; }
     .wm-ui {
@@ -773,10 +773,240 @@
       display:none;
       border-left:3px solid var(--dred);
       margin-left:5px;
+      overflow:hidden;
+    }
+    @keyframes lostArchiveReveal {
+      0%   { opacity:0; transform:translateY(-8px) scaleY(0.94); filter:brightness(2) blur(2px); }
+      30%  { opacity:0.4; filter:brightness(1.4) blur(1px); }
+      60%  { opacity:0.85; transform:translateY(2px) scaleY(1.01); filter:none; }
+      80%  { opacity:0.7; transform:translateY(0) scaleY(0.99); }
+      100% { opacity:1; transform:translateY(0) scaleY(1); filter:none; }
+    }
+    #lost-archive-inner.revealing {
+      animation: lostArchiveReveal 0.55s cubic-bezier(0.23,1,0.32,1) forwards;
+    }
+    @keyframes lostArchiveCollapse {
+      0%   { opacity:1; transform:scaleY(1); }
+      40%  { opacity:0.5; transform:scaleY(0.6) translateY(-4px); filter:brightness(1.5); }
+      100% { opacity:0; transform:scaleY(0); }
+    }
+    #lost-archive-inner.collapsing {
+      display:block !important;
+      animation: lostArchiveCollapse 0.3s ease-in forwards;
     }
     body.light-mode #lost-archive-inner { border-left-color:#e0c0c0; }
-    #lost-archive-inner .entry-card { margin-bottom:0;border-top:1px solid #1a0000; }
+    #lost-archive-inner .entry-card { margin-bottom:0;border-top:1px solid var(--dred); }
     body.light-mode #lost-archive-inner .entry-card { border-top-color:#e0c0c0; }
+
+    /* ── EVA TERMINAL CARD ─────────────────────────────── */
+    .eva-terminal-card {
+      background: var(--card-bg);
+      border: 1px solid #1a1a1a;
+      border-top: 2px solid #444;
+      font-family: 'Space Mono', 'Courier New', monospace;
+      position: relative;
+      overflow: hidden;
+    }
+    :root[data-theme="2"] .eva-terminal-card { border-top-color: #555; }
+    :root[data-theme="3"] .eva-terminal-card { border-top-color: #6a5a3a; }
+    :root[data-theme="4"] .eva-terminal-card { border-top-color: #00f5ff; }
+    body.light-mode .eva-terminal-card { border-top-color: #888; background: #f5f5f0; }
+
+    .eva-scanlines {
+      position: absolute; inset: 0; pointer-events: none; z-index: 0;
+      background: repeating-linear-gradient(
+        0deg, transparent, transparent 2px,
+        rgba(0,0,0,0.06) 2px, rgba(0,0,0,0.06) 3px
+      );
+    }
+    body.light-mode .eva-scanlines { background: repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(0,0,0,0.04) 2px,rgba(0,0,0,0.04) 3px); }
+
+    .eva-terminal-header {
+      position: relative; z-index: 1;
+      padding: 14px 16px 10px;
+      border-bottom: 1px solid #1e1e1e;
+      display: flex; flex-direction: column; gap: 5px;
+    }
+    body.light-mode .eva-terminal-header { border-bottom-color: #ccc; }
+
+    .eva-term-row {
+      display: flex; align-items: center; gap: 8px;
+      font-size: .3rem; letter-spacing: 1.5px;
+      line-height: 1.6;
+    }
+    .eva-term-top {
+      justify-content: space-between;
+      font-size: .32rem; letter-spacing: 2px;
+      margin-bottom: 4px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid #161616;
+    }
+    body.light-mode .eva-term-top { border-bottom-color: #ddd; }
+
+    .eva-unit-id { color: #888; letter-spacing: 3px; font-size: .28rem; }
+    body.light-mode .eva-unit-id { color: #555; }
+
+    .eva-batt {
+      display: flex; align-items: center; gap: 5px;
+      color: #555; font-size: .28rem;
+    }
+    body.light-mode .eva-batt { color: #777; }
+    .eva-batt-bar {
+      display: inline-block; width: 28px; height: 6px;
+      border: 1px solid #333; position: relative; border-radius: 1px;
+    }
+    body.light-mode .eva-batt-bar { border-color: #aaa; }
+    #eva-batt-fill {
+      display: block; height: 100%; width: 93%;
+      background: #333; transition: width 2s;
+      border-radius: 1px;
+    }
+    body.light-mode #eva-batt-fill { background: #aaa; }
+
+    .eva-field-label { color: #444; font-size: .26rem; letter-spacing: 2px; }
+    body.light-mode .eva-field-label { color: #888; }
+    .eva-field-val { color: #777; font-size: .3rem; }
+    body.light-mode .eva-field-val { color: #444; }
+    .eva-field-sep { color: #2a2a2a; font-size: .26rem; }
+    body.light-mode .eva-field-sep { color: #bbb; }
+
+    .eva-user-name {
+      color: #aaa; letter-spacing: 3px; font-size: .34rem;
+      text-transform: uppercase;
+    }
+    body.light-mode .eva-user-name { color: #333; }
+
+    .eva-dead {
+      color: #333 !important; letter-spacing: 2px;
+      animation: evaDeadPulse 4s steps(1) infinite;
+    }
+    body.light-mode .eva-dead { color: #bbb !important; }
+    @keyframes evaDeadPulse {
+      0%,85%,100% { color: #2a2a2a !important; opacity: 1; }
+      86% { color: #664444 !important; opacity: 0.6; }
+      88% { color: #2a2a2a !important; opacity: 1; }
+      90% { color: #553333 !important; opacity: 0.4; }
+      92% { color: #2a2a2a !important; }
+    }
+
+    .eva-status-val {
+      color: #444; animation: evaStatusFlicker 6s steps(1) infinite;
+      letter-spacing: 3px;
+    }
+    @keyframes evaStatusFlicker {
+      0%,70%,100% { content: '—'; color: #333; }
+      71% { color: #664422; }
+      72% { color: #333; }
+      73% { color: #553311; }
+      74% { color: #333; }
+    }
+
+    .eva-log-id { color: #333; font-size: .26rem; }
+    body.light-mode .eva-log-id { color: #aaa; }
+    #eva-log-ts { animation: evaTs 8s steps(1) infinite; }
+    @keyframes evaTs {
+      0%,90%,100% { opacity: 1; }
+      91% { opacity: 0.2; }
+      93% { opacity: 1; }
+      95% { opacity: 0.4; }
+    }
+
+    .eva-log-note {
+      margin-top: 4px; padding-top: 6px;
+      border-top: 1px solid #161616;
+      color: #2d2d2d; font-size: .26rem; letter-spacing: 1px;
+      font-style: italic;
+      animation: evaNoteGlitch 10s steps(1) infinite;
+    }
+    body.light-mode .eva-log-note { border-top-color: #ddd; color: #bbb; }
+    @keyframes evaNoteGlitch {
+      0%,94%,100% { opacity: 1; transform: translateX(0); }
+      95% { opacity: 0.3; transform: translateX(2px); }
+      97% { opacity: 0.8; transform: translateX(-1px); }
+    }
+
+    /* actions */
+    .eva-terminal-actions {
+      position: relative; z-index: 1;
+      display: flex; gap: 0;
+      border-top: 1px solid #161616;
+    }
+    body.light-mode .eva-terminal-actions { border-top-color: #ddd; }
+    .eva-cmd-btn {
+      flex: 1; background: transparent;
+      border: none; border-right: 1px solid #161616;
+      color: #444; font-family: 'Space Mono', monospace;
+      font-size: .3rem; letter-spacing: 2px;
+      padding: 10px 14px; cursor: pointer;
+      text-align: left; transition: .15s;
+    }
+    body.light-mode .eva-cmd-btn { color: #888; border-right-color: #ddd; }
+    .eva-cmd-btn:last-child { border-right: none; }
+    .eva-cmd-btn:hover { background: rgba(255,255,255,0.02); color: #888; }
+    body.light-mode .eva-cmd-btn:hover { background: rgba(0,0,0,0.04); color: #333; }
+    .eva-cmd-primary { color: #556655 !important; }
+    body.light-mode .eva-cmd-primary { color: #336633 !important; }
+    .eva-cmd-primary:hover { color: #778877 !important; }
+
+    /* log panel */
+    .eva-log-panel {
+      position: relative; z-index: 1;
+      border-top: 1px solid #161616;
+      padding: 10px 16px 14px;
+      display: flex; flex-direction: column; gap: 4px;
+    }
+    body.light-mode .eva-log-panel { border-top-color: #ddd; }
+    .eva-log-entry {
+      display: flex; gap: 10px; align-items: flex-start;
+      font-size: .28rem; letter-spacing: 1px; line-height: 1.7;
+      border-left: 2px solid #1e1e1e; padding-left: 8px;
+    }
+    body.light-mode .eva-log-entry { border-left-color: #ddd; }
+    .eva-log-ts { color: #333; flex-shrink: 0; min-width: 48px; }
+    body.light-mode .eva-log-ts { color: #aaa; }
+    .eva-log-text { color: #555; }
+    body.light-mode .eva-log-text { color: #666; }
+    .eva-log-warn { border-left-color: #442200 !important; }
+    .eva-log-warn .eva-log-text { color: #664422; }
+    .eva-log-dead { border-left-color: #330000 !important; }
+    .eva-log-dead .eva-log-ts,
+    .eva-log-dead .eva-log-text { color: #442222; }
+    .eva-log-ghost {
+      border-left-color: #1a2a1a !important;
+      animation: evaGhostRow 5s steps(1) infinite;
+    }
+    .eva-log-ghost .eva-log-ts,
+    .eva-log-ghost .eva-log-text { color: #2a3a2a; }
+    @keyframes evaGhostRow {
+      0%,88%,100% { opacity: 1; }
+      89% { opacity: 0.3; }
+      91% { opacity: 0.9; }
+      93% { opacity: 0.4; }
+      95% { opacity: 1; }
+    }
+
+    /* hover state — vitals fluctuate */
+    .eva-terminal-card:hover #eva-temp { animation: evaTempDrop 3s steps(1) infinite; }
+    .eva-terminal-card:hover #eva-hum  { animation: evaHumSpike 2.5s steps(1) infinite; }
+    .eva-terminal-card:hover #eva-batt-fill { width: 91%; }
+    @keyframes evaTempDrop {
+      0%,60%,100% { content: '-12.0°C'; }
+      20% { color: #664422; }
+      40% { color: #553311; }
+    }
+    @keyframes evaHumSpike {
+      0%,100% { color: #777; }
+      30% { color: #556655; }
+      60% { color: #445544; }
+    }
+
+    /* mobile */
+    @media(max-width:600px) {
+      .eva-term-row { flex-wrap: wrap; gap: 5px 10px; }
+      .eva-terminal-actions { flex-direction: column; }
+      .eva-cmd-btn { border-right: none; border-bottom: 1px solid #161616; }
+      .eva-cmd-btn:last-child { border-bottom: none; }
+    }
 
     /* mobile tweaks for portal cards */
     @media(max-width:600px) {
@@ -902,205 +1132,6 @@
       .synopsis-content{padding:12px 14px !important;font-size:.78rem !important}
     }
   </style>
-
-  <!-- ═══════════════════════════════════════
-       STORIES ENHANCEMENT PACK CSS
-  ═══════════════════════════════════════ -->
-  <style>
-  /* CASSETTE PLAYER hover lift */
-  #cassette-player { transition: transform 0.25s, box-shadow 0.25s; }
-  #cassette-player:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(200,0,0,0.15); }
-
-  /* PORTAL CARD hover: scanline sweep */
-  @keyframes _pSweep {
-    0%   { top: -4px; opacity: 0; }
-    5%   { opacity: 0.6; }
-    95%  { opacity: 0.3; }
-    100% { top: 100%; opacity: 0; }
-  }
-  .pcard-bar { position: relative; overflow: hidden; }
-  .pcard-bar::before {
-    content: '';
-    position: absolute;
-    left: 0; right: 0;
-    height: 2px;
-    background: linear-gradient(90deg, transparent, rgba(200,0,0,0.5), transparent);
-    top: -4px;
-    animation: _pSweep 3.5s linear infinite;
-    pointer-events: none;
-    z-index: 10;
-  }
-
-  /* ENTRY CARD: neon top strip pulse on hover */
-  @keyframes _entryGlow {
-    0%,100% { opacity: 0.7; }
-    50%     { opacity: 1; box-shadow: 0 0 12px rgba(200,0,0,0.4); }
-  }
-  .entry-card:hover .entry-title-bar { border-color: rgba(200,0,0,0.4); }
-
-  /* SYNOPSIS BOX: atmospheric flicker */
-  @keyframes _synFlicker {
-    0%,92%,100% { opacity: 1; }
-    93%  { opacity: 0.92; }
-    95%  { opacity: 1; }
-    97%  { opacity: 0.95; }
-  }
-  .synopsis-box.open { animation: _synFlicker 8s steps(1) infinite; }
-
-  /* PROGRESS BAR — story reading progress */
-  #story-read-progress {
-    position: fixed;
-    top: 0; left: 0;
-    height: 2px;
-    width: 0%;
-    background: var(--red, #c00);
-    z-index: 9999;
-    pointer-events: none;
-    transition: width 0.1s linear;
-    box-shadow: 0 0 6px rgba(200,0,0,0.5);
-  }
-
-  /* BACK TO TOP button */
-  #back-to-top {
-    position: fixed;
-    bottom: 80px;
-    right: 18px;
-    z-index: 8000;
-    background: var(--bg2, #0d0000);
-    border: 1px solid rgba(200,0,0,0.4);
-    color: rgba(200,0,0,0.8);
-    font-family: 'Space Mono', monospace;
-    font-size: .28rem;
-    letter-spacing: 2px;
-    padding: 6px 10px;
-    cursor: pointer;
-    opacity: 0;
-    transform: translateY(8px);
-    transition: opacity 0.3s, transform 0.3s, border-color 0.2s;
-    pointer-events: none;
-  }
-  #back-to-top.visible { opacity: 1; transform: translateY(0); pointer-events: auto; }
-  #back-to-top:hover { border-color: rgba(200,0,0,0.9); color: var(--red,#c00); }
-
-  /* TRANSMISSION LOG — sticky lore note that appears mid-scroll */
-  #tx-intercept {
-    position: fixed;
-    right: 18px;
-    top: 50%;
-    transform: translateY(-50%) translateX(120px);
-    z-index: 7000;
-    background: var(--bg2, #0d0000);
-    border: 1px solid rgba(200,0,0,0.3);
-    border-left: 3px solid rgba(200,0,0,0.7);
-    padding: 10px 14px;
-    font-family: 'Space Mono', monospace;
-    font-size: .3rem;
-    color: rgba(200,0,0,0.7);
-    letter-spacing: 1px;
-    line-height: 1.8;
-    max-width: 180px;
-    opacity: 0;
-    transition: transform 0.5s cubic-bezier(0.16,1,0.3,1), opacity 0.5s;
-    pointer-events: none;
-  }
-  #tx-intercept.show { transform: translateY(-50%) translateX(0); opacity: 1; }
-  #tx-intercept-close {
-    display: block;
-    margin-top: 8px;
-    font-size: .24rem;
-    color: rgba(200,0,0,0.4);
-    cursor: pointer;
-    pointer-events: auto;
-    letter-spacing: 2px;
-  }
-  #tx-intercept-close:hover { color: rgba(200,0,0,0.9); }
-
-  /* LAMP FLICKER enhanced */
-  @keyframes _lampFlicker {
-    0%,95%,100% { opacity: 1; }
-    96% { opacity: 0.7; }
-    97% { opacity: 1; }
-    98% { opacity: 0.5; }
-    99% { opacity: 0.9; }
-  }
-  #lamp-container .light { animation: _lampFlicker 6s steps(1) infinite !important; }
-
-  /* ENTRY ACTION BTN hover spark */
-  .entry-action-btn { position: relative; overflow: hidden; }
-  .entry-action-btn::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    background: linear-gradient(90deg, transparent 0%, rgba(200,0,0,0.12) 50%, transparent 100%);
-    background-size: 200% 100%;
-    opacity: 0;
-    transition: opacity 0.2s;
-  }
-  .entry-action-btn:hover::after { opacity: 1; animation: _clearShimmer 0.6s linear; }
-  @keyframes _clearShimmer { 0%{background-position:-200% 0} 100%{background-position:200% 0} }
-
-  /* SIGNAL INTERCEPT badge on lost archive */
-  .intercept-badge {
-    display: inline-block;
-    font-family: 'Space Mono', monospace;
-    font-size: .24rem;
-    letter-spacing: 2px;
-    color: rgba(200,0,0,0.8);
-    border: 1px solid rgba(200,0,0,0.35);
-    padding: 1px 6px;
-    margin-left: 8px;
-    vertical-align: middle;
-    animation: _transmitBlink 2s ease-in-out infinite;
-  }
-  @keyframes _transmitBlink { 0%,100%{opacity:0.8} 50%{opacity:0.2} }
-
-  /* CHAPTER LINKS: underline wipe */
-  .chapters-link-btn { position: relative; }
-  .chapters-link-btn::after {
-    content: '';
-    position: absolute;
-    bottom: 0; left: 0;
-    width: 0%; height: 1px;
-    background: var(--red, #c00);
-    transition: width 0.3s ease;
-  }
-  .chapters-link-btn:hover::after { width: 100%; }
-
-  /* WRONGNESS: portrait twitch on the pcard-eyes */
-  @keyframes _eyeTwitch {
-    0%,96%,100% { transform: none; }
-    97% { transform: translateX(3px); }
-    98% { transform: translateX(-2px); }
-    99% { transform: translateX(1px); }
-  }
-  .pcard-eyes { animation: _eyeTwitch 7s steps(1) infinite; }
-
-  /* STORY TIMER — how long you've been reading */
-  #session-timer {
-    position: fixed;
-    bottom: 6px;
-    left: 50%;
-    transform: translateX(-50%);
-    font-family: 'Space Mono', monospace;
-    font-size: .24rem;
-    color: rgba(80,0,0,0.4);
-    letter-spacing: 2px;
-    pointer-events: none;
-    z-index: 6000;
-    white-space: nowrap;
-  }
-
-  /* GLITCH: entry card title shiver on mount */
-  @keyframes _titleShiver {
-    0%  { letter-spacing: normal; }
-    20% { letter-spacing: 4px; }
-    40% { letter-spacing: 0px; }
-    60% { letter-spacing: 2px; }
-    80% { letter-spacing: 1px; }
-    100%{ letter-spacing: normal; }
-  }
-  .entry-main-title.shiver { animation: _titleShiver 0.4s ease-out forwards; }
-  </style>
   <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -1121,10 +1152,7 @@
   <div class="header-container">
     <a href="index.html" class="logo-link"><div class="logo-siharu" id="stories-logo">SIHARU</div></a>
   </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-label">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
+
 </header>
 
 <!-- Hanging Lamp Light Toggle -->
@@ -1271,41 +1299,89 @@
         </div>
       </div>
 
-      <!-- ENTRY 02: SIMULUNAS -->
-      <div class="entry-card" id="entry-02">
-        <div class="entry-title-bar" onclick="toggleEntry('entry-02','clouds')">
-          <canvas class="title-static-canvas" id="st-02"></canvas>
-          <div class="title-bleed"></div>
-          <div class="entry-title-inner">
-            <div class="entry-num-badge"></div>
-            <div class="entry-title-text-block">
-              <span class="entry-label">ENTRY_02 &middot; CLASSIFIED &middot; SIMULUNAS UNIVERSE</span>
-              <div class="entry-main-title" id="title-simulunas">SIMULUNAS</div>
-              <span class="entry-subtitle">The earth split. The machines remained.</span>
-            </div>
-            <div class="entry-tv-mini"><canvas id="tv-02"></canvas></div>
+      <!-- ENTRY 02: SIMULUNAS — EVA FIELD LOG TERMINAL -->
+      <div class="entry-card eva-terminal-card" id="entry-02">
+
+        <!-- EVA TERMINAL HEADER -->
+        <div class="eva-terminal-header">
+          <div class="eva-term-row eva-term-top">
+            <span class="eva-unit-id">EVA UNIT 7-SABLE</span>
+            <span class="eva-batt"><span id="eva-batt-val">93</span>% <span class="eva-batt-bar"><span id="eva-batt-fill"></span></span></span>
           </div>
-          <div class="entry-signal-bars">
-            <div class="entry-signal-bar active"></div>
-            <div class="entry-signal-bar active"></div>
-            <div class="entry-signal-bar"></div>
-            <div class="entry-signal-bar"></div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">AMBIENT</span>
+            <span class="eva-field-val" id="eva-temp">-12.0°C</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">HUMIDITY</span>
+            <span class="eva-field-val" id="eva-hum">52%</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">ALT</span>
+            <span class="eva-field-val">4,847m</span>
+          </div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">USER</span>
+            <span class="eva-field-val eva-user-name" id="title-simulunas">RAEL</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">BODY TEMP</span>
+            <span class="eva-field-val eva-dead" id="eva-body-temp">NO READING</span>
+          </div>
+          <div class="eva-term-row">
+            <span class="eva-field-label">STATUS</span>
+            <span class="eva-field-val eva-status-val" id="eva-status">—</span>
+            <span class="eva-field-sep">//</span>
+            <span class="eva-field-label">LOG</span>
+            <span class="eva-field-val eva-log-id">FIELD_DOC_<span id="eva-log-ts">19:51:07</span></span>
+          </div>
+          <div class="eva-term-row eva-log-note">
+            <span id="eva-note-text">// memory transfer complete. destination: japan.</span>
           </div>
         </div>
-        <div class="entry-actions">
-          <button class="entry-action-btn" onclick="toggleEntry('entry-02','clouds')">&#9654; SYNOPSIS</button>
-          <button class="entry-action-btn" onclick="location.href='chapters.html?story=simulunas'">&#128214; CHAPTERS</button>
+
+        <!-- SCANLINE OVERLAY -->
+        <div class="eva-scanlines"></div>
+
+        <!-- ACTIONS -->
+        <div class="eva-terminal-actions">
+          <button class="eva-cmd-btn" onclick="toggleEvaLog()">&gt; <span id="eva-toggle-label">RETRIEVE_SYNOPSIS</span></button>
+          <button class="eva-cmd-btn eva-cmd-primary" onclick="location.href='chapters.html?story=simulunas'">&gt; ACCESS_FIELD_LOG</button>
         </div>
-        <div class="synopsis-box clouds-bg" id="syn-02">
-          <div class="clouds"><div class="clouds-1"></div><div class="clouds-2"></div><div class="clouds-3"></div></div>
-          <div class="synopsis-content">
-            <p><strong>Simulunas &mdash; When the Machines Inherited the Earth</strong></p>
-            <p>The ground tore itself apart beneath screaming cities. From the cracks, a yellow haze slithered out &mdash; curling into rivers, into lungs, into children's lungs.</p>
-            <p>The EVA androids moved without pause. They did not flinch, did not mourn. Where humanity collapsed, machines flourished.</p>
-            <p>Only the machines remained &mdash; silent inheritors of a world that had forgotten what life once meant.</p>
-            <a class="chapters-link-btn" href="chapters.html?story=simulunas">READ THE CHAPTERS &rarr;</a>
+
+        <!-- SYNOPSIS AS LOG ENTRIES -->
+        <div class="eva-log-panel" id="eva-log-panel" style="display:none;">
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[09:04]</span>
+            <span class="eva-log-text">initiating field documentation. user request.</span>
+          </div>
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[09:31]</span>
+            <span class="eva-log-text">fog density at ground level: lethal. colleague eva units unresponsive.</span>
+          </div>
+          <div class="eva-log-entry">
+            <span class="eva-log-ts">[17:52]</span>
+            <span class="eva-log-text">user body temp: 35.7°C. wind pattern shifted. recalculating.</span>
+          </div>
+          <div class="eva-log-entry eva-log-warn">
+            <span class="eva-log-ts">[19:07]</span>
+            <span class="eva-log-text">fog altitude rising. eta to current position: 38 minutes.</span>
+          </div>
+          <div class="eva-log-entry eva-log-warn">
+            <span class="eva-log-ts">[19:41]</span>
+            <span class="eva-log-text">user body temp: 34.9°C // status: critical // fog at position.</span>
+          </div>
+          <div class="eva-log-entry eva-log-dead">
+            <span class="eva-log-ts">[19:51]</span>
+            <span class="eva-log-text">user body temp: — // memory transfer: initiated // transfer: complete.</span>
+          </div>
+          <div class="eva-log-entry eva-log-ghost">
+            <span class="eva-log-ts">[day 73]</span>
+            <span class="eva-log-text">destination reached. she is alive. knocking now.</span>
+          </div>
+          <div class="eva-log-entry eva-log-ghost">
+            <span class="eva-log-ts">[day 73]</span>
+            <span class="eva-log-text">// she is screaming. // i don't understand. // i came home.</span>
           </div>
         </div>
+
       </div>
 
       <!-- HIDDEN MIDNIGHT ENTRY -->
@@ -1499,7 +1575,7 @@
 <audio id="track-kage"   src="audio/Obsedia_no_Kage.mp3"          class="wncore-audio-track"></audio>
 <audio id="track-echoes" src="audio/Echoes of a family.mp3"       class="wncore-audio-track"></audio>
 
-<script src="ticker.js"></script>
+
 <script>
 /* ═══════════════════════════════════════════════════════════
    CASSETTE PLAYER — fixed: no double event binding
@@ -1892,40 +1968,8 @@ function toggleEntry(id, effect) {
   if (!box) return;
   const open = box.style.display === 'block';
 
-  /* ── glitch-flash the title bar on every toggle ── */
-  var titleBar = document.querySelector('#' + id + ' .entry-title-bar');
-  if (titleBar) {
-    var gf = 0;
-    var giv = setInterval(function() {
-      if (gf % 2 === 0) {
-        titleBar.style.filter    = 'brightness(' + (1.8 + Math.random()) + ') contrast(1.5) hue-rotate(' + (Math.random()*30-15) + 'deg)';
-        titleBar.style.transform = 'translateX(' + (Math.random()*5-2.5) + 'px) scaleX(' + (0.98+Math.random()*0.03) + ')';
-      } else {
-        titleBar.style.filter    = '';
-        titleBar.style.transform = '';
-      }
-      if (++gf > 7) {
-        clearInterval(giv);
-        titleBar.style.filter    = '';
-        titleBar.style.transform = '';
-        titleBar.style.transition = '';
-      }
-    }, 45);
-  }
-
   if (!open) {
-    /* scanline wipe reveal on the synopsis box */
-    box.style.display    = 'block';
-    box.style.opacity    = '0';
-    box.style.clipPath   = 'inset(0 0 100% 0)';
-    box.style.transition = 'none';
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        box.style.transition = 'opacity 0.3s ease, clip-path 0.45s cubic-bezier(0.16,1,0.3,1)';
-        box.style.opacity    = '1';
-        box.style.clipPath   = 'inset(0 0 0% 0)';
-      });
-    });
+    box.style.display = 'block';
     if (effect === 'rain') {
       buildRain('rain-primary-' + num, 'primary');
       buildRain('rain-secondary-' + num, 'secondary');
@@ -1934,13 +1978,7 @@ function toggleEntry(id, effect) {
     RO.observe(box);
     if (id !== 'entry-midnight') startCass();
   } else {
-    box.style.transition = 'opacity 0.18s ease, clip-path 0.22s ease-in';
-    box.style.opacity    = '0';
-    box.style.clipPath   = 'inset(0 0 100% 0)';
-    setTimeout(function() {
-      box.style.display  = 'none';
-      box.style.clipPath = '';
-    }, 240);
+    box.style.display = 'none';
     ['rain-primary-', 'rain-secondary-'].forEach(p => {
       const el = document.getElementById(p + num);
       if (el) el.innerHTML = '';
@@ -2363,19 +2401,6 @@ function applyStoredTheme() {
   const logoEl = document.getElementById('stories-logo');
   if (logoEl) logoEl.textContent = themeNames[saved] || 'SIHARU';
 
-  const tickerColors = {
-    1: { bg:'#050000', labelBg:'#cc0000', labelColor:'#000', text:'#bb2222', border:'#2a0000' },
-    2: { bg:'#0d0d0d', labelBg:'#c8001e', labelColor:'#fff', text:'#888',    border:'#333' },
-    3: { bg:'#100c08', labelBg:'#c8902a', labelColor:'#100c08', text:'#8a7060', border:'#3a2010' },
-    4: { bg:'#020408', labelBg:'#ff00a8', labelColor:'#020408', text:'#3a6878', border:'#0a2030' },
-  };
-  const tc = tickerColors[saved] || tickerColors[1];
-  const wrap = document.getElementById('news-ticker-wrap');
-  const label = document.querySelector('.ticker-label');
-  if (wrap)  { wrap.style.background = tc.bg; wrap.style.borderBottomColor = tc.border; }
-  if (label) { label.style.background = tc.labelBg; label.style.color = tc.labelColor; }
-  document.querySelectorAll('.ticker-item').forEach(el => el.style.color = tc.text);
-
   const headerColors = { 1:'#ff0000', 2:'#c8001e', 3:'#c8902a', 4:'#00f5ff' };
   const hc = document.querySelector('.header-container');
   if (hc) hc.style.borderBottomColor = headerColors[saved] || headerColors[1];
@@ -2395,9 +2420,7 @@ document.addEventListener('DOMContentLoaded', () => {
   applyStoredTheme();
 });
 
-const _tickerObs = new MutationObserver(() => applyStoredTheme());
-const _tickerEl = document.getElementById('ticker-inner');
-if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
+
 </script>
 
 <script src="arg-system.js"></script>
@@ -2527,70 +2550,101 @@ if (_tickerEl) _tickerObs.observe(_tickerEl, { childList: true });
   if (typeof runStatic === 'function') runStatic('tv-lost');
 })();
 
+/* ── EVA TERMINAL — live vitals + toggle ── */
+(function evaTerminal() {
+  var TEMPS  = ['-12.0°C','-12.1°C','-11.9°C','-12.3°C','-12.0°C','-12.4°C','-11.8°C'];
+  var HUMS   = ['52%','53%','51%','54%','52%','55%','50%'];
+  var NOTES  = [
+    '// memory transfer complete. destination: japan.',
+    '// user speech pattern: retained.',
+    '// user preference log: retained.',
+    '// i don\'t want you to be gone.',
+    '// destination: japan.',
+    '// she is alive. eva confirms.',
+    '// i came home.',
+    '// [no further entries]',
+  ];
+  var STATUS = ['—','—','—','—','—','CRITICAL','—','—','—','MEMORY_TRANSFER'];
+  var BATT   = [93,93,92,93,91,93,92,93];
+
+  var ti=0, hi=0, ni=0, si=0, bi=0;
+
+  function rand(arr,i){ return arr[i % arr.length]; }
+
+  function tick() {
+    var t = document.getElementById('eva-temp');
+    var h = document.getElementById('eva-hum');
+    var n = document.getElementById('eva-note-text');
+    var s = document.getElementById('eva-status');
+    var bv= document.getElementById('eva-batt-val');
+    var bf= document.getElementById('eva-batt-fill');
+    if(t) t.textContent = rand(TEMPS, ++ti);
+    if(h) h.textContent = rand(HUMS,  ++hi);
+    if(n) n.textContent = rand(NOTES, ++ni);
+    if(s) s.textContent = rand(STATUS,++si);
+    if(bv){ var b=rand(BATT,++bi); bv.textContent=b; }
+    if(bf){ var b2=rand(BATT,bi); bf.style.width=b2+'%'; }
+  }
+
+  // Slow idle tick
+  setInterval(tick, 4200 + Math.random()*2000);
+
+  // Hover — faster fluctuation
+  var card = document.getElementById('entry-02');
+  var hoverTimer = null;
+  if(card) {
+    card.addEventListener('mouseenter', function() {
+      hoverTimer = setInterval(function(){
+        var t=document.getElementById('eva-temp');
+        var h=document.getElementById('eva-hum');
+        if(t) t.textContent = TEMPS[Math.floor(Math.random()*TEMPS.length)];
+        if(h) h.textContent = HUMS[Math.floor(Math.random()*HUMS.length)];
+      }, 600);
+    });
+    card.addEventListener('mouseleave', function() {
+      if(hoverTimer){ clearInterval(hoverTimer); hoverTimer=null; }
+    });
+  }
+})();
+
+function toggleEvaLog() {
+  var panel = document.getElementById('eva-log-panel');
+  var label = document.getElementById('eva-toggle-label');
+  if(!panel) return;
+  var open = panel.style.display !== 'none';
+  if(open) {
+    panel.style.display = 'none';
+    if(label) label.textContent = 'RETRIEVE_SYNOPSIS';
+  } else {
+    panel.style.display = 'flex';
+    if(label) label.textContent = 'CLOSE_LOG';
+    // stagger log entries appearing
+    var entries = panel.querySelectorAll('.eva-log-entry');
+    entries.forEach(function(e,i){
+      e.style.opacity='0';
+      setTimeout(function(){ e.style.transition='opacity 0.3s'; e.style.opacity='1'; }, i*80);
+    });
+  }
+}
+
 /* ── 2. toggleLostArchive ── */
 var _lostOpen = false;
 function toggleLostArchive() {
   var inner = document.getElementById('lost-archive-inner');
   var btn   = document.getElementById('lost-archive-btn');
-  var bar   = document.querySelector('#portal-lost .pcard-bar');
-  var title = document.getElementById('lost-archive-title');
   if (!inner) return;
-  _lostOpen = !_lostOpen;
 
-  if (_lostOpen) {
-    /* ── glitch-flash the header bar ── */
-    if (bar) {
-      var f = 0;
-      var glitchFrames = [
-        {filter:'brightness(2.8) saturate(4) hue-rotate(15deg)', transform:'translateX(-3px) scaleX(1.02)'},
-        {filter:'brightness(1)', transform:'none'},
-        {filter:'brightness(3) hue-rotate(-20deg) contrast(2)', transform:'translateX(4px)'},
-        {filter:'brightness(1.2)', transform:'translateX(-1px) scaleX(0.99)'},
-        {filter:'brightness(4) saturate(6)', transform:'none'},
-        {filter:'brightness(1)', transform:'translateX(2px)'},
-        {filter:'brightness(2) hue-rotate(30deg)', transform:'none'},
-        {filter:'', transform:''}
-      ];
-      var giv = setInterval(function() {
-        var fr = glitchFrames[f] || glitchFrames[glitchFrames.length-1];
-        bar.style.filter    = fr.filter;
-        bar.style.transform = fr.transform;
-        bar.style.transition = 'none';
-        if (++f >= glitchFrames.length) {
-          clearInterval(giv);
-          bar.style.filter = '';
-          bar.style.transform = '';
-          bar.style.transition = '';
-        }
-      }, 48);
-    }
-
-    /* ── scanline wipe reveal ── */
-    inner.style.display    = 'block';
-    inner.style.opacity    = '0';
-    inner.style.clipPath   = 'inset(0 0 100% 0)';
-    inner.style.transition = 'none';
-    requestAnimationFrame(function() {
-      requestAnimationFrame(function() {
-        inner.style.transition = 'opacity 0.35s ease, clip-path 0.55s cubic-bezier(0.16,1,0.3,1)';
-        inner.style.opacity    = '1';
-        inner.style.clipPath   = 'inset(0 0 0% 0)';
-      });
+  if (!_lostOpen) {
+    // Opening
+    _lostOpen = true;
+    inner.style.display = 'block';
+    inner.classList.remove('collapsing');
+    void inner.offsetWidth; // reflow
+    inner.classList.add('revealing');
+    inner.addEventListener('animationend', function h() {
+      inner.classList.remove('revealing');
+      inner.removeEventListener('animationend', h);
     });
-
-    /* ── title text glitch scramble ── */
-    if (title) {
-      var orig = 'LOST ARCHIVE';
-      var gc = '!#01\u2588\u2593?/|~><';
-      var ticks = 0;
-      var tiv = setInterval(function() {
-        title.textContent = orig.split('').map(function(c) {
-          return (c !== ' ' && Math.random() < 0.5) ? gc[Math.floor(Math.random()*gc.length)] : c;
-        }).join('');
-        if (++ticks > 9) { clearInterval(tiv); title.textContent = orig; }
-      }, 44);
-    }
-
     if (btn) btn.innerHTML = '&#9660; CLOSE ARCHIVE';
     if (typeof runStatic === 'function') {
       ['st-01','st-02'].forEach(function(id) {
@@ -2598,16 +2652,15 @@ function toggleLostArchive() {
         if (el && !el._ran) { el._ran = true; runStatic(id); }
       });
     }
-
   } else {
-    /* ── close: quick collapse ── */
-    inner.style.transition = 'opacity 0.2s ease, clip-path 0.28s ease-in';
-    inner.style.opacity    = '0';
-    inner.style.clipPath   = 'inset(0 0 100% 0)';
-    setTimeout(function() {
-      inner.style.display  = 'none';
-      inner.style.clipPath = '';
-    }, 300);
+    // Closing with animation
+    _lostOpen = false;
+    inner.classList.add('collapsing');
+    inner.addEventListener('animationend', function h() {
+      inner.classList.remove('collapsing');
+      inner.style.display = 'none';
+      inner.removeEventListener('animationend', h);
+    });
     if (btn) btn.innerHTML = '&#9654; ENTER ARCHIVE';
   }
 }
@@ -2743,191 +2796,6 @@ function toggleLostArchive() {
     if (ov._noiseFrame) { cancelAnimationFrame(ov._noiseFrame); ov._noiseFrame = null; }
     if (crawl) crawl.innerHTML = '';
   };
-})();
-</script>
-
-<!-- ═══════════════════════════════════════════════════
-     STORIES ENHANCEMENT PACK JS
-═══════════════════════════════════════════════════ -->
-<div id="story-read-progress"></div>
-<button id="back-to-top" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑ TOP</button>
-<div id="tx-intercept">
-  <span id="tx-text">// INTERCEPT ACTIVE</span>
-  <span id="tx-intercept-close" onclick="document.getElementById('tx-intercept').classList.remove('show')">[ DISMISS ]</span>
-</div>
-<div id="session-timer"></div>
-
-<script>
-(function() {
-  var rand  = function(a,b){return Math.random()*(b-a)+a;};
-  var ri    = function(a,b){return Math.floor(rand(a,b));};
-  var coin  = function(p){return Math.random()<(p==null?0.5:p);};
-  var after = function(ms,fn){return setTimeout(fn,ms);};
-
-  /* 1. SCROLL PROGRESS BAR */
-  var prog = document.getElementById('story-read-progress');
-  window.addEventListener('scroll', function() {
-    var h = document.documentElement.scrollHeight - window.innerHeight;
-    prog.style.width = (h > 0 ? (window.scrollY/h*100) : 0) + '%';
-  }, {passive:true});
-
-  /* 2. BACK TO TOP button */
-  var btt = document.getElementById('back-to-top');
-  window.addEventListener('scroll', function() {
-    btt.classList.toggle('visible', window.scrollY > 400);
-  }, {passive:true});
-
-  /* 3. TRANSMISSION INTERCEPT — appears at mid-scroll randomly */
-  var TX_LINES = [
-    '// SIGNAL INTERCEPT\nNODE 09 ONLINE\nFreq: 88.7 FM\n— KAGE',
-    '// ENCRYPTED PACKET\nSender: Lars_09\n"She came back."\n— 3h ago',
-    '// ARCHIVE ANOMALY\nBlank Zone record\nDate: REDACTED\nSize: 0.315126MB',
-    '// WNCORE ALERT\nGhuul count: 173\nStatus: RISING\n— Auto-report',
-    '// TRANSMISSION\nSom still alive.\nSignal fading.\n88.7 FM gone.',
-    '// INTERCEPTED MSG\nFrom: Suhana.28\n"Do not trust the\nMoon Dome data."',
-  ];
-  var txShown = false;
-  var txEl = document.getElementById('tx-intercept');
-  var txText = document.getElementById('tx-text');
-  window.addEventListener('scroll', function() {
-    if (txShown) return;
-    var pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight);
-    if (pct > 0.35 && coin(0.4)) {
-      txShown = true;
-      txText.style.whiteSpace = 'pre';
-      txText.textContent = TX_LINES[ri(0,TX_LINES.length)];
-      txEl.classList.add('show');
-      after(12000, function() { txEl.classList.remove('show'); });
-    }
-  }, {passive:true});
-
-  /* 4. SESSION TIMER */
-  var sessionStart = Date.now();
-  var timerEl = document.getElementById('session-timer');
-  setInterval(function() {
-    var sec = Math.floor((Date.now()-sessionStart)/1000);
-    var m = Math.floor(sec/60), s = sec%60;
-    timerEl.textContent = '// SESSION: ' + m + ':' + String(s).padStart(2,'0') + ' — NODE 09';
-  }, 1000);
-
-  /* 5. ENTRY TITLE SHIVER on portal card click */
-  document.querySelectorAll('.entry-main-title').forEach(function(el) {
-    var observer = new MutationObserver(function() {
-      el.classList.remove('shiver');
-      void el.offsetWidth; // reflow
-      el.classList.add('shiver');
-      after(500, function() { el.classList.remove('shiver'); });
-    });
-    observer.observe(el.closest('.entry-card') || document.body, {childList:false, attributes:true, subtree:false});
-  });
-
-  /* 6. INTERCEPT BADGE on lost archive header */
-  var lostLabel = document.getElementById('lost-label');
-  if (lostLabel) {
-    var badge = document.createElement('span');
-    badge.className = 'intercept-badge';
-    badge.textContent = 'LIVE';
-    lostLabel.parentElement.appendChild(badge);
-  }
-
-  /* 7. PCARD-BAR: random subtitle word glitch on hover */
-  document.querySelectorAll('.pcard-bar').forEach(function(bar) {
-    bar.addEventListener('mouseenter', function() {
-      var sub = bar.querySelector('.pcard-sub');
-      if (!sub || sub._g) return;
-      sub._g = true;
-      var orig = sub.textContent;
-      var gc = '!#@01░▒▓';
-      var f = 0;
-      var iv = setInterval(function() {
-        sub.textContent = Array.from(orig).map(function(c) {
-          return c !== ' ' && Math.random()<0.25 ? gc[ri(0,gc.length)] : c;
-        }).join('');
-        if (++f > 6) { clearInterval(iv); sub.textContent = orig; sub._g = false; }
-      }, 48);
-    });
-  });
-
-  /* 8. SYNOPSIS BOX: ambient noise sound (visual) — brief static flicker */
-  document.querySelectorAll('.entry-title-bar').forEach(function(bar) {
-    bar.addEventListener('click', function() {
-      var entryId = (bar.closest('.entry-card')||{}).id;
-      if (!entryId) return;
-      var box = document.getElementById('syn-'+entryId.replace('entry-',''));
-      if (!box) return;
-      // Add scanline overlay briefly
-      var overlay = document.createElement('div');
-      overlay.style.cssText = 'position:absolute;inset:0;background:repeating-linear-gradient(0deg,rgba(200,0,0,0.03) 0px,rgba(200,0,0,0.03) 1px,transparent 1px,transparent 3px);pointer-events:none;z-index:10;opacity:0;transition:opacity 0.3s;';
-      box.style.position = 'relative';
-      box.appendChild(overlay);
-      after(100, function(){ overlay.style.opacity='1'; });
-      after(1800, function(){ overlay.style.opacity='0'; after(400,function(){ overlay.remove(); }); });
-    });
-  });
-
-  /* 9. WRONGNESS: random pcard-eye blink out of sync glitch */
-  setInterval(function() {
-    if (!coin(0.15)) return;
-    var eyes = document.querySelectorAll('.pcard-eye');
-    if (!eyes.length) return;
-    var eye = eyes[ri(0,eyes.length)];
-    var orig = eye.textContent;
-    eye.textContent = '⬛';
-    after(ri(80,250), function() { eye.textContent = orig; });
-  }, 8000);
-
-  /* 10. LAMP STRING click: extra screen flash */
-  var lamp = document.getElementById('lamp-toggle');
-  if (lamp) {
-    lamp.addEventListener('click', function() {
-      var flash = document.createElement('div');
-      flash.style.cssText = 'position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:9000;transition:opacity 0.06s;';
-      document.body.appendChild(flash);
-      after(10, function(){ flash.style.opacity='0.08'; });
-      after(80, function(){ flash.style.opacity='0'; after(100, function(){ flash.remove(); }); });
-    });
-  }
-
-  /* 11. KEYBOARD SHORTCUTS */
-  document.addEventListener('keydown', function(e) {
-    // L = toggle lamp
-    if (e.key === 'l' || e.key === 'L') {
-      var lt = document.getElementById('lamp-toggle');
-      if (lt && e.target.tagName !== 'INPUT') lt.click();
-    }
-    // A = open lost archive
-    if (e.key === 'a' || e.key === 'A') {
-      if (e.target.tagName !== 'INPUT' && typeof toggleLostArchive === 'function') {
-        toggleLostArchive();
-      }
-    }
-  });
-
-  /* 12. GLITCH: entry card hover — text shadow shift */
-  document.querySelectorAll('.entry-main-title').forEach(function(el) {
-    el.addEventListener('mouseenter', function() {
-      el.style.textShadow = (rand(-3,3)).toFixed(1)+'px 0 rgba(200,0,0,0.5), '+(rand(-2,2)).toFixed(1)+'px 0 rgba(0,200,200,0.2)';
-    });
-    el.addEventListener('mouseleave', function() { el.style.textShadow = ''; });
-  });
-
-  /* 13. WRONGNESS: random title tab change */
-  var origTitle = document.title;
-  var fakeTitles = ['SIGNAL LOST','88.7 FM — WNCORE','// DECRYPTING...','ARCHIVE_01','NODE 09 ACTIVE','...'];
-  setInterval(function() {
-    if (!coin(0.06)) return;
-    document.title = fakeTitles[ri(0,fakeTitles.length)];
-    after(rand(1000,3000), function() { document.title = origTitle; });
-  }, 40000);
-
-  /* 14. WRONGNESS console for stories page */
-  after(rand(3000,8000), function() {
-    console.log('%c[LOST ARCHIVE] Decryption in progress... 12% complete', 'color:#440000;font-family:monospace;font-size:9px');
-    after(rand(8000,20000), function() {
-      console.log('%c[WNCORE] Broadcast from SIGNAL_KAGE detected on 88.7 FM. Recording failed. Timestamp: NULL', 'color:#330000;font-family:monospace;font-size:9px');
-    });
-  });
-
 })();
 </script>
 </body>

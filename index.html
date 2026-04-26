@@ -96,8 +96,6 @@
   --text:#ffffff; --text2:#ccbbbb; --text3:#664444; --text4:#331111;
   --border:#330000; --border2:#1a0000;
   --header-bg:rgba(0,0,0,0.97);
-  --ticker-bg:#050000; --ticker-label:#cc0000; --ticker-label-c:#000;
-  --ticker-text:#bb2222; --ticker-sep:#440000; --ticker-border:#2a0000;
   --btn-border:#cc0000; --btn-text:#cc0000; --btn-hover-bg:rgba(200,0,0,0.1);
   --logo-color:#ffffff; --logo-font:'Space Mono',monospace;
   --logo-size:1.4rem; --logo-spacing:6px;
@@ -122,8 +120,6 @@
   --text:#0d0d0d; --text2:#2a2a2a; --text3:#666666; --text4:#999999;
   --border:#d0ccc4; --border2:#e8e4dc;
   --header-bg:#ffffff;
-  --ticker-bg:#0d0d0d; --ticker-label:#c8001e; --ticker-label-c:#ffffff;
-  --ticker-text:#dddddd; --ticker-sep:#555555; --ticker-border:#333333;
   --btn-border:#0d0d0d; --btn-text:#0d0d0d; --btn-hover-bg:rgba(0,0,0,0.08);
   --logo-color:#0d0d0d; --logo-font:'Playfair Display',Georgia,serif;
   --logo-size:1.6rem; --logo-spacing:2px;
@@ -147,8 +143,6 @@
   --text:#e8dcc8; --text2:#c8b898; --text3:#8a7060; --text4:#5a4030;
   --border:#4a3020; --border2:#3a2010;
   --header-bg:rgba(28,20,16,0.98);
-  --ticker-bg:#100c08; --ticker-label:#c8902a; --ticker-label-c:#100c08;
-  --ticker-text:#8a7060; --ticker-sep:#4a3020; --ticker-border:#3a2010;
   --btn-border:#c8902a; --btn-text:#c8902a; --btn-hover-bg:rgba(200,144,42,0.1);
   --logo-color:#e8dcc8; --logo-font:'Crimson Pro',Georgia,serif;
   --logo-size:2rem; --logo-spacing:4px;
@@ -173,8 +167,6 @@
   --text:#e0f4ff; --text2:#80c8e0; --text3:#3a6878; --text4:#1a3040;
   --border:#0a2030; --border2:#050f18;
   --header-bg:rgba(2,4,8,0.98);
-  --ticker-bg:#020408; --ticker-label:#ff00a8; --ticker-label-c:#020408;
-  --ticker-text:#00f5ff; --ticker-sep:#0a2030; --ticker-border:#0a2030;
   --btn-border:#00f5ff; --btn-text:#00f5ff; --btn-hover-bg:rgba(0,245,255,0.08);
   --logo-color:#00f5ff; --logo-font:'Orbitron',sans-serif;
   --logo-size:1.2rem; --logo-spacing:4px;
@@ -263,50 +255,8 @@ header {
   95%{ text-shadow:0 0 20px var(--accent); }
 }
 
-/* ── TICKER ── */
-#news-ticker-wrap {
-  width: 100%; height: 22px;
-  background: var(--ticker-bg) !important;
-  border-bottom: 1px solid var(--ticker-border) !important;
-  display: flex; align-items: center; overflow: hidden; flex-shrink: 0;
-  transition: background 0.5s;
-}
-.ticker-label {
-  flex-shrink: 0;
-  background: var(--ticker-label) !important;
-  color: var(--ticker-label-c) !important;
-  font-family: var(--mono-font) !important;
-  font-size: 0.44rem !important;
-  font-weight: bold !important;
-  padding: 0 8px !important;
-  letter-spacing: 1.5px !important;
-  height: 100% !important;
-  display: flex !important;
-  align-items: center !important;
-  white-space: nowrap !important;
-  transition: all 0.5s;
-}
-.ticker-track { flex: 1 !important; overflow: hidden !important; height: 100% !important; }
-.ticker-inner {
-  display: inline-flex !important; align-items: center !important;
-  height: 100% !important; white-space: nowrap !important;
-  animation: tickerScrollFull 160s linear infinite !important;
-  will-change: transform !important;
-}
-.ticker-item {
-  font-family: var(--mono-font) !important;
-  font-size: 0.48rem !important;
-  color: var(--ticker-text) !important;
-  padding: 0 20px !important;
-  letter-spacing: 0.3px !important;
-  display: inline-block !important;
-  white-space: nowrap !important;
-  transition: color 0.5s;
-}
-.ticker-sep { color: var(--ticker-sep) !important; display: inline-block !important; }
-@keyframes tickerScrollFull {
-  0%   { transform:translate3d(0,0,0); }
-  100% { transform:translate3d(-33.3333%,0,0); }
+
+100% { transform:translate3d(-33.3333%,0,0); }
 }
 
 /* ── THEME BADGE ── */
@@ -617,11 +567,7 @@ header {
   .header-container { padding: 10px 16px !important; min-height: 46px !important; }
   .logo-siharu { font-size: clamp(1rem, 5vw, 1.3rem) !important; letter-spacing: 2px !important; }
   #theme-badge { display: none !important; }
-  #news-ticker-wrap { height: 20px !important; }
-  .ticker-label { font-size: 0.3rem !important; padding: 0 5px !important; }
-  .ticker-item { font-size: 0.35rem !important; padding: 0 12px !important; }
-  .ticker-inner { animation-duration: 90s !important; }
-  .boot-title { font-size: 9px !important; }
+.boot-title { font-size: 9px !important; }
   .loader-text { font-size: 9px !important; }
   .loader-percent { font-size: 9px !important; }
   .loader-bracket { font-size: 8px !important; }
@@ -657,19 +603,25 @@ header {
   .archive-card-label { font-size: 0.3rem !important; letter-spacing: 2px !important; }
   .archive-card-title { font-size: 1.2rem !important; letter-spacing: 2px !important; }
   .archive-card-desc { font-size: 0.34rem !important; }
-  /* hidden-signal: NEVER show on mobile — override everything */
+  /* hidden-signal: NEVER show on mobile */
   .hidden-signal { display: none !important; }
   .fx-msg { font-size: clamp(7px, 3vw, 11px) !important; padding: 12px !important; }
   .countdown-clock { font-size: clamp(40px, 20vw, 80px) !important; }
   .countdown-label { font-size: clamp(5px, 2.5vw, 7px) !important; }
+  /* Chat toggle — bottom left, clear of ABI dot */
   #chat-toggle-btn { left: 12px !important; top: auto !important; bottom: 16px !important; transform: none !important; width: 38px !important; height: 44px !important; }
   #chat-panel { left: 0 !important; top: auto !important; bottom: 0 !important; transform: none !important; width: 100vw !important; height: 85dvh !important; max-height: 85dvh !important; border-radius: 10px 10px 0 0 !important; }
   #chat-panel.chat-hidden { transform: translateY(100%) !important; opacity: 1 !important; }
   #chat-panel.chat-visible { transform: translateY(0) !important; opacity: 1 !important; }
-  #globe-trigger { top: auto !important; bottom: 70px !important; left: 50% !important; transform: translateX(-50%) !important; }
-  #retro-tv { right: 10px !important; top: calc(var(--header-h, 66px) + 8px) !important; transform: none !important; }
+  /* Globe trigger — center bottom, above chat btn */
+  #globe-trigger { top: auto !important; bottom: 68px !important; left: 50% !important; transform: translateX(-50%) !important; }
+  /* Retro TV — top right, smaller */
+  #retro-tv { right: 8px !important; top: calc(var(--header-h, 66px) + 6px) !important; transform: none !important; }
   #retro-tv:hover { transform: scale(1.04) !important; }
-  #retro-tv .tv-body { width: 56px !important; }
+  #retro-tv .tv-body { width: 48px !important; }
+  /* Nav links — hide on very small screens to reduce header clutter */
+  #idx-nav { display: none !important; }
+  #idx-nav-sep { display: none !important; }
 }
 
 @media (max-width: 380px) {
@@ -737,10 +689,6 @@ header {
       <button onclick="setTheme(3)" title="LIBRARY" aria-label="Theme 3: Library"></button>
       <button onclick="setTheme(4)" title="GAMER" aria-label="Theme 4: Gamer Hub"></button>
     </div>
-  </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-label" id="ticker-label-el">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
   </div>
 </header>
 
@@ -842,7 +790,7 @@ header {
 
 const THEME_COPY = {
   1: {
-    bootLabel:'CONNECTING TO ARCHIVES...', tickerLabel:'WNCORE',
+    bootLabel:'CONNECTING TO ARCHIVES...',
     heroTitle:'TRANSMISSION CONNECTED', heroSub:'Explore the archives',
     enterBtn:'Enter Archives', acTitle:'IDENTIFY YOURSELF',
     acSub:'// SELECT YOUR ACCESS LEVEL', card1:'Part of the Network',
@@ -854,7 +802,7 @@ const THEME_COPY = {
     themeLabel:'MODE 1', logoText:'SIHARU', headerTitle:'WNCORE RADIO',
   },
   2: {
-    bootLabel:'ACCESSING THE PALE NODE...', tickerLabel:'CONVERGENCE',
+    bootLabel:'ACCESSING THE PALE NODE...',
     heroTitle:'The Pale Node', heroSub:'WHERE WORLDS INTERSECT AND REALITIES BLUR',
     enterBtn:'Enter the Node', acTitle:'Identify Access Level',
     acSub:'NODE AUTHENTICATION PROTOCOL', card1:'Established Network',
@@ -866,7 +814,7 @@ const THEME_COPY = {
     themeLabel:'NODE', logoText:'SIHARU', headerTitle:'World Chronicles',
   },
   3: {
-    bootLabel:'Opening the Archives...', tickerLabel:'MANIFEST',
+    bootLabel:'Opening the Archives...',
     heroTitle:'Archive of Enders', heroSub:'Records of civilizations lost and worlds forgotten',
     enterBtn:'Consult the Archives', acTitle:'Who Seeks this Knowledge?',
     acSub:'restricted access — credentials required', card1:'Keeper',
@@ -878,7 +826,7 @@ const THEME_COPY = {
     themeLabel:'ARCHIVE', logoText:'SIHARU', headerTitle:'Archive of Enders',
   },
   4: {
-    bootLabel:'> INITIALIZING NETWORK...', tickerLabel:'WNCORE.EXE',
+    bootLabel:'> INITIALIZING NETWORK...',
     heroTitle:'Beyonders_Hub', heroSub:'[ SURVIVOR NETWORK ONLINE ] [ UPTIME: 99.3% ] [ NODES: 173 ]',
     enterBtn:'> LAUNCH HUB', acTitle:'SELECT USER TYPE',
     acSub:'AUTHENTICATION PROTOCOL v2.1', card1:'RETURNING OPERATIVE',
@@ -900,7 +848,6 @@ function applyThemeCopy(t) {
   const safe = (id, val) => { const el=document.getElementById(id); if(el) el.innerHTML=val; };
   safe('boot-label', c.bootLabel);
   safe('loader-text-el', t===4 ? '> LOADING MODULES...' : 'Loading...');
-  safe('ticker-label-el', c.tickerLabel);
   safe('welcome-text', c.heroTitle);
   safe('hero-sub', c.heroSub);
   const enterBtn = document.getElementById('enter-archive');
@@ -1258,7 +1205,7 @@ console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch act
 <script src="survivors.js"></script>
 <script src="webllm-chat.js"></script>
 <script src="wrongness.js" defer></script>
-<script src="ticker.js"></script>
+
 <script src="arg-system.js"></script>
 <script src="currentnews-globe.js"></script>
 <script src="disclaimer.js"></script>
@@ -1367,218 +1314,6 @@ console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch act
 <script src="abi-m0.js"></script>
 <script src="library-shortcut.js"></script>
 <script src="index-nav.js"></script>
-
-<!-- ═══════════════════════════════════════════════════
-     CHAPTERS VISIT TRACKER — increment on return from chapters
-═══════════════════════════════════════════════════ -->
-<script>
-(function() {
-  var VISIT_KEY = 'wncore_chapters_visits';
-  if (document.referrer && document.referrer.indexOf('chapters.html') !== -1) {
-    var v = parseInt(localStorage.getItem(VISIT_KEY) || '0', 10) + 1;
-    localStorage.setItem(VISIT_KEY, v.toString());
-  }
-})();
-</script>
-
-<!-- ═══════════════════════════════════════════════════
-     GLITCHY BOOK WIDGET — appears after 3 chapters visits
-═══════════════════════════════════════════════════ -->
-<style>
-#chap-book-widget {
-  position: fixed;
-  bottom: 20px;
-  left: 20px;
-  z-index: 8500;
-  cursor: pointer;
-  opacity: 0;
-  transform: translateY(10px) scale(0.85);
-  transition: opacity 0.7s ease, transform 0.7s cubic-bezier(0.23,1,0.32,1);
-  pointer-events: none;
-  user-select: none;
-}
-#chap-book-widget.visible {
-  opacity: 1;
-  transform: translateY(0) scale(1);
-  pointer-events: auto;
-}
-#chap-book-widget:hover #book-body { filter: drop-shadow(0 0 10px #c00) drop-shadow(0 0 4px #ff0000); }
-#book-glitch-label {
-  position: absolute;
-  bottom: calc(100% + 5px);
-  left: 0;
-  white-space: nowrap;
-  font-family: 'Space Mono', monospace;
-  font-size: 0.26rem;
-  color: #cc0000;
-  letter-spacing: 2px;
-  opacity: 0;
-  transform: translateY(3px);
-  transition: opacity 0.15s, transform 0.15s;
-  pointer-events: none;
-  text-shadow: 0 0 6px #c00;
-}
-#chap-book-widget:hover #book-glitch-label {
-  opacity: 1;
-  transform: translateY(0);
-}
-/* idle glitch loop */
-@keyframes _bookIdle {
-  0%,82%,100% { filter: none; transform: none; }
-  83% { filter: brightness(2.2) hue-rotate(20deg); transform: translateX(-2px) skewX(4deg); }
-  85% { filter: brightness(1); transform: translateX(3px); }
-  87% { filter: brightness(3) saturate(4); transform: none; }
-  89% { filter: none; transform: translateX(-1px); }
-  91% { filter: brightness(1.5); transform: none; }
-}
-/* open animation on click */
-@keyframes _bookOpen {
-  0%   { transform: scale(1) rotate(0deg); filter: brightness(1); }
-  20%  { transform: scale(1.35) rotate(-10deg); filter: brightness(3) saturate(5) hue-rotate(30deg); }
-  40%  { transform: scale(0.8) rotate(8deg) skewX(-6deg); filter: brightness(2) hue-rotate(-20deg); }
-  60%  { transform: scale(1.2) rotate(-4deg); filter: brightness(4) contrast(2); }
-  80%  { transform: scale(0.92) rotate(2deg); filter: brightness(2); }
-  100% { transform: scale(1) rotate(0deg); filter: brightness(1); }
-}
-#book-body {
-  width: 46px;
-  height: 46px;
-  display: block;
-  animation: _bookIdle 5s infinite;
-  transition: filter 0.1s;
-}
-#book-body.opening {
-  animation: _bookOpen 0.52s cubic-bezier(0.23,1,0.32,1) forwards;
-}
-/* scanline glitch overlay flicker on the book */
-#chap-book-widget::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  background: repeating-linear-gradient(
-    0deg,
-    rgba(200,0,0,0.06) 0px,
-    rgba(200,0,0,0.06) 1px,
-    transparent 1px,
-    transparent 3px
-  );
-  pointer-events: none;
-  border-radius: 1px;
-}
-/* random scanline sweep */
-@keyframes _bookScan {
-  0%,100% { opacity: 0; top: 0; }
-  10% { opacity: 1; }
-  90% { opacity: 0.8; top: 100%; }
-}
-#chap-book-widget::after {
-  content: '';
-  position: absolute;
-  left: 0; right: 0;
-  top: 0; height: 2px;
-  background: rgba(200,0,0,0.45);
-  animation: _bookScan 3.2s linear infinite;
-  pointer-events: none;
-}
-</style>
-
-<div id="chap-book-widget" title="CHAPTERS.HTML" onclick="window._bookClick()">
-  <div id="book-glitch-label">// OPEN CHAPTERS</div>
-  <svg id="book-body" viewBox="0 0 46 46" xmlns="http://www.w3.org/2000/svg">
-    <!-- book shadow / base -->
-    <rect x="7" y="10" width="31" height="27" rx="2" fill="#0d0000" opacity="0.6"/>
-    <!-- back cover -->
-    <rect x="6" y="9" width="31" height="27" rx="2" fill="#1a0000" stroke="#5a0000" stroke-width="1"/>
-    <!-- spine -->
-    <rect x="6" y="9" width="6" height="27" rx="1.5" fill="#330000" stroke="#660000" stroke-width="0.8"/>
-    <!-- spine highlight -->
-    <rect x="7.5" y="9" width="1.5" height="27" rx="0.8" fill="#550000" opacity="0.6"/>
-    <!-- page edge (right side) -->
-    <rect x="34" y="10" width="2.5" height="25" rx="1" fill="#2a0000" opacity="0.9"/>
-    <line x1="35" y1="11" x2="35" y2="34" stroke="#440000" stroke-width="0.4" opacity="0.8"/>
-    <!-- cover body -->
-    <rect x="12" y="9" width="22" height="27" fill="#220000"/>
-    <!-- cover border inset -->
-    <rect x="14" y="11" width="18" height="23" rx="1" fill="none" stroke="#440000" stroke-width="0.7" opacity="0.8"/>
-    <!-- text lines (like book title) -->
-    <rect x="16" y="14.5" width="14" height="1.8" rx="0.6" fill="#770000" opacity="0.9"/>
-    <rect x="17" y="17.5" width="10" height="1.4" rx="0.5" fill="#550000" opacity="0.7"/>
-    <!-- center emblem: eye shape -->
-    <ellipse cx="23" cy="24" rx="5" ry="3.2" fill="none" stroke="#880000" stroke-width="0.9"/>
-    <ellipse cx="23" cy="24" rx="2.2" ry="2.2" fill="#550000"/>
-    <ellipse cx="23" cy="24" rx="1" ry="1" fill="#cc0000" opacity="0.9"/>
-    <!-- glitch accent lines -->
-    <rect x="12" y="21" width="22" height="0.8" fill="#cc0000" opacity="0.18"/>
-    <rect x="12" y="28" width="22" height="0.5" fill="#cc0000" opacity="0.12"/>
-    <!-- bottom NODE label dots -->
-    <rect x="16" y="29.5" width="2" height="0.8" rx="0.3" fill="#660000" opacity="0.7"/>
-    <rect x="19.5" y="29.5" width="2" height="0.8" rx="0.3" fill="#660000" opacity="0.7"/>
-    <rect x="23" y="29.5" width="2" height="0.8" rx="0.3" fill="#660000" opacity="0.7"/>
-    <rect x="26.5" y="29.5" width="2" height="0.8" rx="0.3" fill="#660000" opacity="0.7"/>
-    <!-- cover glitch slice -->
-    <rect x="12" y="18.5" width="22" height="1.2" fill="#cc0000" opacity="0.07"/>
-  </svg>
-</div>
-
-<script>
-(function() {
-  var VISIT_KEY = 'wncore_chapters_visits';
-  var widget    = document.getElementById('chap-book-widget');
-  var bookSvg   = document.getElementById('book-body');
-
-  function getVisits() {
-    return parseInt(localStorage.getItem(VISIT_KEY) || '0', 10);
-  }
-
-  /* show widget if 3+ chapters visits */
-  function checkShowBook() {
-    if (!widget) return;
-    if (getVisits() >= 3) {
-      setTimeout(function() { widget.classList.add('visible'); }, 1400);
-    }
-  }
-
-  /* random extra glitch pulses beyond the CSS animation */
-  function startExtraGlitch() {
-    if (!bookSvg) return;
-    setInterval(function() {
-      if (Math.random() < 0.25 && !bookSvg.classList.contains('opening')) {
-        var dx = (Math.random() * 6 - 3).toFixed(1);
-        var sc = (0.94 + Math.random() * 0.12).toFixed(3);
-        bookSvg.style.transform = 'translateX(' + dx + 'px) scaleY(' + sc + ')';
-        bookSvg.style.filter    = 'hue-rotate(' + Math.floor(Math.random()*50) + 'deg) brightness(' + (1.3 + Math.random()).toFixed(2) + ')';
-        setTimeout(function() {
-          bookSvg.style.transform = '';
-          bookSvg.style.filter    = '';
-        }, 70 + Math.random() * 60);
-      }
-    }, 900);
-  }
-
-  /* click handler */
-  window._bookClick = function() {
-    if (!bookSvg) { window.location.href = 'chapters.html'; return; }
-    bookSvg.classList.add('opening');
-    /* brief screen flash */
-    var flash = document.createElement('div');
-    flash.style.cssText = 'position:fixed;inset:0;background:#c00;opacity:0;z-index:9999;pointer-events:none;transition:opacity 0.08s';
-    document.body.appendChild(flash);
-    requestAnimationFrame(function() {
-      flash.style.opacity = '0.18';
-      setTimeout(function() {
-        flash.style.opacity = '0';
-        setTimeout(function() { document.body.removeChild(flash); }, 120);
-      }, 80);
-    });
-    setTimeout(function() {
-      window.location.href = 'chapters.html';
-    }, 540);
-  };
-
-  checkShowBook();
-  startExtraGlitch();
-})();
-</script>
 
 </body>
 </html>
