@@ -64,8 +64,6 @@ font-size:.42rem;cursor:pointer;letter-spacing:1px;transition:.15s;
 .ch-btn:hover{color:#880000;background:rgba(100,0,0,.06);border-left-color:#440000;}
 :root[data-theme="sepia"] .ch-btn:hover{color:#8b4444;background:rgba(139,0,0,.08);border-left-color:#660000;}
 .ch-btn.active{color:var(--red);background:rgba(200,0,0,.05);border-left-color:var(--red);}
-.ch-btn--read{opacity:.65;}
-.ch-btn--read .ch-scar{color:#330000;margin-left:4px;font-size:.5rem;vertical-align:middle;opacity:.6;}
 .ch-num{font-size:.33rem;color:#330000;display:block;margin-bottom:2px;letter-spacing:2px;}
 :root[data-theme="sepia"] .ch-num{color:#886655;}
 .sb-empty{padding:14px;font-size:.4rem;color:#1a0000;letter-spacing:1px;line-height:2;}
@@ -1188,25 +1186,14 @@ mob.innerHTML = '<option value="">CHAPTER...</option>';
 if (!chapters.length) { list.innerHTML = '<div class="sb-empty">No chapters yet.</div>'; return; }
 chapters.forEach((ch, i) => {
 const b = document.createElement('button');
-const readKey = '_ch_read_' + ch.chapter_num;
-const hasRead = !!localStorage.getItem(readKey);
-b.className = 'ch-btn' + (hasRead ? ' ch-btn--read' : '');
-b.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}${hasRead ? '<span class="ch-scar" title="Already read" aria-hidden="true">·</span>' : ''}`;
+b.className = 'ch-btn';
+b.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
 b.onclick = () => openChapterPicker(i);
 list.appendChild(b);
 const o = document.createElement('option');
-o.value = i; o.textContent = `Ch.${ch.chapter_num}${hasRead ? ' ✓' : ''} — ${ch.title}`;
+o.value = i; o.textContent = `Ch.${ch.chapter_num} — ${ch.title}`;
 mob.appendChild(o);
 });
-// Mobile: wire the select to open picker overlay instead of direct load
-const mobSel = document.getElementById('mob-ch');
-if (mobSel && !mobSel._pickerBound) {
-  mobSel._pickerBound = true;
-  mobSel.addEventListener('change', e => {
-    const idx = parseInt(e.target.value);
-    if (!isNaN(idx)) { openChapterPicker(idx); e.target.value = ''; }
-  });
-}
 checkResume();
 }
 let pickerPendingIdx = -1;
@@ -1259,24 +1246,14 @@ function loreDate(isoStr) {
 function revealChapterText(containerEl) {
 if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
 const paras = containerEl.querySelectorAll('p');
-// Fog overlay dissolves as text reveals
-const fogWrap = containerEl.parentElement || containerEl;
-const fog = document.createElement('div');
-fog.style.cssText = 'position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,0,0,0.85) 0%,rgba(5,0,0,0.6) 40%,rgba(5,0,0,0.0) 100%);pointer-events:none;z-index:2;transition:opacity 1.2s ease;';
-fogWrap.style.position = 'relative';
-fogWrap.appendChild(fog);
-setTimeout(() => { fog.style.opacity = '0'; }, 300);
-setTimeout(() => fog.remove(), 1600);
 paras.forEach((p, i) => {
 p.style.opacity = '0';
-p.style.filter = 'blur(3px)';
-p.style.transform = 'translateY(4px)';
-p.style.transition = `opacity 0.55s ease ${30 + i * 60}ms, filter 0.6s ease ${30 + i * 60}ms, transform 0.5s ease ${30 + i * 60}ms`;
-requestAnimationFrame(() => requestAnimationFrame(() => {
-  p.style.opacity = '1';
-  p.style.filter = 'blur(0)';
-  p.style.transform = 'translateY(0)';
-}));
+p.style.transform = 'translateY(5px)';
+p.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+setTimeout(() => {
+p.style.opacity = '1';
+p.style.transform = 'translateY(0)';
+}, 40 + i * 70);
 });
 }
 function renderChapterBody(ch, body) {
@@ -1327,20 +1304,6 @@ function loadChapter(idx, skipFlip) {
 if (isNaN(idx) || idx < 0 || idx >= chapters.length) return;
 if (isFlipping) return;
 const ch = chapters[idx];
-// Mark chapter as read for sidebar scars
-try { localStorage.setItem('_ch_read_' + ch.chapter_num, '1'); } catch(e) {}
-// Refresh sidebar scar indicators
-document.querySelectorAll('.ch-btn').forEach((btn, i) => {
-  const c = chapters[i];
-  if (!c) return;
-  const hasRead = !!localStorage.getItem('_ch_read_' + c.chapter_num);
-  btn.classList.toggle('ch-btn--read', hasRead);
-  if (hasRead && !btn.querySelector('.ch-scar')) {
-    const scar = document.createElement('span');
-    scar.className = 'ch-scar'; scar.setAttribute('aria-hidden','true'); scar.textContent = '·';
-    btn.appendChild(scar);
-  }
-});
 const firstLoad = curIdx === -1;
 buildChapterContent(
 ch,
@@ -2437,92 +2400,6 @@ return origApply(...args);
 document.addEventListener('chapterchange', () => { window.revertTranslation && window.revertTranslation(); });
 })();</script>
 
-<!-- ── LIBRARY SHORTCUT (glitch book after 3 visits) ── -->
-<script src="library-shortcut.js" defer></script>
-
-<!-- ── FIRST-VISITOR CORRUPTED INTRO ── -->
-<script>
-(function firstVisitorIntro() {
-  const INTRO_KEY = '_ch_intro_seen';
-  const visitCount = parseInt(localStorage.getItem('_ch_vc') || '0');
-  if (visitCount > 1 || localStorage.getItem(INTRO_KEY)) return;
-  localStorage.setItem(INTRO_KEY, '1');
-
-  const overlay = document.createElement('div');
-  overlay.id = 'first-visit-overlay';
-  overlay.style.cssText = 'position:fixed;inset:0;z-index:99999;background:#000;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:"Space Mono",monospace;color:#660000;text-align:center;padding:20px;';
-
-  const lines = [
-    '> WNCORE NODE 09 — SIGNAL ACQUIRED',
-    '> VERIFYING VISITOR IDENTITY...',
-    '> CLEARANCE: NONE DETECTED',
-    '> ACCESSING ARCHIVE AS: UNKNOWN',
-    '> WARNING: SIGNAL UNSTABLE',
-    '> CHAPTERS CLASSIFIED UNDER PROJECT ANOTHER SKY',
-    '> LOADING PARTIAL RECORDS...',
-    '> SOME CONTENT MAY BE CORRUPTED OR MISSING',
-    '> PROCEED AT YOUR OWN RISK',
-    '',
-    '// WELCOME. OR DON'T BE.',
-  ];
-
-  overlay.innerHTML = `
-    <div id="fvo-text" style="max-width:480px;font-size:.52rem;letter-spacing:1.5px;line-height:2.2;text-align:left;"></div>
-    <div style="margin-top:28px;font-size:.42rem;color:#330000;letter-spacing:2px;" id="fvo-skip">[Click to skip]</div>
-  `;
-  document.body.appendChild(overlay);
-
-  // Typewriter effect
-  let lineIdx = 0, charIdx = 0;
-  const textEl = document.getElementById('fvo-text');
-  let currentLine = '';
-  let lineEl = null;
-  let finished = false;
-
-  function typeNext() {
-    if (finished) return;
-    if (lineIdx >= lines.length) {
-      finished = true;
-      setTimeout(dismissIntro, 1400);
-      return;
-    }
-    if (!lineEl) {
-      lineEl = document.createElement('div');
-      lineEl.style.cssText = 'min-height:1.4em;';
-      textEl.appendChild(lineEl);
-      currentLine = lines[lineIdx];
-    }
-    if (charIdx < currentLine.length) {
-      // Occasional glitch character
-      const ch = currentLine[charIdx];
-      const isGlitch = Math.random() < 0.04;
-      lineEl.textContent = currentLine.slice(0, charIdx) + (isGlitch ? String.fromCharCode(0x2588) : ch);
-      charIdx++;
-      const delay = currentLine.length === 0 ? 0 : (20 + Math.random() * 25);
-      setTimeout(typeNext, delay);
-    } else {
-      lineEl.textContent = currentLine;
-      // Brief glitch on line end
-      if (currentLine.length > 0 && Math.random() < 0.3) {
-        const orig = lineEl.textContent;
-        lineEl.style.color = '#440000';
-        setTimeout(() => { lineEl.style.color = ''; }, 80);
-      }
-      lineIdx++; charIdx = 0; lineEl = null;
-      setTimeout(typeNext, currentLine.length === 0 ? 120 : 280);
-    }
-  }
-
-  function dismissIntro() {
-    overlay.style.transition = 'opacity 0.5s';
-    overlay.style.opacity = '0';
-    setTimeout(() => overlay.remove(), 520);
-  }
-
-  overlay.addEventListener('click', dismissIntro);
-  setTimeout(typeNext, 600);
-})();
-</script>
 
 </body>
 </html>
