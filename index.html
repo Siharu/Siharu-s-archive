@@ -945,6 +945,18 @@ function applyThemeCopy(t) {
 }
 
 function setTheme(t, fromAuto = false) {
+  // Brief overlay flash on manual theme switch so the colour shift feels intentional
+  if (!fromAuto) {
+    let overlay = document.getElementById('_page_fade');
+    if (!overlay) {
+      overlay = document.createElement('div');
+      overlay.id = '_page_fade';
+      overlay.style.cssText = 'position:fixed;inset:0;background:var(--bg,#000);z-index:99997;pointer-events:none;opacity:0;transition:opacity 0.3s;';
+      document.body.appendChild(overlay);
+    }
+    overlay.style.opacity = '0.15';
+    setTimeout(() => { overlay.style.opacity = '0'; }, 300);
+  }
   currentTheme = t;
   document.documentElement.setAttribute('data-theme', t);
   localStorage.setItem('wncore_theme', t);
@@ -1114,9 +1126,18 @@ document.getElementById('enter-archive').addEventListener('click', e => {
 
 function chooseNetwork() {
   if (hasValidSession()) { loginSuccess(); }
-  else { show('login-screen'); document.getElementById('login-title').textContent = THEME_COPY[currentTheme].loginTitle.replace('ARCHIVE_ACCESS','NETWORK_AUTH'); startLoginStaticTimer(); }
+  else {
+    show('login-screen');
+    document.getElementById('login-screen').classList.add('visible');
+    document.getElementById('login-title').textContent = THEME_COPY[currentTheme].loginTitle.replace('ARCHIVE_ACCESS','NETWORK_AUTH');
+    startLoginStaticTimer();
+  }
 }
-function chooseVisitor() { show('login-screen'); startLoginStaticTimer(); }
+function chooseVisitor() {
+  show('login-screen');
+  document.getElementById('login-screen').classList.add('visible');
+  startLoginStaticTimer();
+}
 
 let loginStaticTimer=null, loginStaticFrame=null, loginStaticActive=false;
 function startLoginStaticTimer() { loginStaticTimer=setTimeout(activateLoginStatic,10000); }
@@ -1181,6 +1202,8 @@ function loginSuccess() {
   stopLoginStatic();
   setSession();
   show('archive-select');
+  document.getElementById('archive-select').classList.add('visible');
+  document.getElementById('login-screen').classList.remove('visible');
   stripeReveal();
   setTimeout(triggerFalcon, Math.random()*4000+500);
 }
