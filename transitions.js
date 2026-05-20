@@ -3,7 +3,7 @@
   const overlay = document.createElement('div');
   overlay.id = '_page_fade';
   overlay.style.cssText = `
-    position:fixed;inset:0;background:#000;z-index:99999;
+    position:fixed;inset:0;background:var(--bg,#000);z-index:99999;
     opacity:0;pointer-events:none;transition:opacity 0.2s ease;
   `;
   document.addEventListener('DOMContentLoaded', () => document.body.appendChild(overlay));

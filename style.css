@@ -908,7 +908,7 @@ header {
 
 @keyframes tickerScrollFull {
   0%   { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-33.3333%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 /* body */
@@ -1168,7 +1168,7 @@ header {
 
 @keyframes tickerScrollFull {
   0%   { transform: translate3d(0, 0, 0); }
-  100% { transform: translate3d(-33.3333%, 0, 0); }
+  100% { transform: translate3d(-50%, 0, 0); }
 }
 
 @media (max-width: 600px) {
@@ -1512,3 +1512,44 @@ body.fog-active .logo-siharu {
   color: #c8a800 !important;
   text-shadow: 0 0 20px rgba(200,168,0,0.3) !important;
 }
+
+/* ── Hero entrance stagger after boot ── */
+@keyframes heroReveal {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.terminal-text {
+  opacity: 0;
+  animation: heroReveal 0.6s cubic-bezier(0.16,1,0.3,1) 0.3s forwards;
+}
+.sub-text {
+  opacity: 0;
+  animation: heroReveal 0.5s cubic-bezier(0.16,1,0.3,1) 0.55s forwards;
+}
+.btn-access {
+  opacity: 0;
+  animation: heroReveal 0.5s cubic-bezier(0.16,1,0.3,1) 0.75s forwards;
+}
+
+/* ── Login box entrance ── */
+@keyframes loginFadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#login-screen.visible .login-box {
+  animation: loginFadeIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* ── Archive cards stagger reveal ── */
+@keyframes cardReveal {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+#archive-select.visible .archive-card {
+  opacity: 0;
+  animation: cardReveal 0.4s cubic-bezier(0.16,1,0.3,1) forwards;
+}
+#archive-select.visible .archive-card:nth-child(1) { animation-delay: 0.05s; }
+#archive-select.visible .archive-card:nth-child(2) { animation-delay: 0.12s; }
+#archive-select.visible .archive-card:nth-child(3) { animation-delay: 0.19s; }
+#archive-select.visible .archive-card:nth-child(4) { animation-delay: 0.26s; }

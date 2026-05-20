@@ -1,17 +1,50 @@
 <!DOCTYPE html>
 <html lang="en" data-theme="dark">
 <head>
-  <meta charset="UTF-8">
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
+<meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
 
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Chapter archive — SIHARU. Another Sky serial chapters. World -2, 2032.">
+  <meta property="og:title" content="SIHARU — Chapters">
+  <meta property="og:description" content="Read Another Sky chapter by chapter. The novel Som wrote before World -1 was erased.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="og:url" content="https://siharu.vercel.app/chapters.html">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="Read the psychological horror novel Another Sky chapter by chapter. Follow Som through Dhaka as reality slowly unravels around him.">
   <meta name="keywords" content="psychological horror novel, cosmic horror fiction, ARG story, Another Sky, Siharu archive, Dhaka horror">
   <title>Chapters — LOGBOOK DRIFTERS Archives</title>
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="mobile-universal.js"></script>
-  <link rel="stylesheet" href="style.css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
   <style>:root{
 --red:#ff0000;--dred:#440000;
 --bg:#030000;--text:#c8b8b8;
@@ -739,17 +772,6 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
   </div>
 </div>
 
-<header>
-  <div class="header-container">
-    <a href="stories.html" class="logo-link"><div class="logo-siharu">← SIHARU</div></a>
-    <span id="story-label" class="story-label"></span>
-  </div>
-  <div id="news-ticker-wrap" class="news-ticker-wrap">
-    <div class="ticker-label">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
-</header>
-
 <div id="mob-bar">
   <select id="mob-story" onchange="switchStory(this.value)">
     <option value="another-sky">ANOTHER SKY</option>
@@ -1120,8 +1142,6 @@ The image will appear exactly where you place the tag."></textarea>
     </div>
   </div>
 </div>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="ticker.js" defer></script>
 <script src="chapters-music-autoload.js" defer></script>
 <script src="world.js" defer></script>
@@ -2432,5 +2452,8 @@ document.addEventListener('chapterchange', () => { window.revertTranslation && w
   render();
 })();
 </script>
+  <!-- ARG atmosphere — deferred so they don't block render -->
+  <script src="wrongness.js" defer></script>
+  <script src="abi-m0.js" defer></script>
 </body>
 </html>

@@ -1,13 +1,46 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-no-shell="true">
 <head>
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Access denied. Clearance required. Synthetic Interference Hazard Analysis &amp; Response Unit — restricted archive.">
+  <meta property="og:title" content="SIHARU — CLASSIFIED">
+  <meta property="og:description" content="You are not cleared for this section.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta name="twitter:card" content="summary_large_image">
 <title>CLASSIFIED — WNCORE NODE 09</title>
-<script src="mobile-universal.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
 body{background:#000;color:#cc0000;font-family:'Space Mono',monospace;min-height:100vh;overflow-x:hidden;}

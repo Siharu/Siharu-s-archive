@@ -42,12 +42,12 @@ const TICKER_ITEMS = [
 ];
 
 function buildTickerHTML() {
-  // Triple the items so the ticker never visibly loops/gaps
-  // The CSS animation translates -33.33% which = 1 full copy
-  const triple = [...TICKER_ITEMS, ...TICKER_ITEMS, ...TICKER_ITEMS];
-  return triple.map(item =>
+  // Two copies — CSS animation translates -50% for seamless loop
+  // Half the DOM nodes vs the old triple approach
+  const items = TICKER_ITEMS.map(item =>
     `<span class="ticker-item">${item}</span><span class="ticker-sep"> ◆ </span>`
   ).join('');
+  return items + items;
 }
 
 function initTicker() {

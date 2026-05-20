@@ -1,25 +1,55 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
+<meta charset="UTF-8">
   <meta name="color-scheme" content="dark light">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Another Sky and Simulunas — SIHARU fiction archive. Stories from World -2, 2032.">
+  <meta property="og:title" content="SIHARU — Story Archive">
+  <meta property="og:description" content="Simulunas → The Beyonders → Another Sky. Read in order.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="og:url" content="https://siharu.vercel.app/stories.html">
+  <meta name="twitter:card" content="summary_large_image">
   <meta name="description" content="Survivor dossiers and lore documents from the SIHARU ARG. Explore characters, transmissions, and hidden lore from the Another Sky universe.">
   <title>Stories — WNcore Archives</title>
-  <script src="mobile-universal.js"></script>
-  <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="stories.css">
-  <link rel="stylesheet" href="stories-theme.css">
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&family=IBM+Plex+Mono:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&display=swap" rel="stylesheet">
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <script src="config.js"></script>
-  <script src="page-readers.js"></script>
+<script src="page-readers.js"></script>
   <script src="performance.js"></script>
   <script src="world.js"></script>
   <script src="lore.js"></script>
   <script src="accessibility.js"></script>
-  <script src="wrongness.js" defer></script>
-  <script>
+<script>
     (function() {
       var saved = parseInt(localStorage.getItem('wncore_theme') || '1');
       document.documentElement.setAttribute('data-theme', saved);
@@ -917,16 +947,6 @@
 
 <!-- Ghost transmission watermark -->
 <div id="ghost-transmission"></div>
-
-<header>
-  <div class="header-container">
-    <a href="index.html" class="logo-link"><div class="logo-siharu" id="stories-logo">SIHARU</div></a>
-  </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-label">WNCORE</div>
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
-</header>
 
 <!-- Hanging Lamp Light Toggle -->
 <div id="lamp-container">
@@ -2529,6 +2549,9 @@ function toggleLostArchive() {
   };
 })();
 </script>
+  <!-- ARG atmosphere — deferred so they don't block render -->
+  <script src="wrongness.js" defer></script>
+  <script src="abi-m0.js" defer></script>
 </body>
 
 </html>

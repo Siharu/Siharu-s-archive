@@ -1,47 +1,63 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="The Signal Chronicle — SIHARU. Field dispatches, intercepted broadcasts, post-Blank Zone reporting.">
+  <meta property="og:title" content="SIHARU — The Signal Chronicle">
+  <meta property="og:description" content="The signal chronicle rewrites itself at 03:00.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="og:url" content="https://siharu.vercel.app/newspaper.html">
+  <meta name="twitter:card" content="summary_large_image">
 <meta name="juicyads-site-verification" content="670e2054fb86ea17bffbb9110a45e75a">
 <title>THE SIGNAL CHRONICLE — Field Transmissions</title>
-<script src="mobile-universal.js"></script>
 <link rel="stylesheet" href="style.css">
 <script src="newspaper-fallback-first.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=UnifrakturMaguntia&family=Space+Mono:wght@400;700&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
 <script src="performance.js"></script>
 <script src="accessibility.js"></script>
-<script src="wrongness.js" defer></script>
 <style>
-:root {
-  --ink:      #0a0005;
-  --paper:    #f5edd8;
-  --aged:     #e8dfc0;
-  --redink:   #8b0000;
-  --redglow:  #cc0000;
-  --col-rule: rgba(10,0,5,0.25);
-  --mono:     'Space Mono', monospace;
-  --serif:    'Playfair Display', Georgia, serif;
-  --type:     'Courier Prime', 'Courier New', monospace;
-  --blackletter: 'UnifrakturMaguntia', cursive;
-  --dark-paper: #0d0008;
-  --dark-text:  #c8a8a8;
-}
+  /* Map siharu-core.css vars to newspaper's internal var names */
+  :root,
+  [data-theme="1"] { --ink: #c8b8b8; --paper: #050000; --aged: #080000; --redink: #880000; --redglow: #cc0000; }
+  [data-theme="2"] { --ink: #0a0005; --paper: #f5edd8; --aged: #e8dfc0; --redink: #8b0000; --redglow: #cc0000; }
+  [data-theme="3"] { --ink: #e8dcc8; --paper: #1c1410; --aged: #231a12; --redink: #6b4c2a; --redglow: #c8902a; }
+  [data-theme="4"] { --ink: #e0f4ff; --paper: #020408; --aged: #050a10; --redink: #3a6878; --redglow: #00f5ff; }
 
 /* ── BASE ── */
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
-body {
-  background: var(--dark-paper);
-  color: var(--dark-text);
-  font-family: var(--mono);
-  overflow-x: hidden;
-  min-height: 100vh;
-}
 
 /* ── Scanlines ── */
 body::before {
@@ -507,15 +523,6 @@ header {
 </style>
 </head>
 <body>
-
-<header>
-  <div class="header-container">
-    <a href="index.html" class="logo-siharu">← SIHARU</a>
-  </div>
-  <div id="news-ticker-wrap">
-    <div class="ticker-track"><div class="ticker-inner" id="ticker-inner"></div></div>
-  </div>
-</header>
 
 <!-- ═══ MASTHEAD ═══ -->
 <div class="masthead">
@@ -1010,6 +1017,8 @@ const ARG_HEADLINES = [
   });
 })();
 </script>
-
+  <!-- ARG atmosphere — deferred so they don't block render -->
+  <script src="wrongness.js" defer></script>
+  <script src="abi-m0.js" defer></script>
 </body>
 </html>

@@ -1,72 +1,47 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Transmission log — SIHARU relay station. Incoming signals, decoded fragments, SIGNAL_KAGE intercepts.">
+  <meta property="og:title" content="SIHARU — Transmission Log">
+  <meta property="og:description" content="All received transmissions. Frequency 88.7. Node 09. Archive integrity: 94.3%.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta name="twitter:card" content="summary_large_image">
 <meta name="robots" content="noindex, nofollow">
 <meta name="color-scheme" content="dark">
 <title>TRANSMISSION LOG — WNCORE 88.7</title>
-<script src="mobile-universal.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
-<script src="wrongness.js" defer></script>
 <script src="clearance.js"></script>
-<script src="transitions.js"></script>
-<style>
-*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
-body{
-  background:#000;color:#cc0000;
-  font-family:'Share Tech Mono','Space Mono',monospace;
-  min-height:100vh;padding:0 0 80px;
-}
-body::after{
-  content:'';position:fixed;inset:0;
-  background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(200,0,0,0.018) 2px,rgba(200,0,0,0.018) 4px);
-  pointer-events:none;z-index:9999;
-}
-.tl-header{
-  border-bottom:2px solid #cc0000;padding:24px 32px;
-  display:flex;justify-content:space-between;align-items:flex-end;
-  background:#000;position:sticky;top:0;z-index:100;
-}
-.tl-title{font-size:clamp(1rem,3vw,1.4rem);letter-spacing:6px;color:#cc0000;}
-.tl-meta{font-size:.34rem;color:#440000;letter-spacing:2px;text-align:right;line-height:1.8;}
-.tl-body{max-width:860px;margin:0 auto;padding:32px 24px;}
-.tl-entry{
-  border:1px solid #1a0000;border-left:3px solid #440000;
-  padding:16px 20px;margin-bottom:16px;background:#030000;
-  position:relative;transition:border-color .15s;
-}
-.tl-entry:hover{border-left-color:#cc0000;}
-.tl-entry.classified{filter:blur(3px);user-select:none;cursor:not-allowed;}
-.tl-entry.classified.unlocked{filter:none;cursor:default;}
-.tl-entry-header{
-  display:flex;justify-content:space-between;align-items:center;
-  margin-bottom:10px;font-size:.34rem;color:#440000;letter-spacing:2px;
-}
-.tl-date{color:#660000;}
-.tl-freq{color:#cc0000;font-weight:bold;}
-.tl-signal{color:#330000;}
-.tl-content{font-size:.5rem;color:#884444;line-height:1.9;letter-spacing:.3px;}
-.tl-content .corrupt{color:#220000;letter-spacing:1px;}
-.tl-content .highlight{color:#ff4444;}
-.tl-stamp{
-  position:absolute;top:12px;right:14px;
-  font-size:.28rem;color:#220000;
-  border:1px solid #1a0000;padding:2px 6px;letter-spacing:2px;
-}
-a.tl-back{
-  display:inline-block;margin:32px 24px;
-  font-size:.38rem;color:#440000;letter-spacing:2px;
-  text-decoration:none;border-bottom:1px solid #220000;
-}
-a.tl-back:hover{color:#cc0000;border-bottom-color:#cc0000;}
-.tl-clr-notice{
-  font-size:.36rem;color:#330000;letter-spacing:2px;
-  text-align:center;padding:10px;font-style:italic;
-}
-</style>
 </head>
 <body>
 
@@ -198,5 +173,8 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 });
 </script>
+  <!-- ARG atmosphere — deferred so they don't block render -->
+  <script src="wrongness.js" defer></script>
+  <script src="abi-m0.js" defer></script>
 </body>
 </html>

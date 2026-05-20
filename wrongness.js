@@ -20,24 +20,33 @@
 
   // ── IDEA 20: Weight of visits — scanlines get denser with each visit ──
   const densityLevel = Math.min(W.visitCount, 10);
-  const _densityTheme = document.documentElement.getAttribute('data-theme');
-  if (densityLevel >= 3 && (!_densityTheme || _densityTheme === '1')) {
+  if (densityLevel >= 3) {
     const densityStyle = document.createElement('style');
     const scanlineOpacity = (0.018 + (densityLevel - 3) * 0.004).toFixed(4);
     const glowIntensity = (0.15 + (densityLevel - 3) * 0.02).toFixed(2);
-    densityStyle.textContent = `
-      body::after {
-        background: repeating-linear-gradient(
-          0deg, transparent, transparent 2px,
-          rgba(255,0,0,${scanlineOpacity}) 2px,
-          rgba(255,0,0,${scanlineOpacity}) 4px
-        ) !important;
-      }
-      .card, .story-card, [class*="card"] {
-        box-shadow: 0 0 ${Math.round(parseFloat(glowIntensity) * 60)}px rgba(200,0,0,${glowIntensity}) !important;
-      }
-    `;
     document.head.appendChild(densityStyle);
+
+    // Fix: theme-aware — only applies on theme 1 (red) and theme 4 (cyan)
+    // Listens for siharu-theme-change so switching themes clears the bleed-through
+    function applyDensityStyle() {
+      const theme = parseInt(document.documentElement.dataset.theme || '1');
+      if (theme !== 1 && theme !== 4) { densityStyle.textContent = ''; return; }
+      const base = theme === 4 ? '0,245,255' : '255,0,0';
+      densityStyle.textContent = `
+        body::after {
+          background: repeating-linear-gradient(
+            0deg, transparent, transparent 2px,
+            rgba(${base},${scanlineOpacity}) 2px,
+            rgba(${base},${scanlineOpacity}) 4px
+          ) !important;
+        }
+        .card, .story-card, [class*="card"] {
+          box-shadow: 0 0 ${Math.round(parseFloat(glowIntensity) * 60)}px rgba(200,0,0,${glowIntensity}) !important;
+        }
+      `;
+    }
+    applyDensityStyle();
+    document.addEventListener('siharu-theme-change', applyDensityStyle);
   }
 
   // ── IDEA 1: Long-term visitor lore ──────────────────────────────
@@ -814,7 +823,7 @@
     let active = false;
     function activate() {
       if (active) return; active = true;
-      const onMove = (e) => { const dot = document.createElement('div'); dot.style.cssText = `position:fixed;left:${e.clientX-2}px;top:${e.clientY-2}px;width:4px;height:4px;border-radius:50%;background:rgba(200,0,0,0.18);pointer-events:none;z-index:9997;transition:opacity 0.8s;`; document.body.appendChild(dot); after(50, () => { dot.style.opacity = '0'; }); after(900, () => dot.remove()); };
+      const onMove = (e) => { const dot = document.createElement('div'); dot.style.cssText = `position:fixed;top:0;left:0;width:4px;height:4px;border-radius:50%;background:rgba(200,0,0,0.18);pointer-events:none;z-index:9997;will-change:transform;transform:translate(${e.clientX-2}px,${e.clientY-2}px);transition:opacity 0.8s;`; document.body.appendChild(dot); after(50, () => { dot.style.opacity = '0'; }); after(900, () => dot.remove()); };
       document.addEventListener('mousemove', onMove);
       after(rand(10000, 20000), () => { document.removeEventListener('mousemove', onMove); active = false; });
     }
@@ -1100,16 +1109,21 @@
     if (W.driftLevel < 2 || W.isMobile) return;
     const ghost = document.createElement('div');
     ghost.id = '_w_ghost_cursor';
+    // Fix: use transform instead of left/top to avoid layout recalculation on every mousemove
     ghost.style.cssText = `
       position:fixed;width:10px;height:10px;border-radius:50%;
       background:rgba(200,0,0,0.18);pointer-events:none;
-      z-index:99999;transition:left 2s ease,top 2s ease;
-      mix-blend-mode:screen;
+      z-index:99999;mix-blend-mode:screen;
+      will-change:transform;
+      top:0;left:0;
+      transition:transform 2s cubic-bezier(0.25,0.46,0.45,0.94),opacity 0.5s;
+      opacity:0;
     `;
     document.body.appendChild(ghost);
+    let visible = false;
     document.addEventListener('mousemove', (e) => {
-      ghost.style.left = (e.clientX - 5) + 'px';
-      ghost.style.top  = (e.clientY - 5) + 'px';
+      if (!visible) { ghost.style.opacity = '1'; visible = true; }
+      ghost.style.transform = `translate(${e.clientX - 5}px, ${e.clientY - 5}px)`;
     }, { passive: true });
   })();
 
@@ -1204,9 +1218,13 @@
       const onMove = (e) => {
         const drop = document.createElement('div');
         const size = rand(2, 5);
-        drop.style.cssText = `position:fixed;left:${e.clientX - size/2}px;top:${e.clientY}px;width:${size}px;height:${size * rand(1.5,3)}px;border-radius:50% 50% 60% 60%;background:rgba(180,0,0,${rand(0.4,0.8).toFixed(2)});pointer-events:none;z-index:9998;transition:top 0.6s ease-in,opacity 0.8s;`;
+        // Fix: use transform instead of left/top to avoid layout thrash on mousemove
+        drop.style.cssText = `position:fixed;top:0;left:0;width:${size}px;height:${size * rand(1.5,3)}px;border-radius:50% 50% 60% 60%;background:rgba(180,0,0,${rand(0.4,0.8).toFixed(2)});pointer-events:none;z-index:9998;will-change:transform,opacity;transform:translate(${e.clientX - size/2}px,${e.clientY}px);transition:transform 0.6s ease-in,opacity 0.8s;`;
         document.body.appendChild(drop);
-        requestAnimationFrame(() => { drop.style.top = (e.clientY + rand(8,24)) + 'px'; drop.style.opacity = '0'; });
+        requestAnimationFrame(() => {
+          drop.style.transform = `translate(${e.clientX - size/2}px,${e.clientY + rand(8,24)}px)`;
+          drop.style.opacity = '0';
+        });
         after(900, () => drop.remove());
       };
       document.addEventListener('mousemove', onMove, { passive: true });

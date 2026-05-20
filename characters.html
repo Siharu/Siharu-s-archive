@@ -1,16 +1,48 @@
 <!DOCTYPE html>
 <html lang="en" data-mode="light">
 <head>
+  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
+  <!-- 1. Shell: applies theme before paint, no flash -->
+  <script src="siharu-shell.js"></script>
+  <!-- 2. Core styles: theme vars, resets, shared components -->
+  <link rel="stylesheet" href="siharu-core.css">
+  <!-- 3. Responsive overrides -->
+  <link rel="stylesheet" href="siharu-mobile.css">
+  <!-- 4. Fonts (unified across all pages) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <!-- 5. Supabase -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <!-- 6. Config -->
+  <script src="config.js"></script>
+  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
+  <script src="wncore-bridge.js"></script>
+  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
+  <script src="console-lore.js"></script>
+  <!-- 9. Page fade transitions -->
+  <script src="transitions.js"></script>
+  <!-- 10. Mobile sensor/touch JS -->
+  <script src="mobile-universal.js"></script>
+  <!-- ════════════════════════════════════════════════════════ -->
+  <!-- SHELL: must be first — applies theme before paint -->
+<!-- CORE STYLES -->
+<!-- FONTS (unified) -->
+<!-- SUPABASE + CONFIG -->
+<!-- ARG LAYER -->
+<!-- MOBILE SENSORS -->
 <meta charset="UTF-8">
 <meta name="color-scheme" content="dark">
 
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="description" content="Survivor dossiers. Field reports. Known contacts of S.I.H.A.R.U. — Signal Interference Hub for Anomalous Resonance Understanding.">
+  <meta property="og:title" content="SIHARU — Character Dossiers">
+  <meta property="og:description" content="Roster of confirmed survivors. Cross-referenced against Node 09 transmission logs.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
+  <meta property="og:url" content="https://siharu.vercel.app/characters.html">
+  <meta name="twitter:card" content="summary_large_image">
 <meta name="description" content="Survivor dossiers — SIHARU ARG">
 <title>SURVIVOR DOSSIERS — WNCORE NODE 09</title>
-<script src="mobile-universal.js"></script>
-<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Anton&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script src="config.js"></script>
 <script src="clearance.js"></script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
@@ -649,15 +681,6 @@ header{display:flex;flex-direction:column;position:sticky;top:0;z-index:1000;bac
 </head>
 <body>
 <div class="scan-beam"></div>
-<header>
-  <div class="header-container">
-    <a href="index.html" class="logo-siharu">SIHARU</a>
-    <div class="header-right">
-      <button class="theme-toggle" id="theme-toggle" onclick="toggleTheme()"><span id="theme-icon">🌙</span> <span id="theme-label">DARK</span></button>
-      <a href="stories.html" class="back-link">← STORIES</a>
-    </div>
-  </div>
-</header>
 <div class="page-head">
   <div class="page-title">SURVIVOR DOSSIERS</div>
   <div class="page-sub">// WNCORE NODE 09 — ACTIVE SIGNAL RECORDS — CLEARANCE REQUIRED</div>
@@ -1164,8 +1187,6 @@ function flipBack(btn) {
   if (wrapper) wrapper.classList.remove('flipped');
 }
 
-
-
 function animateStatBars(){
   document.querySelectorAll('.stat-badge-fill[data-target],.you-clearance-fill[data-target]').forEach(bar=>{
     const t=bar.dataset.target;
@@ -1489,5 +1510,8 @@ function initCharEnhancements() {
 
 </script>
 <script src="lunas-engine-patches.js"></script>
+  <!-- ARG atmosphere — deferred so they don't block render -->
+  <script src="wrongness.js" defer></script>
+  <script src="abi-m0.js" defer></script>
 </body>
 </html>

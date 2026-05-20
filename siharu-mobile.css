@@ -453,3 +453,17 @@ header {
 
   #sh-header { position: static !important; }
 }
+
+/* ── Mobile tap feedback — active states for touchscreen ── */
+@media (hover: none) {
+  .ac-card:active,
+  .archive-card:active,
+  .btn:active,
+  .btn-access:active,
+  .story-card:active,
+  .char-card:active {
+    transform: scale(0.97);
+    opacity: 0.85;
+    transition: transform 0.08s, opacity 0.08s;
+  }
+}

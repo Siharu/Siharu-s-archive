@@ -17,4 +17,18 @@
   if (vc >= 3) {
     console.log('%c[DEAD SIGNAL] /dead-channel.html — do not share this.', 'color:#220000;font-family:monospace;font-size:10px;');
   }
+  // Page-aware lore messages
+  const _pageMessages = {
+    'chapters.html':         '// you are reading the novel. She wrote it before.',
+    'characters.html':       '// dossiers. Some of these people no longer exist.',
+    'gallery.html':          '// the images are not all from cameras.',
+    'newspaper.html':        '// the signal chronicle rewrites itself at 03:00.',
+    'transmission-log.html': '// some of these transmissions predate the archive.',
+    'classified.html':       '// how did you find this?',
+    'stories.html':          '// Simulunas happened first. Another Sky was the answer.',
+  };
+  const _page = location.pathname.split('/').pop();
+  if (_pageMessages[_page]) {
+    console.log('%c' + _pageMessages[_page], 'color:#220000;font-family:monospace;font-size:10px;');
+  }
 })();
