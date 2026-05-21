@@ -246,71 +246,6 @@ body.fs0 #ch-body{font-size:.92rem;}
 body.fs1 #ch-body{font-size:1.12rem;}
 body.fs2 #ch-body{font-size:1.32rem;}
 body.fs3 #ch-body{font-size:1.55rem;}
-#lamp-container,.lamp-fixture,.lamp,.lamp-shade,
-.lamp .string,.lamp .bulb,.lamp .light,
-.lamp-container--on{display:none !important;}
-#lamp-widget{
-position:fixed;
-top:calc(var(--header-h,76px) + 12px);
-right:16px;
-z-index:300;
-cursor:pointer;
-user-select:none;
--webkit-transform:translateZ(0);
-transform:translateZ(0);
-will-change:transform;
-}
-#lamp-svg-el{
-overflow:visible;
-display:block;
-filter:drop-shadow(0 2px 6px rgba(0,0,0,0.6));
-pointer-events:none;
-}
-.lw-cord{stroke:#555;stroke-width:1.5;fill:none;stroke-linecap:round;}
-.lw-arm{stroke:#777;stroke-width:2.5;fill:none;stroke-linecap:round;stroke-linejoin:round;}
-.lw-base{fill:#555;}
-#lw-shade{transition:fill 0.4s;}
-#lw-bulb{transition:fill 0.35s;}
-#lw-inner-light{transition:opacity 0.5s;}
-#lw-cone{transition:opacity 0.5s;}
-@keyframes lw-flicker{
-0%,100%{opacity:1;}
-48%{opacity:1;}
-50%{opacity:0.8;}
-52%{opacity:1;}
-84%{opacity:1;}
-87%{opacity:0.86;}
-90%{opacity:1;}
-}
-.lw-lit{animation:lw-flicker 4.5s ease-in-out infinite;}
-@keyframes lw-pool-pulse{
-0%,100%{opacity:0.16;}
-50%{opacity:0.30;}
-}
-.lw-pool-pulse{animation:lw-pool-pulse 2.8s ease-in-out infinite;}
-#lamp-tip{
-position:absolute;
-right:68px;
-top:50%;
-transform:translateY(-50%);
-background:rgba(0,0,0,0.88);
-color:#aa4444;
-font-family:'Space Mono',monospace;
-font-size:.34rem;
-letter-spacing:1px;
-padding:4px 8px;
-border:1px solid #330000;
-white-space:nowrap;
-pointer-events:none;
-opacity:0;
-transition:opacity .2s;
-}
-:root[data-theme="sepia"] #lamp-tip{
-background:rgba(253,246,227,0.95);
-color:#660000;
-border-color:#ddd0b8;
-}
-#lamp-widget:hover #lamp-tip{opacity:1;}
 #mob-bar{display:none;padding:8px 12px;background:var(--sb);border-bottom:1px solid var(--brd);gap:8px;align-items:center;}
 #mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:.48rem;padding:8px;outline:none;-webkit-appearance:none;}
 @media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}}
@@ -567,8 +502,8 @@ border-radius:2px;
 body.rm-justify #ch-body p{text-align:justify;}
 body.rm-wide #main{max-width:900px !important;}
 body.rm-narrow #main{max-width:520px !important;}
-body.rm-focus #sidebar,body.rm-focus #lamp-widget,body.rm-focus #reader-opts-btn{opacity:.05;transition:opacity .4s;}
-body.rm-focus #sidebar:hover,body.rm-focus #lamp-widget:hover,body.rm-focus #reader-opts-btn:hover{opacity:1;}
+body.rm-focus #sidebar,body.rm-focus #reader-opts-btn{opacity:.05;transition:opacity .4s;}
+body.rm-focus #sidebar:hover,body.rm-focus #reader-opts-btn:hover{opacity:1;}
 #ch-picker-overlay{
 position:fixed;inset:0;z-index:2000;
 background:rgba(2,0,0,0.82);
@@ -900,66 +835,6 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
   <button id="sb-entity-btn" onclick="openEntityChat(); toggleReaderOpts();" title="Contact dimensional survivor" style="width:100%;padding:9px 10px;background:transparent;border:1px solid #331100;color:#664400;font-family:'Space Mono',monospace;font-size:.38rem;cursor:pointer;letter-spacing:1px;transition:.15s;text-align:left;margin-top:4px;"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> 📡 DIMENSIONAL CONTACT</button>
 </div>
 
-<!-- Lamp widget (fixed top-right) -->
-<div id="lamp-widget" onclick="toggleSepia()" title="">
-  <div id="lamp-tip">LIGHT MODE</div>
-  <svg id="lamp-svg-el" width="60" height="92" viewBox="0 0 60 92">
-    <defs>
-      <!-- inner shade glow: radial from bulb, clipped to shade shape -->
-      <radialGradient id="lw-inner-grad" cx="50%" cy="88%" r="65%">
-        <stop offset="0%"   stop-color="#ffe066" stop-opacity="0.95"/>
-        <stop offset="100%" stop-color="#ffaa00" stop-opacity="0"/>
-      </radialGradient>
-      <!-- cone: linear top-to-bottom, bright at shade opening -->
-      <linearGradient id="lw-cone-grad" x1="0" y1="0" x2="0" y2="1">
-        <stop offset="0%"   stop-color="#ffe8a0" stop-opacity="0.55"/>
-        <stop offset="65%"  stop-color="#ffcc55" stop-opacity="0.14"/>
-        <stop offset="100%" stop-color="#ffcc55" stop-opacity="0"/>
-      </linearGradient>
-      <!-- clip glow strictly inside the shade trapezoid -->
-      <clipPath id="lw-shade-clip">
-        <polygon points="20,28 17,44 43,44 40,28"/>
-      </clipPath>
-    </defs>
-
-    <!-- light cone below shade opening, fans downward -->
-    <g id="lw-cone" opacity="0" style="transition:opacity 0.5s;">
-      <polygon points="30,44 2,92 58,92" fill="url(#lw-cone-grad)"/>
-      <ellipse class="lw-pool-pulse" cx="30" cy="91" rx="28" ry="4" fill="#ffcc55" opacity="0.18"/>
-    </g>
-
-    <!-- lamp arm -->
-    <line class="lw-arm" x1="28" y1="76" x2="26" y2="54"/>
-    <line class="lw-arm" x1="26" y1="54" x2="30" y2="28"/>
-
-    <!-- base -->
-    <ellipse class="lw-base" cx="28" cy="77" rx="16" ry="5"/>
-    <rect class="lw-base" x="22" y="66" width="12" height="13" rx="3"/>
-
-    <!-- shade fill -->
-    <polygon id="lw-shade" fill="#7a1a1a" points="20,28 17,44 43,44 40,28" style="transition:fill 0.4s;"/>
-
-    <!-- inner glow clipped to shade — only shows when on -->
-    <g id="lw-inner-light" opacity="0" style="transition:opacity 0.5s;">
-      <rect x="17" y="28" width="26" height="16"
-            fill="url(#lw-inner-grad)"
-            clip-path="url(#lw-shade-clip)"/>
-    </g>
-
-    <!-- shade rims drawn on top of glow -->
-    <line x1="17" y1="44" x2="43" y2="44" stroke="#3a0000" stroke-width="2"/>
-    <line x1="20" y1="28" x2="40" y2="28" stroke="#3a0000" stroke-width="1.2"/>
-    <!-- subtle side shading -->
-    <polygon points="20,28 17,44 21,44 24,28" fill="#000" opacity="0.13"/>
-    <polygon points="40,28 43,44 39,44 36,28" fill="#000" opacity="0.09"/>
-
-
-    <!-- bulb sits near shade bottom opening -->
-    <ellipse id="lw-bulb" cx="30" cy="41" rx="5" ry="6" fill="#2a2a2a" style="transition:fill 0.35s;"/>
-    <rect fill="#555" x="27.5" y="46" width="5" height="3" rx="1"/>
-  </svg>
-</div>
-
 <button id="afab" onclick="openUpload()">⚡ + CONTENT</button>
 <div id="htrig" onclick="openLogin()" title=""></div>
 
@@ -1157,19 +1032,40 @@ if (isOperator(u)) { isAdmin = true; showFab(); }
 }
 const SB_URL = 'https://srxppxenkasomlrgyavr.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
-const sb = window.supabase.createClient(SB_URL, SB_KEY);
-window.sb = sb;
+// Use sb created by config.js if available, otherwise create our own once supabase CDN is ready
+let sb = window.sb || null;
+if (!sb) {
+  if (window.supabase) {
+    sb = window.supabase.createClient(SB_URL, SB_KEY);
+    window.sb = sb;
+  }
+}
 const qp = new URLSearchParams(location.search);
 let storyId = qp.get('story') || 'another-sky';
 let chapters = [], curIdx = -1, editId = null, ibCount = 0, fz = 1;
 let isFlipping = false;
 const STORY_NAMES = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
-document.addEventListener('DOMContentLoaded', async () => {
+async function _initChaptersPage() {
 (function trackChapterVisit() {
 const key = '_ch_vc';
 const n = parseInt(localStorage.getItem(key) || '0') + 1;
 localStorage.setItem(key, String(n));
 })();
+// Wait for config.js to finish if sb isn't ready yet
+if (!sb || !window.sb) {
+  await new Promise(resolve => {
+    window.addEventListener('supabase-config-ready', resolve, { once: true });
+    window.addEventListener('supabase-config-failed', resolve, { once: true });
+    // Safety: resolve after 6s regardless
+    setTimeout(resolve, 6000);
+  });
+  sb = window.sb;
+  if (!sb && window.supabase) {
+    sb = window.supabase.createClient(SB_URL, SB_KEY);
+    window.sb = sb;
+  }
+}
+if (!sb) { console.error('[chapters] Supabase client unavailable — chapters cannot load.'); return; }
 autoDetect();
 syncSels();
 setLabel();
@@ -1179,7 +1075,8 @@ await loadChapters();
 const ch = qp.get('ch');
 if (ch !== null) setTimeout(() => loadChapter(parseInt(ch)), 400);
 initReadingProgress();
-});
+}
+document.addEventListener('DOMContentLoaded', _initChaptersPage);
 function syncSels() {
 ['sb-story','mob-story'].forEach(id => { const e = document.getElementById(id); if(e) e.value = storyId; });
 }
@@ -1502,49 +1399,30 @@ panel.classList.remove('open');
 }
 });
 let sepiaOn = false;
-function setLampState(on) {
-const bulb = document.getElementById('lw-bulb');
-const innerLight = document.getElementById('lw-inner-light');
-const cone = document.getElementById('lw-cone');
-const shade = document.getElementById('lw-shade');
-const tip = document.getElementById('lamp-tip');
-if (on) {
-bulb.setAttribute('fill', '#ffe566');
-bulb.classList.add('lw-lit');
-if (innerLight) innerLight.style.opacity = '1';
-cone.style.opacity = '1';
-shade.setAttribute('fill', '#b83025');
-tip.textContent = 'DARK MODE';
-} else {
-bulb.setAttribute('fill', '#2a2a2a');
-bulb.classList.remove('lw-lit');
-if (innerLight) innerLight.style.opacity = '0';
-cone.style.opacity = '0';
-shade.setAttribute('fill', '#7a1a1a');
-tip.textContent = 'LIGHT MODE';
-}
-}
 function toggleSepia() {
 sepiaOn = !sepiaOn;
-document.documentElement.dataset.theme = sepiaOn ? 'sepia' : 'dark';
-document.body.classList.toggle('sepia-mode', sepiaOn);
+document.documentElement.dataset.theme = sepiaOn ? 'sepia' : (localStorage.getItem('wncore_theme') || '1');
+document.body.classList.toggle('sepia-on', sepiaOn);
 if (sepiaOn) {
-document.body.style.background = '#fdf6e3';
-document.body.style.color = '#2a1a0a';
+  document.body.style.background = '#fdf6e3';
+  document.body.style.color = '#2a1a0a';
 } else {
-document.body.style.background = '';
-document.body.style.color = '';
+  document.body.style.background = '';
+  document.body.style.color = '';
 }
-setLampState(sepiaOn);
+localStorage.setItem('chapters_sepia', sepiaOn ? '1' : '0');
 savePrefs();
 }
 function loadPrefs() {
 try {
 const p = JSON.parse(localStorage.getItem('ch_prefs') || '{}');
 if (p.sepia) {
-sepiaOn = true;
-document.documentElement.dataset.theme = 'sepia';
-setLampState(true);
+  sepiaOn = true;
+  document.documentElement.dataset.theme = 'sepia';
+  document.body.classList.add('sepia-on');
+  document.body.style.background = '#fdf6e3';
+  document.body.style.color = '#2a1a0a';
+  localStorage.setItem('chapters_sepia', '1');
 }
 fz = typeof p.fz === 'number' ? p.fz : 1;
 applyFz();
@@ -1553,6 +1431,7 @@ applyFz();
 function savePrefs() {
 localStorage.setItem('ch_prefs', JSON.stringify({ sepia: sepiaOn, fz }));
 }
+
 function changeFz(d) { fz = Math.max(0, Math.min(3, fz+d)); applyFz(); savePrefs(); }
 function applyFz() {
 ['fs0','fs1','fs2','fs3'].forEach((c,i) => document.body.classList.toggle(c, i===fz));
@@ -1745,179 +1624,7 @@ sbEntityBtn.classList.toggle('active', !!(ENTITIES && ENTITIES.currentEntity));
 }
 });</script>
 
-<!-- UNIVERSAL THEME SYNC -->
-<script>
-// Safe theme sync — reads wncore_theme from localStorage, applies it ONCE on load.
-// Does NOT use a MutationObserver (which caused infinite loops when data-theme was mutated).
-(function applyChaptersTheme() {
-  var saved = localStorage.getItem('wncore_theme') || '1';
-  // chapters-lamp-fix will handle sepia separately; just set numeric theme here
-  var sepiaOn = localStorage.getItem('chapters_sepia') === '1';
-  if (!sepiaOn) {
-    document.documentElement.setAttribute('data-theme', saved);
-  }
-})();
-</script>
 
-<!-- chapters-lamp-fix: theme-aware lamp and sepia persistence -->
-<script>(function() {
-'use strict';
-const LAMP_SHADE_COLORS = {
-1: { off: '#7a1a1a', on: '#b83025' },
-2: { off: '#e8e4dc', on: '#d0ccc4' },
-3: { off: '#4a3020', on: '#c8902a' },
-4: { off: '#0a2030', on: '#00f5ff' },
-};
-const LIGHT_MODE_CSS = `
-:root[data-theme="1"].sepia-on, body.sepia-on {
-background: #fdf6e3 !important;
-color: #2a1a0a !important;
-}
-body.sepia-on #ch-body {
-color: #2a1a0a !important;
-}
-body.sepia-on .ch-title {
-color: #1a0000 !important;
-text-shadow: none !important;
-}
-body.sepia-on .ch-meta, body.sepia-on .ch-date {
-color: #6b4c2a !important;
-}
-body.sepia-on .nav-btn {
-color: #6b4c2a !important;
-border-color: #c0a870 !important;
-}
-body.sepia-on #sidebar {
-background: #f5edd5 !important;
-border-right-color: #ddd0b8 !important;
-}
-body.sepia-on .ch-btn {
-color: #553333 !important;
-}
-body.sepia-on .ch-btn.active {
-color: #8b0000 !important;
-border-left-color: #8b0000 !important;
-}
-body.sepia-on header {
-background: rgba(253,246,227,0.97) !important;
-}
-body.sepia-on #main {
-background: #fdf6e3 !important;
-}
-body.sepia-on .ch-header {
-border-bottom-color: #ddd0b8 !important;
-}
-body.sepia-on #ch-body p:first-of-type::first-letter {
-color: #8b0000 !important;
-text-shadow: none !important;
-}
-body.sepia-on #progress-bar {
-background: #8b0000 !important;
-}
-body.sepia-on .sb-title {
-color: #8b0000 !important;
-}
-`;
-function injectLightCSS() {
-if (document.getElementById('chapters-light-css')) return;
-const style = document.createElement('style');
-style.id = 'chapters-light-css';
-style.textContent = LIGHT_MODE_CSS;
-document.head.appendChild(style);
-}
-function applySepiaState(on) {
-document.body.classList.toggle('sepia-on', on);
-document.documentElement.dataset.theme = on ? 'sepia' : (localStorage.getItem('wncore_theme') || '1');
-updateLampSVG(on);
-if (on) {
-document.body.style.background = '#fdf6e3';
-document.body.style.color = '#2a1a0a';
-} else {
-document.body.style.background = '';
-document.body.style.color = '';
-const t = parseInt(localStorage.getItem('wncore_theme') || '1');
-document.documentElement.setAttribute('data-theme', t);
-}
-localStorage.setItem('chapters_sepia', on ? '1' : '0');
-}
-function updateLampSVG(on) {
-const bulb = document.getElementById('lw-bulb');
-const innerLight = document.getElementById('lw-inner-light');
-const cone = document.getElementById('lw-cone');
-const shade = document.getElementById('lw-shade');
-const tip = document.getElementById('lamp-tip');
-const globalTheme = parseInt(localStorage.getItem('wncore_theme') || '1');
-const colors = LAMP_SHADE_COLORS[globalTheme] || LAMP_SHADE_COLORS[1];
-if (on) {
-if (bulb) { bulb.setAttribute('fill', '#ffe566'); bulb.classList.add('lw-lit'); }
-if (innerLight) innerLight.style.opacity = '1';
-if (cone) cone.style.opacity = '1';
-if (shade) shade.setAttribute('fill', colors.on);
-if (tip) tip.textContent = 'DARK MODE';
-} else {
-if (bulb) { bulb.setAttribute('fill', '#2a2a2a'); bulb.classList.remove('lw-lit'); }
-if (innerLight) innerLight.style.opacity = '0';
-if (cone) cone.style.opacity = '0';
-if (shade) shade.setAttribute('fill', colors.off);
-if (tip) tip.textContent = 'LIGHT MODE';
-}
-}
-function patchToggleSepia() {
-const originalToggle = window.toggleSepia;
-window.toggleSepia = function() {
-const newState = !document.body.classList.contains('sepia-on');
-applySepiaState(newState);
-};
-}
-function applyGlobalTheme() {
-const saved = parseInt(localStorage.getItem('wncore_theme') || '1');
-const sepiaOn = localStorage.getItem('chapters_sepia') === '1';
-if (!sepiaOn) {
-document.documentElement.setAttribute('data-theme', saved);
-if (saved === 2) {
-document.documentElement.style.setProperty('--red', '#c8001e');
-document.body.style.background = '#f4f1eb';
-document.body.style.color = '#1a1a1a';
-} else if (saved === 3) {
-document.documentElement.style.setProperty('--red', '#c8902a');
-document.body.style.background = '#1c1410';
-document.body.style.color = '#e8dcc8';
-} else if (saved === 4) {
-document.documentElement.style.setProperty('--red', '#00f5ff');
-document.body.style.background = '#020408';
-document.body.style.color = '#e0f4ff';
-} else {
-document.body.style.background = '';
-document.body.style.color = '';
-}
-}
-updateLampSVG(sepiaOn);
-}
-function init() {
-injectLightCSS();
-applyGlobalTheme();
-const sepiaOn = localStorage.getItem('chapters_sepia') === '1';
-if (sepiaOn) {
-applySepiaState(true);
-}
-setTimeout(patchToggleSepia, 100);
-setTimeout(() => {
-const widget = document.getElementById('lamp-widget');
-if (widget) {
-widget.removeAttribute('onclick');
-widget.onclick = function() {
-const newState = !document.body.classList.contains('sepia-on');
-applySepiaState(newState);
-};
-}
-}, 500);
-}
-if (document.readyState === 'loading') {
-document.addEventListener('DOMContentLoaded', init);
-} else {
-init();
-}
-})();</script>
 <script src="clearance.js" defer></script>
 <script src="lunas-engine-patches.js" defer></script>
 <!-- MYSTERIOUS TEXT EFFECTS: Eyes, Language Drift, Ink Bleed, Spectral Words -->
