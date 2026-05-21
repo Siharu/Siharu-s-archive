@@ -589,8 +589,7 @@ header {
   position: fixed;
   bottom: 18px;
   right: 18px;
-  /* CRITICAL FIX: always invisible by default */
-  opacity: 0 !important;
+  opacity: 0;
   pointer-events: none;
   transition: opacity 0.4s;
   display: flex;
@@ -598,15 +597,13 @@ header {
   align-items: flex-end;
   gap: 4px;
   z-index: 500;
-  /* Only allow interaction on true hover-capable devices */
 }
-/* Only show on true desktop hover — NOT on touch/mobile */
 @media (hover: hover) and (pointer: fine) {
   .hidden-signal {
     pointer-events: auto;
   }
   .hidden-signal:hover {
-    opacity: 1 !important;
+    opacity: 1;
   }
 }
 .signal-label { font-family: var(--mono-font); font-size: 7px; color: var(--accent); letter-spacing: 1px; }
@@ -1296,6 +1293,126 @@ document.addEventListener('keydown',e=>{
 });
 
 console.log('%c[SIHARU] Press 1,2,3,4 to switch themes manually. Auto-glitch active.', 'color:#cc0000;font-family:monospace');
+
+/* ══════════════════════════════════════════════════════════════
+   MOBILE SIGNAL TAP ZONE
+   Tap bottom-right corner → shows RNG creds for 6s
+   5-tap anywhere on screen → shows for 8s
+══════════════════════════════════════════════════════════════ */
+(function mobilizeHiddenSignal() {
+  const signal = document.getElementById('hidden-signal');
+  if (!signal) return;
+  const isTouch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+  if (!isTouch) return;
+
+  let signalVisible = false, hideTimer = null;
+
+  const mobileStyle = document.createElement('style');
+  // display:flex overrides the display:none !important from the mobile media query
+  mobileStyle.textContent = `#hidden-signal.mobile-visible{display:flex !important;opacity:1 !important;pointer-events:auto !important;background:rgba(0,0,0,0.85);padding:8px 10px;border:1px solid rgba(200,0,0,0.5);}`;
+  document.head.appendChild(mobileStyle);
+
+  function showSignal(duration) {
+    if (signalVisible) return;
+    signalVisible = true;
+    signal.classList.add('mobile-visible');
+    clearTimeout(hideTimer);
+    hideTimer = setTimeout(() => { signal.classList.remove('mobile-visible'); signalVisible = false; }, duration);
+  }
+
+  const tapZone = document.createElement('div');
+  tapZone.style.cssText = 'position:fixed;bottom:0;right:0;width:44px;height:44px;z-index:9990;-webkit-tap-highlight-color:transparent;';
+  document.body.appendChild(tapZone);
+  tapZone.addEventListener('touchend', e => { e.preventDefault(); showSignal(6000); });
+
+  let tapCount = 0, tapResetTimer = null;
+  document.addEventListener('touchend', e => {
+    if (['BUTTON','A','INPUT'].includes(e.target.tagName)) return;
+    tapCount++;
+    clearTimeout(tapResetTimer);
+    tapResetTimer = setTimeout(() => { tapCount = 0; }, 600);
+    if (tapCount === 5) { tapCount = 0; showSignal(8000); }
+  });
+})();
+
+/* ══════════════════════════════════════════════════════════════
+   CURSOR TRAIL — theme 1 only, 8 red dots that fade out
+══════════════════════════════════════════════════════════════ */
+(function cursorTrail() {
+  const POOL = 8, dots = [];
+  const style = document.createElement('style');
+  style.textContent = `.cursor-trail-dot{position:fixed;width:4px;height:4px;background:rgba(200,0,0,0.7);border-radius:50%;pointer-events:none;z-index:99998;transition:opacity 0.7s ease,transform 0.7s ease;}.cursor-trail-dot.fade{opacity:0;transform:scale(0.3);}`;
+  document.head.appendChild(style);
+  for (let i = 0; i < POOL; i++) {
+    const d = document.createElement('div');
+    d.className = 'cursor-trail-dot fade';
+    document.body.appendChild(d);
+    dots.push(d);
+  }
+  let head = 0;
+  window.addEventListener('mousemove', e => {
+    if ((document.documentElement.getAttribute('data-theme') || '1') !== '1') return;
+    const dot = dots[head % POOL];
+    dot.style.left = e.clientX - 2 + 'px';
+    dot.style.top  = e.clientY - 2 + 'px';
+    dot.classList.remove('fade');
+    clearTimeout(dot._t);
+    dot._t = setTimeout(() => dot.classList.add('fade'), 60);
+    head++;
+  }, { passive: true });
+})();
+
+/* ══════════════════════════════════════════════════════════════
+   NIGHT ATMOSPHERE — denser scanlines 10pm–4am
+══════════════════════════════════════════════════════════════ */
+(function nightAtmosphere() {
+  const hour = new Date().getHours();
+  if (!(hour >= 22 || hour <= 4)) return;
+  const s = document.createElement('style');
+  s.textContent = `body::after{background:repeating-linear-gradient(0deg,transparent,transparent 1px,rgba(255,0,0,0.04) 1px,rgba(255,0,0,0.04) 2px) !important;}`;
+  document.head.appendChild(s);
+  setTimeout(() => {
+    const inner = document.getElementById('ticker-inner');
+    if (!inner) return;
+    const item = document.createElement('span');
+    item.className = 'ticker-item';
+    item.style.color = '#ff4444';
+    item.textContent = '◆ WNCORE NIGHT TRANSMISSION — SIGNAL CLARITY OPTIMAL — TUNE NOW ◆ ';
+    inner.insertBefore(item, inner.firstChild);
+  }, 3000);
+})();
+
+/* ══════════════════════════════════════════════════════════════
+   TAB TITLE DRIFT — activates after 8 minutes idle
+══════════════════════════════════════════════════════════════ */
+(function titleDrift() {
+  const originalTitle = document.title;
+  const driftTitles = ['88.7 FM — WNCORE','NINE.','DO NOT CLOSE THIS TAB','0.315126','SIGNAL KAGE IS LISTENING',originalTitle,'— — —','are you still here.'];
+  let driftIndex = 0;
+  setTimeout(() => {
+    setInterval(() => { document.title = driftTitles[driftIndex % driftTitles.length]; driftIndex++; }, 30000);
+  }, 8 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { document.title = originalTitle; driftIndex = 0; }
+  });
+})();
+
+/* ══════════════════════════════════════════════════════════════
+   DHAKA EASTER EGG — extra ticker item for Dhaka visitors
+══════════════════════════════════════════════════════════════ */
+(function dhakaTicker() {
+  const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  if (!(tz === 'Asia/Dhaka' || (navigator.language || '').startsWith('bn'))) return;
+  setTimeout(() => {
+    const inner = document.getElementById('ticker-inner');
+    if (!inner) return;
+    const item = document.createElement('span');
+    item.className = 'ticker-item';
+    item.style.cssText = 'color:#cc0000;font-size:.9em;';
+    item.textContent = '◆ ঢাকা নোড সক্রিয় — সিগন্যাল সনাক্ত হয়েছে ◆ ';
+    inner.appendChild(item);
+  }, 5000);
+})();
 </script>
 
 <script src="chat.js"></script>
