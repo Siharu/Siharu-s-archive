@@ -470,6 +470,67 @@
       #sh-logo-word { font-size: 1rem; letter-spacing: 3px; }
     }
 
+
+    /* ── GLITCH LAMP (chapters page, nav corner) ── */
+    #sh-lamp {
+      display: none;
+      align-items: center;
+      justify-content: center;
+      width: 32px;
+      height: 40px;
+      cursor: pointer;
+      position: relative;
+      flex-shrink: 0;
+      margin-left: 2px;
+    }
+    #sh-lamp.visible { display: flex; }
+    #sh-lamp svg { overflow: visible; display: block; }
+    #sh-lamp-tip {
+      position: absolute;
+      right: 38px;
+      top: 50%;
+      transform: translateY(-50%);
+      background: rgba(0,0,0,0.92);
+      color: #aa4444;
+      font-family: 'Space Mono', monospace;
+      font-size: 0.28rem;
+      letter-spacing: 1px;
+      padding: 3px 7px;
+      border: 1px solid #330000;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      transition: opacity 0.2s;
+      z-index: 10;
+    }
+    #sh-lamp:hover #sh-lamp-tip { opacity: 1; }
+    @keyframes sh-lamp-flicker {
+      0%,100% { opacity: 1; }
+      47%      { opacity: 1; }
+      50%      { opacity: 0.7; }
+      53%      { opacity: 1; }
+      83%      { opacity: 1; }
+      86%      { opacity: 0.82; }
+      89%      { opacity: 1; }
+    }
+    @keyframes sh-lamp-glitch {
+      0%   { transform: translate(0,0)   skewX(0deg); }
+      18%  { transform: translate(-1px,0) skewX(-3deg); }
+      20%  { transform: translate(1px,0)  skewX(2deg); }
+      22%  { transform: translate(0,0)   skewX(0deg); }
+      60%  { transform: translate(0,0)   skewX(0deg); }
+      61%  { transform: translate(1px,-1px) skewX(1deg); }
+      62%  { transform: translate(0,0)   skewX(0deg); }
+      100% { transform: translate(0,0)   skewX(0deg); }
+    }
+    @keyframes sh-cone-pulse {
+      0%,100% { opacity: 0.7; }
+      50%      { opacity: 1; }
+    }
+    #sh-lamp.lit #sh-lamp-svg { animation: sh-lamp-flicker 5s ease-in-out infinite, sh-lamp-glitch 7s steps(1) infinite; }
+    #sh-lamp.lit #sh-lw-cone  { animation: sh-cone-pulse 2.5s ease-in-out infinite; }
+    [data-theme="2"] #sh-lamp-tip { background: rgba(253,246,227,0.95); color: #660000; border-color: #ddd0b8; }
+    [data-theme="4"] #sh-lamp-tip { background: rgba(2,4,8,0.95); color: #00f5ff; border-color: #00f5ff44; }
     /* ── CSS VARS: shell reads these from siharu-core.css
        Fallbacks are set above so shell works without it ── */
   `;
@@ -541,6 +602,47 @@
               <button class="sh-theme-btn" data-t="4" title="GAMER HUB" aria-label="Theme: Gamer Hub"></button>
             </div>
             <span id="sh-clr-badge" title="WNCORE Clearance Level"></span>
+            <div id="sh-lamp" role="button" aria-label="Toggle light mode" title="">
+              <span id="sh-lamp-tip">LIGHT MODE</span>
+              <svg id="sh-lamp-svg" width="22" height="34" viewBox="0 0 22 34">
+                <defs>
+                  <radialGradient id="sh-lw-bulb-glow" cx="50%" cy="50%" r="50%">
+                    <stop offset="0%"  stop-color="#ffe566" stop-opacity="1"/>
+                    <stop offset="100%" stop-color="#ffaa00" stop-opacity="0"/>
+                  </radialGradient>
+                  <linearGradient id="sh-lw-cone-grad" x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"  stop-color="#ffe8a0" stop-opacity="0.6"/>
+                    <stop offset="70%" stop-color="#ffcc55" stop-opacity="0.15"/>
+                    <stop offset="100%" stop-color="#ffcc55" stop-opacity="0"/>
+                  </linearGradient>
+                  <clipPath id="sh-lw-shade-clip">
+                    <polygon points="7,10 5,17 17,17 15,10"/>
+                  </clipPath>
+                </defs>
+                <!-- light cone (only visible when lit) -->
+                <g id="sh-lw-cone" opacity="0" style="transition:opacity 0.4s;">
+                  <polygon points="11,17 0,34 22,34" fill="url(#sh-lw-cone-grad)"/>
+                  <ellipse cx="11" cy="33" rx="11" ry="2.5" fill="#ffcc55" opacity="0.12"/>
+                </g>
+                <!-- arm -->
+                <line x1="10" y1="28" x2="9" y2="19" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                <line x1="9"  y1="19" x2="11" y2="10" stroke="#666" stroke-width="1.2" stroke-linecap="round"/>
+                <!-- base -->
+                <ellipse cx="10" cy="29" rx="7" ry="2.5" fill="#555"/>
+                <rect x="7" y="24" width="6" height="6" rx="1.5" fill="#555"/>
+                <!-- shade -->
+                <polygon id="sh-lw-shade" fill="#7a1a1a" points="7,10 5,17 17,17 15,10" style="transition:fill 0.35s;"/>
+                <!-- inner glow -->
+                <g id="sh-lw-inner" opacity="0" style="transition:opacity 0.4s;">
+                  <rect x="5" y="10" width="12" height="7" fill="url(#sh-lw-bulb-glow)" clip-path="url(#sh-lw-shade-clip)"/>
+                </g>
+                <!-- shade rim lines -->
+                <line x1="5" y1="17" x2="17" y2="17" stroke="#2a0000" stroke-width="1.2"/>
+                <line x1="7" y1="10" x2="15" y2="10" stroke="#2a0000" stroke-width="0.8"/>
+                <!-- bulb -->
+                <ellipse id="sh-lw-bulb" cx="11" cy="15" rx="2.5" ry="3" fill="#2a2a2a" style="transition:fill 0.3s;"/>
+              </svg>
+            </div>
             <button id="sh-menu-btn" aria-label="Toggle navigation" aria-expanded="false">☰</button>
           </div>
         </div>
@@ -612,6 +714,55 @@
 
     // Listen for clearance changes
     document.addEventListener('siharu-clearance-change', updateClearanceBadge);
+
+    // Lamp — only show on chapters page, wire to window.toggleSepia if available
+    const lamp = document.getElementById('sh-lamp');
+    if (lamp && PAGE.isChapters) {
+      lamp.classList.add('visible');
+      // Sync lamp state with current sepia setting
+      function syncLampState() {
+        const on = document.body.classList.contains('sepia-on') ||
+                   localStorage.getItem('chapters_sepia') === '1';
+        _setLampLit(on);
+      }
+      function _setLampLit(on) {
+        const bulb     = document.getElementById('sh-lw-bulb');
+        const inner    = document.getElementById('sh-lw-inner');
+        const cone     = document.getElementById('sh-lw-cone');
+        const shade    = document.getElementById('sh-lw-shade');
+        const tip      = document.getElementById('sh-lamp-tip');
+        const t        = getTheme();
+        const shadeColors = { 1:{off:'#7a1a1a',on:'#b83025'}, 2:{off:'#e8e4dc',on:'#d0ccc4'}, 3:{off:'#4a3020',on:'#c8902a'}, 4:{off:'#0a2030',on:'#00f5ff'} };
+        const cols = shadeColors[t] || shadeColors[1];
+        if (on) {
+          lamp.classList.add('lit');
+          if (bulb)  { bulb.setAttribute('fill','#ffe566'); }
+          if (inner) inner.style.opacity = '1';
+          if (cone)  cone.style.opacity  = '1';
+          if (shade) shade.setAttribute('fill', cols.on);
+          if (tip)   tip.textContent = 'DARK MODE';
+        } else {
+          lamp.classList.remove('lit');
+          if (bulb)  { bulb.setAttribute('fill','#2a2a2a'); }
+          if (inner) inner.style.opacity = '0';
+          if (cone)  cone.style.opacity  = '0';
+          if (shade) shade.setAttribute('fill', cols.off);
+          if (tip)   tip.textContent = 'LIGHT MODE';
+        }
+      }
+      lamp.addEventListener('click', () => {
+        if (typeof window.toggleSepia === 'function') {
+          window.toggleSepia();
+          setTimeout(syncLampState, 50);
+        }
+      });
+      // Sync on load and when theme changes
+      syncLampState();
+      document.addEventListener('siharu-theme-change', syncLampState);
+      // Also watch for sepia class changes
+      const _bodyObs = new MutationObserver(syncLampState);
+      _bodyObs.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    }
   }
 
   function updateThemeButtons() {
