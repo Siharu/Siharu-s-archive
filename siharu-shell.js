@@ -754,6 +754,10 @@
         if (typeof window.toggleSepia === 'function') {
           window.toggleSepia();
           setTimeout(syncLampState, 50);
+          // also sync page lamp if present
+          if (typeof window.syncPageLamp === 'function') {
+            setTimeout(() => window.syncPageLamp(document.body.classList.contains('sepia-on')), 60);
+          }
         }
       });
       // Sync on load and when theme changes
