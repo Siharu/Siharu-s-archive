@@ -675,7 +675,139 @@ body.rm-lh-loose #ch-body{line-height:2.4 !important;}
 body.rm-lh-tight #ch-body{line-height:1.6 !important;}
 body.ff-serif #ch-body{font-family:'Crimson Text',Georgia,serif !important;}
 body.ff-mono #ch-body{font-family:'Space Mono',monospace !important;font-size:.9em !important;}
-body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;}</style>
+body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;}
+/* ══ SWINGING LAMP ══ */
+#page-lamp {
+  position: fixed;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  transform-origin: top center;
+  z-index: 900;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 110px;
+  pointer-events: none;
+  animation: plamp-swing 5s cubic-bezier(.6,0,.38,1) infinite;
+}
+@keyframes plamp-swing {
+  0%   { transform: translateX(-50%) rotate(-18deg); }
+  50%  { transform: translateX(-50%) rotate(18deg);  }
+  100% { transform: translateX(-50%) rotate(-18deg); }
+}
+.plamp-cable {
+  width: 2px;
+  height: 80px;
+  background: #aaa;
+  flex-shrink: 0;
+}
+.plamp-cover {
+  width: 80px;
+  height: 32px;
+  background: #ddd;
+  border-top-left-radius: 50%;
+  border-top-right-radius: 50%;
+  position: relative;
+  z-index: 2;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
+}
+.plamp-in-cover {
+  width: 80px;
+  height: 10px;
+  border-radius: 100%;
+  background: #999;
+  position: relative;
+  z-index: 3;
+  margin-top: -2px;
+}
+.plamp-bulb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  position: absolute;
+  left: 0; right: 0;
+  bottom: -14px;
+  margin: 0 auto;
+  background: #2a2a2a;
+  transition: background 0.4s, box-shadow 0.4s;
+  z-index: 4;
+}
+/* lit state */
+#page-lamp.page-lamp-on .plamp-bulb {
+  background: #ffe566;
+  box-shadow: 0 0 12px 6px rgba(255,220,80,0.8), 0 0 30px 10px rgba(255,180,0,0.4);
+}
+#page-lamp.page-lamp-on .plamp-cover {
+  background: #f5edd5;
+}
+#page-lamp.page-lamp-on .plamp-in-cover {
+  background: #c8b090;
+}
+#page-lamp.page-lamp-on .plamp-cable {
+  background: #ccc;
+}
+
+/* the light cone — triangle hanging below the lamp */
+.plamp-light {
+  width: 0;
+  height: 0;
+  border-left:  50px solid transparent;
+  border-right: 50px solid transparent;
+  border-bottom: 420px solid rgba(255, 200, 80, 0);
+  position: absolute;
+  top: 108px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+  transition: border-bottom-color 0.5s;
+  pointer-events: none;
+}
+#page-lamp.page-lamp-on .plamp-light {
+  border-bottom-color: rgba(255, 200, 80, 0.07);
+}
+
+/* radial glow on page content */
+#page-lamp-overlay {
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0;
+  transition: opacity 0.6s;
+  background: radial-gradient(ellipse 55% 38% at 50% 12%, rgba(255,210,80,0.13) 0%, transparent 100%);
+}
+body.sepia-on #page-lamp-overlay,
+body.plamp-lit #page-lamp-overlay {
+  opacity: 1;
+}
+
+/* shadow that sweeps with the lamp swing */
+.plamp-shadow {
+  position: absolute;
+  top: 530px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 180px;
+  height: 18px;
+  border-radius: 50%;
+  background: rgba(0,0,0,0);
+  filter: blur(8px);
+  pointer-events: none;
+  transition: background 0.5s;
+}
+#page-lamp.page-lamp-on .plamp-shadow {
+  background: rgba(0,0,0,0.35);
+}
+
+/* sepia / dark-mode body tint when lamp is off */
+body:not(.sepia-on):not(.plamp-lit) #page-lamp-overlay {
+  opacity: 0;
+}
+
+/* Hide theme switcher dots — chapters has its own lamp light toggle */
+#sh-theme-switcher { display: none !important; }
+</style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Book","name":"Another Sky","author":{"@type":"Person","name":"Siharu"},"genre":["Psychological Horror","Cosmic Horror"],"description":"A man in Dhaka watches reality slowly drift.","url":"https://siharu.vercel.app/chapters.html"}
   </script>
@@ -687,6 +819,18 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
 </head>
 <body>
 
+
+<!-- ── SWINGING LAMP ── -->
+<div id="page-lamp" class="page-lamp-off">
+  <div class="plamp-cable"></div>
+  <div class="plamp-cover"></div>
+  <div class="plamp-in-cover">
+    <div class="plamp-bulb"></div>
+  </div>
+  <div class="plamp-light"></div>
+  <div class="plamp-shadow"></div>
+</div>
+<div id="page-lamp-overlay"></div>
 <div id="progress-bar"></div>
 
 <!-- ── CHAPTER PICKER OVERLAY ── -->
@@ -1411,7 +1555,15 @@ if (sepiaOn) {
   document.body.style.color = '';
 }
 localStorage.setItem('chapters_sepia', sepiaOn ? '1' : '0');
+syncPageLamp(sepiaOn);
 savePrefs();
+}
+function syncPageLamp(on) {
+const lamp = document.getElementById('page-lamp');
+if (!lamp) return;
+lamp.classList.toggle('page-lamp-on', on);
+lamp.classList.toggle('page-lamp-off', !on);
+document.body.classList.toggle('plamp-lit', on);
 }
 function loadPrefs() {
 try {
@@ -1423,6 +1575,7 @@ if (p.sepia) {
   document.body.style.background = '#fdf6e3';
   document.body.style.color = '#2a1a0a';
   localStorage.setItem('chapters_sepia', '1');
+  syncPageLamp(true);
 }
 fz = typeof p.fz === 'number' ? p.fz : 1;
 applyFz();
