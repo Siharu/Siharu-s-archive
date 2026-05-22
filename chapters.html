@@ -677,135 +677,7 @@ body.ff-serif #ch-body{font-family:'Crimson Text',Georgia,serif !important;}
 body.ff-mono #ch-body{font-family:'Space Mono',monospace !important;font-size:.9em !important;}
 body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;}
 /* ══ SWINGING LAMP ══ */
-#page-lamp {
-  position: fixed;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
-  transform-origin: top center;
-  z-index: 900;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  width: 110px;
-  pointer-events: none;
-  animation: plamp-swing 5s cubic-bezier(.6,0,.38,1) infinite;
-}
-@keyframes plamp-swing {
-  0%   { transform: translateX(-50%) rotate(-18deg); }
-  50%  { transform: translateX(-50%) rotate(18deg);  }
-  100% { transform: translateX(-50%) rotate(-18deg); }
-}
-.plamp-cable {
-  width: 2px;
-  height: 80px;
-  background: #aaa;
-  flex-shrink: 0;
-}
-.plamp-cover {
-  width: 80px;
-  height: 32px;
-  background: #ddd;
-  border-top-left-radius: 50%;
-  border-top-right-radius: 50%;
-  position: relative;
-  z-index: 2;
-  box-shadow: 0 2px 8px rgba(0,0,0,0.5);
-}
-.plamp-in-cover {
-  width: 80px;
-  height: 10px;
-  border-radius: 100%;
-  background: #999;
-  position: relative;
-  z-index: 3;
-  margin-top: -2px;
-}
-.plamp-bulb {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  position: absolute;
-  left: 0; right: 0;
-  bottom: -14px;
-  margin: 0 auto;
-  background: #2a2a2a;
-  transition: background 0.4s, box-shadow 0.4s;
-  z-index: 4;
-}
-/* lit state */
-#page-lamp.page-lamp-on .plamp-bulb {
-  background: #ffe566;
-  box-shadow: 0 0 12px 6px rgba(255,220,80,0.8), 0 0 30px 10px rgba(255,180,0,0.4);
-}
-#page-lamp.page-lamp-on .plamp-cover {
-  background: #f5edd5;
-}
-#page-lamp.page-lamp-on .plamp-in-cover {
-  background: #c8b090;
-}
-#page-lamp.page-lamp-on .plamp-cable {
-  background: #ccc;
-}
-
-/* the light cone — triangle hanging below the lamp */
-.plamp-light {
-  width: 0;
-  height: 0;
-  border-left:  50px solid transparent;
-  border-right: 50px solid transparent;
-  border-bottom: 420px solid rgba(255, 200, 80, 0);
-  position: absolute;
-  top: 108px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 1;
-  transition: border-bottom-color 0.5s;
-  pointer-events: none;
-}
-#page-lamp.page-lamp-on .plamp-light {
-  border-bottom-color: rgba(255, 200, 80, 0.07);
-}
-
-/* radial glow on page content */
-#page-lamp-overlay {
-  position: fixed;
-  top: 0; left: 0; right: 0; bottom: 0;
-  pointer-events: none;
-  z-index: 0;
-  opacity: 0;
-  transition: opacity 0.6s;
-  background: radial-gradient(ellipse 55% 38% at 50% 12%, rgba(255,210,80,0.13) 0%, transparent 100%);
-}
-body.sepia-on #page-lamp-overlay,
-body.plamp-lit #page-lamp-overlay {
-  opacity: 1;
-}
-
-/* shadow that sweeps with the lamp swing */
-.plamp-shadow {
-  position: absolute;
-  top: 530px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 180px;
-  height: 18px;
-  border-radius: 50%;
-  background: rgba(0,0,0,0);
-  filter: blur(8px);
-  pointer-events: none;
-  transition: background 0.5s;
-}
-#page-lamp.page-lamp-on .plamp-shadow {
-  background: rgba(0,0,0,0.35);
-}
-
-/* sepia / dark-mode body tint when lamp is off */
-body:not(.sepia-on):not(.plamp-lit) #page-lamp-overlay {
-  opacity: 0;
-}
-
-/* Hide theme switcher dots — chapters has its own lamp light toggle */
+/* Hide theme switcher dots — chapters uses its own sepia toggle */
 #sh-theme-switcher { display: none !important; }
 </style>
   <script type="application/ld+json">
@@ -820,17 +692,7 @@ body:not(.sepia-on):not(.plamp-lit) #page-lamp-overlay {
 <body>
 
 
-<!-- ── SWINGING LAMP ── -->
-<div id="page-lamp" class="page-lamp-off">
-  <div class="plamp-cable"></div>
-  <div class="plamp-cover"></div>
-  <div class="plamp-in-cover">
-    <div class="plamp-bulb"></div>
-  </div>
-  <div class="plamp-light"></div>
-  <div class="plamp-shadow"></div>
-</div>
-<div id="page-lamp-overlay"></div>
+
 <div id="progress-bar"></div>
 
 <!-- ── CHAPTER PICKER OVERLAY ── -->
@@ -1178,36 +1040,57 @@ const SB_URL = 'https://srxppxenkasomlrgyavr.supabase.co';
 const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNyeHBweGVua2Fzb21scmd5YXZyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ2ODAyMTYsImV4cCI6MjA5MDI1NjIxNn0.fRW8MHGEWb4E3XIp-zX3Hxgi2IFZ6H10YQKD8DrXgWQ';
 // Use sb created by config.js if available, otherwise create our own once supabase CDN is ready
 let sb = window.sb || null;
-if (!sb) {
-  if (window.supabase) {
-    sb = window.supabase.createClient(SB_URL, SB_KEY);
-    window.sb = sb;
-  }
+if (!sb && window.supabase) {
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  window.sb = sb;
 }
 const qp = new URLSearchParams(location.search);
 let storyId = qp.get('story') || 'another-sky';
 let chapters = [], curIdx = -1, editId = null, ibCount = 0, fz = 1;
 let isFlipping = false;
 const STORY_NAMES = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
+async function _waitForSupabase() {
+  // If already ready, return immediately — avoids missing a fired event
+  if (window.sb) return window.sb;
+  if (window.supabase && (window.SB_URL || SB_URL)) {
+    const client = window.supabase.createClient(window.SB_URL || SB_URL, window.SB_KEY || SB_KEY);
+    window.sb = client;
+    return client;
+  }
+  // config.js may have already fired before we got here; check its flag
+  if (window.SUPABASE_URL) {
+    const client = window.supabase
+      ? window.supabase.createClient(window.SUPABASE_URL, window.SB_KEY || SB_KEY)
+      : null;
+    if (client) { window.sb = client; return client; }
+  }
+  // Otherwise wait for the event, with a 7s hard timeout
+  return new Promise(resolve => {
+    const done = () => resolve(window.sb || null);
+    window.addEventListener('supabase-config-ready', () => {
+      if (!window.sb && window.supabase) {
+        window.sb = window.supabase.createClient(
+          window.SB_URL || SB_URL, window.SB_KEY || SB_KEY
+        );
+      }
+      resolve(window.sb || null);
+    }, { once: true });
+    window.addEventListener('supabase-config-failed', done, { once: true });
+    setTimeout(done, 7000);
+  });
+}
 async function _initChaptersPage() {
 (function trackChapterVisit() {
 const key = '_ch_vc';
 const n = parseInt(localStorage.getItem(key) || '0') + 1;
 localStorage.setItem(key, String(n));
 })();
-// Wait for config.js to finish if sb isn't ready yet
-if (!sb || !window.sb) {
-  await new Promise(resolve => {
-    window.addEventListener('supabase-config-ready', resolve, { once: true });
-    window.addEventListener('supabase-config-failed', resolve, { once: true });
-    // Safety: resolve after 6s regardless
-    setTimeout(resolve, 6000);
-  });
-  sb = window.sb;
-  if (!sb && window.supabase) {
-    sb = window.supabase.createClient(SB_URL, SB_KEY);
-    window.sb = sb;
-  }
+// Ensure supabase client is ready before proceeding
+sb = await _waitForSupabase();
+// Last-resort: build client directly with hardcoded keys
+if (!sb && window.supabase) {
+  sb = window.supabase.createClient(SB_URL, SB_KEY);
+  window.sb = sb;
 }
 if (!sb) { console.error('[chapters] Supabase client unavailable — chapters cannot load.'); return; }
 autoDetect();
@@ -1226,8 +1109,10 @@ function syncSels() {
 }
 function setLabel() {
 const n = STORY_NAMES[storyId] || storyId.toUpperCase();
-document.getElementById('sb-title').textContent = n;
-document.getElementById('story-label').textContent = n;
+const sbTitle = document.getElementById('sb-title');
+const storyLbl = document.getElementById('story-label');
+if (sbTitle) sbTitle.textContent = n;
+if (storyLbl) storyLbl.textContent = n;
 document.title = n + ' — Siharu Archives';
 }
 async function switchStory(id) {
