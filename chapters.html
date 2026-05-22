@@ -87,19 +87,29 @@ transition:background .5s,color .5s;
 .sb-title{font-family:'Anton',sans-serif;font-size:.85rem;color:var(--red);letter-spacing:2px;padding:10px 14px 6px;}
 .sb-list{flex:1;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#330000 transparent;}
 .ch-btn{
-display:block;width:100%;padding:9px 14px;
+display:block;width:100%;padding:10px 14px;
 background:transparent;border:none;border-bottom:1px solid var(--brd);
-border-left:3px solid transparent;color:#442222;
+border-left:3px solid transparent;color:#5a2e2e;
 text-align:left;font-family:'Space Mono',monospace;
-font-size:.42rem;cursor:pointer;letter-spacing:1px;transition:.15s;
+font-size:0.62rem;cursor:pointer;letter-spacing:0.5px;transition:.15s;
+line-height:1.4;
 }
 :root[data-theme="sepia"] .ch-btn{color:#553333;}
-.ch-btn:hover{color:#880000;background:rgba(100,0,0,.06);border-left-color:#440000;}
+.ch-btn:hover{color:#aa2222;background:rgba(100,0,0,.07);border-left-color:#550000;}
 :root[data-theme="sepia"] .ch-btn:hover{color:#8b4444;background:rgba(139,0,0,.08);border-left-color:#660000;}
-.ch-btn.active{color:var(--red);background:rgba(200,0,0,.05);border-left-color:var(--red);}
-.ch-num{font-size:.33rem;color:#330000;display:block;margin-bottom:2px;letter-spacing:2px;}
+.ch-btn.active{color:var(--red);background:rgba(200,0,0,.06);border-left-color:var(--red);}
+.ch-num{font-size:0.48rem;color:#3a1010;display:block;margin-bottom:3px;letter-spacing:2px;}
 :root[data-theme="sepia"] .ch-num{color:#886655;}
-.sb-empty{padding:14px;font-size:.4rem;color:#1a0000;letter-spacing:1px;line-height:2;}
+.ch-readtime{font-size:0.38rem;color:#2a0808;display:block;margin-top:2px;letter-spacing:1px;opacity:0.7;}
+:root[data-theme="sepia"] .ch-readtime{color:#9a7755;}
+.sb-empty{padding:14px;font-size:0.6rem;color:#2a0808;letter-spacing:1px;line-height:2;}
+:root[data-theme="sepia"] .sb-empty{color:#8b7355;}
+/* Sidebar loading skeleton */
+.sb-skeleton{padding:10px 14px;border-bottom:1px solid var(--brd);}
+.sb-skel-line{height:7px;background:rgba(100,0,0,.08);border-radius:2px;margin-bottom:5px;animation:skelPulse 1.4s ease-in-out infinite;}
+.sb-skel-line.w60{width:60%;}
+.sb-skel-line.w85{width:85%;}
+@keyframes skelPulse{0%,100%{opacity:.4;}50%{opacity:.8;}}
 :root[data-theme="sepia"] .sb-empty{color:#8b7355;}
 #main{
 flex:1;min-width:0;max-width:720px;margin:0 auto;
@@ -235,8 +245,9 @@ margin-top:4px;
 :root[data-theme="sepia"] #ph-resume{border-color:#c8b090;color:#660000;}
 #ph-resume .ph-resume-label{font-size:.32rem;opacity:0.55;display:block;margin-bottom:1px;}
 .ch-nav{display:flex;gap:10px;margin-top:48px;padding-top:20px;border-top:1px solid var(--brd);}
+.ch-key-hint{font-family:'Space Mono',monospace;font-size:0.42rem;color:#1e0808;letter-spacing:2px;text-align:center;margin-top:10px;opacity:0.5;}
 .nav-btn{
-flex:1;padding:10px 8px;background:transparent;border:1px solid var(--brd);
+flex:1;padding:10px 8px;min-height:44px;background:transparent;border:1px solid var(--brd);
 color:var(--dred);font-family:'Space Mono',monospace;font-size:.42rem;
 cursor:pointer;letter-spacing:1px;transition:.2s;
 }
@@ -247,9 +258,16 @@ body.fs1 #ch-body{font-size:1.12rem;}
 body.fs2 #ch-body{font-size:1.32rem;}
 body.fs3 #ch-body{font-size:1.55rem;}
 #mob-bar{display:none;padding:8px 12px;background:var(--sb);border-bottom:1px solid var(--brd);gap:8px;align-items:center;}
-#mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:.48rem;padding:8px;outline:none;-webkit-appearance:none;}
+#mob-bar select{flex:1;background:var(--sb);border:1px solid var(--brd);color:var(--red);font-family:'Space Mono',monospace;font-size:0.75rem;padding:10px 8px;min-height:44px;outline:none;-webkit-appearance:none;}
 @media(max-width:700px){#sidebar{display:none;}#mob-bar{display:flex;}}
 @media(min-width:701px){#mob-bar{display:none !important;}}
+@media(max-width:700px){
+  .nav-btn{font-size:0.7rem;padding:14px 8px;}
+  .ch-key-hint{display:none;}
+  #ch-body{font-size:1.05rem !important;line-height:1.85 !important;}
+  .ch-title{font-size:clamp(1.4rem,6vw,2rem) !important;}
+  #main{padding:20px 18px 80px;padding-bottom:max(80px,env(safe-area-inset-bottom,80px));}
+}
 /* Entity contact button — now inside ⚙EDIT panel */
 #sb-entity-btn{
 display:block;width:100%;
@@ -439,7 +457,7 @@ color:var(--bg);
 #reader-opts-btn{
 position:fixed;
 top:calc(var(--header-h,76px) + 10px);
-right:84px;
+right:16px;
 z-index:350;
 background:rgba(0,0,0,.88);
 border:1px solid #330000;
@@ -454,14 +472,15 @@ border-radius:3px;
 }
 :root[data-theme="sepia"] #reader-opts-btn{background:rgba(253,246,227,.95);border-color:#c0a870;color:#886644;}
 #reader-opts-btn:hover{border-color:var(--red);color:var(--red);}
-@media(max-width:700px){#reader-opts-btn{right:84px;top:calc(var(--header-h,76px)+10px);}}
 #reader-opts-panel{
 display:none;
 position:fixed;
 top:calc(var(--header-h,76px) + 48px);
-right:80px;
+right:12px;
 z-index:500;
-width:240px;
+width:min(240px,calc(100vw - 24px));
+max-height:calc(100vh - var(--header-h,76px) - 60px);
+overflow-y:auto;
 background:rgba(3,0,0,.97);
 border:1px solid #330000;
 border-top:2px solid #880000;
@@ -677,8 +696,11 @@ body.ff-serif #ch-body{font-family:'Crimson Text',Georgia,serif !important;}
 body.ff-mono #ch-body{font-family:'Space Mono',monospace !important;font-size:.9em !important;}
 body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;}
 /* ══ SWINGING LAMP ══ */
-/* Hide theme switcher dots — chapters uses its own sepia toggle */
+/* Hide shell lamp & theme switcher — chapters has no lamp toggle now */
+#sh-lamp { display: none !important; }
 #sh-theme-switcher { display: none !important; }
+/* Hide news ticker — too distracting on the reading page */
+#news-ticker-wrap, .news-ticker-wrap { display: none !important; }
 </style>
   <script type="application/ld+json">
   {"@context":"https://schema.org","@type":"Book","name":"Another Sky","author":{"@type":"Person","name":"Siharu"},"genre":["Psychological Horror","Cosmic Horror"],"description":"A man in Dhaka watches reality slowly drift.","url":"https://siharu.vercel.app/chapters.html"}
@@ -837,6 +859,17 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
 
   <hr class="ro-divider">
 
+  <div class="ro-section-lbl">APPEARANCE</div>
+  <div class="ro-toggle-row">
+    <span class="ro-label">SEPIA MODE</span>
+    <label class="ro-toggle">
+      <input type="checkbox" id="ro-sepia" onchange="toggleSepia()">
+      <span class="ro-track"></span>
+    </label>
+  </div>
+
+  <hr class="ro-divider">
+
   <div class="ro-section-lbl">DIMENSIONAL CONTACT</div>
   <button id="sb-entity-btn" onclick="openEntityChat(); toggleReaderOpts();" title="Contact dimensional survivor" style="width:100%;padding:9px 10px;background:transparent;border:1px solid #331100;color:#664400;font-family:'Space Mono',monospace;font-size:.38rem;cursor:pointer;letter-spacing:1px;transition:.15s;text-align:left;margin-top:4px;"><span id="dim-glitch-num" style="font-family:'Space Mono',monospace;letter-spacing:1px;"></span> 📡 DIMENSIONAL CONTACT</button>
 </div>
@@ -885,6 +918,7 @@ body.ff-sans #ch-body{font-family:system-ui,-apple-system,sans-serif !important;
               <button class="nav-btn" id="prev-btn" onclick="go(-1)" aria-label="Go to previous chapter">← PREVIOUS</button>
               <button class="nav-btn" id="next-btn" onclick="go(1)" aria-label="Go to next chapter">NEXT →</button>
             </div>
+            <div class="ch-key-hint">← → ARROW KEYS TO NAVIGATE</div>
           </div>
         </div>
 
@@ -1023,7 +1057,7 @@ The image will appear exactly where you place the tag."></textarea>
     </div>
   </div>
 </div>
-<script src="ticker.js" defer></script>
+
 <script src="chapters-music-autoload.js" defer></script>
 <script src="world.js" defer></script>
 <script>function _h(s) { return [...s].reduce((h,c) => ((h<<5)-h+c.charCodeAt(0))|0, 0); }
@@ -1049,6 +1083,24 @@ let storyId = qp.get('story') || 'another-sky';
 let chapters = [], curIdx = -1, editId = null, ibCount = 0, fz = 1;
 let isFlipping = false;
 const STORY_NAMES = { 'another-sky': 'ANOTHER SKY', 'simulunas': 'SIMULUNAS' };
+// Support both ?story=&ch= AND /chapters/1 or /chapters/another-sky/2 paths
+(function parsePathRoute() {
+  const parts = location.pathname.replace(/^\/+|\/+$/g, '').split('/');
+  const chapIdx = parts.indexOf('chapters');
+  if (chapIdx === -1) return;
+  const rest = parts.slice(chapIdx + 1);
+  if (!rest.length) return;
+  // /chapters/another-sky/3 — first segment is story id (non-numeric)
+  if (rest.length >= 2 && isNaN(parseInt(rest[0]))) {
+    if (!qp.get('story')) storyId = rest[0];
+    if (!qp.get('ch') && !isNaN(parseInt(rest[1]))) {
+      qp.set('ch', String(parseInt(rest[1]) - 1)); // 1-based -> 0-based index
+    }
+  // /chapters/3
+  } else if (rest.length >= 1 && !isNaN(parseInt(rest[0]))) {
+    if (!qp.get('ch')) qp.set('ch', String(parseInt(rest[0]) - 1));
+  }
+})();
 async function _waitForSupabase() {
   // If already ready, return immediately — avoids missing a fired event
   if (window.sb) return window.sb;
@@ -1122,12 +1174,26 @@ document.getElementById('ch-content').style.display = 'none';
 await loadChapters();
 }
 async function loadChapters() {
+renderSidebarLoading();
 const { data, error } = await sb.from('chapters').select('*')
 .eq('story_id', storyId).order('chapter_num', { ascending: true });
-if (error) { console.error('Load error:', error); chapters = []; }
-else chapters = data || [];
+if (error) {
+  console.error('Load error:', error);
+  chapters = [];
+  const list = document.getElementById('ch-list');
+  if (list) list.innerHTML = '<div class="sb-empty">⚠ SIGNAL LOST<br>Could not load chapters.</div>';
+  return;
+}
+chapters = data || [];
 renderSidebar();
 populateEditSel();
+}
+function renderSidebarLoading() {
+const list = document.getElementById('ch-list');
+if (!list) return;
+list.innerHTML = Array(5).fill(0).map(() =>
+  `<div class="sb-skeleton"><div class="sb-skel-line w60"></div><div class="sb-skel-line w85"></div></div>`
+).join('');
 }
 function renderSidebar() {
 const list = document.getElementById('ch-list');
@@ -1136,9 +1202,11 @@ list.innerHTML = '';
 mob.innerHTML = '<option value="">CHAPTER...</option>';
 if (!chapters.length) { list.innerHTML = '<div class="sb-empty">No chapters yet.</div>'; return; }
 chapters.forEach((ch, i) => {
+const words = (ch.content || '').split(/\s+/).filter(Boolean).length;
+const mins = Math.max(1, Math.round(words / 200));
 const b = document.createElement('button');
 b.className = 'ch-btn';
-b.innerHTML = `<span class="ch-num">CHAPTER ${ch.chapter_num}</span>${ch.title}`;
+b.innerHTML = `<span class="ch-num">CHAPTER ${String(ch.chapter_num).padStart(2,'0')}</span>${ch.title}<span class="ch-readtime">~${mins} MIN READ</span>`;
 b.onclick = () => openChapterPicker(i);
 list.appendChild(b);
 const o = document.createElement('option');
@@ -1201,11 +1269,11 @@ const paras = containerEl.querySelectorAll('p');
 paras.forEach((p, i) => {
 p.style.opacity = '0';
 p.style.transform = 'translateY(5px)';
-p.style.transition = 'opacity 0.4s ease, transform 0.4s ease';
+p.style.transition = 'opacity 0.35s ease, transform 0.35s ease';
 setTimeout(() => {
 p.style.opacity = '1';
 p.style.transform = 'translateY(0)';
-}, 40 + i * 70);
+}, Math.min(40 + i * 50, 400)); // cap at 400ms so long chapters don't drag
 });
 }
 function renderChapterBody(ch, body) {
@@ -1292,7 +1360,6 @@ isFlipping = false;
 window.scrollTo({ top: 0, behavior: 'smooth' });
 }, 360);
 }, 360);
-}
 function applyChapter(idx, ch) {
 curIdx = idx;
 try { localStorage.setItem('_ch_last_' + storyId, String(idx)); } catch(e) {}
@@ -1309,6 +1376,14 @@ document.getElementById('prev-btn').disabled = idx <= 0;
 document.getElementById('next-btn').disabled = idx >= chapters.length - 1;
 document.querySelectorAll('.ch-btn').forEach((b,i) => b.classList.toggle('active', i === idx));
 const mob = document.getElementById('mob-ch'); if(mob) mob.value = idx;
+// Update URL to clean path: /chapters/another-sky/1
+try {
+  const chNum = ch.chapter_num || (idx + 1);
+  const cleanPath = storyId === 'another-sky'
+    ? `/chapters/${chNum}`
+    : `/chapters/${storyId}/${chNum}`;
+  history.replaceState(null, '', cleanPath);
+} catch(e) {}
 window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function applyChapterSilent(idx, ch) {
@@ -1351,6 +1426,24 @@ if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 if (e.key === 'ArrowRight' || e.key === 'ArrowDown') go(1);
 else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') go(-1);
 });
+// Swipe gestures for mobile chapter navigation
+(function initSwipe() {
+let _tx = 0, _ty = 0;
+document.addEventListener('touchstart', e => {
+  const t = e.touches[0];
+  _tx = t.clientX; _ty = t.clientY;
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (document.querySelector('.modal.open')) return;
+  const t = e.changedTouches[0];
+  const dx = t.clientX - _tx;
+  const dy = t.clientY - _ty;
+  // Only fire if horizontal swipe dominates and travels >50px
+  if (Math.abs(dx) < 50 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+  if (dx < 0) go(1);   // swipe left → next chapter
+  else go(-1);          // swipe right → prev chapter
+}, { passive: true });
+})();
 function initReadingProgress() {
 window.addEventListener('scroll', () => {
 const doc = document.documentElement;
@@ -1403,6 +1496,7 @@ if (btn) btn.classList.toggle('active', readerOpts.width === w);
 const j = document.getElementById('ro-justify'); if(j) j.checked = readerOpts.justify;
 const f = document.getElementById('ro-focus'); if(f) f.checked = readerOpts.focus;
 const fl = document.getElementById('ro-flip'); if(fl) fl.checked = readerOpts.flip;
+const sep = document.getElementById('ro-sepia'); if(sep) sep.checked = !!sepiaOn;
 const ls = document.getElementById('ls-slider'); if(ls) ls.value = readerOpts.letterSpacing;
 const lv = document.getElementById('ls-val'); if(lv) lv.textContent = readerOpts.letterSpacing;
 }
@@ -1461,6 +1555,7 @@ if (p.sepia) {
   document.body.style.color = '#2a1a0a';
   localStorage.setItem('chapters_sepia', '1');
   syncPageLamp(true);
+  const sep = document.getElementById('ro-sepia'); if(sep) sep.checked = true;
 }
 fz = typeof p.fz === 'number' ? p.fz : 1;
 applyFz();
