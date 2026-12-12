@@ -1,326 +1,351 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- ═══ SIHARU UNIFIED SHELL — must load in this exact order ═══ -->
-  <!-- 1. Shell: applies theme before paint, no flash -->
-  <script src="siharu-shell.js"></script>
-  <!-- 2. Core styles: theme vars, resets, shared components -->
-  <link rel="stylesheet" href="siharu-core.css">
-  <!-- 3. Responsive overrides -->
-  <link rel="stylesheet" href="siharu-mobile.css">
-  <!-- 4. Fonts (unified across all pages) -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Exhibition Gallery — SIHARU</title>
+  <meta name="description" content="Complete visual exhibition of 18 archival plates from SIHARU — rendered with WebGL shader planes and shared-element FLIP transitions.">
+  <meta property="og:title" content="Exhibition Gallery — SIHARU">
+  <meta property="og:description" content="Complete visual exhibition of 18 archival plates from SIHARU.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#f4f2ee">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Anton&family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700&family=IBM+Plex+Mono:wght@300;400;500&family=Share+Tech+Mono&family=Orbitron:wght@400;600;700;900&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&family=UnifrakturMaguntia&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
-  <!-- 5. Supabase -->
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-  <!-- 6. Config -->
-  <script src="config.js"></script>
-  <!-- 7. WNCORE bridge (reads ?sig= ARG token) -->
-  <script src="wncore-bridge.js"></script>
-  <!-- 8. Console lore (DevTools ARG breadcrumbs) -->
-  <script src="console-lore.js"></script>
-  <!-- 9. Page fade transitions -->
-  <script src="transitions.js"></script>
-  <!-- 10. Mobile sensor/touch JS -->
-  <script src="mobile-universal.js"></script>
-  <!-- ════════════════════════════════════════════════════════ -->
-  <!-- SHELL: must be first — applies theme before paint -->
-<!-- CORE STYLES -->
-<!-- FONTS (unified) -->
-<!-- SUPABASE + CONFIG -->
-<!-- ARG LAYER -->
-<!-- MOBILE SENSORS -->
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="description" content="Visual archive — SIHARU. Subspace Interlink Harmonic Archive &amp; Relay Utility. Image records from the Blank Zone period.">
-  <meta property="og:title" content="SIHARU — Visual Archive">
-  <meta property="og:description" content="Recovered imagery. Post-Blank Zone documentation. Handle with care.">
-  <meta property="og:image" content="https://siharu.vercel.app/images/Retrotv.png">
-  <meta property="og:url" content="https://siharu.vercel.app/gallery.html">
-  <meta name="twitter:card" content="summary_large_image">
-<title>SHIHARU | Archive</title>
-<link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="gallery.css">
-<script src="performance.js"></script>
-<script src="accessibility.js"></script>
-</head>
-<body class="fade-in">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
-<div class="scan-line-overlay"></div>
+  <link rel="stylesheet" href="/vendor/lenis/lenis.css">
+  <link rel="stylesheet" href="/lusion.css">
 
-<!-- CONNECTING OVERLAY -->
-<div id="boot"><div style="font-family:var(--font-mono,'Space Mono',monospace);text-align:center;line-height:1.8;">&gt; SIGNAL LOCK: 88.7 FM<br>&gt; AUTHENTICATING NODE-09...<br>&gt; VISUAL ARCHIVE: DECRYPTING...</div></div>
-
-<main id="archive">
-  <div class="archive-header">
-    <h3 id="gallery-update-log">[UPDATE_LOG: LOADING...]</h3>
-  </div>
-
-  <!-- Gallery renders here — populated by JS from Supabase or static fallback -->
-  <div class="masonry-grid" id="gallery-grid">
-    <div class="gallery-loading" style="grid-column:1/-1;text-align:center;padding:60px 0;font-family:var(--font-mono,monospace);color:#666;font-size:11px;letter-spacing:2px;">
-      // RETRIEVING ARCHIVE DATA...<br><br>
-      <span style="opacity:0.4">signal: 88.7 FM</span>
-    </div>
-  </div>
-</main>
-
-<footer id="about">
-  <div class="about-container">
-    <p class="status-code">BROWSE_MODE: ENABLED</p>
-    <a href="index.html" class="back-link">BACK_TO_HOME</a>
-  </div>
-</footer>
-
-<!-- FULLSCREEN IMAGE VIEWER -->
-<div id="fullscreen-viewer">
-  <img src="" alt="">
-  <div class="viewer-caption" id="viewer-caption"></div>
-  <span class="close-viewer">✕</span>
-</div>
-
-<script src="main.js"></script>
-<script>
-// ════════════════════════════════════════════════
-// GALLERY — Supabase-first, static fallback
-// Reads from `gallery` table: { id, path, title, caption }
-// Falls back to STATIC_GALLERY if Supabase unavailable
-// ════════════════════════════════════════════════
-
-const STATIC_GALLERY = [
-  { path:'images/Dawning sunset.png',    title:'DAWNING SUNSET',        caption:'' },
-  { path:'images/death in the morning.png', title:'DEATH IN THE MORNING', caption:'' },
-  { path:'images/dream.png',             title:'DREAM',                 caption:'' },
-  { path:'images/ever lasting paradise 2.png', title:'EVER LASTING PARADISE 2', caption:'' },
-  { path:'images/happy birthday kat.png',title:'HAPPY BIRTHDAY KAT',    caption:'' },
-  { path:'images/hard life.png',         title:'HARD LIFE',             caption:'' },
-  { path:'images/her view.png',          title:'HER VIEW',              caption:'' },
-  { path:'images/mindspace.png',         title:'MINDSPACE',             caption:'' },
-  { path:'images/Murmuration.png',       title:'MURMURATION',           caption:'' },
-  { path:'images/Nibius.png',            title:'NIBIUS',                caption:'' },
-  { path:'images/primo.png',             title:'PRIMO',                 caption:'' },
-  { path:'images/scroching.png',         title:'SCROCHING',             caption:'' },
-  { path:'images/serphiric bloom.png',   title:'SERPHIRIC BLOOM',       caption:'' },
-  { path:'images/strangers.png',         title:'STRANGERS',             caption:'' },
-  { path:'images/The stranges dreams.png', title:'THE STRANGE DREAMS',  caption:'' },
-];
-
-function buildGalleryCards(items) {
-  const grid = document.getElementById('gallery-grid');
-  if (!grid) return;
-  if (!items || items.length === 0) {
-    grid.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:60px 0;font-family:monospace;color:#666;font-size:11px;letter-spacing:2px;">// NO TRANSMISSIONS FOUND</div>';
-    return;
-  }
-  grid.innerHTML = items.map(item => `
-    <div class="art-card" data-caption="${(item.caption||'').replace(/"/g,'&quot;')}">
-      <img src="${item.path}" alt="${item.title}" loading="lazy">
-      <span>${item.title}</span>
-      ${item.caption ? `<div class="art-caption">${item.caption}</div>` : ''}
-    </div>
-  `).join('');
-
-  // Update log timestamp
-  const logEl = document.getElementById('gallery-update-log');
-  if (logEl) {
-    const now = new Date();
-    const dateStr = `${String(now.getDate()).padStart(2,'0')}/${String(now.getMonth()+1).padStart(2,'0')}/${now.getFullYear()}`;
-    logEl.textContent = `[UPDATE_LOG: LAST SYNC ${dateStr} — ${items.length} ENTRIES]`;
-  }
-
-  attachGalleryListeners();
-  
-  // Glitch UPDATE_LOG header randomly
-  setInterval(() => {
-    const logEl = document.getElementById('gallery-update-log');
-    if (logEl && Math.random() > 0.85) {
-      const originalText = logEl.textContent;
-      logEl.textContent = '█▓▒░ [CORRUPTED] ░▒▓█';
-      setTimeout(() => logEl.textContent = originalText, 80);
-    }
-  }, 7000 + Math.random() * 8000);
-}
-
-function attachGalleryListeners() {
-  const viewer = document.getElementById('fullscreen-viewer');
-  if (!viewer) return;
-  const viewerImg  = viewer.querySelector('img');
-  const viewerCap  = document.getElementById('viewer-caption');
-  const closeBtn   = viewer.querySelector('.close-viewer');
-
-  document.querySelectorAll('.art-card').forEach(card => {
-    card.addEventListener('click', () => {
-      const src     = card.querySelector('img').src;
-      const caption = card.getAttribute('data-caption') || '';
-      viewerImg.src = src;
-      if (viewerCap) viewerCap.textContent = caption;
-      viewer.classList.add('visible');
-      viewerImg.style.transform = 'scale(0.9)';
-      setTimeout(() => viewerImg.style.transform = 'scale(1)', 50);
-    });
-  });
-
-  if (closeBtn) {
-    closeBtn.addEventListener('click', () => {
-      viewer.classList.remove('visible');
-      viewer.querySelector('img').style.transform = 'scale(0.9)';
-    });
-  }
-  viewer.addEventListener('click', e => {
-    if (e.target === viewer) viewer.querySelector('.close-viewer').click();
-  });
-
-  // Random glitch on cards
-  document.querySelectorAll('.art-card img').forEach(img => {
-    setInterval(() => {
-      const g = Math.random() > 0.5 ? 'glitchShift' : 'glitchSlide';
-      img.style.animation = `${g} 0.3s ease-in-out 1`;
-      setTimeout(() => img.style.animation = '', 300);
-    }, 3000 + Math.random() * 4000);
-  });
-  document.querySelectorAll('.art-card').forEach(el => {
-    el.addEventListener('click', () => {
-      el.classList.add('glitch');
-      setTimeout(() => el.classList.remove('glitch'), 250);
-    });
-  });
-}
-
-async function loadGalleryFromSupabase() {
-  try {
-    // Wait for Supabase client to be ready (config.js initialises window.sb)
-    if (!window.sb) throw new Error('no supabase');
-    const { data, error } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
-    if (error || !data || data.length === 0) throw new Error('empty');
-    buildGalleryCards(data);
-  } catch (e) {
-    // Silent fallback to static list
-    buildGalleryCards(STATIC_GALLERY);
-  }
-}
-
-// --- BOOT OVERLAY + INIT ---
-window.addEventListener('load', () => {
-  const boot = document.getElementById('boot');
-  if (boot) {
-    setTimeout(() => {
-      boot.style.opacity = '0';
-      setTimeout(() => boot.style.display = 'none', 500);
-    }, 1500);
-  }
-  // Small delay to let config.js/Supabase init
-  setTimeout(loadGalleryFromSupabase, 400);
-});
-</script>
-<script src="gallery-protection.js"></script>
-
-<!-- UNIVERSAL THEME SYNC -->
-<script>
-function syncGlobalTheme() {
-  const theme = parseInt(document.documentElement.getAttribute('data-theme')) || 1;
-  if (theme > 1) {
-    document.body.classList.add('light-mode');
-  } else {
-    document.body.classList.remove('light-mode');
-  }
-}
-window.addEventListener('DOMContentLoaded', syncGlobalTheme);
-const observer = new MutationObserver(syncGlobalTheme);
-observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
-</script>
-<script src="clearance.js"></script>
-<script src="lunas-engine-patches.js"></script>
-<!-- MERGED: gallery-sync.js -->
-<script>
-// Gallery sync — dynamic loading from Supabase
-async function loadGalleryDynamic() {
-  try {
-    if (!window.sb) {
-      console.warn('[GallerySync] Supabase not ready yet');
-      return;
-    }
-
-    const { data, error } = await window.sb.from('gallery').select('*').order('created_at', { ascending: true });
-
-    if (error) {
-      console.warn('[GallerySync] Error loading gallery:', error.message);
-      return;
-    }
-
-    if (!data || data.length === 0) {
-      console.log('[GallerySync] No gallery items in database');
-      renderStaticGallery();
-      return;
-    }
-
-    renderDynamicGallery(data);
-  } catch (e) {
-    console.error('[GallerySync] Error:', e.message);
-    renderStaticGallery();
-  }
-}
-
-function renderDynamicGallery(galleryItems) {
-  const grid = document.querySelector('.masonry-grid');
-  if (!grid) return;
-
-  grid.innerHTML = galleryItems.map(item => `
-    <div class="art-card" data-id="${item.id}">
-      <img src="${item.path}" alt="${item.title}" loading="lazy" onerror="this.style.display='none'"/>
-      <span>${item.title}</span>
-    </div>
-  `).join('');
-
-  setupGalleryViewers();
-}
-
-function renderStaticGallery() {
-  console.log('[GallerySync] Using fallback static gallery');
-}
-
-function setupGalleryViewers() {
-  document.querySelectorAll('.art-card').forEach(card => {
-    card.style.cursor = 'pointer';
-    card.addEventListener('click', () => {
-      const img = card.querySelector('img');
-      if (img && img.src) {
-        const viewer = document.getElementById('fullscreen-viewer');
-        if (viewer) {
-          const viewerImg = viewer.querySelector('img');
-          if (viewerImg) {
-            viewerImg.src = img.src;
-            viewerImg.alt = img.alt;
-            viewer.style.display = 'flex';
-          }
-        }
+  <script>
+    window.__siharuStudioEngine = true;
+  </script>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "/vendor/three/build/three.module.js",
+        "three/addons/": "/vendor/three/examples/jsm/"
       }
-    });
-  });
+    }
+  </script>
+</head>
+<body data-page="gallery" class="is-white-bg">
+  <!-- Persistent Continuous WebGL Stage (Layer 0) -->
+  <div id="webgl-stage" aria-hidden="true"></div>
 
-  const closeBtn = document.querySelector('.close-viewer');
-  const viewer = document.getElementById('fullscreen-viewer');
-  if (closeBtn && viewer) {
-    closeBtn.addEventListener('click', () => {
-      viewer.style.display = 'none';
-    });
-    viewer.addEventListener('click', (e) => {
-      if (e.target === viewer) viewer.style.display = 'none';
-    });
-  }
-}
+  <!-- CSS Digit-Column Odometer Preloader -->
+  <div id="preloader" aria-hidden="true">
+    <span class="preloader-wordmark">SIHARU</span>
+    <div class="odometer">
+      <div class="odometer-col">
+        <div class="odometer-strip" id="odo-hundreds">
+          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+        </div>
+      </div>
+      <div class="odometer-col">
+        <div class="odometer-strip" id="odo-tens">
+          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+        </div>
+      </div>
+      <div class="odometer-col">
+        <div class="odometer-strip" id="odo-ones">
+          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
+        </div>
+      </div>
+      <span class="odometer-pct">%</span>
+    </div>
+  </div>
 
-document.addEventListener('DOMContentLoaded', () => {
-  loadGalleryDynamic();
-});
+  <!-- Inline SVG Custom Cursor (Desktop Fine Pointer) -->
+  <div id="cursor-svg-wrap" aria-hidden="true">
+    <svg id="cursor-svg" viewBox="0 0 48 48">
+      <circle id="cursor-ring-circle" cx="24" cy="24" r="16"></circle>
+      <circle id="cursor-center-dot" cx="24" cy="24" r="2.2"></circle>
+      <text id="cursor-label-text" x="24" y="24">View</text>
+    </svg>
+  </div>
 
-window.addEventListener('supabase-config-ready', loadGalleryDynamic);
-</script>
-  <!-- ARG atmosphere — deferred so they don't block render -->
-  <script src="wrongness.js" defer></script>
-  <script src="abi-m0.js" defer></script>
+  <!-- Strict 3-Zone Top Header -->
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a href="/" class="brand-mark">SIHARU</a>
 
-  <script src="anime.min.js"></script>
-  <script src="siharu-anime.js" defer></script>
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" class="site-nav-link">Overview</a>
+        <a href="/#manifesto" class="site-nav-link">Chronicle</a>
+        <a href="/#sequence" class="site-nav-link">Sequence</a>
+        <a href="/gallery.html" class="site-nav-link is-current" aria-current="page">Gallery</a>
+      </nav>
+
+      <button id="sound-toggle" class="sound-btn magnetic" type="button" aria-pressed="false">
+        <span class="sound-bars" aria-hidden="true">
+          <span class="sound-bar"></span>
+          <span class="sound-bar"></span>
+          <span class="sound-bar"></span>
+        </span>
+        <span id="sound-label">Sound</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="site-shell" id="top">
+    <section class="gallery-hero">
+      <div class="wrap">
+        <p class="kicker-line">
+          <span>Complete Exhibition</span>
+          <span class="sep" aria-hidden="true">·</span>
+          <span class="tabular">18 Plates</span>
+        </p>
+        <h1 class="opening-title" data-split>Visual <em>Exhibition</em></h1>
+
+        <div class="filter-bar" role="group" aria-label="Filter exhibition plates">
+          <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-tab" data-filter="atmosphere" aria-pressed="false">Atmosphere</button>
+          <button type="button" class="filter-tab" data-filter="signals" aria-pressed="false">Signals</button>
+          <button type="button" class="filter-tab" data-filter="portraits" aria-pressed="false">Portraits</button>
+        </div>
+      </div>
+    </section>
+
+    <section aria-label="Exhibition Plates">
+      <div class="wrap">
+        <div class="gallery-catalog-grid">
+          <figure class="work-figure work-span-7 work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 01 · Atmosphere" data-title="Dawning Sunset" data-desc="The inversion of dusk and morning along the outer ridge—when the horizon refuses to settle into night.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/Dawning%20sunset.png" alt="Dawning Sunset" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Dawning Sunset</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Dawning Sunset</span>
+              <span class="work-meta tabular">01 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-5-offset work-tall" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 02 · Signals" data-title="Someone Watching" data-desc="Phosphor bloom captured on a dormant monitor during the third nocturnal carrier check.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/Retrotvsomeonewatching.png" alt="Someone Watching" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Someone Watching</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Someone Watching</span>
+              <span class="work-meta tabular">02 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 03 · Atmosphere" data-title="Last Tower" data-desc="A solitary relay mast standing above low ash cloud, holding the final unencrypted meridian.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/lasttower.png" alt="Last Tower" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Last Tower</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Last Tower</span>
+              <span class="work-meta tabular">03 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 04 · Atmosphere" data-title="Murmuration" data-desc="Synchronized migration patterns photographed across a copper sky moments before pressure drop.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/Murmuration.png" alt="Murmuration" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Murmuration</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Murmuration</span>
+              <span class="work-meta tabular">04 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 05 · Signals" data-title="Retro Receiver" data-desc="An idle cathode set tuned between dead frequencies at dawn.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/Retrotv.png" alt="Retro Receiver" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Retro Receiver</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Retro Receiver</span>
+              <span class="work-meta tabular">05 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-6-left work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 06 · Atmosphere" data-title="Everlasting Paradise" data-desc="The closing exposure in the optical reel: luminous, still, and suspended beyond the horizon line.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/ever%20lasting%20paradise%202.png" alt="Everlasting Paradise" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Everlasting Paradise</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Everlasting Paradise</span>
+              <span class="work-meta tabular">06 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-6-right" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 07 · Signals" data-title="Mindspace" data-desc="An interior cartography of recurring visual static—where architectural geometry softens into memory.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/mindspace.png" alt="Mindspace" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Mindspace</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Mindspace</span>
+              <span class="work-meta tabular">07 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 08 · Portraits" data-title="Her View" data-desc="A quiet study from the upper corridor looking outward toward the shifting treeline.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/her%20view.png" alt="Her View" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Her View</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Her View</span>
+              <span class="work-meta tabular">08 · Portraits</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 09 · Portraits" data-title="Strangers" data-desc="Silhouettes crossing beneath sodium lamps during the winter blackout.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/strangers.png" alt="Strangers" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Strangers</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Strangers</span>
+              <span class="work-meta tabular">09 · Portraits</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 10 · Atmosphere" data-title="Serphiric Bloom" data-desc="Bioluminescent haze drifting over dry terraced hills after an ember storm.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/serphiric%20bloom.png" alt="Serphiric Bloom" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Serphiric Bloom</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Serphiric Bloom</span>
+              <span class="work-meta tabular">10 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-5 work-tall" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 11 · Signals" data-title="The Strangest Dreams" data-desc="Unclassified optical plate recovered from Reel 04 with double-exposed cloud strata.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/The%20stranges%20dreams.png" alt="The Strangest Dreams" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">The Strangest Dreams</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">The Strangest Dreams</span>
+              <span class="work-meta tabular">11 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-7-offset work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 12 · Atmosphere" data-title="Scorching" data-desc="High-noon heat refraction across the dry basin before the sky inverted.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/scroching.png" alt="Scorching" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Scorching</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Scorching</span>
+              <span class="work-meta tabular">12 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 13 · Signals" data-title="Dream" data-desc="Residual phosphor imprint left on unexposed film stock in quiet storage.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/dream.png" alt="Dream" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Dream</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Dream</span>
+              <span class="work-meta tabular">13 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 14 · Portraits" data-title="Nibius" data-desc="Archival study in charcoal shadow and muted skylight.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/Nibius.png" alt="Nibius" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Nibius</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Nibius</span>
+              <span class="work-meta tabular">14 · Portraits</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 15 · Portraits" data-title="Primo" data-desc="Portrait plate recovered from Station Nine personnel negatives.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/primo.png" alt="Primo" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Primo</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Primo</span>
+              <span class="work-meta tabular">15 · Portraits</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 16 · Atmosphere" data-title="Death in the Morning" data-desc="First-light stillness across an empty courtyard after overnight fallout.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/death%20in%20the%20morning.png" alt="Death in the Morning" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Death in the Morning</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Death in the Morning</span>
+              <span class="work-meta tabular">16 · Atmosphere</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 17 · Portraits" data-title="Hard Life" data-desc="Candid study captured along the southern transit platform.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/hard%20life.png" alt="Hard Life" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Hard Life</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Hard Life</span>
+              <span class="work-meta tabular">17 · Portraits</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 18 · Portraits" data-title="Happy Birthday Kat" data-desc="A rare domestic print preserved intact inside the magnetic tape vault.">
+            <div class="work-media" data-webgl-plane>
+              <img class="work-img" src="/images/happy%20birthday%20kat.png" alt="Happy Birthday Kat" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Happy Birthday Kat</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Happy Birthday Kat</span>
+              <span class="work-meta tabular">18 · Portraits</span>
+            </figcaption>
+          </figure>
+        </div>
+
+        <footer class="site-footer gallery-footer">
+          <span>SIHARU — Complete Visual Exhibition</span>
+          <nav class="footer-nav" aria-label="Footer">
+            <a href="/">Return Home</a>
+            <a href="#top">Back to Top</a>
+          </nav>
+        </footer>
+      </div>
+    </section>
+  </main>
+
+  <!-- Shared-Element FLIP Exhibition Lightbox -->
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-title">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span id="lightbox-meta" class="lightbox-meta-top tabular"></span>
+        <button id="lightbox-close" class="lightbox-btn" type="button">Close</button>
+      </div>
+      <div id="lightbox-frame" class="lightbox-frame">
+        <img id="lightbox-img" src="" alt="" referrerpolicy="no-referrer">
+      </div>
+      <div class="lightbox-footer">
+        <div>
+          <h3 id="lightbox-title" class="lightbox-title"></h3>
+          <p id="lightbox-desc" class="lightbox-desc"></p>
+        </div>
+        <div class="lightbox-nav">
+          <button id="lightbox-prev" class="lightbox-btn" type="button">Prev</button>
+          <button id="lightbox-next" class="lightbox-btn" type="button">Next</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/transitions.js" defer></script>
+  <script src="/vendor/gsap/gsap.min.js" defer></script>
+  <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
+  <script type="module" src="/studio-engine.js"></script>
 </body>
 </html>
