@@ -4,18 +4,18 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Exhibition Gallery — SIHARU</title>
-  <meta name="description" content="Complete visual exhibition of 18 archival plates from SIHARU — rendered with WebGL shader planes and shared-element FLIP transitions.">
+  <meta name="description" content="Complete visual exhibition of 18 archival plates from SIHARU.">
   <meta property="og:title" content="Exhibition Gallery — SIHARU">
   <meta property="og:description" content="Complete visual exhibition of 18 archival plates from SIHARU.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#f4f2ee">
+  <meta name="theme-color" content="#f3f1ec">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Playfair+Display:ital,wght@0,400;0,500;0,700;1,400;1,500&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css">
+  <link rel="stylesheet" href="/lusion.css?v=2">
 
   <script>
     window.__siharuStudioEngine = true;
@@ -29,32 +29,9 @@
     }
   </script>
 </head>
-<body data-page="gallery" class="is-white-bg">
-  <!-- Persistent Continuous WebGL Stage (Layer 0) -->
+<body data-page="gallery" class="is-light-page is-light-header is-scrolled">
+  <!-- Transparent DOM-to-WebGL Image Plane Overlay (Alpha Only) -->
   <div id="webgl-stage" aria-hidden="true"></div>
-
-  <!-- CSS Digit-Column Odometer Preloader -->
-  <div id="preloader" aria-hidden="true">
-    <span class="preloader-wordmark">SIHARU</span>
-    <div class="odometer">
-      <div class="odometer-col">
-        <div class="odometer-strip" id="odo-hundreds">
-          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
-        </div>
-      </div>
-      <div class="odometer-col">
-        <div class="odometer-strip" id="odo-tens">
-          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
-        </div>
-      </div>
-      <div class="odometer-col">
-        <div class="odometer-strip" id="odo-ones">
-          <span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span>
-        </div>
-      </div>
-      <span class="odometer-pct">%</span>
-    </div>
-  </div>
 
   <!-- Inline SVG Custom Cursor (Desktop Fine Pointer) -->
   <div id="cursor-svg-wrap" aria-hidden="true">
@@ -72,8 +49,8 @@
 
       <nav class="site-nav" aria-label="Primary">
         <a href="/" class="site-nav-link">Overview</a>
-        <a href="/#manifesto" class="site-nav-link">Chronicle</a>
         <a href="/#sequence" class="site-nav-link">Sequence</a>
+        <a href="/#crt-study" class="site-nav-link">Signal</a>
         <a href="/gallery.html" class="site-nav-link is-current" aria-current="page">Gallery</a>
       </nav>
 
@@ -91,71 +68,67 @@
   <main class="site-shell" id="top">
     <section class="gallery-hero">
       <div class="wrap">
-        <p class="kicker-line">
-          <span>Complete Exhibition</span>
-          <span class="sep" aria-hidden="true">·</span>
-          <span class="tabular">18 Plates</span>
-        </p>
-        <h1 class="opening-title" data-split>Visual <em>Exhibition</em></h1>
+        <p class="section-index tabular">Complete Catalog · 18 Plates</p>
+        <h1 class="gallery-title" data-split>Visual Exhibition</h1>
 
         <div class="filter-bar" role="group" aria-label="Filter exhibition plates">
           <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">All</button>
-          <button type="button" class="filter-tab" data-filter="atmosphere" aria-pressed="false">Atmosphere</button>
+          <button type="button" class="filter-tab" data-filter="atmosphere" aria-pressed="false">Landscapes</button>
           <button type="button" class="filter-tab" data-filter="signals" aria-pressed="false">Signals</button>
           <button type="button" class="filter-tab" data-filter="portraits" aria-pressed="false">Portraits</button>
         </div>
       </div>
     </section>
 
-    <section aria-label="Exhibition Plates">
+    <section class="gallery-catalog-section" aria-label="Exhibition Plates">
       <div class="wrap">
         <div class="gallery-catalog-grid">
-          <figure class="work-figure work-span-7 work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 01 · Atmosphere" data-title="Dawning Sunset" data-desc="The inversion of dusk and morning along the outer ridge—when the horizon refuses to settle into night.">
+          <figure class="work-figure work-span-7 work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 01 · Landscape" data-title="Dawning Sunset" data-desc="The inversion of dusk and morning along the outer ridge—a solitary black vessel beneath muted ochre haze.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/Dawning%20sunset.png" alt="Dawning Sunset" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Dawning Sunset</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Dawning Sunset</span>
-              <span class="work-meta tabular">01 · Atmosphere</span>
+              <span class="work-meta tabular">01 · Landscape</span>
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-5-offset work-tall" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 02 · Signals" data-title="Someone Watching" data-desc="Phosphor bloom captured on a dormant monitor during the third nocturnal carrier check.">
+          <figure class="work-figure work-span-5-offset work-tall" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 02 · Landscape" data-title="Last Tower" data-desc="Moss-covered concrete walls and a phosphor-mint streetlight framing a steel relay tower under plum-violet night sky.">
             <div class="work-media" data-webgl-plane>
-              <img class="work-img" src="/images/Retrotvsomeonewatching.png" alt="Someone Watching" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
-              <div class="work-fallback">Someone Watching</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Someone Watching</span>
-              <span class="work-meta tabular">02 · Signals</span>
-            </figcaption>
-          </figure>
-
-          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 03 · Atmosphere" data-title="Last Tower" data-desc="A solitary relay mast standing above low ash cloud, holding the final unencrypted meridian.">
-            <div class="work-media" data-webgl-plane>
-              <img class="work-img" src="/images/lasttower.png" alt="Last Tower" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <img class="work-img" src="/images/lasttower.png" alt="Last Tower" loading="eager" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Last Tower</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Last Tower</span>
-              <span class="work-meta tabular">03 · Atmosphere</span>
+              <span class="work-meta tabular">02 · Landscape</span>
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 04 · Atmosphere" data-title="Murmuration" data-desc="Synchronized migration patterns photographed across a copper sky moments before pressure drop.">
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 03 · Landscape" data-title="Murmuration" data-desc="Drifting flocks suspended in slanting silver rain above tall coastal grass.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/Murmuration.png" alt="Murmuration" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Murmuration</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Murmuration</span>
-              <span class="work-meta tabular">04 · Atmosphere</span>
+              <span class="work-meta tabular">03 · Landscape</span>
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 05 · Signals" data-title="Retro Receiver" data-desc="An idle cathode set tuned between dead frequencies at dawn.">
-            <div class="work-media" data-webgl-plane>
+          <figure class="work-figure work-span-4 work-cutout" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 04 · Signals" data-title="Someone Watching" data-desc="Silhouette of a watcher kneeling before the rusted WNCORE cathode receiver.">
+            <div class="work-media" data-webgl-plane data-webgl-skip="true">
+              <img class="work-img" src="/images/Retrotvsomeonewatching.png" alt="Someone Watching" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
+              <div class="work-fallback">Someone Watching</div>
+            </div>
+            <figcaption class="work-caption">
+              <span class="work-title">Someone Watching</span>
+              <span class="work-meta tabular">04 · Signals</span>
+            </figcaption>
+          </figure>
+
+          <figure class="work-figure work-span-4 work-cutout" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 05 · Signals" data-title="Retro Receiver" data-desc="Idle cathode receiver displaying a warped crimson grid over weathered steel.">
+            <div class="work-media" data-webgl-plane data-webgl-skip="true">
               <img class="work-img" src="/images/Retrotv.png" alt="Retro Receiver" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Retro Receiver</div>
             </div>
@@ -165,18 +138,18 @@
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-6-left work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 06 · Atmosphere" data-title="Everlasting Paradise" data-desc="The closing exposure in the optical reel: luminous, still, and suspended beyond the horizon line.">
+          <figure class="work-figure work-span-6-left work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 06 · Landscape" data-title="Everlasting Paradise" data-desc="An overturned rowboat, flooded canopy trees, and two distant figures walking the pale shoreline.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/ever%20lasting%20paradise%202.png" alt="Everlasting Paradise" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Everlasting Paradise</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Everlasting Paradise</span>
-              <span class="work-meta tabular">06 · Atmosphere</span>
+              <span class="work-meta tabular">06 · Landscape</span>
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-6-right" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 07 · Signals" data-title="Mindspace" data-desc="An interior cartography of recurring visual static—where architectural geometry softens into memory.">
+          <figure class="work-figure work-span-6-right" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 07 · Signals" data-title="Mindspace" data-desc="Swirling violet haze colliding with fractured monochrome static along a diagonal fault line.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/mindspace.png" alt="Mindspace" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Mindspace</div>
@@ -187,7 +160,7 @@
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 08 · Portraits" data-title="Her View" data-desc="A quiet study from the upper corridor looking outward toward the shifting treeline.">
+          <figure class="work-figure work-span-4" data-category="portraits" tabindex="0" role="button" data-cursor="View" data-meta="Plate 08 · Portraits" data-title="Her View" data-desc="A quiet study from the upper corridor looking outward toward the treeline.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/her%20view.png" alt="Her View" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Her View</div>
@@ -209,14 +182,14 @@
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 10 · Atmosphere" data-title="Serphiric Bloom" data-desc="Bioluminescent haze drifting over dry terraced hills after an ember storm.">
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 10 · Landscape" data-title="Serphiric Bloom" data-desc="Towering indigo clouds reflected across a quiet sea, observed from a weathered timber rail.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/serphiric%20bloom.png" alt="Serphiric Bloom" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Serphiric Bloom</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Serphiric Bloom</span>
-              <span class="work-meta tabular">10 · Atmosphere</span>
+              <span class="work-meta tabular">10 · Landscape</span>
             </figcaption>
           </figure>
 
@@ -231,18 +204,18 @@
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-7-offset work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 12 · Atmosphere" data-title="Scorching" data-desc="High-noon heat refraction across the dry basin before the sky inverted.">
+          <figure class="work-figure work-span-7-offset work-wide" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 12 · Landscape" data-title="Scorching" data-desc="High-noon heat refraction across the dry basin before the sky inverted.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/scroching.png" alt="Scorching" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Scorching</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Scorching</span>
-              <span class="work-meta tabular">12 · Atmosphere</span>
+              <span class="work-meta tabular">12 · Landscape</span>
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 13 · Signals" data-title="Dream" data-desc="Residual phosphor imprint left on unexposed film stock in quiet storage.">
+          <figure class="work-figure work-span-4" data-category="signals" tabindex="0" role="button" data-cursor="View" data-meta="Plate 13 · Signals" data-title="Dream" data-desc="Residual phosphor imprint left on unexposed film stock.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/dream.png" alt="Dream" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Dream</div>
@@ -275,14 +248,14 @@
             </figcaption>
           </figure>
 
-          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 16 · Atmosphere" data-title="Death in the Morning" data-desc="First-light stillness across an empty courtyard after overnight fallout.">
+          <figure class="work-figure work-span-4" data-category="atmosphere" tabindex="0" role="button" data-cursor="View" data-meta="Plate 16 · Landscape" data-title="Death in the Morning" data-desc="First-light stillness across an empty courtyard.">
             <div class="work-media" data-webgl-plane>
               <img class="work-img" src="/images/death%20in%20the%20morning.png" alt="Death in the Morning" loading="lazy" referrerpolicy="no-referrer" onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';">
               <div class="work-fallback">Death in the Morning</div>
             </div>
             <figcaption class="work-caption">
               <span class="work-title">Death in the Morning</span>
-              <span class="work-meta tabular">16 · Atmosphere</span>
+              <span class="work-meta tabular">16 · Landscape</span>
             </figcaption>
           </figure>
 
@@ -343,9 +316,9 @@
     </div>
   </div>
 
-  <script src="/transitions.js" defer></script>
+  <script src="/transitions.js?v=2" defer></script>
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js"></script>
+  <script type="module" src="/studio-engine.js?v=2"></script>
 </body>
 </html>

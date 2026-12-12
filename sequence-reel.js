@@ -3,29 +3,29 @@
 
 const PLATES = [
   {
-    src: '/images/Retrotv.png',
-    title: '01. Carrier Lock',
-    desc: 'Analog receiver tuned to 88.7 FM moments before the March 31 fracture.',
+    src: '/images/lasttower.png',
+    title: '01. Last Tower',
+    desc: 'Mossy alley walls and a solitary relay spire rising under plum-violet night sky.',
   },
   {
-    src: '/images/Retrotvsomeonewatching.png',
-    title: '02. Observer Interference',
-    desc: 'Ghost exposure caught between scan intervals along the relay band.',
+    src: '/images/mindspace.png',
+    title: '02. Mindspace',
+    desc: 'Swirling violet haze colliding with fractured monochrome static along a fault line.',
   },
   {
-    src: '/images/Dawning sunset.png',
-    title: '03. Horizon Inversion',
-    desc: 'Refraction recorded across the coastal corridor as the sky shifted.',
+    src: '/images/Dawning%20sunset.png',
+    title: '03. Dawning Sunset',
+    desc: 'A solitary vessel adrift beneath muted ochre twilight and coastal cliffs.',
   },
   {
     src: '/images/Murmuration.png',
-    title: '04. The Murmuration',
-    desc: 'Upper-atmosphere pattern anomalies preceding the Rain of Obsedia.',
+    title: '04. Murmuration',
+    desc: 'Drifting flocks suspended in slanting rain above coastal grass.',
   },
   {
-    src: '/images/ever lasting paradise 2.png',
-    title: '05. Another Sky',
-    desc: 'Stabilized plate of the divergent world. Nine lives unaccounted for.',
+    src: '/images/ever%20lasting%20paradise%202.png',
+    title: '05. Everlasting Paradise',
+    desc: 'An overturned rowboat, flooded canopy trees, and two distant figures walking the shore.',
   },
 ];
 

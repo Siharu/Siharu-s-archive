@@ -1,6 +1,6 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { createStudioWebGL } from '/webgl-stage.js';
-import { createSequenceReel } from '/sequence-reel.js';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=2';
+import { createSequenceReel } from '/sequence-reel.js?v=2';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -9,67 +9,21 @@ if (gsap && ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
 }
 
+const HERO_PLATES = [
+  { title: 'Last Tower', src: '/images/lasttower.png' },
+  { title: 'Dawning Sunset', src: '/images/Dawning%20sunset.png' },
+  { title: 'Murmuration', src: '/images/Murmuration.png' },
+  { title: 'Everlasting Paradise', src: '/images/ever%20lasting%20paradise%202.png' },
+];
+
 const TRACKS = [
   { title: 'Another Sky Lament', src: '/audio/Another_Sky_WWIII_Lament.mp3' },
   { title: 'Obsedia no Kage', src: '/audio/Obsedia_no_Kage.mp3' },
   { title: 'Abo ang Kalibutan', src: '/audio/Abo_ang_Kalibutan.mp3' },
-  { title: 'Echoes of a Family', src: '/audio/Echoes of a family.mp3' },
+  { title: 'Echoes of a Family', src: '/audio/Echoes%20of%20a%20family.mp3' },
 ];
 
-// ── 1. CSS ODOMETER PRELOADER (#preloader -> html.is-ready) ──────────
-function runOdometerPreloader(onComplete) {
-  const preloader = document.getElementById('preloader');
-  if (!preloader) {
-    document.documentElement.classList.add('is-ready');
-    onComplete?.();
-    return;
-  }
-
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const cols = [
-    document.getElementById('odo-hundreds'),
-    document.getElementById('odo-tens'),
-    document.getElementById('odo-ones'),
-  ];
-
-  const setDigits = (val) => {
-    const str = String(Math.min(100, Math.max(0, Math.round(val)))).padStart(3, '0');
-    cols.forEach((col, i) => {
-      if (!col) return;
-      const d = Number(str[i]);
-      col.style.transform = `translate3d(0, -${d * 1.05}em, 0)`;
-    });
-  };
-
-  if (prefersReduced || sessionStorage.getItem('siharu_seen_loader') === '1') {
-    setDigits(100);
-    document.documentElement.classList.add('is-ready');
-    onComplete?.();
-    return;
-  }
-
-  const counter = { v: 0 };
-  const finish = () => {
-    sessionStorage.setItem('siharu_seen_loader', '1');
-    document.documentElement.classList.add('is-ready');
-    onComplete?.();
-  };
-
-  if (gsap) {
-    gsap.to(counter, {
-      v: 100,
-      duration: 0.95,
-      ease: 'power3.inOut',
-      onUpdate: () => setDigits(counter.v),
-      onComplete: () => window.setTimeout(finish, 140),
-    });
-  } else {
-    setDigits(100);
-    finish();
-  }
-}
-
-// ── 2. MASKED WORD SPLIT UTILITY ─────────────────────────────────────
+// ── 1. MASKED WORD SPLIT UTILITY ─────────────────────────────────────
 function splitMaskedTypography() {
   document.querySelectorAll('[data-split]').forEach((el) => {
     if (el.dataset.splitDone === '1') return;
@@ -110,12 +64,14 @@ function splitMaskedTypography() {
   });
 }
 
-// ── 3. WEB AUDIO REACTIVE ENGINE (FEEDS BASS ENERGY TO WEBGL) ────────
+// ── 2. WEB AUDIO + REAL-TIME WAVEFORM HORIZON CANVAS ─────────────────
 function createAudioEngine() {
   const soundBtn = document.getElementById('sound-toggle');
   const soundText = document.getElementById('sound-label');
   const bars = Array.from(document.querySelectorAll('.sound-bar'));
   const trackRows = Array.from(document.querySelectorAll('.track-row'));
+  const waveCanvas = document.getElementById('audio-wave-canvas');
+  const waveCtx = waveCanvas ? waveCanvas.getContext('2d') : null;
 
   const audio = new Audio();
   audio.preload = 'none';
@@ -124,9 +80,21 @@ function createAudioEngine() {
 
   let ctx = null;
   let analyser = null;
+  let timeData = null;
   let freqData = null;
   let activeIndex = 0;
   let playing = false;
+
+  function resizeWave() {
+    if (!waveCanvas) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const r = waveCanvas.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    waveCanvas.width = Math.round(r.width * dpr);
+    waveCanvas.height = Math.round(r.height * dpr);
+  }
+  resizeWave();
+  window.addEventListener('resize', resizeWave, { passive: true });
 
   function ensureGraph() {
     if (ctx) return;
@@ -136,7 +104,8 @@ function createAudioEngine() {
       ctx = new AudioCtx();
       const src = ctx.createMediaElementSource(audio);
       analyser = ctx.createAnalyser();
-      analyser.fftSize = 128;
+      analyser.fftSize = 256;
+      timeData = new Uint8Array(analyser.frequencyBinCount);
       freqData = new Uint8Array(analyser.frequencyBinCount);
       src.connect(analyser);
       analyser.connect(ctx.destination);
@@ -165,7 +134,7 @@ function createAudioEngine() {
 
   async function playTrack(idx) {
     activeIndex = (idx + TRACKS.length) % TRACKS.length;
-    if (!audio.src.endsWith(encodeURI(TRACKS[activeIndex].src))) {
+    if (!audio.src.endsWith(TRACKS[activeIndex].src)) {
       audio.src = TRACKS[activeIndex].src;
     }
     ensureGraph();
@@ -201,24 +170,74 @@ function createAudioEngine() {
 
   audio.addEventListener('ended', () => playTrack(activeIndex + 1));
 
+  function drawWaveform(now, energy) {
+    if (!waveCtx || !waveCanvas) return;
+    const w = waveCanvas.width;
+    const h = waveCanvas.height;
+    if (!w || !h) return;
+
+    waveCtx.clearRect(0, 0, w, h);
+    const midY = h * 0.5;
+
+    // Subtle baseline
+    waveCtx.strokeStyle = 'rgba(243, 241, 236, 0.14)';
+    waveCtx.lineWidth = 1;
+    waveCtx.beginPath();
+    waveCtx.moveTo(0, midY);
+    waveCtx.lineTo(w, midY);
+    waveCtx.stroke();
+
+    // Active audio horizon line
+    waveCtx.strokeStyle = playing ? '#c8332b' : 'rgba(243, 241, 236, 0.42)';
+    waveCtx.lineWidth = Math.max(1.5, w / 680);
+    waveCtx.beginPath();
+
+    const samples = 96;
+    if (playing && analyser && timeData) {
+      analyser.getByteTimeDomainData(timeData);
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * w;
+        const idx = Math.floor((i / samples) * (timeData.length - 1));
+        const v = (timeData[idx] - 128) / 128;
+        const env = Math.sin((i / samples) * Math.PI);
+        const y = midY + v * (h * 0.42) * env;
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+    } else {
+      const t = now * 0.0014;
+      const amp = playing ? h * (0.14 + energy * 0.22) : h * 0.08;
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * w;
+        const u = i / samples;
+        const env = Math.sin(u * Math.PI);
+        const y = midY + (Math.sin(u * 14 + t) * 0.6 + Math.sin(u * 29 - t * 1.5) * 0.4) * amp * env;
+        if (i === 0) waveCtx.moveTo(x, y);
+        else waveCtx.lineTo(x, y);
+      }
+    }
+    waveCtx.stroke();
+  }
+
   function sampleEnergy(now) {
+    let energy = 0;
     if (!playing) {
       bars.forEach((b) => (b.style.height = '3px'));
-      return 0;
-    }
-    let energy = 0;
-    if (analyser && freqData) {
-      analyser.getByteFrequencyData(freqData);
-      let sum = 0;
-      for (let i = 0; i < 12; i++) sum += freqData[i];
-      energy = sum / (12 * 255);
     } else {
-      energy = 0.25 + Math.abs(Math.sin(now * 0.004)) * 0.3;
+      if (analyser && freqData) {
+        analyser.getByteFrequencyData(freqData);
+        let sum = 0;
+        for (let i = 0; i < 16; i++) sum += freqData[i];
+        energy = sum / (16 * 255);
+      } else {
+        energy = 0.25 + Math.abs(Math.sin(now * 0.004)) * 0.3;
+      }
+      bars.forEach((b, i) => {
+        const level = 3 + Math.min(8, energy * 11 + Math.abs(Math.sin(now * 0.009 + i * 1.4)) * 3.5);
+        b.style.height = `${level.toFixed(1)}px`;
+      });
     }
-    bars.forEach((b, i) => {
-      const level = 3 + Math.min(9, energy * 12 + Math.abs(Math.sin(now * 0.009 + i * 1.4)) * 4);
-      b.style.height = `${level.toFixed(1)}px`;
-    });
+    drawWaveform(now, energy);
     return energy;
   }
 
@@ -226,7 +245,7 @@ function createAudioEngine() {
   return { sampleEnergy };
 }
 
-// ── 4. INLINE SVG CUSTOM CURSOR & MAGNETICS ──────────────────────────
+// ── 3. INLINE SVG CUSTOM CURSOR & MAGNETICS ──────────────────────────
 function initCustomSvgCursor() {
   if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
   const wrap = document.getElementById('cursor-svg-wrap');
@@ -277,8 +296,8 @@ function initCustomSvgCursor() {
   document.querySelectorAll('.magnetic').forEach((el) => {
     el.addEventListener('pointermove', (e) => {
       const r = el.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width * 0.5)) * 0.2;
-      const dy = (e.clientY - (r.top + r.height * 0.5)) * 0.2;
+      const dx = (e.clientX - (r.left + r.width * 0.5)) * 0.16;
+      const dy = (e.clientY - (r.top + r.height * 0.5)) * 0.16;
       el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
     });
     el.addEventListener('pointerleave', () => {
@@ -288,13 +307,13 @@ function initCustomSvgCursor() {
 
   return function updateCursor() {
     if (!ready) return;
-    cx += (mx - cx) * 0.16;
-    cy += (my - cy) * 0.16;
+    cx += (mx - cx) * 0.18;
+    cy += (my - cy) * 0.18;
     wrap.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
   };
 }
 
-// ── 5. SHARED-ELEMENT FLIP EXHIBITION LIGHTBOX ───────────────────────
+// ── 4. SHARED-ELEMENT FLIP EXHIBITION LIGHTBOX ───────────────────────
 function initExhibitionLightbox(lenisRef) {
   const modal = document.getElementById('lightbox');
   const frame = document.getElementById('lightbox-frame');
@@ -366,7 +385,7 @@ function initExhibitionLightbox(lenisRef) {
       top: endRect.top,
       width: endRect.width,
       height: endRect.height,
-      duration: 0.58,
+      duration: 0.54,
       ease: 'expo.out',
       onComplete: () => {
         imgEl.style.visibility = 'visible';
@@ -418,7 +437,7 @@ function initExhibitionLightbox(lenisRef) {
       top: endRect.top,
       width: endRect.width,
       height: endRect.height,
-      duration: 0.48,
+      duration: 0.44,
       ease: 'expo.inOut',
       onComplete: () => {
         flyer.remove();
@@ -462,8 +481,71 @@ function initExhibitionLightbox(lenisRef) {
   });
 }
 
-// ── 6. GALLERY CATEGORY FILTER TABS ──────────────────────────────────
-function initGalleryFilters(stage) {
+// ── 5. HERO INTERACTIVE PLATE SWITCHER ───────────────────────────────
+function initHeroSwitcher(heroStage) {
+  const buttons = Array.from(document.querySelectorAll('.hero-plate-btn'));
+  const fallbackImg = document.getElementById('hero-fallback-img');
+  if (!buttons.length) return;
+
+  let activeIdx = 0;
+
+  function select(idx) {
+    activeIdx = idx;
+    buttons.forEach((b, i) => {
+      const isCurrent = i === idx;
+      b.classList.toggle('is-active', isCurrent);
+      b.setAttribute('aria-pressed', String(isCurrent));
+    });
+    if (fallbackImg && HERO_PLATES[idx]) {
+      fallbackImg.src = HERO_PLATES[idx].src;
+      fallbackImg.alt = HERO_PLATES[idx].title;
+    }
+    heroStage.setPlate(idx);
+  }
+
+  buttons.forEach((btn, idx) => {
+    btn.addEventListener('click', () => select(idx));
+  });
+}
+
+// ── 6. PURE-WHITE CRT SCULPTURE TOGGLE & SCROLL CROSSFADE ────────────
+function initCrtStudy() {
+  const frame = document.getElementById('crt-sculpture-frame');
+  const btns = Array.from(document.querySelectorAll('.crt-mode-btn'));
+  const statusEl = document.getElementById('crt-study-state');
+  if (!frame) return;
+
+  let manualOverride = false;
+
+  const setWatched = (watched) => {
+    frame.classList.toggle('is-watched', watched);
+    btns.forEach((b) => {
+      const isMatch = (b.dataset.crtMode === 'watched') === watched;
+      b.classList.toggle('is-active', isMatch);
+      b.setAttribute('aria-pressed', String(isMatch));
+    });
+    if (statusEl) {
+      statusEl.textContent = watched ? 'Signal Observed — Watcher Present' : 'Idle Cathode — Carrier Standby';
+    }
+  };
+
+  btns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      manualOverride = true;
+      setWatched(btn.dataset.crtMode === 'watched');
+    });
+  });
+
+  return {
+    onScrollProgress(p) {
+      if (manualOverride) return;
+      setWatched(p > 0.42);
+    },
+  };
+}
+
+// ── 7. GALLERY CATEGORY FILTER TABS ──────────────────────────────────
+function initGalleryFilters(galleryOverlay) {
   const tabs = Array.from(document.querySelectorAll('.filter-tab'));
   const items = Array.from(document.querySelectorAll('.work-figure[data-category]'));
   if (!tabs.length || !items.length) return;
@@ -481,31 +563,34 @@ function initGalleryFilters(stage) {
         item.classList.toggle('is-hidden', !match);
       });
       requestAnimationFrame(() => {
-        stage.syncDomBounds();
+        galleryOverlay.syncDomBounds();
         if (ScrollTrigger) ScrollTrigger.refresh();
       });
     });
   });
 }
 
-// ── 7. MASTER SINGLE-CLOCK BOOTSTRAP ─────────────────────────────────
+// ── 8. MASTER SINGLE-CLOCK BOOTSTRAP ─────────────────────────────────
 document.addEventListener('DOMContentLoaded', () => {
   splitMaskedTypography();
 
   const pageType = document.body.dataset.page || 'home';
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-  // Mount single persistent WebGL stage behind DOM
-  const stage = createStudioWebGL(document.getElementById('webgl-stage'), {
-    showArtifact: pageType === 'home',
-    bridgeDomPlanes: true,
-  });
+  // Full-bleed Hero WebGL artwork shader (homepage only)
+  const heroCanvas = document.getElementById('hero-webgl-canvas');
+  const heroStage = createHeroArtworkStage(
+    heroCanvas,
+    HERO_PLATES.map((p) => p.src)
+  );
+  initHeroSwitcher(heroStage);
 
-  // Register DOM artwork figures onto perspective-calibrated WebGL shader planes
+  // Transparent DOM-to-WebGL liquid gallery plane overlay
+  const galleryOverlay = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
   const webglMediaSlots = Array.from(document.querySelectorAll('[data-webgl-plane]'));
-  stage.registerDomPlanes(webglMediaSlots);
+  galleryOverlay.registerDomPlanes(webglMediaSlots);
 
-  // Initialize 120-frame optical flipbook (homepage)
+  // 120-frame optical flipbook (homepage)
   const reel = createSequenceReel({
     canvas: document.getElementById('sequence-canvas'),
     titleEl: document.getElementById('sequence-reel-title'),
@@ -514,14 +599,42 @@ document.addEventListener('DOMContentLoaded', () => {
     sliderEl: document.getElementById('sequence-slider'),
   });
 
+  const crtStudy = initCrtStudy();
   const audioEngine = createAudioEngine();
   const updateCursor = initCustomSvgCursor();
   const lenisRef = { current: null };
   initExhibitionLightbox(lenisRef);
-  initGalleryFilters(stage);
+  initGalleryFilters(galleryOverlay);
 
   let currentScrollY = window.scrollY || 0;
   let currentVelocity = 0;
+
+  // Theme-aware fixed header state so scrolled text never collides with nav
+  function updateHeaderState(sy) {
+    if (pageType === 'gallery') {
+      document.body.classList.add('is-scrolled', 'is-light-header');
+      return;
+    }
+    document.body.classList.toggle('is-scrolled', sy > 48);
+
+    const checkPoint = 34;
+    const paperEl = document.getElementById('exhibition');
+    const crtEl = document.getElementById('crt-study');
+
+    const inPaper =
+      paperEl &&
+      paperEl.getBoundingClientRect().top <= checkPoint &&
+      paperEl.getBoundingClientRect().bottom > checkPoint;
+
+    const inWhite =
+      crtEl &&
+      crtEl.getBoundingClientRect().top <= checkPoint &&
+      crtEl.getBoundingClientRect().bottom > checkPoint;
+
+    document.body.classList.toggle('is-light-header', Boolean(inPaper || inWhite));
+    document.body.classList.toggle('is-white-header', Boolean(inWhite));
+  }
+  updateHeaderState(currentScrollY);
 
   // Single-clock integration: Lenis + GSAP ScrollTrigger + Three.js share ONE ticker
   if (!prefersReduced) {
@@ -535,10 +648,10 @@ document.addEventListener('DOMContentLoaded', () => {
     lenis.on('scroll', (e) => {
       currentScrollY = e.scroll ?? window.scrollY;
       currentVelocity = e.velocity ?? 0;
+      updateHeaderState(currentScrollY);
       if (ScrollTrigger) ScrollTrigger.update();
     });
 
-    // Smooth anchor scrolling via Lenis
     document.querySelectorAll('a[href^="#"]').forEach((anchor) => {
       anchor.addEventListener('click', (e) => {
         const id = anchor.getAttribute('href');
@@ -546,7 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const target = document.querySelector(id);
         if (!target) return;
         e.preventDefault();
-        lenis.scrollTo(target, { offset: 0, duration: 1.2 });
+        lenis.scrollTo(target, { offset: -64, duration: 1.15 });
       });
     });
   } else {
@@ -554,6 +667,7 @@ document.addEventListener('DOMContentLoaded', () => {
       'scroll',
       () => {
         currentScrollY = window.scrollY || 0;
+        updateHeaderState(currentScrollY);
       },
       { passive: true }
     );
@@ -569,17 +683,16 @@ document.addEventListener('DOMContentLoaded', () => {
       lenisRef.current.raf(now);
     }
 
-    const maxScroll = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    const scrollProgress = Math.min(1, Math.max(0, currentScrollY / maxScroll));
+    const heroH = Math.max(1, window.innerHeight);
+    const heroScroll = Math.min(1, Math.max(0, currentScrollY / heroH));
     const audioEnergy = audioEngine.sampleEnergy(now);
 
-    stage.setParams({
-      scrollY: currentScrollY,
-      scrollProgress,
-      velocity: currentVelocity,
-      audioEnergy,
-    });
-    stage.renderTick(dt);
+    heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
+    heroStage.renderTick(dt);
+
+    galleryOverlay.setParams({ scrollY: currentScrollY, velocity: currentVelocity });
+    galleryOverlay.renderTick(dt);
+
     updateCursor?.();
     currentVelocity *= 0.9;
   }
@@ -595,150 +708,90 @@ document.addEventListener('DOMContentLoaded', () => {
     requestAnimationFrame(loop);
   }
 
-  // ── GSAP.MATCHMEDIA() ACCESSIBILITY & CHOREOGRAPHY ─────────────────
-  const setLightTheme = (isLight) => {
-    document.body.classList.toggle('is-white-bg', isLight);
-    stage.setParams({ lightMixTarget: isLight ? 1 : 0 });
-  };
-
-  // Gallery starts in crisp archival bone-white editorial posture
-  if (pageType === 'gallery') {
-    setLightTheme(true);
-  }
-
-  function setupScrollChoreography() {
-    if (!gsap || !ScrollTrigger) return;
+  // ── GSAP.MATCHMEDIA() SCROLL CHOREOGRAPHY ──────────────────────────
+  if (gsap && ScrollTrigger) {
     const mm = gsap.matchMedia();
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
-      // Hero masked headline reveal
-      const openingUnits = document.querySelectorAll('.opening-title .split-unit');
-      if (openingUnits.length) {
+      const heroUnits = document.querySelectorAll('.hero-title .split-unit, .gallery-title .split-unit');
+      if (heroUnits.length) {
         gsap.fromTo(
-          openingUnits,
-          { yPercent: 112, opacity: 0 },
-          { yPercent: 0, opacity: 1, duration: 0.95, stagger: 0.04, ease: 'expo.out' }
+          heroUnits,
+          { yPercent: 108, opacity: 0 },
+          { yPercent: 0, opacity: 1, duration: 0.9, stagger: 0.04, ease: 'expo.out' }
         );
       }
 
-      // Section split headings
       document.querySelectorAll('[data-scroll-reveal] .split-unit').forEach((unit) => {
         const parent = unit.closest('[data-scroll-reveal]');
         if (!parent || parent.dataset.bound === '1') return;
         parent.dataset.bound = '1';
         gsap.from(parent.querySelectorAll('.split-unit'), {
-          yPercent: 112,
+          yPercent: 108,
           opacity: 0,
-          duration: 0.85,
-          stagger: 0.03,
+          duration: 0.8,
+          stagger: 0.025,
           ease: 'expo.out',
-          scrollTrigger: { trigger: parent, start: 'top 86%', once: true },
+          scrollTrigger: { trigger: parent, start: 'top 88%', once: true },
         });
       });
 
-      // ScrollTrigger.batch() for exhibition plates (minimal observer overhead)
       const figures = document.querySelectorAll('.work-figure');
       if (figures.length) {
-        gsap.set(figures, { y: 36, opacity: 0 });
+        gsap.set(figures, { y: 28, opacity: 0 });
         ScrollTrigger.batch(figures, {
-          start: 'top 90%',
+          start: 'top 92%',
           once: true,
           onEnter: (batch) => {
             gsap.to(batch, {
               y: 0,
               opacity: 1,
-              duration: 0.85,
-              stagger: 0.08,
+              duration: 0.8,
+              stagger: 0.07,
               ease: 'expo.out',
-              onComplete: () => stage.syncDomBounds(),
+              onComplete: () => galleryOverlay.syncDomBounds(),
             });
           },
         });
       }
 
       if (pageType === 'home') {
-        const artifactAngleEl = document.getElementById('spatial-angle');
-
-        // Light surface inversion across Manifesto & Chronology (Lusion body.is-white-bg)
-        ScrollTrigger.create({
-          trigger: '#manifesto',
-          start: 'top 52%',
-          end: 'bottom 48%',
-          onEnter: () => setLightTheme(true),
-          onEnterBack: () => setLightTheme(true),
-          onLeave: () => setLightTheme(false),
-          onLeaveBack: () => setLightTheme(false),
-          onUpdate: (self) => {
-            stage.setParams({
-              artifactProgress: self.progress,
-              artifactXOffset: 0.24,
-              artifactOpacity: 1,
-            });
-            if (artifactAngleEl) {
-              artifactAngleEl.textContent = `${Math.round(self.progress * 360)}°`;
-            }
-          },
-        });
-
-        // SINGLE pinned 100svh Optical Sequence Scrubber (scrub: 0.6 smoothing)
-        const seqTrigger = ScrollTrigger.create({
-          trigger: '#sequence-stage',
-          start: 'top top',
-          end: '+=2000',
-          pin: true,
-          scrub: 0.6,
-          onEnter: () => stage.setParams({ artifactOpacity: 0 }),
-          onEnterBack: () => stage.setParams({ artifactOpacity: 0 }),
-          onLeaveBack: () => stage.setParams({ artifactOpacity: 1 }),
-          onUpdate: (self) => {
-            reel.setProgress(self.progress);
-          },
-        });
-
-        // Light surface inversion across Exhibition Gallery
-        ScrollTrigger.create({
-          trigger: '#exhibition',
-          start: 'top 52%',
-          end: 'bottom 48%',
-          onEnter: () => {
-            setLightTheme(true);
-            stage.setParams({ artifactOpacity: 0 });
-            stage.syncDomBounds();
-          },
-          onEnterBack: () => {
-            setLightTheme(true);
-            stage.setParams({ artifactOpacity: 0 });
-            stage.syncDomBounds();
-          },
-          onLeave: () => {
-            setLightTheme(false);
-            stage.setParams({ artifactOpacity: 0.85, artifactXOffset: 0.26, artifactProgress: 0.15 });
-          },
-          onLeaveBack: () => setLightTheme(false),
-        });
-
-        // Keep WebGL plane coordinates synced after pin-spacer sizing
-        if (seqTrigger) {
-          ScrollTrigger.addEventListener('refresh', () => stage.syncDomBounds());
-          ScrollTrigger.refresh();
+        const seqStage = document.getElementById('sequence-stage');
+        if (seqStage) {
+          ScrollTrigger.create({
+            trigger: seqStage,
+            start: 'top top',
+            end: '+=1900',
+            pin: true,
+            scrub: 0.6,
+            onUpdate: (self) => reel.setProgress(self.progress),
+          });
         }
+
+        const crtSection = document.getElementById('crt-study');
+        if (crtSection && crtStudy) {
+          ScrollTrigger.create({
+            trigger: crtSection,
+            start: 'top 65%',
+            end: 'bottom 35%',
+            onUpdate: (self) => crtStudy.onScrollProgress(self.progress),
+          });
+        }
+
+        ScrollTrigger.addEventListener('refresh', () => galleryOverlay.syncDomBounds());
+        ScrollTrigger.refresh();
       }
     });
 
-    // Explicit visible resting states for reduced-motion accessibility (never stranded at opacity: 0)
     mm.add('(prefers-reduced-motion: reduce)', () => {
       gsap.set('.split-unit, .work-figure', { opacity: 1, y: 0, yPercent: 0, clearProps: 'transform' });
-      stage.syncDomBounds();
+      galleryOverlay.syncDomBounds();
     });
   }
 
-  runOdometerPreloader(() => {
-    setupScrollChoreography();
-    window.setTimeout(() => stage.syncDomBounds(), 250);
-  });
-
   window.addEventListener('load', () => {
-    stage.syncDomBounds();
+    galleryOverlay.syncDomBounds();
+    updateHeaderState(window.scrollY || 0);
     if (ScrollTrigger) ScrollTrigger.refresh();
   });
 });

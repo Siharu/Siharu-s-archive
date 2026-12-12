@@ -11,7 +11,7 @@
   "scripts": {
     "dev": "node server.js",
     "start": "node server.js",
-    "build": "node --check server.js",
+    "build": "node scripts/build-static.mjs",
     "lint": "node --check server.js",
     "deploy": "vercel --prod"
   }

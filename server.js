@@ -8,12 +8,12 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
-// Long-term caching for immutable media and local vendor bundles
+// Long-term caching for immutable media/vendor bundles; always revalidate app HTML/CSS/JS
 app.use((req, res, next) => {
   if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/vendor/')) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-  } else if (req.path.endsWith('.js') || req.path.endsWith('.css')) {
-    res.setHeader('Cache-Control', 'public, max-age=86400');
+  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/') {
+    res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   }
   next();
 });
