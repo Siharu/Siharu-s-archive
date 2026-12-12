@@ -7,32 +7,32 @@ const __dirname = path.dirname(__filename);
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
+const INDEX_HTML = path.join(__dirname, 'index.html');
 
 // Long-term caching for immutable media/vendor bundles; always revalidate app HTML/CSS/JS
 app.use((req, res, next) => {
   if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/vendor/')) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/') {
+  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/' || req.path === '/gallery' || req.path === '/game' || req.path === '/play') {
     res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   }
   next();
 });
 
 // Block direct static exposure of server/config files and dotfiles
-const BLOCKED_PREFIXES = ['/.github/', '/.aistudio/', '/node_modules/', '/audit,ideas,fixes/'];
+const BLOCKED_PREFIXES = ['/.github/', '/.aistudio/', '/node_modules/', '/audit,ideas,fixes/', '/scripts/'];
 const BLOCKED_FILES = new Set([
   '/server.js',
   '/package.json',
   '/package-lock.json',
   '/vercel.json',
   '/.gitignore',
-  '/SIHARU_INTEGRATION.md',
 ]);
 
 app.use((req, res, next) => {
   const p = req.path;
   if (BLOCKED_FILES.has(p) || BLOCKED_PREFIXES.some((prefix) => p.startsWith(prefix)) || p.startsWith('/.')) {
-    return res.status(404).sendFile(path.join(__dirname, '404.html'));
+    return res.status(404).sendFile(INDEX_HTML);
   }
   next();
 });
@@ -44,19 +44,25 @@ app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three
 
 // Pure static exhibition host
 app.use(express.static(__dirname, {
-  extensions: ['html'],
   index: 'index.html',
 }));
 
-// Fallback 404 exhibition page
+// Unified SPA routes rendered from single index.html
+app.get(['/', '/gallery', '/gallery.html', '/game', '/play'], (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.sendFile(INDEX_HTML);
+});
+
+// Unknown routes return 404 status with unified index.html (renders #view-not-found)
 app.use((_req, res) => {
-  res.status(404).sendFile(path.join(__dirname, '404.html'));
+  res.setHeader('Cache-Control', 'no-cache, must-revalidate');
+  res.status(404).sendFile(INDEX_HTML);
 });
 
 app.use((err, _req, res, _next) => {
   console.error('[server] Error:', err?.message || err);
   if (!res.headersSent) {
-    res.status(err?.status || 500).sendFile(path.join(__dirname, '404.html'));
+    res.status(err?.status || 500).sendFile(INDEX_HTML);
   }
 });
 
@@ -64,7 +70,7 @@ process.on('unhandledRejection', (reason) => console.error('[server] Unhandled r
 process.on('uncaughtException', (err) => console.error('[server] Uncaught exception:', err));
 
 const server = app.listen(PORT, '0.0.0.0', () => {
-  console.log(`[SIHARU] Static exhibition server listening on http://0.0.0.0:${PORT}`);
+  console.log(`[SIHARU] Single-page exhibition server listening on http://0.0.0.0:${PORT}`);
 });
 
 function shutdown(signal) {

@@ -1,7 +1,6 @@
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
-  "cleanUrls": true,
   "headers": [
     {
       "source": "/images/(.*)",
@@ -16,11 +15,14 @@
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=2592000, immutable" }]
     },
     {
-      "source": "/(.*)\\.(js|css)",
+      "source": "/(.*)\\.(js|css|html)",
       "headers": [{ "key": "Cache-Control", "value": "public, max-age=0, must-revalidate" }]
     }
   ],
   "rewrites": [
-    { "source": "/gallery", "destination": "/gallery.html" }
+    { "source": "/gallery", "destination": "/index.html" },
+    { "source": "/gallery.html", "destination": "/index.html" },
+    { "source": "/game", "destination": "/index.html" },
+    { "source": "/play", "destination": "/index.html" }
   ]
 }

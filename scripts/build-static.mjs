@@ -11,10 +11,13 @@ const DIST = path.join(ROOT, 'dist');
 // 1. Verify syntax of all first-party JS modules
 const jsFiles = [
   'server.js',
+  'plates-data.js',
+  'radio-tuner-logic.js',
+  'cosmic-voyage-logic.js',
+  'cosmic-voyage.js',
   'webgl-stage.js',
   'sequence-reel.js',
   'studio-engine.js',
-  'transitions.js',
 ];
 for (const file of jsFiles) {
   const full = path.join(ROOT, file);
@@ -35,16 +38,17 @@ const copyIfExists = (srcRel, destRel = srcRel) => {
   fs.cpSync(src, dest, { recursive: true });
 };
 
-// 3. Copy root static pages, styles, scripts, and metadata
+// 3. Copy single unified HTML, styles, scripts, and metadata
 const rootFiles = [
   'index.html',
-  'gallery.html',
-  '404.html',
   'lusion.css',
+  'plates-data.js',
+  'radio-tuner-logic.js',
+  'cosmic-voyage-logic.js',
+  'cosmic-voyage.js',
   'webgl-stage.js',
   'sequence-reel.js',
   'studio-engine.js',
-  'transitions.js',
   'robots.txt',
   'sitemap.xml',
   'ads.txt',
@@ -54,14 +58,17 @@ for (const file of rootFiles) {
   copyIfExists(file);
 }
 
-// 4. Copy artwork and audio assets
+// 4. Mirror index.html as dist/404.html so Vercel unknown routes render the unified SPA 404 view
+copyIfExists('index.html', '404.html');
+
+// 5. Copy artwork and audio assets
 copyIfExists('images');
 copyIfExists('audio');
 
-// 5. Bundle required client vendor libraries into dist/vendor/ so Vercel serves them statically
+// 6. Bundle required client vendor libraries into dist/vendor/
 copyIfExists('node_modules/gsap/dist', 'vendor/gsap');
 copyIfExists('node_modules/lenis/dist', 'vendor/lenis');
 copyIfExists('node_modules/three/build', 'vendor/three/build');
 copyIfExists('node_modules/three/examples/jsm', 'vendor/three/examples/jsm');
 
-console.log('Static build complete -> dist/');
+console.log('Unified SPA static build complete -> dist/');

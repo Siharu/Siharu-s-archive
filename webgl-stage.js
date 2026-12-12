@@ -1,15 +1,35 @@
 import * as THREE from 'three';
 
 /* ═══════════════════════════════════════════════════════════════════════
-   SIHARU — TRANSPARENT ARTWORK-FIRST WEBGL SHADER STAGE
-   1. Dedicated full-bleed Hero Artwork Canvas (crossfading real SIHARU
-      paintings with subtle liquid pointer refraction & mist grain)
-   2. Transparent overlay DOM-to-WebGL Exhibition Planes (alpha: true,
-      NEVER paints opaque backgrounds over CSS surfaces)
-   3. Zero clunky primitive 3D cones or floating geometric clutter
-   4. Automatic software-WebGL detection so headless/low-end devices stay
-      crisp with native HTML imagery at 60fps
+   SIHARU — PER-ARTWORK WEBGL SHADER ENGINE (FLAT STRAIGHT EDGES)
+   - Zero vertex bending (100% razor-straight architectural rectangles)
+   - True 1:1 sRGB brightness (NoColorSpace on ShaderMaterial textures)
+   - 6 Individual per-plate live ambient + hover shader personalities:
+     0 = water (horizon shimmer + tidal reflection)
+     1 = rain  (falling diagonal silver rain + atmospheric flicker)
+     2 = glitch (periodic micro-scanline drift + crimson prism split)
+     3 = heat  (rising convection heat haze + ember glow)
+     4 = signal (subtle CRT scanlines + crimson phosphor bloom)
+     5 = focus (slow breathing depth parallax + spotlight vignette)
 ═══════════════════════════════════════════════════════════════════════ */
+
+const MODE_INDEX = {
+  water: 0,
+  rain: 1,
+  glitch: 2,
+  heat: 3,
+  signal: 4,
+  focus: 5,
+};
+
+const REVEAL_INDEX = {
+  'curtain-up': 0,
+  'curtain-down': 1,
+  'curtain-right': 2,
+  'iris-expand': 3,
+  'split-horiz': 4,
+  'parallax-rise': 5,
+};
 
 function probeSoftwareWebGL(renderer) {
   try {
@@ -48,8 +68,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     return noop;
   }
 
-  const isSoftwareGl = probeSoftwareWebGL(renderer);
-  if (isSoftwareGl) {
+  if (probeSoftwareWebGL(renderer)) {
     renderer.dispose();
     return noop;
   }
@@ -109,11 +128,8 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
 
       vec2 coverUv(vec2 uv, float imgAspect, float viewAspect) {
         vec2 s = vec2(1.0);
-        if (viewAspect > imgAspect) {
-          s.y = imgAspect / viewAspect;
-        } else {
-          s.x = viewAspect / imgAspect;
-        }
+        if (viewAspect > imgAspect) s.y = imgAspect / viewAspect;
+        else s.x = viewAspect / imgAspect;
         return (uv - 0.5) * s + 0.5;
       }
 
@@ -134,27 +150,21 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
 
       void main() {
         float viewAspect = uResolution.x / max(1.0, uResolution.y);
-
-        // Subtle atmospheric breathing + gentle pointer parallax
-        vec2 drift = (uPointer - 0.5) * 0.018;
-        float zoom = 1.04 + uScrollProgress * 0.06;
+        vec2 drift = (uPointer - 0.5) * 0.014;
+        float zoom = 1.03 + uScrollProgress * 0.05;
         vec2 baseUv = (vUv - 0.5) / zoom + 0.5 + drift;
 
-        // Soft liquid ripple near cursor + during plate crossfade
         vec2 diff = vUv - uPointer;
         diff.x *= viewAspect;
         float dist = length(diff);
-        float ripple = sin(dist * 18.0 - uTime * 3.0) * exp(-dist * 4.5) * (0.004 + uPointerVel * 0.018);
-        float mist = (noise(vUv * 4.5 + vec2(uTime * 0.06, -uTime * 0.04)) - 0.5) * 0.006;
-
-        float transitionWave = sin(uMix * 3.14159265) * 0.025;
-        vec2 displace = vec2(ripple + mist + transitionWave * (noise(vUv * 6.0) - 0.5), ripple * 0.8 + mist);
+        float ripple = sin(dist * 16.0 - uTime * 2.8) * exp(-dist * 4.5) * (0.002 + uPointerVel * 0.012);
+        float transitionWave = sin(uMix * 3.14159265) * 0.022;
+        vec2 displace = vec2(ripple + transitionWave * (noise(vUv * 5.0) - 0.5), ripple * 0.75);
 
         vec2 uvA = clamp(coverUv(baseUv + displace, uAspectA, viewAspect), 0.002, 0.998);
-        vec2 uvB = clamp(coverUv(baseUv - displace * 0.7, uAspectB, viewAspect), 0.002, 0.998);
+        vec2 uvB = clamp(coverUv(baseUv - displace * 0.65, uAspectB, viewAspect), 0.002, 0.998);
 
-        // Micro chromatic edge split during motion
-        float chroma = 0.0012 + uPointerVel * 0.005 + transitionWave * 0.14 + uAudioEnergy * 0.002;
+        float chroma = 0.0008 + uPointerVel * 0.0035 + transitionWave * 0.1 + uAudioEnergy * 0.0018;
         vec3 colA = vec3(
           texture2D(uTexA, clamp(uvA + vec2(chroma, 0.0), 0.002, 0.998)).r,
           texture2D(uTexA, uvA).g,
@@ -168,14 +178,12 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
 
         vec3 color = mix(colA, colB, smoothstep(0.0, 1.0, uMix));
 
-        // Editorial vignette so top navigation and bottom hero title stay razor-legible
-        float topShade = smoothstep(0.68, 1.0, vUv.y) * 0.42;
-        float bottomShade = smoothstep(0.45, 0.0, vUv.y) * 0.68;
-        float edgeShade = smoothstep(0.55, 1.1, length((vUv - 0.5) * vec2(1.2, 1.0))) * 0.28;
-        color *= (1.0 - clamp(topShade + bottomShade + edgeShade, 0.0, 0.76));
+        float topShade = smoothstep(0.72, 1.0, vUv.y) * 0.36;
+        float bottomShade = smoothstep(0.42, 0.0, vUv.y) * 0.62;
+        color *= (1.0 - clamp(topShade + bottomShade, 0.0, 0.72));
+        color += vec3(0.06, 0.008, 0.01) * smoothstep(0.32, 0.0, vUv.y) * (0.45 + uAudioEnergy * 0.5);
 
-        // Fine film grain
-        float grain = (hash(vUv * uResolution + fract(uTime * 11.0)) - 0.5) * 0.025;
+        float grain = (hash(vUv * uResolution + fract(uTime * 11.0)) - 0.5) * 0.018;
         color += grain;
 
         gl_FragColor = vec4(color, 1.0);
@@ -199,9 +207,9 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
         tex.minFilter = THREE.LinearFilter;
         tex.magFilter = THREE.LinearFilter;
         tex.generateMipmaps = false;
-        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.colorSpace = THREE.NoColorSpace;
         textures[idx] = tex;
-        if (tex.image && tex.image.naturalWidth && tex.image.naturalHeight) {
+        if (tex.image?.naturalWidth && tex.image?.naturalHeight) {
           aspects[idx] = tex.image.naturalWidth / tex.image.naturalHeight;
         }
         loadedCount++;
@@ -228,7 +236,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   const onPointerMove = (e) => {
     const nx = e.clientX / Math.max(1, window.innerWidth);
     const ny = 1.0 - e.clientY / Math.max(1, window.innerHeight);
-    pointerVel = Math.min(1, pointerVel + Math.hypot(nx - ptrTarget.x, ny - ptrTarget.y) * 5.0);
+    pointerVel = Math.min(1, pointerVel + Math.hypot(nx - ptrTarget.x, ny - ptrTarget.y) * 4.5);
     ptrTarget.x = nx;
     ptrTarget.y = ny;
   };
@@ -267,7 +275,6 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
 
   function renderTick(dt) {
     if (!ready || document.hidden) return;
-    // Skip rendering when hero is completely scrolled out of view
     const rect = canvasEl.getBoundingClientRect();
     if (rect.bottom < -120 || rect.top > window.innerHeight + 120) return;
 
@@ -315,7 +322,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   };
 }
 
-// ── TRANSPARENT DOM-TO-WEBGL EXHIBITION PLANE OVERLAY ────────────────
+// ── TRANSPARENT DOM-TO-WEBGL EXHIBITION PLANES (INDIVIDUAL SHADERS) ──
 export function createGalleryWebGLOverlay(containerEl) {
   const noop = {
     registerDomPlanes: () => {},
@@ -362,38 +369,32 @@ export function createGalleryWebGLOverlay(containerEl) {
   const scene = new THREE.Scene();
   const texLoader = new THREE.TextureLoader();
   texLoader.crossOrigin = 'anonymous';
-  const planeGeo = new THREE.PlaneGeometry(1, 1, 20, 20);
+  const planeGeo = new THREE.PlaneGeometry(1, 1, 1, 1);
   const domPlanes = [];
 
   let scrollY = window.scrollY || 0;
-  let velocity = 0;
 
-  function createPlaneMaterial(tex) {
+  function createPlaneMaterial(tex, modeNum, revealNum, seed) {
     return new THREE.ShaderMaterial({
       transparent: true,
       uniforms: {
         uTexture: { value: tex },
-        uTime: { value: 0 },
-        uVelocity: { value: 0 },
+        uTime: { value: seed * 10.0 },
         uHover: { value: 0 },
+        uMode: { value: modeNum },
+        uRevealType: { value: revealNum },
+        uReveal: { value: 1 },
+        uSeed: { value: seed },
         uPointer: { value: new THREE.Vector2(0.5, 0.5) },
         uImageAspect: { value: 1 },
         uPlaneAspect: { value: 1 },
       },
+      // Perfectly flat straight-edged rectangle — ZERO vertex bowing
       vertexShader: /* glsl */ `
-        uniform float uVelocity;
-        uniform float uHover;
-        uniform float uTime;
-        uniform vec2 uPointer;
         varying vec2 vUv;
         void main() {
           vUv = uv;
-          vec3 pos = position;
-          float bend = clamp(uVelocity, -40.0, 40.0) * 0.00085;
-          pos.y += sin(uv.x * 3.14159265) * bend * 38.0;
-          float d = distance(uv, uPointer);
-          pos.z += sin(d * 10.0 - uTime * 3.2) * exp(-d * 3.0) * uHover * 12.0;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
+          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
         }
       `,
       fragmentShader: /* glsl */ `
@@ -401,8 +402,11 @@ export function createGalleryWebGLOverlay(containerEl) {
         uniform sampler2D uTexture;
         uniform float uHover;
         uniform float uTime;
+        uniform float uMode;
+        uniform float uRevealType;
+        uniform float uReveal;
+        uniform float uSeed;
         uniform vec2 uPointer;
-        uniform float uVelocity;
         uniform float uImageAspect;
         uniform float uPlaneAspect;
         varying vec2 vUv;
@@ -414,32 +418,116 @@ export function createGalleryWebGLOverlay(containerEl) {
           return (uv - 0.5) * s + 0.5;
         }
 
+        float hash(vec2 p) {
+          return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453);
+        }
+
         void main() {
-          vec2 uv = coverUv(vUv, uImageAspect, uPlaneAspect);
+          float rev = clamp(uReveal, 0.0, 1.0);
+          float alpha = 1.0;
+
+          if (rev < 0.999) {
+            if (uRevealType < 0.5) {
+              // curtain-up
+              if (vUv.y > rev) discard;
+            } else if (uRevealType < 1.5) {
+              // curtain-down
+              if (1.0 - vUv.y > rev) discard;
+            } else if (uRevealType < 2.5) {
+              // curtain-right
+              if (vUv.x > rev) discard;
+            } else if (uRevealType < 3.5) {
+              // iris-expand
+              float pad = 0.22 * (1.0 - rev);
+              if (vUv.x < pad || vUv.x > 1.0 - pad || vUv.y < pad || vUv.y > 1.0 - pad) discard;
+              alpha = rev;
+            } else if (uRevealType < 4.5) {
+              // split-horiz
+              float halfW = 0.5 * rev;
+              if (abs(vUv.x - 0.5) > halfW) discard;
+            } else {
+              // parallax-rise
+              alpha = rev;
+            }
+          }
+
+          float zoom = 1.015 + uHover * 0.04 + (1.0 - rev) * 0.08;
+          vec2 drift = (uPointer - 0.5) * uHover * 0.014;
+          vec2 zUv = (vUv - 0.5) / zoom + 0.5 + drift;
+          vec2 uv = coverUv(zUv, uImageAspect, uPlaneAspect);
           float d = distance(vUv, uPointer);
-          float wave = sin(d * 16.0 - uTime * 4.0) * exp(-d * 4.2) * uHover * 0.012;
-          vec2 dir = normalize(vUv - uPointer + vec2(0.0001));
-          vec2 sampleUv = clamp(uv + dir * wave, 0.002, 0.998);
-          float shift = uHover * 0.0032 + abs(uVelocity) * 0.00009;
+
+          vec2 modUv = uv;
+          float chroma = uHover * 0.0018;
+          vec3 fxAdd = vec3(0.0);
+
+          if (uMode < 0.5) {
+            // MODE 0: WATER — gentle horizontal reflection shimmer on lower horizon + hover ripple
+            float waterMask = smoothstep(0.56, 0.08, vUv.y);
+            float tide = sin(vUv.y * 42.0 - uTime * 1.7 + uSeed * 6.0) * 0.0022 * waterMask;
+            float ripple = sin(d * 20.0 - uTime * 4.0) * exp(-d * 5.0) * uHover * 0.0065;
+            modUv.x += tide + ripple;
+            modUv.y += ripple * 0.45;
+          } else if (uMode < 1.5) {
+            // MODE 1: RAIN — slanting diagonal raindrop streaks + nocturnal pulse
+            vec2 rainUv = vec2(vUv.x * 38.0 + vUv.y * 9.0, vUv.y * 6.0 + uTime * 2.4);
+            float colId = floor(rainUv.x);
+            float drop = fract(rainUv.y + hash(vec2(colId, uSeed)) * 10.0);
+            float streak = smoothstep(0.92, 1.0, drop) * step(0.76, hash(vec2(colId, floor(uTime * 1.5))));
+            fxAdd += vec3(0.11, 0.14, 0.13) * streak * (0.35 + uHover * 0.65);
+            modUv += (uPointer - 0.5) * uHover * 0.006;
+          } else if (uMode < 2.5) {
+            // MODE 2: GLITCH — intermittent scanline slice drift + crimson prism shift
+            float band = floor(vUv.y * 22.0);
+            float pulse = step(0.86, sin(uTime * 1.6 + uSeed * 4.0) * 0.5 + 0.5);
+            float jitter = (hash(vec2(band, floor(uTime * 6.0))) - 0.5) * 0.012 * (pulse * 0.45 + uHover);
+            modUv.x += jitter;
+            chroma += (pulse * 0.0022 + uHover * 0.0055);
+            fxAdd += vec3(0.05, 0.005, 0.008) * uHover * smoothstep(0.6, 0.0, d);
+          } else if (uMode < 3.5) {
+            // MODE 3: HEAT — rising vertical heat convection wave + warm ember sheen
+            float haze = sin(vUv.y * 24.0 - uTime * 2.6 + vUv.x * 7.0) * (0.0018 + uHover * 0.0038);
+            modUv.x += haze;
+            fxAdd += vec3(0.06, 0.014, 0.006) * (0.25 + uHover * 0.55) * smoothstep(0.7, 0.0, d);
+          } else if (uMode < 4.5) {
+            // MODE 4: SIGNAL — CRT scanline micro-flicker + crimson phosphor glow
+            float scan = sin(vUv.y * 220.0 + uTime * 8.0) * 0.025;
+            fxAdd -= vec3(scan);
+            chroma += 0.0015 + uHover * 0.0035;
+          } else {
+            // MODE 5: FOCUS — subtle slow breathing zoom + pointer spotlight
+            float breath = sin(uTime * 0.85 + uSeed * 5.0) * 0.008;
+            modUv = (modUv - 0.5) / (1.0 + breath) + 0.5;
+            fxAdd += vec3(0.03, 0.006, 0.006) * uHover * smoothstep(0.55, 0.0, d);
+          }
+
+          modUv = clamp(modUv, 0.002, 0.998);
           vec3 col = vec3(
-            texture2D(uTexture, clamp(sampleUv + vec2(shift, 0.0), 0.002, 0.998)).r,
-            texture2D(uTexture, sampleUv).g,
-            texture2D(uTexture, clamp(sampleUv - vec2(shift, 0.0), 0.002, 0.998)).b
+            texture2D(uTexture, clamp(modUv + vec2(chroma, 0.0), 0.002, 0.998)).r,
+            texture2D(uTexture, modUv).g,
+            texture2D(uTexture, clamp(modUv - vec2(chroma, 0.0), 0.002, 0.998)).b
           );
-          gl_FragColor = vec4(col, 1.0);
+
+          col += fxAdd;
+          gl_FragColor = vec4(col, alpha);
         }
       `,
     });
   }
 
   function registerDomPlanes(elements) {
-    elements.forEach((el) => {
-      // Skip white-cutout CRT plates that rely on CSS mix-blend-mode: multiply
+    elements.forEach((el, idx) => {
       if (el.dataset.webglSkip === 'true') return;
       const img = el.querySelector('img');
       if (!img) return;
       const src = img.getAttribute('src');
       if (!src) return;
+
+      const modeKey = el.dataset.shaderMode || 'focus';
+      const modeNum = MODE_INDEX[modeKey] ?? 5;
+      const revealKey = el.closest('.work-figure')?.dataset.reveal || 'curtain-up';
+      const revealNum = REVEAL_INDEX[revealKey] ?? 0;
+      const seed = (idx + 1) * 1.37;
 
       const entry = {
         el,
@@ -457,8 +545,8 @@ export function createGalleryWebGLOverlay(containerEl) {
           tex.minFilter = THREE.LinearFilter;
           tex.magFilter = THREE.LinearFilter;
           tex.generateMipmaps = false;
-          tex.colorSpace = THREE.SRGBColorSpace;
-          const mat = createPlaneMaterial(tex);
+          tex.colorSpace = THREE.NoColorSpace;
+          const mat = createPlaneMaterial(tex, modeNum, revealNum, seed);
           if (tex.image?.naturalWidth && tex.image?.naturalHeight) {
             mat.uniforms.uImageAspect.value = tex.image.naturalWidth / tex.image.naturalHeight;
           }
@@ -524,7 +612,6 @@ export function createGalleryWebGLOverlay(containerEl) {
 
   function setParams(p = {}) {
     if (typeof p.scrollY === 'number') scrollY = p.scrollY;
-    if (typeof p.velocity === 'number') velocity = p.velocity;
   }
 
   function renderTick(dt) {
@@ -554,9 +641,10 @@ export function createGalleryWebGLOverlay(containerEl) {
         0
       );
       p.mat.uniforms.uTime.value += dt;
-      p.mat.uniforms.uVelocity.value = velocity;
       p.mat.uniforms.uHover.value = p.hoverCurrent;
       p.mat.uniforms.uPointer.value.copy(p.pointer);
+      const revRaw = p.el.dataset.revealProgress;
+      p.mat.uniforms.uReveal.value = revRaw !== undefined ? Number(revRaw) : 1;
     }
 
     if (anyVisible) {

@@ -8,18 +8,15 @@
   <meta property="og:title" content="SIHARU — Another Sky Visual &amp; Acoustic Archive">
   <meta property="og:description" content="Interactive visual exhibition, optical plate sequence, and acoustic archive of Another Sky.">
   <meta property="og:type" content="website">
-  <meta name="theme-color" content="#090a0c">
+  <meta name="theme-color" content="#08080a">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Instrument+Sans:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=2">
+  <link rel="stylesheet" href="/lusion.css?v=11">
 
-  <script>
-    window.__siharuStudioEngine = true;
-  </script>
   <script type="importmap">
     {
       "imports": {
@@ -29,7 +26,7 @@
     }
   </script>
 </head>
-<body data-page="home">
+<body>
   <!-- Transparent DOM-to-WebGL Image Plane Overlay (Alpha Only) -->
   <div id="webgl-stage" aria-hidden="true"></div>
 
@@ -42,400 +39,549 @@
     </svg>
   </div>
 
-  <!-- Strict 3-Zone Theme-Aware Fixed Header -->
+  <!-- Analog Crimson Shutter Overlay (Route & Theater Transitions) -->
+  <div id="route-shutter" class="route-shutter" aria-hidden="true">
+    <div class="route-shutter-bar"></div>
+    <span id="route-shutter-label" class="route-shutter-label tabular">SIHARU</span>
+  </div>
+
+  <!-- Global Chromatic RGB-Split Glitch Transition Overlay -->
+  <div id="chromatic-glitch" class="chromatic-glitch" aria-hidden="true">
+    <div class="glitch-slice glitch-slice-r"></div>
+    <div class="glitch-slice glitch-slice-c"></div>
+    <div class="glitch-slice glitch-slice-b"></div>
+    <div class="glitch-scanline"></div>
+  </div>
+
+  <!-- Strict 3-Zone Persistent Header (Shared Across All Views) -->
   <header class="site-header">
     <div class="site-header-inner">
-      <a href="/" class="brand-mark">SIHARU</a>
+      <a href="/" class="brand-mark" data-route="home">SIHARU</a>
 
       <nav class="site-nav" aria-label="Primary">
-        <a href="#exhibition" class="site-nav-link">Plates</a>
-        <a href="#sequence" class="site-nav-link">Sequence</a>
-        <a href="#crt-study" class="site-nav-link">Signal</a>
-        <a href="#sound" class="site-nav-link">Audio</a>
-        <a href="/gallery.html" class="site-nav-link">Gallery</a>
+        <a href="#cosmic-voyage" class="site-nav-link" data-nav="cosmic-voyage">Cosmos</a>
+        <a href="#exhibition" class="site-nav-link" data-nav="exhibition">Plates</a>
+        <a href="#sequence" class="site-nav-link" data-nav="sequence">Sequence</a>
+        <a href="#sound" class="site-nav-link" data-nav="sound">Radio</a>
+        <a href="/gallery" class="site-nav-link" data-route="gallery" data-nav="gallery">Gallery</a>
       </nav>
 
-      <button id="sound-toggle" class="sound-btn magnetic" type="button" aria-pressed="false">
-        <span class="sound-bars" aria-hidden="true">
-          <span class="sound-bar"></span>
-          <span class="sound-bar"></span>
-          <span class="sound-bar"></span>
-        </span>
-        <span id="sound-label">Sound</span>
-      </button>
+      <div class="header-actions">
+        <button id="header-play-btn" class="header-play-btn magnetic" type="button" data-play-game="theater">
+          <span aria-hidden="true">▶</span>
+          <span>Play</span>
+        </button>
+
+        <button id="sound-toggle" class="sound-btn magnetic" type="button" aria-pressed="false">
+          <span class="sound-bars" aria-hidden="true">
+            <span class="sound-bar"></span>
+            <span class="sound-bar"></span>
+            <span class="sound-bar"></span>
+          </span>
+          <span id="sound-label">Sound</span>
+        </button>
+      </div>
     </div>
   </header>
 
   <main class="site-shell" id="top">
-    <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO -->
-    <section class="hero-stage" aria-label="Featured Artwork">
-      <div class="hero-media-layer">
-        <img
-          id="hero-fallback-img"
-          class="hero-fallback-img"
-          src="/images/lasttower.png"
-          alt="Last Tower — SIHARU visual archive"
-          referrerpolicy="no-referrer"
-        >
-        <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
-        <div class="hero-vignette" aria-hidden="true"></div>
-      </div>
+    <!-- ═══ VIEW 1: OVERVIEW (HOME) ═══ -->
+    <div id="view-home" class="spa-view">
+      <!-- ACT 0: POWERS-OF-TEN 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH) -->
+      <section id="cosmic-voyage" class="cosmic-voyage-act" aria-label="Powers of Ten Cosmic Descent">
+        <div id="cosmic-stage" class="cosmic-stage" data-stage="cygnus">
+          <canvas id="cosmic-webgl-canvas" class="cosmic-webgl-canvas" data-testid="cosmic-canvas"></canvas>
+          <div id="cosmic-entry-veil" class="cosmic-entry-veil" aria-hidden="true"></div>
 
-      <div class="wrap hero-content">
-        <div class="hero-bottom-grid">
-          <div>
-            <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
-            <h1 class="hero-title" data-split>ANOTHER SKY</h1>
-            <p class="hero-sub">
-              Eighteen still plates, a 120-frame optical sequence, and four magnetic tape recordings collected in one continuous room.
-            </p>
+          <!-- Top-Left Minimal Scale & Sector Telemetry (Zero Center Obstruction) -->
+          <div class="cosmic-corner-hud" id="cosmic-corner-hud">
+            <div class="cosmic-scale-line tabular">
+              <span id="cosmic-scale-readout" class="cosmic-scale-readout">10¹⁹ m</span>
+              <span aria-hidden="true">·</span>
+              <span id="cosmic-freq-readout" class="cosmic-freq-readout">1420.4 MHz · H-I Line</span>
+            </div>
+            <h2 id="cosmic-stage-title" class="cosmic-stage-title">Cygnus Constellation</h2>
+            <p id="cosmic-stage-sub" class="cosmic-stage-sub">Northern Cross · Cygnus X-1 Radio Beacon</p>
           </div>
 
-          <div class="hero-plate-switcher" role="group" aria-label="Switch featured plate">
-            <button type="button" class="hero-plate-btn is-active" aria-pressed="true">
-              <span class="hero-plate-num tabular">01</span>
-              <span>Last Tower</span>
-            </button>
-            <button type="button" class="hero-plate-btn" aria-pressed="false">
-              <span class="hero-plate-num tabular">02</span>
-              <span>Dawning Sunset</span>
-            </button>
-            <button type="button" class="hero-plate-btn" aria-pressed="false">
-              <span class="hero-plate-num tabular">03</span>
-              <span>Murmuration</span>
-            </button>
-            <button type="button" class="hero-plate-btn" aria-pressed="false">
-              <span class="hero-plate-num tabular">04</span>
-              <span>Everlasting Paradise</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ACT II: ARCHIVAL PAPER EXHIBITION (#F3F1EC, PURE HIGH CONTRAST) -->
-    <section id="exhibition" class="paper-section">
-      <div class="wrap">
-        <div class="section-header-row">
-          <div>
-            <p class="section-index tabular">01 / Selected Plates</p>
-            <h2 class="section-heading" data-split data-scroll-reveal>Horizon Studies &amp; Night Skies</h2>
-          </div>
-          <p class="section-lead">
-            Six works from the SIHARU catalog—painted horizons, solitary towers, and atmospheric drift. Select any plate to inspect full-bleed.
-          </p>
-        </div>
-
-        <div class="exhibition-grid">
-          <figure
-            class="work-figure work-span-7 work-wide"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 01 · Landscape"
-            data-title="Dawning Sunset"
-            data-desc="The inversion of dusk and morning along the outer ridge—a solitary black vessel beneath muted ochre haze."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/Dawning%20sunset.png"
-                alt="Dawning Sunset"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Dawning Sunset</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Dawning Sunset</span>
-              <span class="work-meta tabular">01 · Landscape</span>
-            </figcaption>
-          </figure>
-
-          <figure
-            class="work-figure work-span-5-offset work-tall"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 02 · Nocturne"
-            data-title="Last Tower"
-            data-desc="Moss-covered concrete walls and a phosphor-mint streetlight framing a steel relay tower under plum-violet night sky."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/lasttower.png"
-                alt="Last Tower"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Last Tower</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Last Tower</span>
-              <span class="work-meta tabular">02 · Nocturne</span>
-            </figcaption>
-          </figure>
-
-          <figure
-            class="work-figure work-span-5"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 03 · Study"
-            data-title="Mindspace"
-            data-desc="Swirling violet haze colliding with fractured monochrome static along a diagonal fault line."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/mindspace.png"
-                alt="Mindspace"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Mindspace</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Mindspace</span>
-              <span class="work-meta tabular">03 · Study</span>
-            </figcaption>
-          </figure>
-
-          <figure
-            class="work-figure work-span-7-offset work-wide"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 04 · Landscape"
-            data-title="Murmuration"
-            data-desc="Drifting flocks suspended in slanting silver rain above tall coastal grass."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/Murmuration.png"
-                alt="Murmuration"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Murmuration</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Murmuration</span>
-              <span class="work-meta tabular">04 · Landscape</span>
-            </figcaption>
-          </figure>
-
-          <figure
-            class="work-figure work-span-6-left work-wide"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 05 · Landscape"
-            data-title="Everlasting Paradise"
-            data-desc="An overturned rowboat, flooded canopy trees, and two distant figures walking the pale shoreline."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/ever%20lasting%20paradise%202.png"
-                alt="Everlasting Paradise"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Everlasting Paradise</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Everlasting Paradise</span>
-              <span class="work-meta tabular">05 · Landscape</span>
-            </figcaption>
-          </figure>
-
-          <figure
-            class="work-figure work-span-6-right work-wide"
-            tabindex="0"
-            role="button"
-            data-cursor="View"
-            data-meta="Plate 06 · Landscape"
-            data-title="Serphiric Bloom"
-            data-desc="Towering indigo clouds reflected across a quiet sea, observed from a weathered timber rail."
-          >
-            <div class="work-media" data-webgl-plane>
-              <img
-                class="work-img"
-                src="/images/serphiric%20bloom.png"
-                alt="Serphiric Bloom"
-                loading="lazy"
-                referrerpolicy="no-referrer"
-                onerror="this.style.display='none'; if(this.nextElementSibling) this.nextElementSibling.style.display='flex';"
-              >
-              <div class="work-fallback">Serphiric Bloom</div>
-            </div>
-            <figcaption class="work-caption">
-              <span class="work-title">Serphiric Bloom</span>
-              <span class="work-meta tabular">06 · Landscape</span>
-            </figcaption>
-          </figure>
-        </div>
-
-        <div class="exhibition-cta-row">
-          <span class="work-meta tabular">Showing 06 of 18 Plates</span>
-          <a href="/gallery.html" class="editorial-link magnetic">
-            <span>View Full Exhibition</span>
-            <span aria-hidden="true">→</span>
-          </a>
-        </div>
-      </div>
-    </section>
-
-    <!-- ACT III: PINNED 100svh OPTICAL SEQUENCE SCRUBBER (#090A0C) -->
-    <section id="sequence" class="sequence-act">
-      <div id="sequence-stage" class="sequence-stage">
-        <div class="wrap sequence-stage-wrap">
-          <div class="sequence-head">
-            <h2 class="sequence-title" data-split data-scroll-reveal>Optical Sequence</h2>
-            <span class="work-meta tabular">02 / 120-Frame Reel</span>
-          </div>
-
-          <div class="sequence-canvas-shell" data-cursor="Scrub">
-            <img
-              class="sequence-fallback-img"
-              src="/images/Dawning%20sunset.png"
-              alt="Dawning Sunset — optical archive plate"
-              referrerpolicy="no-referrer"
+          <!-- Unified Collapsible Bottom Control Dock -->
+          <div id="cosmic-hud-dock" class="cosmic-hud-dock">
+            <button
+              id="cosmic-hud-toggle"
+              class="cosmic-hud-toggle tabular"
+              type="button"
+              aria-expanded="true"
+              aria-controls="cosmic-dock-body"
             >
-            <canvas id="sequence-canvas" class="sequence-canvas" aria-hidden="true"></canvas>
-            <div class="sequence-overlay">
-              <div>
-                <h3 id="sequence-reel-title" class="sequence-reel-title">Carrier Signal</h3>
-                <p id="sequence-reel-desc" class="sequence-reel-desc">Scroll or drag the timeline below to step through the archive reel.</p>
+              ▾ Hide HUD
+            </button>
+
+            <div id="cosmic-dock-body" class="cosmic-dock-body">
+              <div class="cosmic-progress-track" aria-hidden="true">
+                <div id="cosmic-progress-fill" class="cosmic-progress-fill"></div>
               </div>
-              <span id="sequence-frame-readout" class="sequence-frame-readout tabular">001 / 120</span>
+
+              <div class="cosmic-dock-row">
+                <div class="cosmic-stage-tabs" role="group" aria-label="Cosmic descent stages">
+                  <button type="button" class="cosmic-stage-btn is-active" data-cosmic-stage="cygnus" aria-pressed="true">
+                    <span class="tabular">01</span> Cygnus
+                  </button>
+                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="warp" aria-pressed="false">
+                    <span class="tabular">02</span> Transit
+                  </button>
+                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="sol" aria-pressed="false">
+                    <span class="tabular">03</span> Sol System
+                  </button>
+                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="earth" aria-pressed="false">
+                    <span class="tabular">04</span> Earth
+                  </button>
+                </div>
+
+                <div class="cosmic-dock-actions">
+                  <span class="cosmic-scroll-cue tabular">Scroll to zoom</span>
+                  <a id="cosmic-skip-btn" href="#hero" class="cosmic-skip-btn">
+                    Enter Archive ↓
+                  </a>
+                </div>
+              </div>
             </div>
           </div>
+        </div>
+      </section>
 
-          <div class="sequence-controls">
-            <input
-              id="sequence-slider"
-              class="sequence-slider"
-              type="range"
-              min="0"
-              max="119"
-              value="0"
-              aria-label="Scrub optical sequence frame"
-            >
+      <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO -->
+      <section id="hero" class="hero-stage" aria-label="Featured Artwork">
+        <div class="hero-media-layer">
+          <img
+            id="hero-fallback-img"
+            class="hero-fallback-img is-visible"
+            src="/images/lasttower.png"
+            alt="Last Tower — SIHARU visual archive"
+            referrerpolicy="no-referrer"
+          >
+          <img
+            id="hero-fallback-img-b"
+            class="hero-fallback-img"
+            src="/images/Dawning%20sunset.png"
+            alt=""
+            aria-hidden="true"
+            referrerpolicy="no-referrer"
+          >
+          <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
+          <div class="hero-vignette" aria-hidden="true"></div>
+        </div>
+
+        <div class="wrap hero-content">
+          <div class="hero-bottom-grid">
+            <div>
+              <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
+              <h1 class="hero-title" data-split>ANOTHER SKY</h1>
+              <p class="hero-sub">
+                Eighteen still plates, a 120-frame optical sequence, four tape recordings, and a playable chapter inside one room.
+              </p>
+              <div class="hero-actions">
+                <button id="hero-play-btn" type="button" class="hero-play-btn magnetic" data-play-game="theater">
+                  <span>Play A Different Sky</span>
+                  <span aria-hidden="true">→</span>
+                </button>
+                <a href="#exhibition" class="hero-secondary-link">Explore Plates</a>
+              </div>
+            </div>
+
+            <div id="hero-plate-switcher" class="hero-plate-switcher" role="group" aria-label="Switch featured plate"></div>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ACT IV: SIGNAL STUDY — PURE WHITE CRT SCULPTURE ROOM (#FFFFFF) -->
-    <section id="crt-study" class="crt-study-section">
-      <div class="wrap">
-        <div class="crt-grid">
-          <div class="crt-copy-col">
-            <p class="section-index tabular">03 / Signal Object</p>
-            <h2 class="section-heading" data-split data-scroll-reveal>WNCORE Cathode Study</h2>
+      <!-- ACT II: SELECTED PLATES -->
+      <section id="exhibition" class="paper-section">
+        <div class="wrap">
+          <div class="section-header-row">
+            <div>
+              <p class="section-index tabular">01 / Selected Plates</p>
+              <h2 class="section-heading" data-split data-scroll-reveal>Horizon Studies &amp; Night Skies</h2>
+            </div>
             <p class="section-lead">
-              A weathered console receiver tuned to a warped crimson grid. Scroll further—or toggle below—to reveal the silhouette kneeling before the tube.
+              Six works from the SIHARU catalog—painted horizons, solitary towers, and atmospheric drift. Select any plate to inspect full-bleed.
             </p>
-
-            <div class="crt-state-toggle" role="group" aria-label="Toggle cathode receiver state">
-              <button type="button" class="crt-mode-btn is-active" data-crt-mode="idle" aria-pressed="true">Idle Set</button>
-              <button type="button" class="crt-mode-btn" data-crt-mode="watched" aria-pressed="false">Someone Watching</button>
-            </div>
-
-            <div class="crt-meta-strip">
-              <span id="crt-study-state">Idle Cathode — Carrier Standby</span>
-              <span class="tabular">WNCORE / ARCHIVES_REACHED</span>
-            </div>
           </div>
 
-          <div id="crt-sculpture-frame" class="crt-sculpture-frame">
-            <img
-              class="crt-layer"
-              src="/images/Retrotv.png"
-              alt="WNCORE rusted CRT console displaying a crimson curved grid"
-              loading="lazy"
-              referrerpolicy="no-referrer"
-            >
-            <img
-              class="crt-layer crt-layer-watcher"
-              src="/images/Retrotvsomeonewatching.png"
-              alt="Silhouette of a watcher kneeling in front of the WNCORE CRT console"
-              loading="lazy"
-              referrerpolicy="no-referrer"
-            >
+          <div id="home-exhibition-grid" class="exhibition-grid"></div>
+
+          <div class="exhibition-cta-row">
+            <span class="work-meta tabular">Showing 06 of 18 Plates</span>
+            <a href="/gallery" class="editorial-link magnetic" data-route="gallery">
+              <span>View Full Exhibition</span>
+              <span aria-hidden="true">→</span>
+            </a>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ACT V: ACOUSTIC ARCHIVE & FOOTER (#090A0C, UNOBSTRUCTED) -->
-    <section class="finale-act" id="sound">
-      <div class="wrap">
-        <div class="finale-grid">
-          <div>
-            <p class="finale-kicker tabular">04 / Acoustic Archive</p>
-            <h2 class="finale-heading" data-split data-scroll-reveal>Four Tape Stems</h2>
-            <div class="audio-wave-shell" aria-hidden="true">
-              <canvas id="audio-wave-canvas"></canvas>
+      <!-- ACT III: PINNED 100svh OPTICAL SEQUENCE SCRUBBER -->
+      <section id="sequence" class="sequence-act">
+        <div id="sequence-stage" class="sequence-stage">
+          <div class="wrap sequence-stage-wrap">
+            <div class="sequence-head">
+              <h2 class="sequence-title" data-split data-scroll-reveal>Optical Sequence</h2>
+              <span class="work-meta tabular">02 / 120-Frame Reel</span>
+            </div>
+
+            <div class="sequence-canvas-shell" data-cursor="Scrub">
+              <img
+                class="sequence-fallback-img"
+                src="/images/Dawning%20sunset.png"
+                alt="Dawning Sunset — optical archive plate"
+                referrerpolicy="no-referrer"
+              >
+              <canvas id="sequence-canvas" class="sequence-canvas" aria-hidden="true"></canvas>
+              <div class="sequence-overlay">
+                <div>
+                  <h3 id="sequence-reel-title" class="sequence-reel-title">01. Last Tower</h3>
+                  <p id="sequence-reel-desc" class="sequence-reel-desc">Scroll or drag the timeline below to step through the archive reel.</p>
+                </div>
+                <span id="sequence-frame-readout" class="sequence-frame-readout tabular">001 / 120</span>
+              </div>
+            </div>
+
+            <div class="sequence-controls">
+              <input
+                id="sequence-slider"
+                class="sequence-slider"
+                type="range"
+                min="0"
+                max="119"
+                value="0"
+                aria-label="Scrub optical sequence frame"
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT IV: SIGNAL STUDY — ARCHIVAL SPECIMEN PLATE -->
+      <section id="crt-study" class="crt-study-section">
+        <div class="wrap">
+          <div class="crt-grid">
+            <div class="crt-copy-col">
+              <p class="section-index tabular">03 / Signal Object</p>
+              <h2 class="section-heading" data-split data-scroll-reveal>WNCORE Cathode Study</h2>
+              <p class="section-lead">
+                A weathered console receiver tuned to a warped crimson grid. Scroll further—or toggle below—to reveal the silhouette kneeling before the tube.
+              </p>
+
+              <div class="crt-state-toggle" role="group" aria-label="Toggle cathode receiver state">
+                <button type="button" class="crt-mode-btn is-active" data-crt-mode="idle" aria-pressed="true">Idle Set</button>
+                <button type="button" class="crt-mode-btn" data-crt-mode="watched" aria-pressed="false">Someone Watching</button>
+              </div>
+
+              <div class="crt-meta-strip">
+                <span id="crt-study-state">Idle Cathode — Carrier Standby</span>
+                <span class="tabular">WNCORE / ARCHIVES_REACHED</span>
+              </div>
+            </div>
+
+            <div id="crt-sculpture-frame" class="crt-sculpture-frame">
+              <img
+                class="crt-layer"
+                src="/images/Retrotv.png"
+                alt="WNCORE rusted CRT console displaying a crimson curved grid"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              >
+              <img
+                class="crt-layer crt-layer-watcher"
+                src="/images/Retrotvsomeonewatching.png"
+                alt="Silhouette of a watcher kneeling in front of the WNCORE CRT console"
+                loading="lazy"
+                referrerpolicy="no-referrer"
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT V: PLAYABLE CHAPTER (A DIFFERENT SKY) -->
+      <section id="game" class="game-section" aria-labelledby="game-heading">
+        <div class="wrap game-wrap">
+          <div class="game-head-bar">
+            <div>
+              <p class="section-index tabular">04 / Interactive Chapter</p>
+              <h2 id="game-heading" class="game-section-heading" data-split data-scroll-reveal>A Different Sky</h2>
+            </div>
+            <p class="game-head-note">
+              Cygnus Signal Series — play directly inside the archive.
+            </p>
+          </div>
+
+          <div id="game-stage-shell" class="game-stage-shell" data-lenis-prevent>
+            <div class="game-toolbar">
+              <div class="game-toolbar-meta">
+                <span class="game-title-chip">A Different Sky</span>
+                <span id="game-session-label" class="game-session-label tabular">Cygnus Signal Series</span>
+              </div>
+
+              <div class="game-toolbar-actions">
+                <button id="game-reload-btn" type="button" class="game-ctrl-btn" hidden>Restart</button>
+                <button id="game-theater-btn" type="button" class="game-ctrl-btn" aria-pressed="false">Theater</button>
+                <button id="game-fullscreen-btn" type="button" class="game-ctrl-btn">Fullscreen</button>
+                <button id="game-stop-btn" type="button" class="game-ctrl-btn game-ctrl-danger" hidden>Close</button>
+              </div>
+            </div>
+
+            <div id="game-viewport" class="game-viewport" data-testid="game-viewport">
+              <div id="game-poster" class="game-poster">
+                <img
+                  class="game-poster-bg"
+                  src="/images/lasttower.png"
+                  alt=""
+                  aria-hidden="true"
+                  loading="lazy"
+                  referrerpolicy="no-referrer"
+                >
+                <div class="game-poster-scrim" aria-hidden="true"></div>
+                <div class="game-poster-content">
+                  <p class="game-poster-kicker tabular">Haru Nexis Studio</p>
+                  <h3 class="game-poster-title">A Different Sky</h3>
+                  <p class="game-poster-desc">Cygnus Signal Series</p>
+                  <button id="game-launch-btn" type="button" class="game-launch-btn magnetic">
+                    <span>Play</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="game-frame-host" class="game-frame-host" hidden></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ACT VI: ANALOG FM RECEIVER & FOOTER -->
+      <section class="finale-act" id="sound">
+        <div class="wrap">
+          <div class="radio-head-bar">
+            <div>
+              <p class="finale-kicker tabular">05 / Acoustic Archive</p>
+              <h2 class="finale-heading" data-split data-scroll-reveal>FM Receiver</h2>
+            </div>
+            <p class="radio-head-note">
+              Spin the tuning knob or sweep the dial to lock onto four archive broadcasts between 88 and 108 MHz.
+            </p>
+          </div>
+
+          <div id="radio-chassis" class="radio-chassis" data-state="standby">
+            <!-- Illuminated Frequency Band Glass -->
+            <div class="radio-band-glass">
+              <div class="radio-band-header tabular">
+                <span>FM 88–108 MHz</span>
+                <span id="radio-band-hint">4 Broadcasts</span>
+              </div>
+
+              <div
+                id="radio-band-track"
+                class="radio-band-track"
+                data-cursor="Tune"
+                aria-hidden="true"
+              >
+                <div id="radio-scale-ticks" class="radio-scale-ticks"></div>
+                <div id="radio-station-pips" class="radio-station-pips"></div>
+                <div id="radio-needle" class="radio-needle" style="left: 17%">
+                  <span class="radio-needle-head"></span>
+                </div>
+              </div>
+
+              <div class="radio-band-numbers tabular" aria-hidden="true">
+                <span>88</span>
+                <span>90</span>
+                <span>92</span>
+                <span>94</span>
+                <span>96</span>
+                <span>98</span>
+                <span>100</span>
+                <span>102</span>
+                <span>104</span>
+                <span>106</span>
+                <span>108</span>
+              </div>
+            </div>
+
+            <!-- Main Receiver Deck -->
+            <div class="radio-deck-grid">
+              <!-- Left: Frequency Readout, Oscilloscope & Station Presets -->
+              <div class="radio-screen-col">
+                <div class="radio-readout-row">
+                  <div class="radio-freq-display">
+                    <span id="radio-freq-value" class="radio-freq-value tabular">91.4</span>
+                    <span class="radio-freq-unit tabular">MHz</span>
+                  </div>
+
+                  <div class="radio-status-cluster">
+                    <span id="radio-status-label" class="radio-status-label tabular">Standby</span>
+                    <div id="radio-signal-bars" class="radio-signal-bars" aria-label="Signal strength">
+                      <span class="radio-sig-bar"></span>
+                      <span class="radio-sig-bar"></span>
+                      <span class="radio-sig-bar"></span>
+                      <span class="radio-sig-bar"></span>
+                      <span class="radio-sig-bar"></span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="radio-station-info">
+                  <span id="radio-channel-code" class="radio-channel-code tabular">CH-01 · FM</span>
+                  <h3 id="radio-station-title" class="radio-station-title">Another Sky Lament</h3>
+                </div>
+
+                <div class="audio-wave-shell" aria-hidden="true">
+                  <canvas id="audio-wave-canvas"></canvas>
+                </div>
+
+                <div id="track-list" class="radio-presets" role="list" aria-label="Radio stations"></div>
+              </div>
+
+              <!-- Right: Weighted Rotary Tuning Knob & Hardware Controls -->
+              <div class="radio-knob-col">
+                <div class="radio-knob-stage" data-lenis-prevent>
+                  <svg class="radio-knob-ring" viewBox="0 0 220 220" aria-hidden="true">
+                    <circle cx="110" cy="110" r="102" class="radio-ring-outer"></circle>
+                    <g id="radio-ring-ticks" class="radio-ring-ticks"></g>
+                    <polygon points="110,6 105,16 115,16" class="radio-ring-pointer"></polygon>
+                  </svg>
+
+                  <button
+                    id="radio-knob"
+                    class="radio-knob"
+                    type="button"
+                    role="slider"
+                    aria-label="Tune radio frequency"
+                    aria-valuemin="88.0"
+                    aria-valuemax="108.0"
+                    aria-valuenow="91.4"
+                    aria-valuetext="91.4 MHz — Another Sky Lament"
+                    data-cursor="Spin"
+                    data-testid="radio-knob"
+                  >
+                    <span id="radio-knob-rotor" class="radio-knob-rotor">
+                      <span class="radio-knob-notch" aria-hidden="true"></span>
+                      <span class="radio-knob-dimple" aria-hidden="true"></span>
+                      <span class="radio-knob-cap" aria-hidden="true"></span>
+                    </span>
+                  </button>
+                </div>
+
+                <p class="radio-knob-caption tabular">Drag knob to spin · Scroll or Arrow keys to fine-tune</p>
+
+                <div class="radio-controls-row">
+                  <button
+                    id="radio-power-btn"
+                    type="button"
+                    class="radio-ctrl-btn radio-power-btn"
+                    aria-pressed="false"
+                  >
+                    Power On
+                  </button>
+                  <button
+                    id="radio-seek-prev"
+                    type="button"
+                    class="radio-ctrl-btn"
+                    aria-label="Seek previous station"
+                  >
+                    ◀ Seek
+                  </button>
+                  <button
+                    id="radio-seek-next"
+                    type="button"
+                    class="radio-ctrl-btn"
+                    aria-label="Seek next station"
+                  >
+                    Seek ▶
+                  </button>
+                </div>
+
+                <div class="radio-volume-row">
+                  <label for="radio-volume" class="radio-vol-label tabular">Vol</label>
+                  <input
+                    id="radio-volume"
+                    class="radio-volume-slider"
+                    type="range"
+                    min="0"
+                    max="100"
+                    value="65"
+                    aria-label="Radio volume"
+                  >
+                  <span id="radio-vol-readout" class="radio-vol-readout tabular">65%</span>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="track-list" role="list" aria-label="SIHARU Audio Archive">
-            <button type="button" class="track-row" role="listitem">
-              <span class="track-row-left">
-                <span class="track-index tabular">01</span>
-                <span class="track-name">Another Sky Lament</span>
-              </span>
-              <span class="track-state tabular">Play</span>
-            </button>
+          <footer class="site-footer">
+            <span>SIHARU — Visual &amp; Acoustic Archive</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="#top">Top</a>
+              <a href="#exhibition">Plates</a>
+              <a href="#sequence">Sequence</a>
+              <a href="#crt-study">Signal</a>
+              <a href="#game">Game</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
 
-            <button type="button" class="track-row" role="listitem">
-              <span class="track-row-left">
-                <span class="track-index tabular">02</span>
-                <span class="track-name">Obsedia no Kage</span>
-              </span>
-              <span class="track-state tabular">Play</span>
-            </button>
+    <!-- ═══ VIEW 2: COMPLETE 18-PLATE EXHIBITION GALLERY ═══ -->
+    <div id="view-gallery" class="spa-view" hidden>
+      <section class="gallery-hero">
+        <div class="wrap">
+          <p class="section-index tabular">Complete Catalog · 18 Plates</p>
+          <h1 class="gallery-title" data-split>Visual Exhibition</h1>
 
-            <button type="button" class="track-row" role="listitem">
-              <span class="track-row-left">
-                <span class="track-index tabular">03</span>
-                <span class="track-name">Abo ang Kalibutan</span>
-              </span>
-              <span class="track-state tabular">Play</span>
-            </button>
-
-            <button type="button" class="track-row" role="listitem">
-              <span class="track-row-left">
-                <span class="track-index tabular">04</span>
-                <span class="track-name">Echoes of a Family</span>
-              </span>
-              <span class="track-state tabular">Play</span>
-            </button>
+          <div class="filter-bar" role="group" aria-label="Filter exhibition plates">
+            <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">All</button>
+            <button type="button" class="filter-tab" data-filter="atmosphere" aria-pressed="false">Landscapes</button>
+            <button type="button" class="filter-tab" data-filter="signals" aria-pressed="false">Signals</button>
+            <button type="button" class="filter-tab" data-filter="portraits" aria-pressed="false">Portraits</button>
           </div>
         </div>
+      </section>
 
-        <footer class="site-footer">
-          <span>SIHARU — Visual &amp; Acoustic Archive</span>
-          <nav class="footer-nav" aria-label="Footer">
-            <a href="#top">Top</a>
-            <a href="#exhibition">Plates</a>
-            <a href="#sequence">Sequence</a>
-            <a href="#crt-study">Signal</a>
-            <a href="/gallery.html">Gallery</a>
-          </nav>
-        </footer>
-      </div>
-    </section>
+      <section class="gallery-catalog-section" aria-label="Exhibition Plates">
+        <div class="wrap">
+          <div id="gallery-catalog-grid" class="gallery-catalog-grid"></div>
+
+          <footer class="site-footer gallery-footer">
+            <span>SIHARU — Complete Visual Exhibition</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="/" data-route="home">Return Home</a>
+              <a href="#top">Back to Top</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 3: SIGNAL ABSENT (404) ═══ -->
+    <div id="view-not-found" class="spa-view" hidden>
+      <section class="hero-stage">
+        <div class="wrap hero-content">
+          <div class="hero-bottom-grid">
+            <div>
+              <p class="hero-kicker tabular">404 · Signal Absent</p>
+              <h1 class="hero-title">NOT FOUND</h1>
+              <p class="hero-sub">
+                The requested plate or archive route is not available. Return to the main exhibition to continue.
+              </p>
+            </div>
+            <a href="/" class="editorial-link magnetic" data-route="home">
+              <span>Return to SIHARU</span>
+              <span aria-hidden="true">→</span>
+            </a>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <!-- Shared-Element FLIP Exhibition Lightbox -->
@@ -461,9 +607,8 @@
     </div>
   </div>
 
-  <script src="/transitions.js?v=2" defer></script>
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=2"></script>
+  <script type="module" src="/studio-engine.js?v=11"></script>
 </body>
 </html>
