@@ -5,16 +5,22 @@ import {
   evaluateFrequencyWave,
   evaluateNoiseBurst,
   normalizeScrollEnergy,
-} from '/gallery-fx-logic.js?v=23';
+} from '/gallery-fx-logic.js?v=28';
 
 /* ═══════════════════════════════════════════════════════════════════════
-   SIHARU — GALLERY NOISE · FREQUENCY · RAIN ATMOSPHERIC FX ENGINE
-   - Renders crisp, hardware-agnostic Canvas 2D overlays directly inside
-     every gallery & exhibition artwork card (.work-media) plus a subtle
-     ambient rain & carrier-frequency field on the Full Exhibition view.
+   SIHARU — ART-DIRECTED PER-PLATE ATMOSPHERIC FX ENGINE
+   - Each artwork gets ONE tailored visual mood instead of blanket rain
+     or scanlines:
+       rain      -> slanting silver rain streaks + puddle ripples
+       water     -> shimmering sea caustics + liquid surface ripples
+       glitch    -> chromatic RF fracture tears + analog grain
+       heat      -> rising thermal ember motes + warm solar shimmer
+       frequency -> clean harmonic oscilloscope traces + spectrum comb
+       dust      -> floating backlit dust motes + soft sunbeam shaft
+       bokeh     -> warm sodium-lamp out-of-focus nocturnal light orbs
+       film      -> warm 35mm emulsion light-leak + silver-halide specks
+       none      -> completely skipped (pure untouched artwork)
    - Viewport-culled & single-clock driven from studio-engine.js.
-   - Reacts organically to pointer position/velocity, hover lock-on,
-     scroll velocity, filter sweeps, and live FM Radio audio energy.
 ═══════════════════════════════════════════════════════════════════════ */
 
 function buildNoiseTileCanvas() {
@@ -48,11 +54,29 @@ function createRainPool(count, seed) {
       len: (0.075 + hash11(s + 3.7) * 0.13) * depth,
       speed: (0.52 + hash11(s + 4.9) * 0.72) * depth,
       alpha: (0.18 + hash11(s + 5.7) * 0.48) * Math.min(1, depth),
-      width: depth > 0.95 ? 1.45 : 0.95,
+      width: depth > 0.95 ? 1.4 : 0.95,
       depth,
     });
   }
   return drops;
+}
+
+function createParticlePool(count, seed) {
+  const items = [];
+  for (let i = 0; i < count; i++) {
+    const s = seed * 17.3 + i * 5.29;
+    items.push({
+      x: hash11(s + 0.7),
+      y: hash11(s + 1.9),
+      vx: (hash11(s + 3.1) - 0.5) * 0.045,
+      vy: 0.025 + hash11(s + 4.3) * 0.065,
+      size: 0.5 + hash11(s + 5.7) * 1.6,
+      phase: hash11(s + 6.9) * Math.PI * 2,
+      alpha: 0.25 + hash11(s + 8.3) * 0.65,
+      warmth: hash11(s + 9.7),
+    });
+  }
+  return items;
 }
 
 export function createGalleryFxEngine({ prefersReduced = false } = {}) {
@@ -72,7 +96,7 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
   const cards = [];
   let ambientCanvas = null;
   let ambientCtx = null;
-  let ambientDrops = createRainPool(52, 7.7);
+  const ambientMotes = createParticlePool(34, 4.9);
   let ambientW = 0;
   let ambientH = 0;
 
@@ -106,6 +130,15 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     figureElements.forEach((figEl, idx) => {
       const mediaEl = figEl.querySelector('.work-media');
       if (!mediaEl || mediaEl.dataset.fxBound === '1') return;
+
+      const mode = figEl.dataset.shaderMode || mediaEl.dataset.shaderMode || 'dust';
+      const profile = resolvePlateFxProfile(mode);
+
+      // Completely exclude opted-out plates (e.g. Last Tower and both CRT TV cutouts)
+      if (mediaEl.dataset.fxSkip === 'true' || figEl.dataset.fxSkip === 'true' || profile.effectType === 'none') {
+        mediaEl.dataset.fxBound = '1';
+        return;
+      }
       mediaEl.dataset.fxBound = '1';
 
       const canvas = document.createElement('canvas');
@@ -116,8 +149,6 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       const ctx = canvas.getContext('2d');
       if (!ctx) return;
 
-      const mode = figEl.dataset.shaderMode || mediaEl.dataset.shaderMode || 'focus';
-      const profile = resolvePlateFxProfile(mode);
       const seed = (idx + 1) * 1.618;
 
       const entry = {
@@ -139,20 +170,23 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         pointerX: 0.5,
         pointerY: 0.5,
         pointerVel: 0,
-        drops: createRainPool(profile.rainCount, seed),
+        drops: profile.rainCount > 0 ? createRainPool(profile.rainCount, seed) : [],
+        particles: profile.particleCount > 0 ? createParticlePool(profile.particleCount, seed) : [],
         ripples: [],
         lastRippleAt: 0,
       };
 
+      const canRipple = profile.effectType === 'rain' || profile.effectType === 'water';
+
       const spawnRipple = (nx, ny, strength = 1) => {
-        if (entry.ripples.length > 7) entry.ripples.shift();
+        if (entry.ripples.length > 6) entry.ripples.shift();
         entry.ripples.push({
           x: nx,
           y: ny,
           r: 0.012,
-          maxR: (0.11 + hash11(elapsed + nx * 17) * 0.09) * strength,
-          alpha: 0.52 * strength,
-          speed: 0.28 + hash11(elapsed + ny * 11) * 0.16,
+          maxR: (0.1 + hash11(elapsed + nx * 17) * 0.08) * strength,
+          alpha: 0.48 * strength,
+          speed: 0.24 + hash11(elapsed + ny * 11) * 0.14,
         });
       };
 
@@ -164,8 +198,8 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         if (r.width && r.height) {
           entry.pointerX = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
           entry.pointerY = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
-          if (profile.rainWeight > 0.3) {
-            spawnRipple(entry.pointerX, entry.pointerY, 1.15);
+          if (canRipple) {
+            spawnRipple(entry.pointerX, entry.pointerY, 1.1);
           }
         }
       };
@@ -185,9 +219,9 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         entry.pointerX = nx;
         entry.pointerY = ny;
 
-        if (profile.rainWeight > 0.25 && elapsed - entry.lastRippleAt > 0.16 && dist > 0.015) {
+        if (canRipple && elapsed - entry.lastRippleAt > 0.18 && dist > 0.015) {
           entry.lastRippleAt = elapsed;
-          spawnRipple(nx, ny, 0.9);
+          spawnRipple(nx, ny, 0.85);
         }
       };
 
@@ -251,87 +285,66 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     scrollSign = Math.sign(pxPerSec);
   }
 
+  // ── 1. RAIN (Murmuration, Death in the Morning) ──────────────────────
   function drawCardRain(entry, dt, audioEnergy) {
     const { ctx, w, h, profile, drops, hover, pointerX, pointerY, surge } = entry;
-    const weight = profile.rainWeight;
-    if (weight <= 0.05) return;
-
     const windAngle = computeRainTilt(
       profile.rainAngle,
-      (pointerX - 0.5) * (0.4 + hover * 0.9),
+      (pointerX - 0.5) * (0.4 + hover * 0.85),
       scrollSign * scrollEnergy
     );
     const sinA = Math.sin(windAngle);
     const cosA = Math.cos(windAngle);
-    const speedMult = profile.rainSpeed * (1.05 + hover * 0.65 + scrollEnergy * 1.05 + audioEnergy * 0.45 + surge * 0.45);
-    const alphaMult = weight * (0.62 + hover * 0.48 + scrollEnergy * 0.3 + audioEnergy * 0.25);
+    const speedMult = profile.rainSpeed * (1.0 + hover * 0.6 + scrollEnergy * 0.95 + audioEnergy * 0.35 + surge * 0.4);
+    const alphaMult = 0.58 + hover * 0.42 + scrollEnergy * 0.25;
 
     ctx.save();
     ctx.lineCap = 'round';
     const [r, g, b] = profile.accentRgb;
 
-    // Subtle atmospheric storm mist & rain-sheet darkening band at top/bottom for rain-heavy plates
-    if (weight >= 0.65) {
-      const mistGrad = ctx.createLinearGradient(0, 0, 0, h);
-      mistGrad.addColorStop(0, `rgba(10, 14, 22, ${(0.22 + hover * 0.1).toFixed(3)})`);
-      mistGrad.addColorStop(0.45, 'rgba(10, 14, 22, 0)');
-      mistGrad.addColorStop(1, `rgba(8, 10, 16, ${(0.34 + hover * 0.12).toFixed(3)})`);
-      ctx.fillStyle = mistGrad;
-      ctx.fillRect(0, 0, w, h);
-    }
-
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
       d.y += d.speed * speedMult * dt;
-      d.x += sinA * d.speed * speedMult * dt * 0.68;
+      d.x += sinA * d.speed * speedMult * dt * 0.65;
 
       if (d.y > 1.15) {
         d.y = -0.15 - hash11(elapsed * 3.1 + i) * 0.12;
         d.x = hash11(elapsed * 7.3 + i * 2.1 + entry.seed);
-        if (weight > 0.5 && entry.ripples.length < 7 && hash11(elapsed * 13.7 + i) > 0.72) {
+        if (entry.ripples.length < 5 && hash11(elapsed * 13.7 + i) > 0.78) {
           entry.ripples.push({
             x: d.x,
-            y: 0.58 + hash11(elapsed + i * 3.3) * 0.35,
+            y: 0.64 + hash11(elapsed + i * 3.3) * 0.3,
             r: 0.008,
-            maxR: 0.068 + hash11(i + elapsed) * 0.055,
-            alpha: 0.58,
-            speed: 0.24,
+            maxR: 0.06 + hash11(i + elapsed) * 0.045,
+            alpha: 0.48,
+            speed: 0.22,
           });
         }
       }
       if (d.x < -0.15) d.x += 1.3;
       if (d.x > 1.15) d.x -= 1.3;
 
-      // Aerodynamic deflection near hovered pointer
       let px = d.x * w;
       let py = d.y * h;
       if (hover > 0.04) {
         const dx = d.x - pointerX;
         const dy = d.y - pointerY;
         const dist = Math.hypot(dx, dy);
-        if (dist < 0.24 && dist > 0.001) {
-          const push = (1 - dist / 0.24) * hover * 18;
+        if (dist < 0.22 && dist > 0.001) {
+          const push = (1 - dist / 0.22) * hover * 16;
           px += (dx / dist) * push;
-          py += (dy / dist) * push * 0.45;
+          py += (dy / dist) * push * 0.4;
         }
       }
 
-      const lenPx = d.len * h * (0.95 + scrollEnergy * 0.55 + hover * 0.25);
+      const lenPx = d.len * h * (0.9 + scrollEnergy * 0.45 + hover * 0.22);
       const x2 = px + sinA * lenPx;
       const y2 = py + cosA * lenPx;
-      const peakA = Math.min(0.92, d.alpha * alphaMult);
-
-      // Dual-tone contrast: subtle dark shadow line + crisp luminous rain streak (visible on bright AND dark art)
-      ctx.strokeStyle = `rgba(6, 10, 18, ${(peakA * 0.38).toFixed(3)})`;
-      ctx.lineWidth = d.width + 1.1;
-      ctx.beginPath();
-      ctx.moveTo(px + 1, py);
-      ctx.lineTo(x2 + 1, y2);
-      ctx.stroke();
+      const peakA = Math.min(0.84, d.alpha * alphaMult);
 
       const grad = ctx.createLinearGradient(px, py, x2, y2);
       grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-      grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${(peakA * 0.72).toFixed(3)})`);
+      grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${(peakA * 0.7).toFixed(3)})`);
       grad.addColorStop(1, `rgba(248, 252, 255, ${peakA.toFixed(3)})`);
 
       ctx.strokeStyle = grad;
@@ -340,17 +353,14 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       ctx.moveTo(px, py);
       ctx.lineTo(x2, y2);
       ctx.stroke();
-
-      // Tiny specular raindrop tip bead on foreground drops
-      if (d.depth > 1.0 && peakA > 0.35) {
-        ctx.fillStyle = `rgba(250, 252, 255, ${(peakA * 0.85).toFixed(3)})`;
-        ctx.beginPath();
-        ctx.arc(x2, y2, 1.3, 0, Math.PI * 2);
-        ctx.fill();
-      }
     }
 
-    // Expanding elliptical raindrop / cursor impact ripples with dark-rim + bright-core contrast
+    drawRipples(entry, dt, r, g, b, false);
+    ctx.restore();
+  }
+
+  function drawRipples(entry, dt, r, g, b, luminousWarm) {
+    const { ctx, w, h, hover } = entry;
     for (let i = entry.ripples.length - 1; i >= 0; i--) {
       const rp = entry.ripples[i];
       rp.r += rp.speed * dt;
@@ -359,121 +369,131 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         entry.ripples.splice(i, 1);
         continue;
       }
-      const fade = (1 - t) * (1 - t) * rp.alpha * (0.68 + hover * 0.55);
+      const fade = (1 - t) * (1 - t) * rp.alpha * (0.62 + hover * 0.55);
       const rx = rp.r * w;
-      const ry = rp.r * w * 0.38;
+      const ry = rp.r * w * 0.34;
 
-      ctx.strokeStyle = `rgba(6, 8, 14, ${(fade * 0.45).toFixed(3)})`;
-      ctx.lineWidth = 2.4;
-      ctx.beginPath();
-      ctx.ellipse(rp.x * w, rp.y * h + 1, rx, ry, 0, 0, Math.PI * 2);
-      ctx.stroke();
-
-      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.9, fade).toFixed(3)})`;
+      ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${Math.min(0.82, fade).toFixed(3)})`;
       ctx.lineWidth = 1.25;
       ctx.beginPath();
       ctx.ellipse(rp.x * w, rp.y * h, rx, ry, 0, 0, Math.PI * 2);
       ctx.stroke();
 
-      if (t > 0.18) {
-        ctx.strokeStyle = `rgba(232, 59, 59, ${(fade * 0.58).toFixed(3)})`;
-        ctx.lineWidth = 1.0;
+      if (luminousWarm && t > 0.15) {
+        ctx.strokeStyle = `rgba(255, 224, 174, ${(fade * 0.55).toFixed(3)})`;
+        ctx.lineWidth = 0.9;
         ctx.beginPath();
-        ctx.ellipse(rp.x * w, rp.y * h, rx * 0.56, ry * 0.56, 0, 0, Math.PI * 2);
+        ctx.ellipse(rp.x * w, rp.y * h, rx * 0.62, ry * 0.62, 0, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
+  }
 
-    // Diagonal wet glass sheen sweep on hover
-    if (hover > 0.04 && weight > 0.45) {
-      const sweepX = ((elapsed * 0.34 + entry.seed) % 1.8) - 0.4;
-      const gx = sweepX * w;
-      const sheen = ctx.createLinearGradient(gx - w * 0.2, 0, gx + w * 0.2, h);
-      sheen.addColorStop(0, 'rgba(218, 234, 248, 0)');
-      sheen.addColorStop(0.5, `rgba(218, 234, 248, ${(hover * 0.14).toFixed(3)})`);
-      sheen.addColorStop(1, 'rgba(218, 234, 248, 0)');
-      ctx.fillStyle = sheen;
+  // ── 2. WATER SHIMMER & CAUSTICS (Dawning Sunset, Everlasting Paradise, Serphiric Bloom) ──
+  function drawCardWater(entry, dt, audioEnergy) {
+    const { ctx, w, h, particles, hover, pointerX, pointerY, seed } = entry;
+    ctx.save();
+
+    // Soft luminous horizontal sea-glint ribbons across lower water plane
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      const yNorm = 0.54 + (p.y * 0.43);
+      const driftX = (p.x + Math.sin(elapsed * (0.45 + p.vy * 4) + p.phase) * 0.04 + 1) % 1;
+      const pulse = Math.pow(0.5 + 0.5 * Math.sin(elapsed * (1.8 + p.size * 0.9) + p.phase + seed), 2.2);
+      const glintW = w * (0.04 + p.size * 0.045) * (0.75 + pulse * 0.5 + hover * 0.35);
+      const glintH = 1.2 + p.size * 0.65;
+      const cx = driftX * w;
+      const cy = yNorm * h;
+      const alpha = (0.14 + pulse * 0.36 + hover * 0.18 + audioEnergy * 0.12) * p.alpha;
+
+      const grad = ctx.createLinearGradient(cx - glintW * 0.5, cy, cx + glintW * 0.5, cy);
+      const rgb = p.warmth > 0.55 ? '255, 226, 176' : '206, 232, 248';
+      grad.addColorStop(0, `rgba(${rgb}, 0)`);
+      grad.addColorStop(0.5, `rgba(${rgb}, ${Math.min(0.75, alpha).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(${rgb}, 0)`);
+
+      ctx.fillStyle = grad;
+      ctx.fillRect(cx - glintW * 0.5, cy - glintH * 0.5, glintW, glintH);
+    }
+
+    // Gentle moving horizon mist reflection band
+    const mistY = h * (0.56 + Math.sin(elapsed * 0.65 + seed) * 0.02);
+    const mistGrad = ctx.createLinearGradient(0, mistY - h * 0.1, 0, mistY + h * 0.12);
+    mistGrad.addColorStop(0, 'rgba(218, 236, 248, 0)');
+    mistGrad.addColorStop(0.5, `rgba(232, 242, 250, ${(0.07 + hover * 0.08).toFixed(3)})`);
+    mistGrad.addColorStop(1, 'rgba(218, 236, 248, 0)');
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, mistY - h * 0.1, w, h * 0.22);
+
+    // Subtle periodic natural water ring on the sea surface
+    if (entry.ripples.length < 3 && hash11(Math.floor(elapsed * 1.4) + seed * 11) > 0.88) {
+      if (elapsed - entry.lastRippleAt > 1.35) {
+        entry.lastRippleAt = elapsed;
+        entry.ripples.push({
+          x: 0.18 + hash11(elapsed * 2.7 + seed) * 0.64,
+          y: 0.62 + hash11(elapsed * 5.3 + seed) * 0.28,
+          r: 0.01,
+          maxR: 0.085,
+          alpha: 0.42,
+          speed: 0.14,
+        });
+      }
+    }
+
+    // Interactive sun-reflection shimmer near pointer on hover
+    if (hover > 0.04) {
+      const px = pointerX * w;
+      const py = pointerY * h;
+      const glow = ctx.createRadialGradient(px, py, 0, px, py, Math.max(w, h) * 0.22);
+      glow.addColorStop(0, `rgba(255, 234, 198, ${(hover * 0.18).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(255, 234, 198, 0)');
+      ctx.fillStyle = glow;
       ctx.fillRect(0, 0, w, h);
     }
 
+    drawRipples(entry, dt, 212, 234, 248, true);
     ctx.restore();
   }
 
+  // ── 3. HARMONIC FREQUENCY WAVE (Dream) ───────────────────────────────
   function drawCardFrequency(entry, audioEnergy) {
     const { ctx, w, h, profile, hover, pointerX, pointerY, surge } = entry;
-    const weight = profile.freqWeight;
-    if (weight <= 0.08) return;
-
-    const bands = profile.freqBands;
-    const activeEnergy = Math.min(1, hover * 0.8 + audioEnergy * 0.9 + scrollEnergy * 0.65 + surge * 0.85);
-    const baseOpacity = weight * (0.42 + activeEnergy * 0.54);
+    const bands = profile.freqBands || 3;
+    const activeEnergy = Math.min(1, hover * 0.8 + audioEnergy * 0.9 + scrollEnergy * 0.6 + surge * 0.8);
+    const baseOpacity = 0.46 + activeEnergy * 0.48;
 
     ctx.save();
-
-    // Resonant vertical frequency tuner scan-beam sweeping across plate
-    const beamSpeed = 0.17 + hover * 0.18 + audioEnergy * 0.12;
-    const beamU = hover > 0.15
-      ? pointerX * 0.82 + ((elapsed * beamSpeed + entry.seed) % 1) * 0.18
-      : (elapsed * beamSpeed + entry.seed * 0.37) % 1;
-    const beamX = beamU * w;
-    const beamHalf = 18 + hover * 34;
-    const beamGrad = ctx.createLinearGradient(beamX - beamHalf, 0, beamX + beamHalf, 0);
-    beamGrad.addColorStop(0, 'rgba(232, 59, 59, 0)');
-    beamGrad.addColorStop(0.5, `rgba(232, 59, 59, ${(baseOpacity * 0.28).toFixed(3)})`);
-    beamGrad.addColorStop(1, 'rgba(232, 59, 59, 0)');
-    ctx.fillStyle = beamGrad;
-    ctx.fillRect(beamX - beamHalf, 0, beamHalf * 2, h);
-
-    // Fine vertical carrier hairline + resonant phase circle on hover
-    ctx.strokeStyle = `rgba(248, 246, 242, ${(baseOpacity * 0.36).toFixed(3)})`;
-    ctx.lineWidth = 0.9;
-    ctx.beginPath();
-    ctx.moveTo(beamX, 0);
-    ctx.lineTo(beamX, h);
-    ctx.stroke();
-
     const centerBaseY = hover > 0.08
-      ? h * (0.72 * (1 - hover * 0.52) + pointerY * (hover * 0.52))
-      : h * (profile.primary === 'frequency' ? 0.52 : 0.8);
+      ? h * (0.64 * (1 - hover * 0.48) + pointerY * (hover * 0.48))
+      : h * 0.62;
 
-    // Phase-lock concentric harmonic rings around pointer intersection
-    if (hover > 0.08 && weight >= 0.4) {
+    if (hover > 0.08) {
       const cx = pointerX * w;
       const cy = pointerY * h;
-      const pulse = 1 + Math.sin(elapsed * 5.2 + entry.seed) * 0.12;
+      const pulse = 1 + Math.sin(elapsed * 4.8 + entry.seed) * 0.1;
       for (let rIdx = 0; rIdx < 2; rIdx++) {
-        const rad = (18 + rIdx * 16) * pulse * (0.7 + hover * 0.45);
+        const rad = (16 + rIdx * 15) * pulse * (0.75 + hover * 0.4);
         ctx.strokeStyle = rIdx === 0
-          ? `rgba(232, 59, 59, ${(hover * 0.62).toFixed(3)})`
-          : `rgba(243, 241, 236, ${(hover * 0.34).toFixed(3)})`;
-        ctx.lineWidth = rIdx === 0 ? 1.25 : 0.85;
+          ? `rgba(232, 59, 59, ${(hover * 0.58).toFixed(3)})`
+          : `rgba(243, 241, 236, ${(hover * 0.3).toFixed(3)})`;
+        ctx.lineWidth = rIdx === 0 ? 1.2 : 0.85;
         ctx.beginPath();
         ctx.arc(cx, cy, rad, 0, Math.PI * 2);
         ctx.stroke();
       }
     }
 
-    // Subtle horizontal oscilloscope graticule line behind waves
-    ctx.strokeStyle = `rgba(10, 10, 14, ${(baseOpacity * 0.45).toFixed(3)})`;
-    ctx.lineWidth = 2;
-    ctx.beginPath();
-    ctx.moveTo(w * 0.05, centerBaseY);
-    ctx.lineTo(w * 0.95, centerBaseY);
-    ctx.stroke();
-
-    // Multi-harmonic oscilloscope carrier traces with crisp dark backing for 100% legibility on bright art
-    const ampPx = h * (0.055 + weight * 0.052 + activeEnergy * 0.082);
+    const ampPx = h * (0.065 + activeEnergy * 0.075);
     const samples = 64;
     const [ar, ag, ab] = profile.accentRgb;
     const [sr, sg, sb] = profile.secondaryRgb;
 
     for (let b = 0; b < bands; b++) {
-      const bandOffset = (b - (bands - 1) * 0.5) * (11 + hover * 16);
+      const bandOffset = (b - (bands - 1) * 0.5) * (10 + hover * 14);
       const isCrimsonTrace = b === 0;
       const strokeRgb = isCrimsonTrace ? [sr, sg, sb] : [ar, ag, ab];
-      const traceAlpha = Math.min(0.95, baseOpacity * (isCrimsonTrace ? 1.0 : 0.62 - b * 0.08));
+      const traceAlpha = Math.min(0.92, baseOpacity * (isCrimsonTrace ? 0.95 : 0.58 - b * 0.08));
 
-      // Compute points once so we can draw dark contrast casing + crisp luminous trace
       const pts = [];
       for (let i = 0; i <= samples; i++) {
         const u = i / samples;
@@ -489,9 +509,8 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         pts.push([u * w, centerBaseY + bandOffset + wave * ampPx]);
       }
 
-      // Dark casing shadow so crimson & white waveforms pop even over sunlit skies
-      ctx.strokeStyle = `rgba(6, 6, 10, ${(traceAlpha * 0.42).toFixed(3)})`;
-      ctx.lineWidth = isCrimsonTrace ? 3.4 : 2.2;
+      ctx.strokeStyle = `rgba(6, 6, 10, ${(traceAlpha * 0.38).toFixed(3)})`;
+      ctx.lineWidth = isCrimsonTrace ? 3.0 : 2.0;
       ctx.beginPath();
       for (let i = 0; i < pts.length; i++) {
         if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
@@ -500,7 +519,7 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       ctx.stroke();
 
       ctx.strokeStyle = `rgba(${strokeRgb[0]}, ${strokeRgb[1]}, ${strokeRgb[2]}, ${traceAlpha.toFixed(3)})`;
-      ctx.lineWidth = isCrimsonTrace ? 1.7 + hover * 0.55 : 1.05;
+      ctx.lineWidth = isCrimsonTrace ? 1.65 + hover * 0.5 : 1.0;
       ctx.beginPath();
       for (let i = 0; i < pts.length; i++) {
         if (i === 0) ctx.moveTo(pts[i][0], pts[i][1]);
@@ -509,51 +528,42 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       ctx.stroke();
     }
 
-    // Precision frequency spectrometer comb along the bottom rail of the plate
-    if (weight >= 0.4) {
-      const barCount = 30;
-      const padX = w * 0.05;
-      const usableW = w - padX * 2;
-      const stepX = usableW / (barCount - 1);
-      for (let i = 0; i < barCount; i++) {
-        const u = i / (barCount - 1);
-        const level = Math.abs(
-          evaluateFrequencyWave(u, {
-            time: elapsed * 1.45,
-            seed: entry.seed + 3.1,
-            bandIndex: 1,
-            hover,
-            audioEnergy,
-            scrollEnergy,
-            pointerX,
-          })
-        );
-        const barH = 4 + level * (18 + hover * 24 + audioEnergy * 20);
-        const x = padX + i * stepX;
-        const isHot = Math.abs(u - pointerX) < 0.16 && hover > 0.08;
-
-        ctx.strokeStyle = 'rgba(6, 6, 10, 0.48)';
-        ctx.lineWidth = isHot ? 3.2 : 2.2;
-        ctx.beginPath();
-        ctx.moveTo(x, h - 6);
-        ctx.lineTo(x, h - 6 - barH);
-        ctx.stroke();
-
-        ctx.strokeStyle = isHot
-          ? `rgba(232, 59, 59, ${(0.72 + hover * 0.25).toFixed(3)})`
-          : `rgba(243, 241, 236, ${(0.32 + level * 0.52).toFixed(3)})`;
-        ctx.lineWidth = isHot ? 1.8 : 1.15;
-        ctx.beginPath();
-        ctx.moveTo(x, h - 6);
-        ctx.lineTo(x, h - 6 - barH);
-        ctx.stroke();
-      }
+    // Subtle bottom phosphor spectrum bars
+    const barCount = 26;
+    const padX = w * 0.06;
+    const usableW = w - padX * 2;
+    const stepX = usableW / (barCount - 1);
+    for (let i = 0; i < barCount; i++) {
+      const u = i / (barCount - 1);
+      const level = Math.abs(
+        evaluateFrequencyWave(u, {
+          time: elapsed * 1.35,
+          seed: entry.seed + 3.1,
+          bandIndex: 1,
+          hover,
+          audioEnergy,
+          scrollEnergy,
+          pointerX,
+        })
+      );
+      const barH = 3 + level * (16 + hover * 20 + audioEnergy * 18);
+      const x = padX + i * stepX;
+      const isHot = Math.abs(u - pointerX) < 0.16 && hover > 0.08;
+      ctx.strokeStyle = isHot
+        ? `rgba(232, 59, 59, ${(0.72 + hover * 0.25).toFixed(3)})`
+        : `rgba(243, 241, 236, ${(0.28 + level * 0.45).toFixed(3)})`;
+      ctx.lineWidth = isHot ? 1.7 : 1.1;
+      ctx.beginPath();
+      ctx.moveTo(x, h - 6);
+      ctx.lineTo(x, h - 6 - barH);
+      ctx.stroke();
     }
 
     ctx.restore();
   }
 
-  function drawCardNoise(entry) {
+  // ── 4. CHROMATIC RF GLITCH & STATIC (Mindspace, The Strangest Dreams) ─
+  function drawCardGlitch(entry) {
     const { ctx, w, h, profile, hover, surge } = entry;
     const burst = evaluateNoiseBurst({
       time: elapsed,
@@ -561,20 +571,19 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       hover,
       scrollEnergy,
       surge,
-      noiseWeight: profile.noiseWeight,
+      noiseWeight: profile.noiseWeight || 0.9,
     });
 
-    if (burst.grainAlpha < 0.02 && !burst.slices.length) return;
+    if (burst.grainAlpha < 0.02 && !burst.slices.length && hover < 0.05) return;
 
     ctx.save();
 
-    // Living analog RF static film grain (jittered UV tile)
     if (noiseTile && burst.grainAlpha > 0.02) {
       const ox = Math.floor(hash11(elapsed * 29.3 + entry.seed) * noiseTile.width);
       const oy = Math.floor(hash11(elapsed * 37.1 + entry.seed * 2) * noiseTile.height);
       const pattern = ctx.createPattern(noiseTile, 'repeat');
       if (pattern) {
-        ctx.globalAlpha = Math.min(0.46, burst.grainAlpha * (0.85 + hover * 0.72 + surge * 0.6));
+        ctx.globalAlpha = Math.min(0.42, burst.grainAlpha * (0.78 + hover * 0.72 + surge * 0.55));
         ctx.translate(-ox, -oy);
         ctx.fillStyle = pattern;
         ctx.fillRect(ox, oy, w + ox, h + oy);
@@ -582,64 +591,39 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       }
     }
 
-    // Horizontal chromatic RF tear packets & signal-lock dropout blocks
-    if (burst.slices.length) {
-      for (let i = 0; i < burst.slices.length; i++) {
-        const s = burst.slices[i];
-        const y = s.yNorm * h;
-        const sh = Math.max(2, s.heightNorm * h);
+    for (let i = 0; i < burst.slices.length; i++) {
+      const s = burst.slices[i];
+      const y = s.yNorm * h;
+      const sh = Math.max(2, s.heightNorm * h);
 
-        // Dark analog dropout shadow strip for high visibility on light & dark plates
-        ctx.fillStyle = `rgba(8, 8, 12, ${(s.alpha * 0.36).toFixed(3)})`;
-        ctx.fillRect(0, y, w, sh * 0.75);
+      ctx.fillStyle = `rgba(8, 8, 12, ${(s.alpha * 0.34).toFixed(3)})`;
+      ctx.fillRect(0, y, w, sh * 0.7);
 
-        // Crimson RF ghost packet
-        ctx.fillStyle = `rgba(232, 59, 59, ${(s.alpha * 0.66).toFixed(3)})`;
-        ctx.fillRect(Math.max(0, s.shiftPx), y, w * 0.85, sh * 0.5);
+      ctx.fillStyle = `rgba(232, 59, 59, ${(s.alpha * 0.62).toFixed(3)})`;
+      ctx.fillRect(Math.max(0, s.shiftPx), y, w * 0.85, sh * 0.48);
 
-        // Cyan-ice chromatic phase split bar
-        ctx.fillStyle = `rgba(118, 226, 244, ${(s.alpha * 0.48).toFixed(3)})`;
-        ctx.fillRect(Math.min(0, -s.chromaPx * 1.6), y + sh * 0.35, w * 0.9, sh * 0.34);
+      ctx.fillStyle = `rgba(118, 226, 244, ${(s.alpha * 0.45).toFixed(3)})`;
+      ctx.fillRect(Math.min(0, -s.chromaPx * 1.5), y + sh * 0.34, w * 0.9, sh * 0.32);
 
-        // Crisp 1.2px signal sync white tear line
-        ctx.fillStyle = `rgba(250, 248, 244, ${(s.alpha * 0.72).toFixed(3)})`;
-        ctx.fillRect(0, y + sh * 0.18, w, 1.2);
-      }
+      ctx.fillStyle = `rgba(250, 248, 244, ${(s.alpha * 0.65).toFixed(3)})`;
+      ctx.fillRect(0, y + sh * 0.16, w, 1.1);
     }
 
-    // Rolling CRT vertical-hold interference sweep band on noise/signal cards
-    if (profile.noiseWeight >= 0.45 || hover > 0.2 || surge > 0.18) {
-      const scanY = ((elapsed * (0.28 + hover * 0.25) + entry.seed * 0.41) % 1.2 - 0.1) * h;
-      const scanH = 30 + hover * 24;
-      const g = ctx.createLinearGradient(0, scanY - scanH * 0.5, 0, scanY + scanH * 0.5);
-      const a = 0.08 + profile.noiseWeight * 0.1 + hover * 0.14 + surge * 0.15;
-      g.addColorStop(0, 'rgba(232, 59, 59, 0)');
-      g.addColorStop(0.5, `rgba(232, 59, 59, ${Math.min(0.38, a).toFixed(3)})`);
-      g.addColorStop(1, 'rgba(232, 59, 59, 0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(0, scanY - scanH * 0.5, w, scanH);
-    }
-
-    // Crisp architectural corner reticle ticks that lock inward on hover
     if (hover > 0.06) {
       const inset = 10 - hover * 4;
       const tick = 10 + hover * 6;
-      ctx.strokeStyle = `rgba(232, 59, 59, ${(hover * 0.82).toFixed(3)})`;
-      ctx.lineWidth = 1.4;
+      ctx.strokeStyle = `rgba(232, 59, 59, ${(hover * 0.78).toFixed(3)})`;
+      ctx.lineWidth = 1.3;
       ctx.beginPath();
-      // Top-left
       ctx.moveTo(inset, inset + tick);
       ctx.lineTo(inset, inset);
       ctx.lineTo(inset + tick, inset);
-      // Top-right
       ctx.moveTo(w - inset - tick, inset);
       ctx.lineTo(w - inset, inset);
       ctx.lineTo(w - inset, inset + tick);
-      // Bottom-left
       ctx.moveTo(inset, h - inset - tick);
       ctx.lineTo(inset, h - inset);
       ctx.lineTo(inset + tick, h - inset);
-      // Bottom-right
       ctx.moveTo(w - inset - tick, h - inset);
       ctx.lineTo(w - inset, h - inset);
       ctx.lineTo(w - inset, h - inset - tick);
@@ -649,6 +633,209 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     ctx.restore();
   }
 
+  // ── 5. SOLAR HEAT & RISING EMBERS (Scorching) ────────────────────────
+  function drawCardHeat(entry, dt, audioEnergy) {
+    const { ctx, w, h, particles, hover, pointerX, pointerY, seed } = entry;
+    ctx.save();
+
+    // Warm radiant solar corona glow drifting near upper-center / pointer
+    const gx = (0.5 + (pointerX - 0.5) * (0.2 + hover * 0.6)) * w;
+    const gy = (0.36 + (pointerY - 0.5) * (0.15 + hover * 0.5)) * h;
+    const rad = Math.max(w, h) * (0.42 + hover * 0.16);
+    const sunGrad = ctx.createRadialGradient(gx, gy, 0, gx, gy, rad);
+    sunGrad.addColorStop(0, `rgba(255, 194, 112, ${(0.18 + hover * 0.16 + audioEnergy * 0.08).toFixed(3)})`);
+    sunGrad.addColorStop(0.55, `rgba(238, 108, 52, ${(0.08 + hover * 0.08).toFixed(3)})`);
+    sunGrad.addColorStop(1, 'rgba(238, 108, 52, 0)');
+    ctx.fillStyle = sunGrad;
+    ctx.fillRect(0, 0, w, h);
+
+    // Rising shimmering heat-convection wisps
+    for (let b = 0; b < 3; b++) {
+      const yBase = h * (0.55 + b * 0.15);
+      ctx.strokeStyle = `rgba(255, 212, 146, ${(0.1 + hover * 0.14).toFixed(3)})`;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      for (let i = 0; i <= 32; i++) {
+        const u = i / 32;
+        const wave = Math.sin(u * 12 + elapsed * (2.6 + b * 0.5) + seed) * (3 + hover * 5) * Math.sin(u * Math.PI);
+        const x = u * w;
+        const y = yBase + wave;
+        if (i === 0) ctx.moveTo(x, y);
+        else ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+    }
+
+    // Rising glowing ember sparks
+    const riseMult = 1 + hover * 0.9 + scrollEnergy * 0.8;
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.y -= p.vy * riseMult * dt * 1.4;
+      p.x += (Math.sin(elapsed * 2.2 + p.phase) * 0.035 + p.vx) * dt;
+      if (p.y < -0.06) {
+        p.y = 1.06;
+        p.x = hash11(elapsed * 4.3 + i * 2.7 + seed);
+      }
+      const px = p.x * w;
+      const py = p.y * h;
+      const flicker = 0.55 + 0.45 * Math.sin(elapsed * 6.5 + p.phase);
+      const a = Math.min(0.88, p.alpha * flicker * (0.65 + hover * 0.45));
+      const r = 1.1 + p.size * 1.15;
+
+      const glow = ctx.createRadialGradient(px, py, 0, px, py, r * 3.2);
+      glow.addColorStop(0, `rgba(255, 232, 178, ${a.toFixed(3)})`);
+      glow.addColorStop(0.4, `rgba(252, 134, 62, ${(a * 0.55).toFixed(3)})`);
+      glow.addColorStop(1, 'rgba(252, 134, 62, 0)');
+      ctx.fillStyle = glow;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 3.2, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ── 6. ATMOSPHERIC DUST MOTES & SUNBEAM SHAFT (Her View, Nibius) ─────
+  function drawCardDust(entry, dt) {
+    const { ctx, w, h, particles, hover, pointerX, pointerY, seed } = entry;
+    ctx.save();
+
+    // Soft slanted volumetric skylight beam shifting subtly with pointer
+    const shift = (pointerX - 0.5) * w * (0.14 + hover * 0.18) + Math.sin(elapsed * 0.35 + seed) * w * 0.04;
+    ctx.save();
+    const beamGrad = ctx.createLinearGradient(w * 0.15 + shift, 0, w * 0.72 + shift, h);
+    beamGrad.addColorStop(0, `rgba(246, 240, 224, ${(0.12 + hover * 0.11).toFixed(3)})`);
+    beamGrad.addColorStop(0.55, `rgba(222, 230, 242, ${(0.05 + hover * 0.06).toFixed(3)})`);
+    beamGrad.addColorStop(1, 'rgba(222, 230, 242, 0)');
+    ctx.fillStyle = beamGrad;
+    ctx.beginPath();
+    ctx.moveTo(w * 0.08 + shift, 0);
+    ctx.lineTo(w * 0.44 + shift, 0);
+    ctx.lineTo(w * 0.88 + shift, h);
+    ctx.lineTo(w * 0.36 + shift, h);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+
+    // Floating backlit atmospheric dust motes
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += (Math.sin(elapsed * 0.65 + p.phase) * 0.018 + p.vx * 0.4) * dt;
+      p.y += (Math.cos(elapsed * 0.52 + p.phase * 1.3) * 0.015 - p.vy * 0.22) * dt;
+      if (p.y < -0.05) p.y = 1.05;
+      if (p.y > 1.05) p.y = -0.05;
+      if (p.x < -0.05) p.x = 1.05;
+      if (p.x > 1.05) p.x = -0.05;
+
+      let px = p.x * w;
+      let py = p.y * h;
+      if (hover > 0.04) {
+        const dx = p.x - pointerX;
+        const dy = p.y - pointerY;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.28 && d > 0.001) {
+          const push = (1 - d / 0.28) * hover * 14;
+          px += (dx / d) * push;
+          py += (dy / d) * push;
+        }
+      }
+
+      const twinkle = 0.45 + 0.55 * Math.sin(elapsed * (1.4 + p.size) + p.phase);
+      const a = Math.min(0.85, p.alpha * twinkle * (0.55 + hover * 0.45));
+      const r = 0.9 + p.size * 1.1;
+
+      const mote = ctx.createRadialGradient(px, py, 0, px, py, r * 2.6);
+      mote.addColorStop(0, `rgba(252, 248, 238, ${a.toFixed(3)})`);
+      mote.addColorStop(1, 'rgba(252, 248, 238, 0)');
+      ctx.fillStyle = mote;
+      ctx.beginPath();
+      ctx.arc(px, py, r * 2.6, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ── 7. NOCTURNAL SODIUM BOKEH ORBS (Strangers, Hard Life) ────────────
+  function drawCardBokeh(entry, dt, audioEnergy) {
+    const { ctx, w, h, particles, hover, pointerX, pointerY } = entry;
+    ctx.save();
+
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += (Math.sin(elapsed * 0.42 + p.phase) * 0.012 + p.vx * 0.25) * dt;
+      p.y += (Math.cos(elapsed * 0.36 + p.phase) * 0.01 - p.vy * 0.14) * dt;
+      if (p.y < -0.1) p.y = 1.1;
+      if (p.x < -0.1) p.x = 1.1;
+      if (p.x > 1.1) p.x = -0.1;
+
+      const parallaxX = (pointerX - 0.5) * hover * (10 + p.size * 12);
+      const parallaxY = (pointerY - 0.5) * hover * (8 + p.size * 10);
+      const px = p.x * w + parallaxX;
+      const py = p.y * h + parallaxY;
+      const breathe = 0.85 + 0.15 * Math.sin(elapsed * 1.6 + p.phase) + audioEnergy * 0.18;
+      const radius = (8 + p.size * 14) * breathe;
+      const alpha = (0.14 + p.alpha * 0.18 + hover * 0.14) * (0.75 + 0.25 * Math.sin(elapsed * 2.1 + p.phase));
+
+      const rgb = p.warmth > 0.35 ? '255, 192, 108' : '244, 128, 86';
+      const orb = ctx.createRadialGradient(px, py, radius * 0.15, px, py, radius);
+      orb.addColorStop(0, `rgba(255, 236, 196, ${(alpha * 0.95).toFixed(3)})`);
+      orb.addColorStop(0.65, `rgba(${rgb}, ${(alpha * 0.55).toFixed(3)})`);
+      orb.addColorStop(0.88, `rgba(${rgb}, ${(alpha * 0.72).toFixed(3)})`);
+      orb.addColorStop(1, `rgba(${rgb}, 0)`);
+
+      ctx.fillStyle = orb;
+      ctx.beginPath();
+      ctx.arc(px, py, radius, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    ctx.restore();
+  }
+
+  // ── 8. ARCHIVAL 35MM FILM LIGHT-LEAK & EMULSION (Primo, Happy Birthday Kat) ──
+  function drawCardFilm(entry, dt) {
+    const { ctx, w, h, particles, hover, pointerX, seed } = entry;
+    ctx.save();
+
+    // Soft warm amber/rose celluloid light-leak breathing along frame edge
+    const leakPulse = 0.55 + 0.45 * Math.sin(elapsed * 0.9 + seed * 2.3);
+    const leakSide = seed % 2 > 1 ? w : 0;
+    const leakX = hover > 0.08 ? leakSide * (1 - hover * 0.35) + pointerX * w * (hover * 0.35) : leakSide;
+    const leakRad = Math.max(w, h) * (0.55 + hover * 0.2);
+    const leak = ctx.createRadialGradient(leakX, h * 0.38, 0, leakX, h * 0.38, leakRad);
+    const leakAlpha = (0.12 + leakPulse * 0.11 + hover * 0.14);
+    leak.addColorStop(0, `rgba(252, 168, 104, ${leakAlpha.toFixed(3)})`);
+    leak.addColorStop(0.45, `rgba(224, 82, 74, ${(leakAlpha * 0.45).toFixed(3)})`);
+    leak.addColorStop(1, 'rgba(224, 82, 74, 0)');
+    ctx.fillStyle = leak;
+    ctx.fillRect(0, 0, w, h);
+
+    // Whisper-fine drifting archival emulsion specks (subtle silver-halide flecks)
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.y += p.vy * dt * 0.08;
+      if (p.y > 1) p.y -= 1;
+      const blink = hash11(Math.floor(elapsed * 6) + i * 7.3 + seed);
+      if (blink < 0.78 && hover < 0.2) continue;
+      const px = ((p.x + hash11(Math.floor(elapsed * 4) + i) * 0.01) % 1) * w;
+      const py = p.y * h;
+      ctx.fillStyle = `rgba(250, 240, 224, ${(0.22 + hover * 0.26).toFixed(3)})`;
+      ctx.fillRect(px, py, 1.3, 1.3);
+    }
+
+    // Warm darkroom vignette framing on hover
+    if (hover > 0.05) {
+      const pad = 12 - hover * 3;
+      ctx.strokeStyle = `rgba(246, 218, 182, ${(hover * 0.48).toFixed(3)})`;
+      ctx.lineWidth = 1;
+      ctx.strokeRect(pad, pad, w - pad * 2, h - pad * 2);
+    }
+
+    ctx.restore();
+  }
+
+  // ── CALM GALLERY CHAMBER BACKDROP (NO GLOBAL RAIN!) ──────────────────
   function drawAmbientGalleryAtmosphere(dt, audioEnergy) {
     if (!ambientCanvas || !ambientCtx || !ambientW || !ambientH) return;
     const parentView = ambientCanvas.closest('.spa-view');
@@ -657,66 +844,27 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     const ctx = ambientCtx;
     ctx.clearRect(0, 0, ambientW, ambientH);
 
-    // 1. Slanting nocturnal rain across the obsidian gallery chamber
-    const tilt = computeRainTilt(-0.2, 0, scrollSign * scrollEnergy);
-    const sinA = Math.sin(tilt);
-    const cosA = Math.cos(tilt);
-    const speedMult = 0.68 + scrollEnergy * 0.95 + filterSweepEnergy * 0.6;
-
     ctx.save();
-    ctx.lineCap = 'round';
-    for (let i = 0; i < ambientDrops.length; i++) {
-      const d = ambientDrops[i];
-      d.y += d.speed * speedMult * dt * 0.72;
-      d.x += sinA * d.speed * speedMult * dt * 0.44;
-      if (d.y > 1.1) {
-        d.y = -0.1;
-        d.x = hash11(elapsed * 5.7 + i * 3.1);
-      }
-      if (d.x < -0.1) d.x += 1.2;
-      if (d.x > 1.1) d.x -= 1.2;
+    // Ultra-subtle drifting obsidian light motes (calm gallery atmosphere, zero rain)
+    for (let i = 0; i < ambientMotes.length; i++) {
+      const m = ambientMotes[i];
+      m.y -= (m.vy * 0.14 + scrollEnergy * 0.04) * dt;
+      m.x += Math.sin(elapsed * 0.35 + m.phase) * 0.008 * dt;
+      if (m.y < -0.04) m.y = 1.04;
+      if (m.x < -0.04) m.x = 1.04;
+      if (m.x > 1.04) m.x = -0.04;
 
-      const x1 = d.x * ambientW;
-      const y1 = d.y * ambientH;
-      const len = d.len * ambientH * 0.78;
-      ctx.strokeStyle = `rgba(218, 228, 240, ${(d.alpha * 0.34).toFixed(3)})`;
-      ctx.lineWidth = d.width * 0.95;
+      const x = m.x * ambientW;
+      const y = m.y * ambientH;
+      const tw = 0.4 + 0.6 * Math.sin(elapsed * 1.1 + m.phase);
+      const a = m.alpha * tw * (0.16 + audioEnergy * 0.14 + filterSweepEnergy * 0.18);
+      ctx.fillStyle = m.warmth > 0.82
+        ? `rgba(232, 59, 59, ${a.toFixed(3)})`
+        : `rgba(243, 241, 236, ${a.toFixed(3)})`;
       ctx.beginPath();
-      ctx.moveTo(x1, y1);
-      ctx.lineTo(x1 + sinA * len, y1 + cosA * len);
-      ctx.stroke();
+      ctx.arc(x, y, 0.8 + m.size * 0.7, 0, Math.PI * 2);
+      ctx.fill();
     }
-
-    // 2. Twin drifting horizontal frequency carrier waves across the dark room
-    const ribbons = [0.24, 0.78];
-    ribbons.forEach((yNorm, rIdx) => {
-      ctx.strokeStyle =
-        rIdx === 0
-          ? `rgba(232, 59, 59, ${(0.22 + audioEnergy * 0.24 + filterSweepEnergy * 0.22).toFixed(3)})`
-          : `rgba(243, 241, 236, ${(0.12 + audioEnergy * 0.16).toFixed(3)})`;
-      ctx.lineWidth = rIdx === 0 ? 1.25 : 0.95;
-      ctx.beginPath();
-      const segs = 76;
-      const baseY = yNorm * ambientH;
-      const amp = 18 + audioEnergy * 32 + scrollEnergy * 28 + filterSweepEnergy * 30;
-      for (let i = 0; i <= segs; i++) {
-        const u = i / segs;
-        const wv = evaluateFrequencyWave(u, {
-          time: elapsed * 0.85,
-          seed: 9.2 + rIdx * 4.1,
-          bandIndex: rIdx,
-          hover: filterSweepEnergy * 0.9,
-          audioEnergy,
-          scrollEnergy,
-        });
-        const x = u * ambientW;
-        const y = baseY + wv * amp;
-        if (i === 0) ctx.moveTo(x, y);
-        else ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    });
-
     ctx.restore();
   }
 
@@ -725,7 +873,6 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     const safeDt = Math.min(0.05, Math.max(0.001, dt || 0.016));
     elapsed += safeDt;
 
-    // Smoothly decay kinetic scroll & filter sweep energy
     const targetScroll = normalizeScrollEnergy(scrollSpeedRaw);
     scrollSpeedRaw *= Math.exp(-8.5 * safeDt);
     scrollEnergy += (targetScroll - scrollEnergy) * (1 - Math.exp(-9.0 * safeDt));
@@ -756,9 +903,34 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      drawCardRain(entry, safeDt, audioEnergy);
-      drawCardFrequency(entry, audioEnergy);
-      drawCardNoise(entry);
+      switch (entry.profile.effectType) {
+        case 'rain':
+          drawCardRain(entry, safeDt, audioEnergy);
+          break;
+        case 'water':
+          drawCardWater(entry, safeDt, audioEnergy);
+          break;
+        case 'frequency':
+          drawCardFrequency(entry, audioEnergy);
+          break;
+        case 'glitch':
+          drawCardGlitch(entry);
+          break;
+        case 'heat':
+          drawCardHeat(entry, safeDt, audioEnergy);
+          break;
+        case 'bokeh':
+          drawCardBokeh(entry, safeDt, audioEnergy);
+          break;
+        case 'film':
+          drawCardFilm(entry, safeDt);
+          break;
+        case 'dust':
+          drawCardDust(entry, safeDt);
+          break;
+        default:
+          break;
+      }
     }
   }
 

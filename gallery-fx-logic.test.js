@@ -9,19 +9,37 @@ import {
   normalizeScrollEnergy,
 } from './gallery-fx-logic.js';
 
-test('resolvePlateFxProfile returns distinct valid weights for every shader mode', () => {
+test('resolvePlateFxProfile returns distinct focused profiles for every mode and disables FX for none', () => {
+  const validPrimaries = ['none', 'rain', 'water', 'frequency', 'noise', 'heat', 'dust', 'bokeh', 'film'];
   for (const mode of GALLERY_FX_MODES) {
     const p = resolvePlateFxProfile(mode);
-    assert.ok(['rain', 'frequency', 'noise'].includes(p.primary));
+    assert.ok(validPrimaries.includes(p.primary), `unexpected primary ${p.primary} for ${mode}`);
     assert.ok(p.rainWeight >= 0 && p.rainWeight <= 1);
     assert.ok(p.freqWeight >= 0 && p.freqWeight <= 1);
     assert.ok(p.noiseWeight >= 0 && p.noiseWeight <= 1);
-    assert.ok(p.rainCount >= 4);
     assert.equal(p.accentRgb.length, 3);
   }
-  assert.equal(resolvePlateFxProfile('rain').primary, 'rain');
-  assert.equal(resolvePlateFxProfile('signal').primary, 'frequency');
-  assert.equal(resolvePlateFxProfile('glitch').primary, 'noise');
+  const none = resolvePlateFxProfile('none');
+  assert.equal(none.effectType, 'none');
+  assert.equal(none.rainWeight, 0);
+  assert.equal(none.freqWeight, 0);
+  assert.equal(none.noiseWeight, 0);
+  assert.equal(none.rainCount, 0);
+
+  // Non-rain modes must not inject rain streaks
+  for (const dryMode of ['water', 'frequency', 'glitch', 'heat', 'dust', 'bokeh', 'film']) {
+    assert.equal(resolvePlateFxProfile(dryMode).rainWeight, 0);
+    assert.equal(resolvePlateFxProfile(dryMode).rainCount, 0);
+  }
+
+  assert.equal(resolvePlateFxProfile('rain').effectType, 'rain');
+  assert.equal(resolvePlateFxProfile('water').effectType, 'water');
+  assert.equal(resolvePlateFxProfile('frequency').effectType, 'frequency');
+  assert.equal(resolvePlateFxProfile('glitch').effectType, 'glitch');
+  assert.equal(resolvePlateFxProfile('heat').effectType, 'heat');
+  assert.equal(resolvePlateFxProfile('dust').effectType, 'dust');
+  assert.equal(resolvePlateFxProfile('bokeh').effectType, 'bokeh');
+  assert.equal(resolvePlateFxProfile('film').effectType, 'film');
 });
 
 test('computeRainTilt responds smoothly to pointer wind and scroll velocity within safe bounds', () => {

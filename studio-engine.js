@@ -1,6 +1,6 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=26';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=26';
+import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=28';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=28';
 import { createSequenceReel } from '/sequence-reel.js?v=20';
 import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=26';
 import {
@@ -8,7 +8,7 @@ import {
   initChromaticScrollRail,
 } from '/chromatic-sliders.js?v=18';
 import { initFluidMotion } from '/fluid-motion.js?v=19';
-import { createGalleryFxEngine } from '/gallery-fx.js?v=23';
+import { createGalleryFxEngine } from '/gallery-fx.js?v=28';
 import {
   getStageTargetProgress,
   shouldTriggerBoundaryGlitch,
@@ -204,16 +204,20 @@ function createPlateFigure(plate, useHomeSpan = false) {
   fig.dataset.title = plate.title;
   fig.dataset.desc = plate.desc;
   fig.dataset.reveal = plate.reveal || 'curtain-up';
-  fig.dataset.shaderMode = plate.shaderMode || 'focus';
+  fig.dataset.shaderMode = plate.shaderMode || 'dust';
   fig.tabIndex = 0;
   fig.setAttribute('role', 'button');
 
   const media = document.createElement('div');
   media.className = 'work-media';
   media.dataset.webglPlane = '';
-  media.dataset.shaderMode = plate.shaderMode || 'focus';
-  if (plate.isCutout) {
+  media.dataset.shaderMode = plate.shaderMode || 'dust';
+  if (plate.isCutout || plate.skipFx || plate.shaderMode === 'none') {
     media.dataset.webglSkip = 'true';
+  }
+  if (plate.skipFx || plate.shaderMode === 'none') {
+    fig.dataset.fxSkip = 'true';
+    media.dataset.fxSkip = 'true';
   }
 
   const img = document.createElement('img');

@@ -1754,15 +1754,17 @@ body.is-scrolled .site-header::after {
   inset: 0;
   pointer-events: none;
   z-index: 4;
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 18%, transparent 78%, rgba(8, 8, 10, 0.36) 100%),
-    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 4px);
-  opacity: 0.65;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03) 0%, transparent 18%, transparent 82%, rgba(8, 8, 10, 0.28) 100%);
+  opacity: 0.55;
   transition: opacity 0.32s var(--ease-fluid);
 }
 
 .work-figure:hover .work-media::after {
-  opacity: 0.92;
+  opacity: 0.85;
+}
+
+.work-media[data-fx-skip="true"]::after {
+  display: none;
 }
 
 /* Individual per-artwork ambient & hover motion signatures (straight outer frame) */
@@ -1787,14 +1789,24 @@ body.is-scrolled .site-header::after {
   50% { transform: scale(1.055); filter: saturate(1.14) brightness(1.04); }
 }
 
-@keyframes plateSignalHover {
-  0%, 100% { transform: translate3d(0, 0, 0); filter: drop-shadow(0 18px 28px rgba(0, 0, 0, 0.78)); }
-  50% { transform: translate3d(0, -4px, 0); filter: drop-shadow(0 22px 32px rgba(212, 43, 43, 0.24)); }
+@keyframes plateDustFloat {
+  0%, 100% { transform: scale(1.02) translate3d(0, 0, 0); filter: brightness(1); }
+  50% { transform: scale(1.045) translate3d(0.6%, -0.6%, 0); filter: brightness(1.05); }
 }
 
-@keyframes plateFocusZoom {
-  0%, 100% { transform: scale(1.015); }
-  50% { transform: scale(1.042); }
+@keyframes plateBokehGlow {
+  0%, 100% { transform: scale(1.02); filter: contrast(1) saturate(1); }
+  50% { transform: scale(1.048); filter: contrast(1.05) saturate(1.1); }
+}
+
+@keyframes plateFilmWarmth {
+  0%, 100% { transform: scale(1.015); filter: sepia(0.04) brightness(1); }
+  50% { transform: scale(1.038); filter: sepia(0.1) brightness(1.04); }
+}
+
+@keyframes plateFreqPulse {
+  0%, 100% { transform: scale(1.02); filter: contrast(1); }
+  50% { transform: scale(1.042); filter: contrast(1.07); }
 }
 
 .work-figure[data-shader-mode="water"] .work-img {
@@ -1813,12 +1825,28 @@ body.is-scrolled .site-header::after {
   animation: plateHeatBreath 8.5s ease-in-out infinite;
 }
 
-.work-figure[data-shader-mode="signal"] .work-img {
-  animation: plateSignalHover 6.5s ease-in-out infinite;
+.work-figure[data-shader-mode="frequency"] .work-img {
+  animation: plateFreqPulse 8s ease-in-out infinite;
 }
 
-.work-figure[data-shader-mode="focus"] .work-img {
-  animation: plateFocusZoom 12s ease-in-out infinite;
+.work-figure[data-shader-mode="dust"] .work-img {
+  animation: plateDustFloat 12s ease-in-out infinite;
+}
+
+.work-figure[data-shader-mode="bokeh"] .work-img {
+  animation: plateBokehGlow 10s ease-in-out infinite;
+}
+
+.work-figure[data-shader-mode="film"] .work-img {
+  animation: plateFilmWarmth 11.5s ease-in-out infinite;
+}
+
+.work-figure[data-shader-mode="none"] .work-img {
+  animation: none;
+}
+
+.work-figure[data-shader-mode="none"]:hover .work-img {
+  transform: scale(1.035);
 }
 
 .work-figure[data-shader-mode="water"]:hover .work-img {
@@ -1844,16 +1872,28 @@ body.is-scrolled .site-header::after {
   filter: saturate(1.22) brightness(1.06);
 }
 
-.work-figure[data-shader-mode="signal"]:hover .work-img {
-  animation-play-state: paused;
-  transform: scale(1.045) translate3d(0, -6px, 0);
-  filter: drop-shadow(0 0 26px rgba(212, 43, 43, 0.42));
-}
-
-.work-figure[data-shader-mode="focus"]:hover .work-img {
+.work-figure[data-shader-mode="frequency"]:hover .work-img {
   animation-play-state: paused;
   transform: scale(1.055);
-  filter: brightness(1.07);
+  filter: contrast(1.1) brightness(1.05);
+}
+
+.work-figure[data-shader-mode="dust"]:hover .work-img {
+  animation-play-state: paused;
+  transform: scale(1.055);
+  filter: brightness(1.08);
+}
+
+.work-figure[data-shader-mode="bokeh"]:hover .work-img {
+  animation-play-state: paused;
+  transform: scale(1.06);
+  filter: saturate(1.16) brightness(1.05);
+}
+
+.work-figure[data-shader-mode="film"]:hover .work-img {
+  animation-play-state: paused;
+  transform: scale(1.05);
+  filter: sepia(0.12) contrast(1.04) brightness(1.05);
 }
 
 @media (prefers-reduced-motion: reduce) {

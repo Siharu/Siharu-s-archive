@@ -38,7 +38,8 @@ export const PLATES = [
     homeFeatured: true,
     homeSpanClass: 'work-span-5-offset work-tall',
     reveal: 'curtain-down',
-    shaderMode: 'rain',
+    shaderMode: 'none',
+    skipFx: true,
   },
   {
     num: '03',
@@ -62,8 +63,9 @@ export const PLATES = [
     desc: 'Silhouette of a watcher kneeling before the rusted WNCORE cathode receiver.',
     spanClass: 'work-span-4 work-cutout',
     isCutout: true,
+    skipFx: true,
     reveal: 'iris-expand',
-    shaderMode: 'signal',
+    shaderMode: 'none',
   },
   {
     num: '05',
@@ -74,8 +76,9 @@ export const PLATES = [
     desc: 'Idle cathode receiver displaying a warped crimson grid over weathered steel.',
     spanClass: 'work-span-4 work-cutout',
     isCutout: true,
+    skipFx: true,
     reveal: 'split-horiz',
-    shaderMode: 'signal',
+    shaderMode: 'none',
   },
   {
     num: '06',
@@ -112,7 +115,7 @@ export const PLATES = [
     desc: 'A quiet study from the upper corridor looking outward toward the treeline.',
     spanClass: 'work-span-4',
     reveal: 'parallax-rise',
-    shaderMode: 'focus',
+    shaderMode: 'dust',
   },
   {
     num: '09',
@@ -123,7 +126,7 @@ export const PLATES = [
     desc: 'Silhouettes crossing beneath sodium lamps during the winter blackout.',
     spanClass: 'work-span-4',
     reveal: 'curtain-up',
-    shaderMode: 'focus',
+    shaderMode: 'bokeh',
   },
   {
     num: '10',
@@ -169,7 +172,7 @@ export const PLATES = [
     desc: 'Residual phosphor imprint left on unexposed film stock.',
     spanClass: 'work-span-4',
     reveal: 'iris-expand',
-    shaderMode: 'glitch',
+    shaderMode: 'frequency',
   },
   {
     num: '14',
@@ -180,7 +183,7 @@ export const PLATES = [
     desc: 'Archival study in charcoal shadow and muted skylight.',
     spanClass: 'work-span-4',
     reveal: 'split-horiz',
-    shaderMode: 'focus',
+    shaderMode: 'dust',
   },
   {
     num: '15',
@@ -191,7 +194,7 @@ export const PLATES = [
     desc: 'Portrait plate recovered from Station Nine personnel negatives.',
     spanClass: 'work-span-4',
     reveal: 'curtain-up',
-    shaderMode: 'focus',
+    shaderMode: 'film',
   },
   {
     num: '16',
@@ -213,7 +216,7 @@ export const PLATES = [
     desc: 'Candid study captured along the southern transit platform.',
     spanClass: 'work-span-4',
     reveal: 'curtain-right',
-    shaderMode: 'focus',
+    shaderMode: 'bokeh',
   },
   {
     num: '18',
@@ -224,6 +227,6 @@ export const PLATES = [
     desc: 'A rare domestic print preserved intact inside the magnetic tape vault.',
     spanClass: 'work-span-4',
     reveal: 'parallax-rise',
-    shaderMode: 'focus',
+    shaderMode: 'film',
   },
 ];

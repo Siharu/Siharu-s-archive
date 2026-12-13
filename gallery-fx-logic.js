@@ -4,92 +4,161 @@
  * and RF noise bursts are fast-tested with node:test.
  */
 
-export const GALLERY_FX_MODES = ['rain', 'water', 'signal', 'focus', 'glitch', 'heat'];
+export const GALLERY_FX_MODES = [
+  'none',
+  'rain',
+  'water',
+  'frequency',
+  'glitch',
+  'heat',
+  'dust',
+  'bokeh',
+  'film',
+];
 
 /**
- * Resolve a plate's shaderMode into normalized weights across the three core pillars
- * (rain, frequency, noise) plus subtle visual tuning parameters.
+ * Resolve a plate's shaderMode into a single focused, art-directed effect profile
+ * so each artwork has its own distinct atmosphere rather than uniform rain & scanlines.
  */
-export function resolvePlateFxProfile(shaderMode = 'focus') {
+export function resolvePlateFxProfile(shaderMode = 'dust') {
   switch (shaderMode) {
+    case 'none':
+      return {
+        primary: 'none',
+        effectType: 'none',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 0,
+        accentRgb: [243, 241, 236],
+        secondaryRgb: [232, 59, 59],
+      };
     case 'rain':
       return {
         primary: 'rain',
+        effectType: 'rain',
         rainWeight: 1.0,
-        freqWeight: 0.24,
-        noiseWeight: 0.2,
+        freqWeight: 0,
+        noiseWeight: 0,
         rainCount: 28,
-        rainSpeed: 1.18,
+        rainSpeed: 1.15,
         rainAngle: -0.22,
-        freqBands: 2,
-        accentRgb: [208, 224, 236],
-        secondaryRgb: [232, 59, 59],
+        freqBands: 0,
+        particleCount: 0,
+        accentRgb: [212, 226, 238],
+        secondaryRgb: [164, 188, 212],
       };
     case 'water':
       return {
-        primary: 'rain',
-        rainWeight: 0.72,
-        freqWeight: 0.45,
-        noiseWeight: 0.16,
-        rainCount: 18,
-        rainSpeed: 0.88,
-        rainAngle: -0.14,
-        freqBands: 3,
-        accentRgb: [194, 214, 232],
-        secondaryRgb: [232, 59, 59],
+        primary: 'water',
+        effectType: 'water',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 16,
+        accentRgb: [198, 224, 242],
+        secondaryRgb: [248, 212, 158],
       };
+    case 'frequency':
     case 'signal':
       return {
         primary: 'frequency',
-        rainWeight: 0.12,
+        effectType: 'frequency',
+        rainWeight: 0,
         freqWeight: 1.0,
-        noiseWeight: 0.56,
-        rainCount: 6,
-        rainSpeed: 0.75,
-        rainAngle: -0.1,
-        freqBands: 4,
-        accentRgb: [232, 59, 59],
-        secondaryRgb: [243, 241, 236],
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 3,
+        particleCount: 0,
+        accentRgb: [243, 241, 236],
+        secondaryRgb: [232, 59, 59],
       };
     case 'glitch':
       return {
         primary: 'noise',
-        rainWeight: 0.16,
-        freqWeight: 0.62,
+        effectType: 'glitch',
+        rainWeight: 0,
+        freqWeight: 0,
         noiseWeight: 1.0,
-        rainCount: 8,
-        rainSpeed: 1.0,
-        rainAngle: -0.18,
-        freqBands: 3,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 0,
         accentRgb: [232, 59, 59],
         secondaryRgb: [122, 226, 242],
       };
     case 'heat':
       return {
-        primary: 'noise',
-        rainWeight: 0.18,
-        freqWeight: 0.74,
-        noiseWeight: 0.78,
-        rainCount: 8,
-        rainSpeed: 0.65,
-        rainAngle: 0.08,
-        freqBands: 3,
-        accentRgb: [244, 152, 92],
-        secondaryRgb: [232, 59, 59],
+        primary: 'heat',
+        effectType: 'heat',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 24,
+        accentRgb: [252, 168, 92],
+        secondaryRgb: [238, 94, 58],
       };
+    case 'bokeh':
+      return {
+        primary: 'bokeh',
+        effectType: 'bokeh',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 14,
+        accentRgb: [255, 198, 118],
+        secondaryRgb: [238, 122, 74],
+      };
+    case 'film':
+      return {
+        primary: 'film',
+        effectType: 'film',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 18,
+        accentRgb: [246, 218, 182],
+        secondaryRgb: [228, 86, 72],
+      };
+    case 'dust':
     case 'focus':
     default:
       return {
-        primary: 'frequency',
-        rainWeight: 0.34,
-        freqWeight: 0.82,
-        noiseWeight: 0.28,
-        rainCount: 12,
-        rainSpeed: 0.8,
-        rainAngle: -0.16,
-        freqBands: 3,
-        accentRgb: [243, 241, 236],
-        secondaryRgb: [232, 59, 59],
+        primary: 'dust',
+        effectType: 'dust',
+        rainWeight: 0,
+        freqWeight: 0,
+        noiseWeight: 0,
+        rainCount: 0,
+        rainSpeed: 0,
+        rainAngle: 0,
+        freqBands: 0,
+        particleCount: 22,
+        accentRgb: [244, 240, 228],
+        secondaryRgb: [198, 214, 234],
       };
   }
 }

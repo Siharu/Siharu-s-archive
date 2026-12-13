@@ -19,7 +19,11 @@ const MODE_INDEX = {
   glitch: 2,
   heat: 3,
   signal: 4,
+  frequency: 4,
   focus: 5,
+  dust: 5,
+  bokeh: 5,
+  film: 5,
 };
 
 const REVEAL_INDEX = {
