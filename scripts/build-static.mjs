@@ -9,16 +9,21 @@ const ROOT = path.resolve(__dirname, '..');
 const DIST = path.join(ROOT, 'dist');
 
 // 1. Verify syntax of all first-party JS modules
-const jsFiles = [
-  'server.js',
+const clientJsFiles = [
   'plates-data.js',
   'radio-tuner-logic.js',
   'cosmic-voyage-logic.js',
   'cosmic-voyage.js',
+  'slider-logic.js',
+  'chromatic-sliders.js',
+  'fluid-motion-logic.js',
+  'fluid-motion.js',
   'webgl-stage.js',
   'sequence-reel.js',
   'studio-engine.js',
 ];
+const jsFiles = ['server.js', ...clientJsFiles];
+
 for (const file of jsFiles) {
   const full = path.join(ROOT, file);
   if (fs.existsSync(full)) {
@@ -26,7 +31,7 @@ for (const file of jsFiles) {
   }
 }
 
-// 2. Fresh dist/ output directory for Vercel static hosting
+// 2. Fresh dist/ output directory for static hosting
 fs.rmSync(DIST, { recursive: true, force: true });
 fs.mkdirSync(DIST, { recursive: true });
 
@@ -38,17 +43,11 @@ const copyIfExists = (srcRel, destRel = srcRel) => {
   fs.cpSync(src, dest, { recursive: true });
 };
 
-// 3. Copy single unified HTML, styles, scripts, and metadata
+// 3. Copy single unified HTML, styles, all client scripts, and metadata
 const rootFiles = [
   'index.html',
   'lusion.css',
-  'plates-data.js',
-  'radio-tuner-logic.js',
-  'cosmic-voyage-logic.js',
-  'cosmic-voyage.js',
-  'webgl-stage.js',
-  'sequence-reel.js',
-  'studio-engine.js',
+  ...clientJsFiles,
   'robots.txt',
   'sitemap.xml',
   'ads.txt',
@@ -58,7 +57,7 @@ for (const file of rootFiles) {
   copyIfExists(file);
 }
 
-// 4. Mirror index.html as dist/404.html so Vercel unknown routes render the unified SPA 404 view
+// 4. Mirror index.html as dist/404.html so unknown routes render the unified SPA 404 view
 copyIfExists('index.html', '404.html');
 
 // 5. Copy artwork and audio assets
@@ -71,4 +70,22 @@ copyIfExists('node_modules/lenis/dist', 'vendor/lenis');
 copyIfExists('node_modules/three/build', 'vendor/three/build');
 copyIfExists('node_modules/three/examples/jsm', 'vendor/three/examples/jsm');
 
-console.log('Unified SPA static build complete -> dist/');
+// 7. Import integrity check: fail the build if any copied JS module imports a missing local file
+const importRe = /from\s+['"](\/[^'"?]+\.m?js)(?:\?[^'"]*)?['"]/g;
+for (const file of clientJsFiles) {
+  const distFile = path.join(DIST, file);
+  if (!fs.existsSync(distFile)) {
+    throw new Error(`[build-static] Missing expected client module in dist/: ${file}`);
+  }
+  const src = fs.readFileSync(distFile, 'utf8');
+  let m;
+  while ((m = importRe.exec(src)) !== null) {
+    const importedRel = m[1].replace(/^\//, '');
+    const importedAbs = path.join(DIST, importedRel);
+    if (!fs.existsSync(importedAbs)) {
+      throw new Error(`[build-static] Broken import in ${file}: /${importedRel} not found in dist/`);
+    }
+  }
+}
+
+console.log(`Unified SPA static build complete -> dist/ (${clientJsFiles.length} client modules verified)`);

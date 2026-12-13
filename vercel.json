@@ -22,6 +22,8 @@
   "rewrites": [
     { "source": "/gallery", "destination": "/index.html" },
     { "source": "/gallery.html", "destination": "/index.html" },
+    { "source": "/about", "destination": "/index.html" },
+    { "source": "/about.html", "destination": "/index.html" },
     { "source": "/game", "destination": "/index.html" },
     { "source": "/play", "destination": "/index.html" }
   ]
