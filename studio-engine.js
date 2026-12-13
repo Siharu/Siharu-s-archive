@@ -1,17 +1,18 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=18';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=20';
+import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=23';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=23';
 import { createSequenceReel } from '/sequence-reel.js?v=20';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=20';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=22';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
 } from '/chromatic-sliders.js?v=18';
 import { initFluidMotion } from '/fluid-motion.js?v=19';
+import { createGalleryFxEngine } from '/gallery-fx.js?v=23';
 import {
   getStageTargetProgress,
   shouldTriggerBoundaryGlitch,
-} from '/cosmic-voyage-logic.js?v=18';
+} from '/cosmic-voyage-logic.js?v=22';
 import {
   BAND_MIN,
   BAND_MAX,
@@ -614,7 +615,7 @@ function createAudioEngine() {
 
     if (bandHint) {
       bandHint.textContent = !powered
-        ? '4 Broadcasts'
+        ? `${TRACKS.length} Broadcasts`
         : sig.locked && sig.station
           ? `Locked · ${sig.station.channel}`
           : sig.status === 'DRIFTING'
@@ -1298,7 +1299,7 @@ function initCrtStudy() {
   };
 }
 
-function initGalleryFilters(galleryOverlay, fluidMotion, prefersReduced) {
+function initGalleryFilters(galleryOverlay, galleryFx, fluidMotion, glitchEngine, prefersReduced) {
   const tabs = Array.from(document.querySelectorAll('.filter-tab'));
   const galleryView = document.getElementById('view-gallery');
   if (!tabs.length || !galleryView) return;
@@ -1320,16 +1321,20 @@ function initGalleryFilters(galleryOverlay, fluidMotion, prefersReduced) {
         if (match) visibleFigures.push(item);
       });
 
+      galleryFx?.triggerFilterSweep(visibleFigures);
+      glitchEngine?.trigger?.(0.48, 150);
+
       if (gsap && !prefersReduced && visibleFigures.length) {
         gsap.fromTo(
           visibleFigures,
-          { opacity: 0, y: 20 },
-          { opacity: 1, y: 0, duration: 0.52, stagger: 0.028, ease: 'expo.out', overwrite: true }
+          { opacity: 0, y: 24, scale: 0.975 },
+          { opacity: 1, y: 0, scale: 1, duration: 0.56, stagger: 0.03, ease: 'expo.out', overwrite: true }
         );
       }
 
       requestAnimationFrame(() => {
         galleryOverlay.syncDomBounds();
+        galleryFx?.resize?.();
         if (ScrollTrigger) ScrollTrigger.refresh();
       });
     });
@@ -1613,19 +1618,80 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const glitchEngine = createChromaticGlitchEngine(prefersReduced);
 
-  // Cosmic Voyage Stage (Pure Full-Bleed Cinema — Stage Controls live in Hamburger Drawer)
+  // Cosmic Voyage Stage -> Seamless Atmospheric Cloud-Breach Portal into "ANOTHER SKY" Hero
+  const cosmicHeroPortal = document.getElementById('cosmic-hero-portal');
+  const cosmicVoyageSection = document.getElementById('cosmic-voyage');
   const cosmicStageEl = document.getElementById('cosmic-stage');
+  const cosmicCanvasEl = document.getElementById('cosmic-webgl-canvas');
   const cosmicEntryVeil = document.getElementById('cosmic-entry-veil');
+  const heroSectionEl = document.getElementById('hero');
+  const heroMediaLayerEl = document.getElementById('hero-media-layer');
+  const heroContentWrapEl = document.getElementById('hero-content-wrap');
   const cosmicStageBtns = Array.from(document.querySelectorAll('.cosmic-stage-btn'));
 
   let lastRenderedCosmicStageId = '';
   let prevCosmicProgress = 0;
   let cosmicScrollTrigger = null;
 
+  function applyCosmicPortalBlend(info) {
+    if (prefersReduced) return;
+
+    const canvasOp = info.cosmicCanvasOpacity ?? 1;
+    const entryOp = info.entryFlash ?? 0;
+    const heroRev = info.heroReveal ?? 0;
+    const titleRev = info.heroTitleReveal ?? 0;
+
+    if (cosmicCanvasEl) {
+      cosmicCanvasEl.style.opacity = canvasOp.toFixed(3);
+      const diveScale = 1 + (1 - canvasOp) * 0.14;
+      cosmicCanvasEl.style.transform = canvasOp < 0.999 ? `scale(${diveScale.toFixed(4)})` : '';
+    }
+
+    if (cosmicVoyageSection) {
+      const done = canvasOp < 0.008 && entryOp < 0.008;
+      cosmicVoyageSection.style.pointerEvents = done ? 'none' : 'auto';
+      cosmicVoyageSection.style.visibility = done ? 'hidden' : 'visible';
+    }
+
+    if (cosmicEntryVeil) {
+      cosmicEntryVeil.style.opacity = (entryOp * 0.92).toFixed(3);
+      const veilScale = 1.02 + entryOp * 0.16;
+      cosmicEntryVeil.style.transform = entryOp > 0.005 ? `scale(${veilScale.toFixed(4)})` : '';
+    }
+
+    if (heroSectionEl) {
+      heroSectionEl.style.opacity = heroRev.toFixed(3);
+      heroSectionEl.style.pointerEvents = heroRev > 0.55 ? 'auto' : 'none';
+    }
+
+    if (heroMediaLayerEl) {
+      if (heroRev >= 0.995) {
+        heroMediaLayerEl.style.transform = '';
+        heroMediaLayerEl.style.filter = '';
+      } else {
+        const settleScale = 1 + (1 - heroRev) * 0.16;
+        const settleY = (1 - heroRev) * 18;
+        const mistBlur = (1 - heroRev) * 7.5;
+        heroMediaLayerEl.style.transform = `translate3d(0, ${settleY.toFixed(2)}px, 0) scale(${settleScale.toFixed(4)})`;
+        heroMediaLayerEl.style.filter = mistBlur > 0.12 ? `blur(${mistBlur.toFixed(2)}px)` : '';
+      }
+    }
+
+    if (heroContentWrapEl) {
+      heroContentWrapEl.style.opacity = titleRev.toFixed(3);
+      if (titleRev >= 0.995) {
+        heroContentWrapEl.style.transform = '';
+      } else {
+        const riseY = (1 - titleRev) * 28;
+        heroContentWrapEl.style.transform = `translate3d(0, ${riseY.toFixed(2)}px, 0)`;
+      }
+    }
+  }
+
   const cosmicStage = createCosmicVoyageStage(
-    document.getElementById('cosmic-webgl-canvas'),
+    cosmicCanvasEl,
     (info) => {
-      if (cosmicEntryVeil) cosmicEntryVeil.style.opacity = info.entryFlash.toFixed(3);
+      applyCosmicPortalBlend(info);
 
       if (info.stageId !== lastRenderedCosmicStageId) {
         lastRenderedCosmicStageId = info.stageId;
@@ -1731,6 +1797,10 @@ document.addEventListener('DOMContentLoaded', () => {
   const galleryOverlay = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
   galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
 
+  const galleryFx = createGalleryFxEngine({ prefersReduced });
+  galleryFx.attachAmbientBackdrop(document.getElementById('gallery-atmos-canvas'));
+  galleryFx.registerCards(Array.from(document.querySelectorAll('.work-figure')));
+
   const chromaticSliders = initChromaticRangeSliders({ prefersReduced });
   const scrollRail = initChromaticScrollRail({ lenisRef, prefersReduced });
   const fluidMotion = initFluidMotion({ prefersReduced });
@@ -1746,10 +1816,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const updateCursor = initCustomSvgCursor();
   const runShutter = createRouteShutter(prefersReduced, glitchEngine);
   initExhibitionLightbox(lenisRef);
-  initGalleryFilters(galleryOverlay, fluidMotion, prefersReduced);
+  initGalleryFilters(galleryOverlay, galleryFx, fluidMotion, glitchEngine, prefersReduced);
   initPlayableGame(audioEngine, lenisRef, runShutter);
 
   let currentScrollY = window.scrollY || 0;
+  let lastFrameScrollY = currentScrollY;
 
   function updateHeaderState(sy) {
     if (activeRoute !== 'home') {
@@ -1759,15 +1830,19 @@ document.addEventListener('DOMContentLoaded', () => {
     document.body.classList.toggle('is-scrolled', sy > 48);
 
     // Highlight active section inside the Archive Drawer as user scrolls through acts
-    const spySections = ['cosmic-voyage', 'hero', 'exhibition', 'sequence', 'crt-study', 'game', 'sound'];
     let activeSection = null;
-    const probeY = window.innerHeight * 0.38;
-    for (const id of spySections) {
-      const el = document.getElementById(id);
-      if (!el) continue;
-      const r = el.getBoundingClientRect();
-      if (r.top <= probeY && r.bottom > 100) {
-        activeSection = id;
+    if (cosmicScrollTrigger && sy <= cosmicScrollTrigger.end + 40) {
+      activeSection = prevCosmicProgress >= 0.93 ? 'hero' : 'cosmic-voyage';
+    } else {
+      const spySections = ['hero', 'exhibition', 'sequence', 'crt-study', 'game', 'sound'];
+      const probeY = window.innerHeight * 0.38;
+      for (const id of spySections) {
+        const el = document.getElementById(id);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (r.top <= probeY && r.bottom > 100) {
+          activeSection = id;
+        }
       }
     }
     document.querySelectorAll('.drawer-nav-link').forEach((link) => {
@@ -1904,8 +1979,10 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         audioEngine.resizeWave();
         galleryOverlay.syncDomBounds();
+        galleryFx.resize();
         if (route === 'gallery') {
           fluidMotion.syncFilterIndicator(null, true);
+          galleryFx.triggerFilterSweep();
         }
         if (ScrollTrigger) ScrollTrigger.refresh();
         scrollRail.refresh();
@@ -1947,9 +2024,29 @@ document.addEventListener('DOMContentLoaded', () => {
       const id = anchor.getAttribute('href');
       if (!id || id === '#') return;
       e.preventDefault();
-      if (id === '#top') {
-        if (lenisRef.current) lenisRef.current.scrollTo(0, { duration: 0.85 });
-        else window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (id === '#top' || id === '#cosmic-voyage') {
+        if (activeRoute !== 'home') {
+          showRoute('home', { pushPath: '/', animate: true });
+        } else if (lenisRef.current) {
+          lenisRef.current.scrollTo(0, { duration: 0.9 });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        return;
+      }
+      if (id === '#hero' && cosmicScrollTrigger) {
+        const heroDest = cosmicScrollTrigger.end;
+        if (activeRoute !== 'home') {
+          showRoute('home', { pushPath: '/#hero', animate: true });
+          setTimeout(() => {
+            if (lenisRef.current) lenisRef.current.scrollTo(heroDest, { duration: 0.9 });
+            else window.scrollTo({ top: heroDest, behavior: 'smooth' });
+          }, 120);
+        } else if (lenisRef.current) {
+          lenisRef.current.scrollTo(heroDest, { duration: 1.0 });
+        } else {
+          window.scrollTo({ top: heroDest, behavior: 'smooth' });
+        }
         return;
       }
       if (activeRoute !== 'home') {
@@ -2020,7 +2117,14 @@ document.addEventListener('DOMContentLoaded', () => {
       reel.renderTick?.(dt);
     }
 
-    galleryOverlay.setParams({ scrollY: currentScrollY });
+    const scrollVelPx = (currentScrollY - lastFrameScrollY) / dt;
+    lastFrameScrollY = currentScrollY;
+    const scrollVelNorm = Math.max(-1, Math.min(1, scrollVelPx / 1600));
+
+    galleryFx.setScrollVelocity(scrollVelPx);
+    galleryFx.renderTick(dt, { audioEnergy });
+
+    galleryOverlay.setParams({ scrollY: currentScrollY, audioEnergy, scrollVel: scrollVelNorm });
     galleryOverlay.renderTick(dt);
     updateCursor?.();
   }
@@ -2214,18 +2318,18 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
-      const cosmicPinTarget = document.getElementById('cosmic-stage');
+      const cosmicPinTarget = cosmicHeroPortal || document.getElementById('cosmic-stage');
       if (cosmicPinTarget) {
         cosmicScrollTrigger = ScrollTrigger.create({
           trigger: cosmicPinTarget,
           start: 'top top',
-          end: '+=3200',
+          end: '+=4100',
           pin: true,
-          scrub: 0.55,
+          scrub: 0.65,
           onUpdate: (self) => {
             if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress)) {
-              glitchEngine.trigger(0.88, 230);
-              scrollRail.triggerGlitch(0.9, 230);
+              glitchEngine.trigger(0.82, 210);
+              scrollRail.triggerGlitch(0.85, 220);
             }
             prevCosmicProgress = self.progress;
             cosmicStage.setProgress(self.progress);
@@ -2298,6 +2402,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   window.addEventListener('load', () => {
     galleryOverlay.syncDomBounds();
+    galleryFx.resize();
     updateHeaderState(window.scrollY || 0);
     if (ScrollTrigger) ScrollTrigger.refresh();
     scrollRail.refresh();

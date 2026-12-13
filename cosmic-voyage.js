@@ -4,7 +4,13 @@ import {
   CYGNUS_STARS,
   CYGNUS_EDGES,
   evaluateCosmicStage,
-} from '/cosmic-voyage-logic.js?v=12';
+} from '/cosmic-voyage-logic.js?v=22';
+import {
+  createRealisticEarthTextures,
+  createRealisticMoonTextures,
+  createSolPlanetTextures,
+  buildOrbitalSpaceStation,
+} from '/cosmic-assets.js?v=21';
 
 /* ═══════════════════════════════════════════════════════════════════════
    SIHARU — HIGH-FIDELITY 3D POWERS-OF-TEN COSMIC DESCENT ENGINE
@@ -171,398 +177,6 @@ function createNebulaCloudTexture(cInner, cMid, cOuter, seed = 21.5, size = 512,
   return tex;
 }
 
-// Procedural Banded / Cratered Planet Texture Generator
-function createPlanetTexture(preset, maxAniso) {
-  const w = 512;
-  const h = 256;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const ctx = c.getContext('2d');
-  const img = ctx.createImageData(w, h);
-  const d = img.data;
-
-  for (let y = 0; y < h; y++) {
-    const v = y / h;
-    const lat = (v - 0.5) * Math.PI;
-    for (let x = 0; x < w; x++) {
-      const u = x / w;
-      const idx = (y * w + x) * 4;
-      const n1 = fbm2(u * 8, v * 5, 4, preset.seed);
-      const n2 = fbm2(u * 18 + n1 * 1.4, v * 12, 3, preset.seed + 7);
-      let r = 128;
-      let g = 128;
-      let b = 128;
-
-      if (preset.type === 'gas') {
-        const band = Math.sin(v * Math.PI * preset.bands + n1 * 2.6) * 0.5 + 0.5;
-        const mixT = Math.min(1, Math.max(0, band * 0.72 + n2 * 0.28));
-        r = preset.c1[0] + (preset.c2[0] - preset.c1[0]) * mixT;
-        g = preset.c1[1] + (preset.c2[1] - preset.c1[1]) * mixT;
-        b = preset.c1[2] + (preset.c2[2] - preset.c1[2]) * mixT;
-        if (preset.spot) {
-          const du = ((u - 0.62 + 1.5) % 1) - 0.5;
-          const dv = v - 0.63;
-          const spotDist = Math.hypot(du * 11, dv * 22);
-          if (spotDist < 1) {
-            const k = (1 - spotDist) * 0.75;
-            r = r * (1 - k) + 196 * k;
-            g = g * (1 - k) + 74 * k;
-            b = b * (1 - k) + 48 * k;
-          }
-        }
-      } else {
-        const polar = Math.pow(Math.abs(Math.sin(lat)), 5) * (preset.polarIce || 0);
-        const cr = n1 * 0.65 + n2 * 0.35;
-        r = preset.c1[0] + (preset.c2[0] - preset.c1[0]) * cr;
-        g = preset.c1[1] + (preset.c2[1] - preset.c1[1]) * cr;
-        b = preset.c1[2] + (preset.c2[2] - preset.c1[2]) * cr;
-        if (polar > 0.15) {
-          const pk = Math.min(1, polar * 1.4);
-          r = r * (1 - pk) + 235 * pk;
-          g = g * (1 - pk) + 238 * pk;
-          b = b * (1 - pk) + 242 * pk;
-        }
-      }
-
-      d[idx] = Math.min(255, Math.max(0, Math.round(r)));
-      d[idx + 1] = Math.min(255, Math.max(0, Math.round(g)));
-      d[idx + 2] = Math.min(255, Math.max(0, Math.round(b)));
-      d[idx + 3] = 255;
-    }
-  }
-  ctx.putImageData(img, 0, 0);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.anisotropy = maxAniso;
-  return tex;
-}
-
-// High-Resolution Realistic Procedural Earth Textures (Albedo + Roughness + Bump + Night Lights + Clouds)
-function createRealisticEarthTextures(maxAniso, highRes = true) {
-  const w = highRes ? 1536 : 1024;
-  const h = highRes ? 768 : 512;
-
-  const albedoCanvas = document.createElement('canvas');
-  albedoCanvas.width = w;
-  albedoCanvas.height = h;
-  const albedoCtx = albedoCanvas.getContext('2d');
-  const albedoImg = albedoCtx.createImageData(w, h);
-
-  const roughCanvas = document.createElement('canvas');
-  roughCanvas.width = w;
-  roughCanvas.height = h;
-  const roughCtx = roughCanvas.getContext('2d');
-  const roughImg = roughCtx.createImageData(w, h);
-
-  const bumpCanvas = document.createElement('canvas');
-  bumpCanvas.width = w;
-  bumpCanvas.height = h;
-  const bumpCtx = bumpCanvas.getContext('2d');
-  const bumpImg = bumpCtx.createImageData(w, h);
-
-  const nightCanvas = document.createElement('canvas');
-  nightCanvas.width = w;
-  nightCanvas.height = h;
-  const nightCtx = nightCanvas.getContext('2d');
-  const nightImg = nightCtx.createImageData(w, h);
-
-  // Geographic continental lobes (lon in [-180,180], lat in [-90,90]) for unmistakable Earth continents
-  const lobes = [
-    // North America
-    { lon: -104, lat: 44, rx: 32, ry: 20, w: 1.08 },
-    { lon: -124, lat: 57, rx: 22, ry: 12, w: 0.88 },
-    { lon: -88, lat: 24, rx: 14, ry: 10, w: 0.78 },
-    { lon: -42, lat: 72, rx: 16, ry: 9, w: 0.92 }, // Greenland
-    // South America
-    { lon: -60, lat: -12, rx: 19, ry: 22, w: 1.06 },
-    { lon: -66, lat: -36, rx: 10, ry: 18, w: 0.86 },
-    // Europe
-    { lon: 14, lat: 50, rx: 22, ry: 12, w: 0.96 },
-    { lon: 18, lat: 63, rx: 14, ry: 8, w: 0.82 },
-    // Africa
-    { lon: 18, lat: 14, rx: 24, ry: 18, w: 1.12 },
-    { lon: 25, lat: -14, rx: 15, ry: 19, w: 1.02 },
-    { lon: 47, lat: -19, rx: 4, ry: 7, w: 0.72 }, // Madagascar
-    // Eurasia & Middle East
-    { lon: 46, lat: 26, rx: 14, ry: 10, w: 0.88 },
-    { lon: 78, lat: 48, rx: 44, ry: 22, w: 1.18 },
-    { lon: 104, lat: 30, rx: 24, ry: 15, w: 1.04 },
-    { lon: 78, lat: 18, rx: 10, ry: 12, w: 0.86 }, // India
-    { lon: 138, lat: 36, rx: 6, ry: 8, w: 0.74 }, // Japan
-    { lon: 118, lat: -2, rx: 14, ry: 6, w: 0.65 }, // Maritime SE Asia
-    // Australia
-    { lon: 134, lat: -25, rx: 19, ry: 12, w: 1.04 },
-  ];
-
-  // Metropolitan night-light hubs (dense glowing urban corridors on dark hemisphere)
-  const cityHubs = [
-    { lon: -75, lat: 40, r: 17 },
-    { lon: -88, lat: 34, r: 15 },
-    { lon: -118, lat: 35, r: 12 },
-    { lon: -99, lat: 20, r: 10 },
-    { lon: -46, lat: -22, r: 12 },
-    { lon: -58, lat: -34, r: 9 },
-    { lon: 5, lat: 49, r: 19 },
-    { lon: 14, lat: 44, r: 15 },
-    { lon: 36, lat: 55, r: 13 },
-    { lon: 31, lat: 30, r: 11 },
-    { lon: 4, lat: 7, r: 10 },
-    { lon: 28, lat: -26, r: 9 },
-    { lon: 77, lat: 23, r: 16 },
-    { lon: 116, lat: 34, r: 18 },
-    { lon: 138, lat: 36, r: 11 },
-    { lon: 150, lat: -33, r: 8 },
-  ];
-
-  const aData = albedoImg.data;
-  const rData = roughImg.data;
-  const bData = bumpImg.data;
-  const nData = nightImg.data;
-
-  for (let y = 0; y < h; y++) {
-    const v = y / h;
-    const lat = (0.5 - v) * 180; // +90 North to -90 South
-    const absLat = Math.abs(lat);
-    const latRad = (lat * Math.PI) / 180;
-    const cosLat = Math.cos(latRad);
-    const sinLat = Math.sin(latRad);
-
-    for (let x = 0; x < w; x++) {
-      const u = x / w;
-      const lon = u * 360 - 180;
-      const lonRad = u * Math.PI * 2;
-      const idx = (y * w + x) * 4;
-
-      // Seamless 3D spherical projection so zero seams or vertical polar streaks ever form
-      const sx = cosLat * Math.cos(lonRad);
-      const sy = sinLat;
-      const sz = cosLat * Math.sin(lonRad);
-
-      // Multi-octave domain-warped FBM for genuinely ragged coastlines & realistic topography
-      const warpX = fbm2(sx * 3.2 + sz * 1.4 + 4.1, sy * 3.2 - sx * 0.9 + 2.7, 4, 17.3);
-      const warpY = fbm2(sz * 3.2 - sy * 1.3 + 7.5, sx * 3.2 + sy * 1.1 + 5.2, 4, 53.9);
-      const f1 = fbm2((sx + warpX * 0.42) * 3.8 + 6.0, (sz + warpY * 0.42) * 3.8 + sy * 2.9, 5, 31.4);
-      const f2 = fbm2((sx * 7.8 + warpY * 1.1) + sy * 3.2, (sz * 7.8 - warpX * 1.1) - sy * 2.7, 4, 91.2);
-      const f3 = fbm2(sx * 16.5 + sz * 5.2, sy * 16.5 - sx * 4.8, 3, 143.7);
-      const micro = noise2((sx + 1.5) * 44, (sz + sy + 2.5) * 44, 57.1);
-
-      // Perturb lon/lat slightly with fractal warp so continental silhouettes look jagged & natural
-      const wLon = lon + (warpX - 0.5) * 18 + (f2 - 0.5) * 7;
-      const wLat = lat + (warpY - 0.5) * 12 + (f2 - 0.5) * 5;
-
-      let continent = 0;
-      for (let i = 0; i < lobes.length; i++) {
-        const L = lobes[i];
-        let dLon = wLon - L.lon;
-        if (dLon > 180) dLon -= 360;
-        if (dLon < -180) dLon += 360;
-        const dLat = wLat - L.lat;
-        const dist2 = (dLon * dLon) / (L.rx * L.rx) + (dLat * dLat) / (L.ry * L.ry);
-        if (dist2 < 2.1) {
-          continent = Math.max(continent, L.w * Math.exp(-dist2 * 1.25));
-        }
-      }
-
-      // Antarctica shelf
-      if (wLat < -69) {
-        continent = Math.max(continent, Math.min(1.18, (-69 - wLat) / 13 + 0.58));
-      }
-
-      const elevation = continent + (f1 - 0.5) * 0.52 + (f2 - 0.5) * 0.28 + (f3 - 0.5) * 0.14;
-      const isLand = elevation > 0.57;
-
-      let r = 8;
-      let g = 26;
-      let b = 64;
-      let rough = 122; // Crisp ocean sun-glint without washed-out white hotspot
-      let bump = 94;
-      let nightR = 0;
-      let nightG = 0;
-      let nightB = 0;
-
-      if (!isLand) {
-        // Deep oceanic bathymetry + subtle natural coastal shelf
-        const shelf = Math.pow(Math.max(0, Math.min(1, (elevation - 0.47) / 0.10)), 2.0);
-        const depth = Math.max(0, Math.min(1, (0.57 - elevation) * 2.6));
-        const abyssNoise = (f2 - 0.5) * 6;
-        r = 6 + shelf * 12 - depth * 3 + abyssNoise * 0.4;
-        g = 24 + shelf * 32 - depth * 10 + abyssNoise * 0.6;
-        b = 62 + shelf * 38 - depth * 18 + abyssNoise;
-
-        // Polar sea ice
-        if (lat > 78 + (f1 - 0.5) * 7) {
-          r = 216;
-          g = 228;
-          b = 238;
-          rough = 205;
-        }
-      } else {
-        const landH = Math.min(1, (elevation - 0.57) * 2.2);
-        rough = 224 + Math.round(micro * 22); // Crisp matte terrain
-        const ridge = Math.abs(f3 - 0.5) * 2.0;
-        bump = Math.min(255, Math.round(128 + landH * 92 + (1 - ridge) * 44));
-
-        // Realistic biome gradients: equatorial rainforest, temperate olive, Sahara/Arabia/Outback arid sand
-        const aridity =
-          Math.exp(-Math.pow((absLat - 24) / 11, 2)) * (0.48 + f1 * 0.72) +
-          (lon > 118 && lon < 146 && lat < -16 && lat > -32 ? 0.55 : 0);
-        const polarSnow = Math.max(0, (absLat - 67 + (f1 - 0.5) * 9) / 11);
-        // High mountain snow only in real alpine belts (Andes, Himalayas, Rockies, Alps)
-        const alpineZone =
-          (lon > 68 && lon < 102 && lat > 26 && lat < 42 ? 1 : 0) ||
-          (lon > -78 && lon < -64 && lat > -50 && lat < 8 ? 0.85 : 0) ||
-          (lon > -126 && lon < -104 && lat > 34 && lat < 60 ? 0.8 : 0) ||
-          (lon > 4 && lon < 20 && lat > 43 && lat < 49 ? 0.75 : 0);
-        const alpineSnow = alpineZone > 0 ? Math.max(0, (landH - 0.52 + (f3 - 0.5) * 0.25) * 2.4 * alpineZone) : 0;
-
-        // Lush deep emerald forest -> temperate olive meadow
-        const rainMix = Math.exp(-Math.pow(absLat / 14, 2));
-        let lr = 24 + f2 * 26 + (1 - rainMix) * 14;
-        let lg = 58 + f1 * 34 + rainMix * 16 + (f3 - 0.5) * 14;
-        let lb = 26 + f2 * 16;
-
-        // Arid desert ochre / terracotta sand
-        const dMix = Math.min(0.92, Math.max(0, (aridity - 0.34) * 1.65));
-        lr = lr * (1 - dMix) + (164 + f2 * 32 + (f3 - 0.5) * 18) * dMix;
-        lg = lg * (1 - dMix) + (134 + f2 * 22 + (f3 - 0.5) * 14) * dMix;
-        lb = lb * (1 - dMix) + (88 + f2 * 16) * dMix;
-
-        // Rocky highland ridges & canyons
-        const rockMix = Math.min(0.68, Math.max(0, (landH - 0.42) * 1.7 + (1 - ridge) * 0.22));
-        lr = lr * (1 - rockMix) + (96 + f3 * 24) * rockMix;
-        lg = lg * (1 - rockMix) + (88 + f3 * 20) * rockMix;
-        lb = lb * (1 - rockMix) + (78 + f3 * 16) * rockMix;
-
-        // Polar ice & alpine peaks
-        const snowMix = Math.min(1, Math.max(polarSnow, alpineSnow));
-        r = lr * (1 - snowMix) + 228 * snowMix;
-        g = lg * (1 - snowMix) + 234 * snowMix;
-        b = lb * (1 - snowMix) + 242 * snowMix;
-
-        // Golden night-side city light networks along coasts & metro basins
-        if (absLat < 60 && landH < 0.54) {
-          let city = 0;
-          for (let i = 0; i < cityHubs.length; i++) {
-            const C = cityHubs[i];
-            let dLon = lon - C.lon;
-            if (dLon > 180) dLon -= 360;
-            if (dLon < -180) dLon += 360;
-            const dist = Math.hypot(dLon, lat - C.lat);
-            if (dist < C.r) {
-              city = Math.max(city, 1 - dist / C.r);
-            }
-          }
-          const coastalBonus = elevation < 0.70 ? 1.38 : 0.92;
-          const sparkle = city * coastalBonus * Math.pow(micro, 1.55) * (0.55 + f3 * 0.95);
-          if (sparkle > 0.11) {
-            const intensity = Math.min(1, (sparkle - 0.09) * 3.8);
-            nightR = Math.round(255 * intensity);
-            nightG = Math.round(188 * intensity);
-            nightB = Math.round(92 * intensity);
-          }
-        }
-      }
-
-      aData[idx] = Math.min(255, Math.max(0, Math.round(r)));
-      aData[idx + 1] = Math.min(255, Math.max(0, Math.round(g)));
-      aData[idx + 2] = Math.min(255, Math.max(0, Math.round(b)));
-      aData[idx + 3] = 255;
-
-      rData[idx] = rough;
-      rData[idx + 1] = rough;
-      rData[idx + 2] = rough;
-      rData[idx + 3] = 255;
-
-      bData[idx] = bump;
-      bData[idx + 1] = bump;
-      bData[idx + 2] = bump;
-      bData[idx + 3] = 255;
-
-      nData[idx] = nightR;
-      nData[idx + 1] = nightG;
-      nData[idx + 2] = nightB;
-      nData[idx + 3] = 255;
-    }
-  }
-
-  albedoCtx.putImageData(albedoImg, 0, 0);
-  roughCtx.putImageData(roughImg, 0, 0);
-  bumpCtx.putImageData(bumpImg, 0, 0);
-  nightCtx.putImageData(nightImg, 0, 0);
-
-  // Realistic Swirling Trade-Wind & Cyclone Cloud Deck (3D spherical coordinates -> zero vertical streaks)
-  const cloudCanvas = document.createElement('canvas');
-  cloudCanvas.width = w;
-  cloudCanvas.height = h;
-  const cloudCtx = cloudCanvas.getContext('2d');
-  const cloudImg = cloudCtx.createImageData(w, h);
-  const cData = cloudImg.data;
-
-  for (let y = 0; y < h; y++) {
-    const v = y / h;
-    const latRad = (0.5 - v) * Math.PI;
-    const cosLat = Math.cos(latRad);
-    const sinLat = Math.sin(latRad);
-    // Trade wind shear twists clouds horizontally along latitude bands
-    const jetShear = Math.sin(latRad * 3.0) * 0.42;
-
-    for (let x = 0; x < w; x++) {
-      const u = x / w;
-      const idx = (y * w + x) * 4;
-      const lonRad = u * Math.PI * 2 + jetShear;
-      const sx = cosLat * Math.cos(lonRad);
-      const sy = sinLat;
-      const sz = cosLat * Math.sin(lonRad);
-
-      const swirlA = fbm2(sx * 2.6 + 3.1, sz * 2.6 + sy * 2.4 + 1.9, 4, 41.3);
-      const swirlB = fbm2(sz * 2.8 - sy * 2.1 + 7.2, sx * 2.8 + 5.4, 4, 67.1);
-      const wisps = fbm2(
-        (sx + (swirlA - 0.5) * 0.85) * 4.8 + sy * 1.9,
-        (sz + (swirlB - 0.5) * 0.85) * 4.8 - sy * 1.7,
-        5,
-        83.7
-      );
-      const detail = fbm2(sx * 11.2 + swirlB * 2.0, sz * 11.2 + sy * 9.5, 3, 129.4);
-      const density = wisps * 0.72 + detail * 0.28;
-      // Realistic partial cloud cover (~42% coverage) so continents & oceans remain crisp underneath
-      const alpha = Math.pow(Math.max(0, Math.min(1, (density - 0.51) * 3.1)), 1.25);
-
-      cData[idx] = 244;
-      cData[idx + 1] = 247;
-      cData[idx + 2] = 252;
-      cData[idx + 3] = Math.round(alpha * 218);
-    }
-  }
-  cloudCtx.putImageData(cloudImg, 0, 0);
-
-  const albedoMap = new THREE.CanvasTexture(albedoCanvas);
-  albedoMap.colorSpace = THREE.SRGBColorSpace;
-  albedoMap.wrapS = THREE.RepeatWrapping;
-  albedoMap.anisotropy = maxAniso;
-
-  const roughnessMap = new THREE.CanvasTexture(roughCanvas);
-  roughnessMap.wrapS = THREE.RepeatWrapping;
-  roughnessMap.anisotropy = maxAniso;
-
-  const bumpMap = new THREE.CanvasTexture(bumpCanvas);
-  bumpMap.wrapS = THREE.RepeatWrapping;
-  bumpMap.anisotropy = maxAniso;
-
-  const nightMap = new THREE.CanvasTexture(nightCanvas);
-  nightMap.colorSpace = THREE.SRGBColorSpace;
-  nightMap.wrapS = THREE.RepeatWrapping;
-  nightMap.anisotropy = maxAniso;
-
-  const cloudMap = new THREE.CanvasTexture(cloudCanvas);
-  cloudMap.colorSpace = THREE.SRGBColorSpace;
-  cloudMap.wrapS = THREE.RepeatWrapping;
-  cloudMap.anisotropy = maxAniso;
-
-  return { albedoMap, roughnessMap, bumpMap, nightMap, cloudMap };
-}
-
 function createSaturnRingTexture(maxAniso) {
   const w = 512;
   const h = 32;
@@ -647,23 +261,22 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   scene.background = new THREE.Color(0x030306);
   scene.fog = new THREE.FogExp2(0x030306, 0.0018);
 
-  // Studio environment reflections (for orbital satellite metallic parts & subtle specular depth)
+  // Metallic reflection map ONLY for the Space Station (NEVER applied to scene.environment so planets sit in true pitch-black space vacuum!)
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.24;
   pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 450);
   camera.position.set(2.0, 1.4, 45);
+  scene.add(camera);
 
-  // Warm solar key light + cool deep-space hemisphere fill + subtle crimson rim
+  // Deep-space lighting (hemiLight & rimLight drop to ~0 in Sol & Earth regimes for pitch-black space night sides)
   const hemiLight = new THREE.HemisphereLight(0x88b4ff, 0x10080c, 0.22);
   scene.add(hemiLight);
 
-  // Raking 3/4 orbital sun angle so Earth displays a crisp sunlit crescent + shadowed night hemisphere with glowing city lights
-  const earthSunDir = new THREE.Vector3(8.8, 1.85, -0.35).normalize();
-  const keyLight = new THREE.DirectionalLight(0xfff2de, 3.25);
+  // Dramatic 3/4 raking orbital sunlight: ~60% sunlit day crescent on right, ~40% pitch-black space night on left
+  const earthSunDir = new THREE.Vector3(8.5, 2.4, 2.2).normalize();
+  const keyLight = new THREE.DirectionalLight(0xfff5e6, 3.55);
   keyLight.position.copy(earthSunDir).multiplyScalar(28);
   keyLight.castShadow = !isSoftwareGl;
   keyLight.shadow.mapSize.set(2048, 2048);
@@ -673,12 +286,12 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   keyLight.shadow.camera.bottom = -9;
   keyLight.shadow.camera.near = 6;
   keyLight.shadow.camera.far = 48;
-  keyLight.shadow.bias = -0.0005;
-  keyLight.shadow.normalBias = 0.02;
-  keyLight.shadow.radius = 3;
+  keyLight.shadow.bias = -0.0004;
+  keyLight.shadow.normalBias = 0.018;
+  keyLight.shadow.radius = 2.4;
   scene.add(keyLight);
 
-  const rimLight = new THREE.DirectionalLight(0xd42b2b, 0.36);
+  const rimLight = new THREE.DirectionalLight(0xd42b2b, 0.34);
   rimLight.position.set(-14, -5, -18);
   scene.add(rimLight);
 
@@ -1101,7 +714,14 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   solGroup.visible = false;
   scene.add(solGroup);
 
-  const solSunLight = new THREE.PointLight(0xffdfb0, 0, 160, 0.78);
+  // Real shadow-casting Solar PointLight at origin (calibrated realistic irradiance across all 8 planets + pitch-black night sides)
+  const solSunLight = new THREE.PointLight(0xfff2dc, 0, 240, 0.35);
+  solSunLight.castShadow = !isSoftwareGl;
+  solSunLight.shadow.mapSize.set(1024, 1024);
+  solSunLight.shadow.camera.near = 2.8;
+  solSunLight.shadow.camera.far = 48;
+  solSunLight.shadow.bias = -0.0008;
+  solSunLight.shadow.normalBias = 0.03;
   solGroup.add(solSunLight);
 
   // Composite Animated Solar Photosphere (GLSL plasma convection shader)
@@ -1240,28 +860,32 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   solGroup.add(eclipticDisc);
   solGroup.add(sunGroup);
 
-  // Build Realistic Earth Textures once and share between Sol Earth and Hero Earth
+  // Build Realistic Earth & LRO Moon Textures once (high-res normal-mapped topography)
   const earthMaps = createRealisticEarthTextures(maxAniso, !isSoftwareGl);
+  const moonMaps = createRealisticMoonTextures(maxAniso, !isSoftwareGl);
   const saturnRingTex = createSaturnRingTexture(maxAniso);
 
   const planetSpecs = [
-    { name: 'Mercury', r: 0.36, orbit: 4.9, speed: 0.55, angle: 0.7, preset: { type: 'rock', seed: 11, c1: [98, 94, 92], c2: [164, 156, 148] } },
-    { name: 'Venus', r: 0.58, orbit: 7.0, speed: 0.41, angle: 2.3, preset: { type: 'gas', bands: 5, seed: 22, c1: [176, 138, 78], c2: [232, 206, 152] } },
-    { name: 'Earth', r: 0.76, orbit: 9.6, speed: 0.31, angle: 0.52, isEarth: true },
-    { name: 'Mars', r: 0.52, orbit: 12.2, speed: 0.24, angle: 4.1, preset: { type: 'rock', seed: 44, polarIce: 0.7, c1: [132, 54, 34], c2: [212, 108, 64] } },
-    { name: 'Jupiter', r: 1.82, orbit: 18.2, speed: 0.14, angle: 1.92, preset: { type: 'gas', bands: 13, spot: true, seed: 55, c1: [148, 102, 72], c2: [232, 214, 186] } },
-    { name: 'Saturn', r: 1.52, orbit: 24.2, speed: 0.10, angle: 5.28, hasRings: true, preset: { type: 'gas', bands: 10, seed: 66, c1: [172, 148, 106], c2: [236, 218, 174] } },
-    { name: 'Uranus', r: 0.96, orbit: 29.5, speed: 0.075, angle: 3.1, preset: { type: 'gas', bands: 4, seed: 77, c1: [116, 184, 198], c2: [188, 232, 238] } },
-    { name: 'Neptune', r: 0.94, orbit: 34.0, speed: 0.06, angle: 0.25, preset: { type: 'gas', bands: 6, seed: 88, c1: [34, 68, 168], c2: [96, 148, 238] } },
+    { name: 'Mercury', r: 0.36, orbit: 4.9, speed: 0.55, angle: 0.7, preset: { type: 'rock', seed: 11, c1: [84, 80, 78], c2: [168, 158, 150] } },
+    { name: 'Venus', r: 0.58, orbit: 7.0, speed: 0.41, angle: 2.3, atmo: [0.98, 0.78, 0.44], preset: { type: 'gas', bands: 5, seed: 22, c1: [168, 128, 70], c2: [238, 212, 156] } },
+    { name: 'Earth', r: 0.78, orbit: 9.6, speed: 0.31, angle: 0.52, isEarth: true, atmo: [0.32, 0.68, 1.0], moons: [{ r: 0.19, dist: 1.48, speed: 1.35, color: 0xbcb8b2 }] },
+    { name: 'Mars', r: 0.54, orbit: 12.2, speed: 0.24, angle: 4.1, atmo: [0.92, 0.44, 0.26], preset: { type: 'rock', seed: 44, polarIce: 0.72, c1: [124, 48, 28], c2: [216, 108, 62] } },
+    { name: 'Jupiter', r: 1.86, orbit: 18.2, speed: 0.14, angle: 1.92, atmo: [0.94, 0.76, 0.54], preset: { type: 'gas', bands: 14, spot: true, seed: 55, c1: [138, 92, 62], c2: [236, 218, 188] }, moons: [{ r: 0.14, dist: 2.65, speed: 1.5, color: 0xe6c878 }, { r: 0.12, dist: 3.15, speed: 1.05, color: 0xd9d2c4 }, { r: 0.18, dist: 3.78, speed: 0.72, color: 0xa69a8c }] },
+    { name: 'Saturn', r: 1.54, orbit: 24.2, speed: 0.10, angle: 5.28, hasRings: true, atmo: [0.95, 0.84, 0.62], preset: { type: 'gas', bands: 11, seed: 66, c1: [166, 142, 98], c2: [240, 222, 178] }, moons: [{ r: 0.17, dist: 4.25, speed: 0.65, color: 0xdcb46c }] },
+    { name: 'Uranus', r: 0.96, orbit: 29.5, speed: 0.075, angle: 3.1, atmo: [0.48, 0.86, 0.96], preset: { type: 'gas', bands: 4, seed: 77, c1: [108, 178, 194], c2: [192, 236, 242] } },
+    { name: 'Neptune', r: 0.94, orbit: 34.0, speed: 0.06, angle: 0.25, atmo: [0.24, 0.52, 0.98], preset: { type: 'gas', bands: 6, seed: 88, c1: [28, 62, 164], c2: [94, 148, 242] } },
   ];
 
   const solPlanets = [];
   const solFadeMaterials = [
     { mat: sunCoronaMat, baseOp: 0.94 },
-    { mat: eclipticMat, baseOp: 0.55 },
+    { mat: eclipticMat, baseOp: 0.45 },
   ];
+  const solAtmoMaterials = [];
   let saturnRingUniforms = null;
-  const sharedPlanetGeo = new THREE.SphereGeometry(1, 36, 28);
+  let saturnPlanetUniforms = null;
+  const sharedPlanetGeo = new THREE.SphereGeometry(1, 64, 48);
+  const sharedMoonGeo = new THREE.SphereGeometry(1, 24, 18);
 
   planetSpecs.forEach((spec) => {
     // Hairline orbital ring
@@ -1275,40 +899,171 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     const orbitMat = new THREE.LineBasicMaterial({
       color: spec.isEarth ? 0xe83b3b : 0x64748b,
       transparent: true,
-      opacity: spec.isEarth ? 0.58 : 0.2,
+      opacity: spec.isEarth ? 0.56 : 0.18,
     });
     const orbitLine = new THREE.LineLoop(orbitGeo, orbitMat);
     solGroup.add(orbitLine);
-    solFadeMaterials.push({ mat: orbitMat, baseOp: spec.isEarth ? 0.58 : 0.2 });
+    solFadeMaterials.push({ mat: orbitMat, baseOp: spec.isEarth ? 0.56 : 0.18 });
 
     const pivot = new THREE.Group();
-    const mat = spec.isEarth
-      ? new THREE.MeshStandardMaterial({
-          map: earthMaps.albedoMap,
-          roughnessMap: earthMaps.roughnessMap,
-          roughness: 0.85,
-          metalness: 0.04,
-          envMapIntensity: 0.03,
-          transparent: true,
-          opacity: 1,
-        })
-      : new THREE.MeshStandardMaterial({
-          map: createPlanetTexture(spec.preset, maxAniso),
-          roughness: 0.82,
-          metalness: 0.03,
-          envMapIntensity: 0.04,
-          transparent: true,
-          opacity: 1,
-        });
+    let mat;
+    if (spec.isEarth) {
+      mat = new THREE.MeshStandardMaterial({
+        map: earthMaps.albedoMap,
+        roughnessMap: earthMaps.roughnessMap,
+        normalMap: earthMaps.normalMap,
+        normalScale: new THREE.Vector2(1.2, 1.2),
+        roughness: 1.0,
+        metalness: 0.02,
+        envMapIntensity: 0.0,
+        transparent: true,
+        opacity: 1,
+      });
+    } else {
+      const pMaps = createSolPlanetTextures(spec.preset, maxAniso, !isSoftwareGl);
+      mat = new THREE.MeshStandardMaterial({
+        map: pMaps.albedoMap,
+        normalMap: pMaps.normalMap,
+        normalScale: new THREE.Vector2(spec.preset.type === 'rock' ? 1.8 : 0.55, spec.preset.type === 'rock' ? 1.8 : 0.55),
+        roughness: spec.preset.type === 'rock' ? 0.94 : 0.86,
+        metalness: 0.0,
+        envMapIntensity: 0.0,
+        transparent: true,
+        opacity: 1,
+      });
+    }
+
+    // Analytic Ring-on-Planet Shadow cast across Saturn's cloud bands!
+    if (spec.hasRings) {
+      saturnPlanetUniforms = {
+        uPlanetPos: { value: new THREE.Vector3() },
+        uRingNormal: { value: new THREE.Vector3(0, 1, 0) },
+        uRingInner: { value: spec.r * 1.35 },
+        uRingOuter: { value: spec.r * 2.48 },
+        uRingMap: { value: saturnRingTex },
+      };
+      mat.onBeforeCompile = (shader) => {
+        shader.uniforms.uPlanetPos = saturnPlanetUniforms.uPlanetPos;
+        shader.uniforms.uRingNormal = saturnPlanetUniforms.uRingNormal;
+        shader.uniforms.uRingInner = saturnPlanetUniforms.uRingInner;
+        shader.uniforms.uRingOuter = saturnPlanetUniforms.uRingOuter;
+        shader.uniforms.uRingMap = saturnPlanetUniforms.uRingMap;
+        shader.vertexShader = shader.vertexShader
+          .replace('#include <common>', '#include <common>\nvarying vec3 vSaturnWorldPos;')
+          .replace(
+            '#include <worldpos_vertex>',
+            '#include <worldpos_vertex>\nvSaturnWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;'
+          );
+        shader.fragmentShader = shader.fragmentShader
+          .replace(
+            '#include <common>',
+            `#include <common>
+            uniform vec3 uPlanetPos;
+            uniform vec3 uRingNormal;
+            uniform float uRingInner;
+            uniform float uRingOuter;
+            uniform sampler2D uRingMap;
+            varying vec3 vSaturnWorldPos;`
+          )
+          .replace(
+            '#include <dithering_fragment>',
+            `vec3 sunDirSat = normalize(-vSaturnWorldPos);
+            float denomSat = dot(sunDirSat, uRingNormal);
+            if (abs(denomSat) > 0.001) {
+              float tHit = dot(uPlanetPos - vSaturnWorldPos, uRingNormal) / denomSat;
+              if (tHit > 0.0) {
+                vec3 hitP = vSaturnWorldPos + sunDirSat * tHit;
+                float rHit = length(hitP - uPlanetPos);
+                if (rHit > uRingInner && rHit < uRingOuter) {
+                  float ringU = (rHit - uRingInner) / (uRingOuter - uRingInner);
+                  float ringAlpha = texture2D(uRingMap, vec2(ringU, 0.5)).a;
+                  gl_FragColor.rgb *= (1.0 - ringAlpha * 0.82);
+                }
+              }
+            }
+            #include <dithering_fragment>`
+          );
+      };
+    }
 
     const mesh = new THREE.Mesh(sharedPlanetGeo, mat);
     mesh.scale.setScalar(spec.r);
+    mesh.castShadow = !isSoftwareGl;
+    mesh.receiveShadow = !isSoftwareGl;
     pivot.add(mesh);
     solFadeMaterials.push({ mat, baseOp: 1 });
 
-    // Saturn translucent multi-band rings with analytic real-time planet-on-ring shadow!
+    // Subtle sunlit-side atmospheric limb scattering shell for planets with atmospheres
+    if (spec.atmo) {
+      const atmoMat = new THREE.ShaderMaterial({
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        uniforms: {
+          uColor: { value: new THREE.Color(spec.atmo[0], spec.atmo[1], spec.atmo[2]) },
+          uOpacity: { value: 1 },
+        },
+        vertexShader: /* glsl */ `
+          varying vec3 vWorldNormal;
+          varying vec3 vWorldPos;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            vWorldPos = wp.xyz;
+            vWorldNormal = normalize(mat3(modelMatrix) * normal);
+            gl_Position = projectionMatrix * viewMatrix * wp;
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform vec3 uColor;
+          uniform float uOpacity;
+          varying vec3 vWorldNormal;
+          varying vec3 vWorldPos;
+          void main() {
+            vec3 N = normalize(vWorldNormal);
+            vec3 V = normalize(cameraPosition - vWorldPos);
+            vec3 L = normalize(-vWorldPos);
+            float fresnel = pow(1.0 - clamp(dot(N, V), 0.0, 1.0), 3.6);
+            float lit = smoothstep(-0.18, 0.45, dot(N, L));
+            float a = fresnel * lit * 0.72 * uOpacity;
+            gl_FragColor = vec4(uColor * a, a);
+          }
+        `,
+      });
+      const atmoMesh = new THREE.Mesh(sharedPlanetGeo, atmoMat);
+      atmoMesh.scale.setScalar(spec.r * 1.055);
+      pivot.add(atmoMesh);
+      solAtmoMaterials.push(atmoMat);
+    }
+
+    // Orbiting Moons with real solar shadows
+    const planetMoons = [];
+    if (spec.moons) {
+      spec.moons.forEach((mSpec, mIdx) => {
+        const mMat = new THREE.MeshStandardMaterial({
+          color: mSpec.color,
+          map: moonMaps.albedoMap,
+          normalMap: moonMaps.normalMap,
+          normalScale: new THREE.Vector2(1.6, 1.6),
+          roughness: 0.95,
+          metalness: 0.0,
+          envMapIntensity: 0.0,
+          transparent: true,
+          opacity: 1,
+        });
+        const mMesh = new THREE.Mesh(sharedMoonGeo, mMat);
+        mMesh.scale.setScalar(mSpec.r);
+        mMesh.castShadow = !isSoftwareGl;
+        mMesh.receiveShadow = !isSoftwareGl;
+        pivot.add(mMesh);
+        solFadeMaterials.push({ mat: mMat, baseOp: 1 });
+        planetMoons.push({ mesh: mMesh, spec: mSpec, phase: mIdx * 2.1 + 0.6 });
+      });
+    }
+
+    // Saturn translucent multi-band rings with analytic real-time planet-on-ring eclipse shadow!
+    let ringMesh = null;
     if (spec.hasRings) {
-      const rGeo = new THREE.RingGeometry(spec.r * 1.35, spec.r * 2.48, 84);
+      const rGeo = new THREE.RingGeometry(spec.r * 1.35, spec.r * 2.48, 128);
       const posAttr = rGeo.attributes.position;
       const uvAttr = rGeo.attributes.uv;
       for (let i = 0; i < posAttr.count; i++) {
@@ -1322,7 +1077,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         uMap: { value: saturnRingTex },
         uPlanetPos: { value: new THREE.Vector3() },
         uPlanetRadius: { value: spec.r * 0.99 },
-        uOpacity: { value: 0.92 },
+        uOpacity: { value: 0.94 },
       };
       const rMat = new THREE.ShaderMaterial({
         side: THREE.DoubleSide,
@@ -1356,14 +1111,14 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
             float shadow = 1.0;
             if (along < 0.0) {
               float perp = length(rel - sunDir * along);
-              shadow = smoothstep(uPlanetRadius * 0.92, uPlanetRadius * 1.04, perp);
-              shadow = mix(0.05, 1.0, shadow);
+              shadow = smoothstep(uPlanetRadius * 0.94, uPlanetRadius * 1.03, perp);
+              shadow = mix(0.03, 1.0, shadow);
             }
-            gl_FragColor = vec4(tex.rgb * shadow * 1.15, tex.a * uOpacity);
+            gl_FragColor = vec4(tex.rgb * shadow * 1.12, tex.a * uOpacity);
           }
         `,
       });
-      const ringMesh = new THREE.Mesh(rGeo, rMat);
+      ringMesh = new THREE.Mesh(rGeo, rMat);
       ringMesh.rotation.x = Math.PI * 0.5 - 0.36;
       ringMesh.rotation.y = -0.16;
       pivot.add(ringMesh);
@@ -1378,25 +1133,26 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         opacity: 0.78,
         depthWrite: false,
       });
-      const targetRing = new THREE.Mesh(new THREE.RingGeometry(spec.r * 1.55, spec.r * 1.72, 48), targetRingMat);
+      const targetRing = new THREE.Mesh(new THREE.RingGeometry(spec.r * 1.55, spec.r * 1.72, 64), targetRingMat);
       targetRing.rotation.x = Math.PI * 0.5;
       pivot.add(targetRing);
       solFadeMaterials.push({ mat: targetRingMat, baseOp: 0.78 });
     }
 
     solGroup.add(pivot);
-    solPlanets.push({ pivot, mesh, spec });
+    solPlanets.push({ pivot, mesh, spec, moons: planetMoons, ringMesh });
   });
 
-  // Instanced Main Asteroid Belt (180 faceted rocks between Mars & Jupiter)
-  const asteroidCount = 180;
+  // Instanced Main Asteroid Belt (220 faceted rocks between Mars & Jupiter, pure solar lighting)
+  const asteroidCount = 220;
   const asteroidGeo = new THREE.DodecahedronGeometry(0.11, 0);
   const asteroidMat = new THREE.MeshStandardMaterial({
     color: 0x9c9288,
-    roughness: 0.9,
-    metalness: 0.12,
+    roughness: 0.94,
+    metalness: 0.06,
+    envMapIntensity: 0.0,
     transparent: true,
-    opacity: 0.82,
+    opacity: 0.85,
   });
   const asteroidBelt = new THREE.InstancedMesh(asteroidGeo, asteroidMat, asteroidCount);
   const astColor = new THREE.Color();
@@ -1418,9 +1174,9 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   if (asteroidBelt.instanceColor) asteroidBelt.instanceColor.needsUpdate = true;
   asteroidBelt.computeBoundingSphere();
   solGroup.add(asteroidBelt);
-  solFadeMaterials.push({ mat: asteroidMat, baseOp: 0.82 });
+  solFadeMaterials.push({ mat: asteroidMat, baseOp: 0.85 });
 
-  // ── 5. STAGE 4: CINEMA-GRADE REALISTIC 3D EARTH COMPOSITE ───────────
+  // ── 5. STAGE 4: CINEMA-GRADE REALISTIC 3D EARTH, LRO MOON & SPACE STATION ──
   const earthHeroGroup = new THREE.Group();
   earthHeroGroup.visible = false;
   scene.add(earthHeroGroup);
@@ -1429,7 +1185,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   earthSystem.rotation.z = THREE.MathUtils.degToRad(23.4); // Real axial tilt
   earthHeroGroup.add(earthSystem);
 
-  // Earth Surface Sphere with moving cloud-cast shadows + terminator-masked night city lights
+  // Earth Surface Sphere: Normal-Mapped Ridged Topography + Real Cloud Shadows + Golden Twilight + Night City Webs
   const earthSurfaceUniforms = {
     uSunDir: { value: earthSunDir.clone() },
     uCloudMap: { value: earthMaps.cloudMap },
@@ -1439,12 +1195,11 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     color: 0xffffff,
     map: earthMaps.albedoMap,
     roughnessMap: earthMaps.roughnessMap,
-    bumpMap: earthMaps.bumpMap,
-    bumpScale: 0.085,
+    normalMap: earthMaps.normalMap,
+    normalScale: new THREE.Vector2(0.85, 0.85),
     roughness: 1.0,
     metalness: 0.02,
-    envMapIntensity: 0.02,
-    emissive: new THREE.Color(0xffb454),
+    emissive: new THREE.Color(0xffb85c),
     emissiveMap: earthMaps.nightMap,
     emissiveIntensity: 3.1,
     transparent: true,
@@ -1478,41 +1233,61 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       .replace(
         '#include <map_fragment>',
         `#include <map_fragment>
-        // Cast soft real-time shadows from the elevated cloud deck onto oceans & continents
-        float sunFace = smoothstep(-0.05, 0.35, dot(normalize(vWorldNormalEarth), normalize(uSunDir)));
-        vec2 shadowUv = vec2(fract(vMapUv.x + uCloudOffset - 0.0085), clamp(vMapUv.y + 0.0045, 0.001, 0.999));
-        float cloudShadow = texture2D(uCloudMap, shadowUv).a * sunFace * 0.52;
+        // Cast crisp directional shadows from the elevated swirling cloud deck onto oceans & land
+        float earthNdotL = dot(normalize(vWorldNormalEarth), normalize(uSunDir));
+        float sunFace = smoothstep(-0.02, 0.28, earthNdotL);
+        vec2 shadowUv = vec2(fract(vMapUv.x + uCloudOffset - 0.0075), clamp(vMapUv.y + 0.0038, 0.001, 0.999));
+        float cloudShadow = texture2D(uCloudMap, shadowUv).a * sunFace * 0.56;
         diffuseColor.rgb *= (1.0 - cloudShadow);`
       )
       .replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
         float dayDot = dot(normalize(vWorldNormalEarth), normalize(uSunDir));
-        float nightMask = smoothstep(0.12, -0.16, dayDot);
+        float nightMask = smoothstep(0.03, -0.14, dayDot);
         totalEmissiveRadiance *= nightMask;`
       );
   };
 
-  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.65, 64, 48), earthSurfaceMat);
+  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.65, 112, 84), earthSurfaceMat);
   earthSphere.castShadow = !isSoftwareGl;
   earthSphere.receiveShadow = !isSoftwareGl;
   earthSystem.add(earthSphere);
 
-  // Independent Swirling Cloud Layer Sphere
+  // Independent Swirling Cloud Layer Sphere with subtle twilight amber kiss & true pitch-black night falloff
   const earthCloudMat = new THREE.MeshStandardMaterial({
     map: earthMaps.cloudMap,
     transparent: true,
-    opacity: 0.86,
-    roughness: 0.94,
+    opacity: 0.92,
+    roughness: 0.96,
     metalness: 0.0,
-    envMapIntensity: 0.04,
     depthWrite: false,
   });
-  const earthClouds = new THREE.Mesh(new THREE.SphereGeometry(2.695, 56, 42), earthCloudMat);
+  earthCloudMat.onBeforeCompile = (shader) => {
+    shader.uniforms.uSunDir = earthSurfaceUniforms.uSunDir;
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCloudWorldNormal;')
+      .replace(
+        '#include <beginnormal_vertex>',
+        '#include <beginnormal_vertex>\nvCloudWorldNormal = normalize(mat3(modelMatrix) * objectNormal);'
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSunDir;\nvarying vec3 vCloudWorldNormal;')
+      .replace(
+        '#include <dithering_fragment>',
+        `float cNdotL = dot(normalize(vCloudWorldNormal), normalize(uSunDir));
+        float cTwilight = exp(-pow((cNdotL - 0.02) * 14.0, 2.0));
+        gl_FragColor.rgb += vec3(0.28, 0.10, 0.03) * cTwilight * gl_FragColor.a;
+        float cDark = smoothstep(-0.18, 0.06, cNdotL);
+        gl_FragColor.rgb *= (0.015 + 0.985 * cDark);
+        #include <dithering_fragment>`
+      );
+  };
+  const earthClouds = new THREE.Mesh(new THREE.SphereGeometry(2.695, 96, 72), earthCloudMat);
   earthClouds.renderOrder = 2;
   earthSystem.add(earthClouds);
 
-  // Layer A: Front-Side Rayleigh Limb Scattering (hugs surface tightly with blue horizon + warm terminator)
+  // Layer A: Front-Side Rayleigh Limb Scattering (vivid sapphire horizon + warm crimson/amber terminator)
   const earthAtmoInnerMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -1544,17 +1319,17 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         float ndotv = clamp(dot(N, V), 0.0, 1.0);
         float fresnel = pow(1.0 - ndotv, 3.8);
         float ndotl = dot(N, L);
-        float dayLit = smoothstep(-0.22, 0.42, ndotl);
-        float terminator = exp(-pow((ndotl + 0.03) * 5.0, 2.0));
-        vec3 blueRayleigh = vec3(0.26, 0.62, 1.0);
-        vec3 sunsetScatter = vec3(0.96, 0.42, 0.24);
-        vec3 col = mix(blueRayleigh, sunsetScatter, terminator * 0.42);
-        float alpha = fresnel * (0.04 + dayLit * 0.88) * uOpacity;
+        float dayLit = smoothstep(-0.18, 0.40, ndotl);
+        float terminator = exp(-pow((ndotl + 0.02) * 5.2, 2.0));
+        vec3 blueRayleigh = vec3(0.24, 0.62, 1.0);
+        vec3 sunsetScatter = vec3(1.0, 0.42, 0.18);
+        vec3 col = mix(blueRayleigh, sunsetScatter, terminator * 0.56);
+        float alpha = fresnel * (0.02 + dayLit * 0.92) * uOpacity;
         gl_FragColor = vec4(col * alpha, alpha);
       }
     `,
   });
-  const earthAtmoInner = new THREE.Mesh(new THREE.SphereGeometry(2.712, 56, 42), earthAtmoInnerMat);
+  const earthAtmoInner = new THREE.Mesh(new THREE.SphereGeometry(2.712, 72, 54), earthAtmoInnerMat);
   earthAtmoInner.renderOrder = 3;
   earthHeroGroup.add(earthAtmoInner);
 
@@ -1587,115 +1362,153 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         vec3 N = normalize(vWorldNormal);
         vec3 V = normalize(cameraPosition - vWorldPos);
         vec3 L = normalize(uSunDir);
-        // On BackSide, dot(-N, V) is 0.0 at silhouette edge and rises inward -> zero hard border
         float softHalo = pow(clamp(dot(-N, V), 0.0, 1.0), 4.6);
-        float dayLit = smoothstep(-0.24, 0.52, dot(N, L));
+        float dayLit = smoothstep(-0.20, 0.50, dot(N, L));
         vec3 glowCol = vec3(0.24, 0.58, 1.0);
-        float alpha = softHalo * dayLit * 0.92 * uOpacity;
+        float alpha = softHalo * dayLit * 0.94 * uOpacity;
         gl_FragColor = vec4(glowCol * alpha, alpha);
       }
     `,
   });
-  const earthAtmoOuter = new THREE.Mesh(new THREE.SphereGeometry(2.86, 56, 42), earthAtmoOuterMat);
+  const earthAtmoOuter = new THREE.Mesh(new THREE.SphereGeometry(2.86, 72, 54), earthAtmoOuterMat);
   earthAtmoOuter.renderOrder = 4;
   earthHeroGroup.add(earthAtmoOuter);
 
-  // Orbiting Cratered Moon
-  const moonTex = createPlanetTexture(
-    { type: 'rock', seed: 109, c1: [84, 84, 88], c2: [186, 184, 180] },
-    maxAniso
-  );
+  // High-Detail LRO Cratered Moon with True Tangent-Space Normal Map & Pitch-Black Shadowed Crescent
   const moonMat = new THREE.MeshStandardMaterial({
-    map: moonTex,
-    roughness: 0.94,
-    metalness: 0.02,
-    envMapIntensity: 0.02,
+    map: moonMaps.albedoMap,
+    normalMap: moonMaps.normalMap,
+    normalScale: new THREE.Vector2(2.3, 2.3),
+    roughness: 0.96,
+    metalness: 0.0,
+    envMapIntensity: 0.0,
     transparent: true,
     opacity: 1,
   });
-  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.52, 32, 24), moonMat);
-  moonMesh.position.set(-5.2, 1.65, -2.4);
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 84, 64), moonMat);
+  moonMesh.castShadow = !isSoftwareGl;
+  moonMesh.receiveShadow = !isSoftwareGl;
+  moonMesh.position.set(-4.6, 1.48, -1.6);
   earthHeroGroup.add(moonMesh);
 
-  // Composite 5-Part Orbital Radio Relay Satellite (Gold foil bus + solar wings + dish + beacon)
+  // High-Detail 24-Part Composite Orbital Space Station (ISS / Cygnus Deep-Space Observatory)
   const satOrbitPivot = new THREE.Group();
-  satOrbitPivot.rotation.z = 0.48;
+  satOrbitPivot.rotation.z = 0.36;
   earthHeroGroup.add(satOrbitPivot);
 
-  const satGroup = new THREE.Group();
-  satGroup.position.set(3.45, 0, 0);
+  const spaceStation = buildOrbitalSpaceStation(maxAniso, isSoftwareGl, envTex);
+  spaceStation.group.position.set(3.55, 0, 0);
+  satOrbitPivot.add(spaceStation.group);
 
-  const satBusMat = new THREE.MeshStandardMaterial({
-    color: 0xd4a442,
-    metalness: 0.85,
-    roughness: 0.26,
-    transparent: true,
-    opacity: 1,
-  });
-  const satPanelMat = new THREE.MeshStandardMaterial({
-    color: 0x162b4d,
-    metalness: 0.55,
-    roughness: 0.22,
-    transparent: true,
-    opacity: 1,
-  });
-  const satDishMat = new THREE.MeshStandardMaterial({
-    color: 0xd9dce2,
-    metalness: 0.72,
-    roughness: 0.34,
-    side: THREE.DoubleSide,
-    transparent: true,
-    opacity: 1,
-  });
-  const satBeaconMat = new THREE.MeshBasicMaterial({
-    color: 0xe83b3b,
-    transparent: true,
-    opacity: 1,
-  });
-
-  const satBus = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.085, 0.19, 8), satBusMat);
-  satGroup.add(satBus);
-  const wingGeo = new THREE.BoxGeometry(0.46, 0.012, 0.14);
-  const wingL = new THREE.Mesh(wingGeo, satPanelMat);
-  wingL.position.x = -0.32;
-  const wingR = new THREE.Mesh(wingGeo, satPanelMat);
-  wingR.position.x = 0.32;
-  satGroup.add(wingL, wingR);
-
-  const dish = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.06, 16, 1, true), satDishMat);
-  dish.rotation.z = Math.PI * 0.5;
-  dish.position.x = -0.11;
-  satGroup.add(dish);
-
-  const beaconDot = new THREE.Mesh(new THREE.SphereGeometry(0.028, 12, 12), satBeaconMat);
-  beaconDot.position.y = 0.13;
-  satGroup.add(beaconDot);
-
-  satOrbitPivot.add(satGroup);
-
-  // Subtle crimson orbital radio relay trajectory ring around Earth
+  // Subtle crimson orbital telemetry ring around Earth
   const satTrackPts = [];
-  for (let i = 0; i < 96; i++) {
-    const a = (i / 96) * Math.PI * 2;
-    satTrackPts.push(new THREE.Vector3(Math.cos(a) * 3.45, 0, Math.sin(a) * 3.45));
+  for (let i = 0; i < 128; i++) {
+    const a = (i / 128) * Math.PI * 2;
+    satTrackPts.push(new THREE.Vector3(Math.cos(a) * 3.55, 0, Math.sin(a) * 3.55));
   }
   const satTrackMat = new THREE.LineBasicMaterial({
     color: 0xe83b3b,
     transparent: true,
-    opacity: 0.38,
+    opacity: 0.34,
   });
   satOrbitPivot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(satTrackPts), satTrackMat));
 
   const earthFadeMaterials = [
     { mat: earthSurfaceMat, baseOp: 1 },
-    { mat: earthCloudMat, baseOp: 0.88 },
+    { mat: earthCloudMat, baseOp: 0.92 },
     { mat: moonMat, baseOp: 1 },
-    { mat: satBusMat, baseOp: 1 },
-    { mat: satPanelMat, baseOp: 1 },
-    { mat: satDishMat, baseOp: 1 },
-    { mat: satBeaconMat, baseOp: 1 },
-    { mat: satTrackMat, baseOp: 0.38 },
+    ...spaceStation.fadeMaterials,
+    { mat: satTrackMat, baseOp: 0.34 },
   ];
+
+  // ── 5B. VOLUMETRIC GLSL STRATOSPHERIC CLOUD-BREACH PASS ──────────────
+  // Camera-mounted procedural FBM cloud-deck & Rayleigh twilight mist shader (zero chunky cartoon beams!)
+  const reentryGroup = new THREE.Group();
+  reentryGroup.visible = false;
+  camera.add(reentryGroup);
+
+  const reentryVeilMat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    blending: THREE.NormalBlending,
+    uniforms: {
+      uTime: { value: 0 },
+      uIntensity: { value: 0 },
+      uProgress: { value: 0 },
+    },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime;
+      uniform float uIntensity;
+      uniform float uProgress;
+      varying vec2 vUv;
+
+      float h2(vec2 p) {
+        return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453123);
+      }
+
+      float n2(vec2 p) {
+        vec2 i = floor(p);
+        vec2 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(
+          mix(h2(i), h2(i + vec2(1.0, 0.0)), f.x),
+          mix(h2(i + vec2(0.0, 1.0)), h2(i + vec2(1.0, 1.0)), f.x),
+          f.y
+        );
+      }
+
+      float fbm(vec2 p) {
+        float v = 0.0;
+        float a = 0.52;
+        for (int i = 0; i < 4; i++) {
+          v += n2(p) * a;
+          p = p * 2.08 + vec2(1.7, -1.3);
+          a *= 0.5;
+        }
+        return v;
+      }
+
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        float r = length(p * vec2(1.0, 1.2));
+        // Subtle radial cloud zoom as you dive through the stratosphere deck
+        float zoom = 1.0 - clamp((uProgress - 0.88) * 3.8, 0.0, 0.65);
+        vec2 uvCloud = p * zoom * 1.9 + vec2(uTime * 0.06, -uTime * 0.04);
+        float c1 = fbm(uvCloud);
+        float c2 = fbm(uvCloud * 2.15 + vec2(c1 * 1.1, -c1 * 0.8));
+        float cloudMask = smoothstep(0.28, 0.82, c1 * 0.55 + c2 * 0.45);
+
+        // Cinema color grade: high-altitude sapphire-silver rim -> moody nocturnal dusk matching "Another Sky"
+        vec3 deepNocturne = vec3(0.05, 0.07, 0.11);
+        vec3 stratosphereBlue = vec3(0.20, 0.44, 0.72);
+        vec3 silverCloud = vec3(0.76, 0.84, 0.94);
+        vec3 twilightGlow = vec3(0.54, 0.34, 0.38);
+
+        vec3 col = mix(deepNocturne, stratosphereBlue, smoothstep(0.15, 0.78, c1));
+        col = mix(col, silverCloud, smoothstep(0.54, 0.90, c2) * 0.68);
+        col += twilightGlow * exp(-r * r * 1.6) * 0.28;
+
+        // Soft peripheral cloud embrace that swells smoothly into full cloud-breach mist
+        float vignette = smoothstep(0.18, 1.08, r);
+        float alpha = clamp((cloudMask * 0.68 + vignette * 0.38) * uIntensity * 0.84, 0.0, 0.86);
+        gl_FragColor = vec4(col, alpha);
+      }
+    `,
+  });
+  const reentryVeilMesh = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 3.6), reentryVeilMat);
+  reentryVeilMesh.position.set(0, 0, -1.6);
+  reentryVeilMesh.renderOrder = 10;
+  reentryGroup.add(reentryVeilMesh);
+
+  let smoothRoll = 0;
 
   // ── 6. STATE, RESIZE, SOFTWARE-WEBGL FENCE PACING & RENDER TICK ─────
   let progress = 0.02;
@@ -1841,13 +1654,13 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       });
     }
 
-    // 4. Sol System (Sun + Volumetric Corona + 8 Shadowed Planets + Saturn Ring Shadows + Asteroid Belt)
+    // 4. Sol System (Sun + Volumetric Corona + 8 Shadowed Planets + Moons + Saturn Dual Shadows + Asteroid Belt)
     const solOp = info.solOpacity;
     const earthOp = info.earthOpacity;
-    // Dynamically crossfade lighting so Sol planets cast razor-sharp day/night shadows and Earth's night side is space-dark
-    keyLight.intensity = 0.04 * solOp + 3.45 * (1 - solOp);
-    hemiLight.intensity = 0.05 * solOp + 0.05 * earthOp + 0.24 * cygOp;
-    rimLight.intensity = 0.06 * solOp + 0.18 * earthOp + 0.34 * cygOp;
+    // Pure deep-space lighting: zero ambient washout on planets so night hemispheres plunge into true pitch-black vacuum
+    keyLight.intensity = 3.55 * earthOp + 1.2 * cygOp;
+    hemiLight.intensity = 0.002 * earthOp + 0.002 * solOp + 0.22 * cygOp;
+    rimLight.intensity = 0.34 * cygOp;
 
     solGroup.visible = solOp > 0.01;
     if (solGroup.visible) {
@@ -1855,67 +1668,99 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       sunShaderMat.uniforms.uOpacity.value = solOp;
       sunRaysMat.uniforms.uTime.value = elapsed;
       sunRaysMat.uniforms.uOpacity.value = 0.85 * solOp;
-      solSunLight.intensity = 95 * solOp;
+      solSunLight.intensity = 10.5 * solOp;
       solFadeMaterials.forEach(({ mat, baseOp }) => {
         mat.opacity = baseOp * solOp;
       });
+      solAtmoMaterials.forEach((m) => {
+        m.uniforms.uOpacity.value = solOp;
+      });
       solGroup.rotation.y = smoothPtrX * 0.06;
       asteroidBelt.rotation.y = elapsed * 0.035;
-      solPlanets.forEach(({ pivot, mesh, spec }) => {
+      solPlanets.forEach(({ pivot, mesh, spec, moons, ringMesh }) => {
         const a = spec.angle + elapsed * spec.speed * 0.35;
         pivot.position.set(Math.cos(a) * spec.orbit, 0, Math.sin(a) * spec.orbit);
         mesh.rotation.y += dt * (spec.isEarth ? 0.5 : 0.32);
+        if (moons && moons.length) {
+          moons.forEach((m) => {
+            const ma = m.phase + elapsed * m.spec.speed * 0.5;
+            m.mesh.position.set(Math.cos(ma) * m.spec.dist, Math.sin(ma * 0.7) * 0.14, Math.sin(ma) * m.spec.dist);
+            m.mesh.rotation.y = ma;
+          });
+        }
         if (spec.hasRings && saturnRingUniforms) {
           pivot.getWorldPosition(saturnRingUniforms.uPlanetPos.value);
-          saturnRingUniforms.uOpacity.value = 0.92 * solOp;
+          saturnRingUniforms.uOpacity.value = 0.94 * solOp;
+          if (saturnPlanetUniforms && ringMesh) {
+            saturnPlanetUniforms.uPlanetPos.value.copy(saturnRingUniforms.uPlanetPos.value);
+            saturnPlanetUniforms.uRingNormal.value.set(0, 0, 1).applyQuaternion(ringMesh.getWorldQuaternion(_dummy.quaternion)).normalize();
+          }
         }
       });
     } else {
       solSunLight.intensity = 0;
     }
 
-    // 5. Realistic High-Fidelity 3D Earth Composite
+    // 5. Realistic High-Fidelity 3D Earth, LRO Moon & 24-Part Space Station Composite
+    const reentryOp = info.reentryIntensity || 0;
     earthHeroGroup.visible = earthOp > 0.01;
     if (earthHeroGroup.visible) {
       earthFadeMaterials.forEach(({ mat, baseOp }) => {
         mat.opacity = baseOp * earthOp;
       });
-      earthAtmoInnerMat.uniforms.uOpacity.value = earthOp;
-      earthAtmoOuterMat.uniforms.uOpacity.value = earthOp;
-      // Rotate so Europe/Africa catch crisp sunlight while Americas & Atlantic sweep across the glowing night terminator
-      const earthRot = 4.95 + elapsed * 0.055 + (progress - 0.72) * 1.1;
-      const cloudRot = 5.08 + elapsed * 0.078 + (progress - 0.72) * 1.35;
+      // Ignite Earth's Rayleigh atmospheric limb glow smoothly as we plunge into the stratosphere
+      earthAtmoInnerMat.uniforms.uOpacity.value = earthOp * (1 + reentryOp * 0.78);
+      earthAtmoOuterMat.uniforms.uOpacity.value = earthOp * (1 + reentryOp * 0.65);
+      // Rotate so Americas/Atlantic/Europe straddle the crisp orbital day/night terminator with glowing city constellations
+      const earthRot = 3.85 + elapsed * 0.042 + (progress - 0.72) * 0.9;
+      const cloudRot = 3.96 + elapsed * 0.062 + (progress - 0.72) * 1.15;
       earthSphere.rotation.y = earthRot;
       earthClouds.rotation.y = cloudRot;
-      // Keep moving cloud shadow UV locked to exact relative rotation between cloud sphere & Earth surface
       earthSurfaceUniforms.uCloudOffset.value = (cloudRot - earthRot) / (Math.PI * 2);
-      satOrbitPivot.rotation.y = elapsed * 0.38;
-      moonMesh.rotation.y = elapsed * 0.06;
-      const moonAngle = 2.65 + elapsed * 0.04;
-      moonMesh.position.set(Math.cos(moonAngle) * 5.8, 1.55, Math.sin(moonAngle) * 5.8 - 1.2);
+      // Frame the 24-part Space Station heroically in the sunlit upper-right orbital foreground
+      satOrbitPivot.rotation.y = -0.56 + elapsed * 0.055;
+      spaceStation.update(elapsed);
+      moonMesh.rotation.y = 1.45 + elapsed * 0.04;
+      const moonAngle = 2.72 + elapsed * 0.025;
+      moonMesh.position.set(Math.cos(moonAngle) * 5.1, 1.38, Math.sin(moonAngle) * 5.1 - 1.5);
     }
 
-    // 6. Camera Path + Gentle Parallax Damping
+    // 5B. Volumetric Stratospheric Cloud-Breach Pass
+    reentryGroup.visible = reentryOp > 0.01;
+    if (reentryGroup.visible) {
+      reentryVeilMat.uniforms.uTime.value = elapsed;
+      reentryVeilMat.uniforms.uIntensity.value = reentryOp;
+      reentryVeilMat.uniforms.uProgress.value = progress;
+    }
+
+    // 6. Camera Path + Gentle Parallax Damping + Banked Atmospheric Roll
     const [tx, ty, tz] = info.cameraPos;
     const [lx, ly, lz] = info.cameraLookAt;
-    _camTargetPos.set(tx + smoothPtrX * 1.15, ty + smoothPtrY * 0.7, tz);
+    const parallaxFade = 1 - reentryOp * 0.75;
+    _camTargetPos.set(tx + smoothPtrX * 1.15 * parallaxFade, ty + smoothPtrY * 0.7 * parallaxFade, tz);
     _camTargetLook.set(lx, ly, lz);
+    const targetRoll = info.cameraRoll || 0;
 
     if (snapCamera) {
       camera.position.copy(_camTargetPos);
       _curLook.copy(_camTargetLook);
+      smoothRoll = targetRoll;
       camera.fov = info.fov;
       camera.updateProjectionMatrix();
     } else {
       const k = 1 - Math.exp(-7.5 * dt);
       camera.position.lerp(_camTargetPos, k);
       _curLook.lerp(_camTargetLook, k);
+      smoothRoll += (targetRoll - smoothRoll) * k;
       if (Math.abs(camera.fov - info.fov) > 0.05) {
         camera.fov += (info.fov - camera.fov) * k;
         camera.updateProjectionMatrix();
       }
     }
     camera.lookAt(_curLook);
+    if (Math.abs(smoothRoll) > 0.0002) {
+      camera.rotateZ(smoothRoll);
+    }
     onStateUpdate(info);
   }
 

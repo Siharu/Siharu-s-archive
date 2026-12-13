@@ -11,7 +11,7 @@ const INDEX_HTML = path.join(__dirname, 'index.html');
 
 // Long-term caching for immutable media/vendor bundles; always revalidate app HTML/CSS/JS
 app.use((req, res, next) => {
-  if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/vendor/')) {
+  if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/assets/') || req.path.startsWith('/vendor/')) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
   } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/' || req.path === '/gallery' || req.path === '/about' || req.path === '/game' || req.path === '/play') {
     res.setHeader('Cache-Control', 'no-cache, must-revalidate');
@@ -41,6 +41,9 @@ app.use((req, res, next) => {
 app.use('/vendor/gsap', express.static(path.join(__dirname, 'node_modules/gsap/dist'), { maxAge: '7d' }));
 app.use('/vendor/lenis', express.static(path.join(__dirname, 'node_modules/lenis/dist'), { maxAge: '7d' }));
 app.use('/vendor/three', express.static(path.join(__dirname, 'node_modules/three'), { maxAge: '7d' }));
+
+// Serve uploaded public assets (audio/images) at /assets/*
+app.use('/assets', express.static(path.join(__dirname, 'public/assets'), { maxAge: '30d' }));
 
 // Pure static exhibition host
 app.use(express.static(__dirname, {

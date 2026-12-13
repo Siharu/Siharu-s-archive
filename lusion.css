@@ -1103,20 +1103,51 @@ body.is-scrolled .site-header::after {
   opacity: 0.72;
 }
 
-/* ── ACT 0: POWERS-OF-TEN 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH) ─ */
-.cosmic-voyage-act {
-  position: relative;
-  background: #020308;
-  color: var(--ink);
-  border-bottom: 1px solid var(--border);
-}
-
-.cosmic-stage {
+/* ── UNIFIED COSMIC-TO-SKY PORTAL (ZERO-SEAM ATMOSPHERIC BREACH -> HERO) ─ */
+.cosmic-hero-portal {
   position: relative;
   width: 100%;
   height: 100svh;
   min-height: 620px;
   background: #020308;
+  overflow: hidden;
+  isolation: isolate;
+}
+
+.cosmic-hero-portal > .hero-stage {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 1;
+  will-change: opacity;
+}
+
+.cosmic-hero-portal .hero-media-layer {
+  transform-origin: 50% 48%;
+  will-change: transform, filter;
+}
+
+.cosmic-hero-portal .hero-content {
+  will-change: opacity, transform;
+}
+
+/* ── ACT 0: POWERS-OF-TEN 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH) ─ */
+.cosmic-voyage-act {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  background: transparent;
+  color: var(--ink);
+  border-bottom: none;
+  will-change: opacity;
+}
+
+.cosmic-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  background: transparent;
   overflow: hidden;
   isolation: isolate;
 }
@@ -1128,21 +1159,50 @@ body.is-scrolled .site-header::after {
   height: 100%;
   display: block;
   z-index: 1;
+  transform-origin: 54% 46%;
+  will-change: opacity, transform;
 }
 
 .cosmic-entry-veil {
   position: absolute;
-  inset: 0;
+  inset: -8%;
   z-index: 3;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(
-    circle at 50% 50%,
-    rgba(255, 232, 224, 0.82) 0%,
-    rgba(232, 59, 59, 0.46) 36%,
-    rgba(8, 8, 12, 0.96) 82%
-  );
-  transition: opacity 0.06s linear;
+  background:
+    radial-gradient(
+      ellipse 78% 64% at 52% 46%,
+      rgba(218, 236, 255, 0.56) 0%,
+      rgba(96, 152, 214, 0.34) 30%,
+      rgba(36, 46, 68, 0.42) 62%,
+      rgba(7, 9, 14, 0.72) 100%
+    ),
+    linear-gradient(
+      180deg,
+      rgba(10, 18, 34, 0.36) 0%,
+      rgba(164, 196, 224, 0.22) 48%,
+      rgba(8, 10, 14, 0.58) 100%
+    );
+  filter: blur(22px);
+  transform-origin: 52% 46%;
+  will-change: opacity, transform;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cosmic-hero-portal {
+    height: auto;
+    overflow: visible;
+  }
+
+  .cosmic-hero-portal > .hero-stage,
+  .cosmic-hero-portal > .cosmic-voyage-act {
+    position: relative;
+    height: 100svh;
+  }
+
+  .cosmic-voyage-act {
+    background: #020308;
+  }
 }
 
 .cosmic-corner-hud {
@@ -1663,6 +1723,48 @@ body.is-scrolled .site-header::after {
   opacity: 0;
 }
 
+.work-fx-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0.94;
+  transition: opacity 0.34s var(--ease-fluid);
+}
+
+.work-figure.is-fx-active .work-media,
+.work-figure:hover .work-media {
+  border-color: rgba(232, 59, 59, 0.56);
+  box-shadow:
+    0 20px 44px rgba(0, 0, 0, 0.58),
+    0 0 22px rgba(212, 43, 43, 0.14);
+}
+
+.work-figure.is-fx-active .work-fx-canvas,
+.work-figure:hover .work-fx-canvas {
+  opacity: 1;
+}
+
+.work-media::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.04) 0%, transparent 18%, transparent 78%, rgba(8, 8, 10, 0.36) 100%),
+    repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.014) 0 1px, transparent 1px 4px);
+  opacity: 0.65;
+  transition: opacity 0.32s var(--ease-fluid);
+}
+
+.work-figure:hover .work-media::after {
+  opacity: 0.92;
+}
+
 /* Individual per-artwork ambient & hover motion signatures (straight outer frame) */
 @keyframes plateWaterDrift {
   0%, 100% { transform: scale(1.03) translate3d(0, 0, 0); }
@@ -1757,6 +1859,10 @@ body.is-scrolled .site-header::after {
 @media (prefers-reduced-motion: reduce) {
   .work-figure .work-img {
     animation: none !important;
+  }
+  .work-fx-canvas,
+  .gallery-atmos-canvas {
+    display: none !important;
   }
 }
 
@@ -3136,6 +3242,10 @@ body.cursor-over-game .chromatic-scroll-rail {
   gap: 8px;
 }
 
+.radio-presets .track-row:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+
 .track-row {
   position: relative;
   width: 100%;
@@ -3782,8 +3892,25 @@ body.cursor-over-game .chromatic-scroll-rail {
 }
 
 /* ── GALLERY PAGE (BLACK & CRIMSON) ────────────────────────────────── */
+#view-gallery {
+  position: relative;
+  isolation: isolate;
+}
+
+.gallery-atmos-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.85;
+}
+
 .gallery-hero {
-  background: var(--bg);
+  position: relative;
+  z-index: 1;
+  background: transparent;
   color: var(--ink);
   padding-top: 118px;
   padding-bottom: 40px;
@@ -3848,7 +3975,9 @@ body.cursor-over-game .chromatic-scroll-rail {
 }
 
 .gallery-catalog-section {
-  background: var(--bg);
+  position: relative;
+  z-index: 1;
+  background: transparent;
   color: var(--ink);
 }
 

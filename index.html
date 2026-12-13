@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=19">
+  <link rel="stylesheet" href="/lusion.css?v=23">
 
   <script type="importmap">
     {
@@ -141,7 +141,7 @@
       <div class="drawer-block">
         <p class="drawer-block-label tabular">Interactive Chapter</p>
         <p class="drawer-hero-summary">
-          Eighteen still plates, a 120-frame optical sequence, four radio broadcasts, and a playable chapter inside one room.
+          Eighteen still plates, a 120-frame optical sequence, five radio broadcasts, and a playable chapter inside one room.
         </p>
         <div class="drawer-hero-actions">
           <button id="drawer-play-btn" type="button" class="hero-play-btn drawer-play-btn" data-play-game="theater">
@@ -173,41 +173,44 @@
   <main class="site-shell" id="top">
     <!-- ═══ VIEW 1: OVERVIEW (HOME) ═══ -->
     <div id="view-home" class="spa-view">
-      <!-- ACT 0: PURE FULL-BLEED 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH · ZERO HUD) -->
-      <section id="cosmic-voyage" class="cosmic-voyage-act" aria-label="Powers of Ten Cosmic Descent">
-        <div id="cosmic-stage" class="cosmic-stage" data-stage="cygnus">
-          <canvas id="cosmic-webgl-canvas" class="cosmic-webgl-canvas" data-testid="cosmic-canvas"></canvas>
-          <div id="cosmic-entry-veil" class="cosmic-entry-veil" aria-hidden="true"></div>
-        </div>
-      </section>
+      <!-- UNIFIED COSMIC-TO-SKY CINEMATIC PORTAL (CYGNUS -> SOL -> EARTH PLUNGE -> ANOTHER SKY) -->
+      <div id="cosmic-hero-portal" class="cosmic-hero-portal">
+        <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO (EMERGES THROUGH EARTH'S CLOUD DECK) -->
+        <section id="hero" class="hero-stage" aria-label="Featured Artwork">
+          <div id="hero-media-layer" class="hero-media-layer">
+            <img
+              id="hero-fallback-img"
+              class="hero-fallback-img is-visible"
+              src="/images/lasttower.png"
+              alt="Last Tower — SIHARU visual archive"
+              referrerpolicy="no-referrer"
+            >
+            <img
+              id="hero-fallback-img-b"
+              class="hero-fallback-img"
+              src="/images/Dawning%20sunset.png"
+              alt=""
+              aria-hidden="true"
+              referrerpolicy="no-referrer"
+            >
+            <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
+            <div class="hero-vignette" aria-hidden="true"></div>
+          </div>
 
-      <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO (CLEAN GALLERY VIEW) -->
-      <section id="hero" class="hero-stage" aria-label="Featured Artwork">
-        <div class="hero-media-layer">
-          <img
-            id="hero-fallback-img"
-            class="hero-fallback-img is-visible"
-            src="/images/lasttower.png"
-            alt="Last Tower — SIHARU visual archive"
-            referrerpolicy="no-referrer"
-          >
-          <img
-            id="hero-fallback-img-b"
-            class="hero-fallback-img"
-            src="/images/Dawning%20sunset.png"
-            alt=""
-            aria-hidden="true"
-            referrerpolicy="no-referrer"
-          >
-          <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
-          <div class="hero-vignette" aria-hidden="true"></div>
-        </div>
+          <div id="hero-content-wrap" class="wrap hero-content hero-content-minimal">
+            <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
+            <h1 class="hero-title" data-split>ANOTHER SKY</h1>
+          </div>
+        </section>
 
-        <div class="wrap hero-content hero-content-minimal">
-          <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
-          <h1 class="hero-title" data-split>ANOTHER SKY</h1>
-        </div>
-      </section>
+        <!-- ACT 0: PURE FULL-BLEED 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH ATMOSPHERIC BREACH) -->
+        <section id="cosmic-voyage" class="cosmic-voyage-act" aria-label="Powers of Ten Cosmic Descent">
+          <div id="cosmic-stage" class="cosmic-stage" data-stage="cygnus">
+            <canvas id="cosmic-webgl-canvas" class="cosmic-webgl-canvas" data-testid="cosmic-canvas"></canvas>
+            <div id="cosmic-entry-veil" class="cosmic-entry-veil" aria-hidden="true"></div>
+          </div>
+        </section>
+      </div>
 
       <!-- ACT II: SELECTED PLATES -->
       <section id="exhibition" class="paper-section">
@@ -385,7 +388,7 @@
               <h2 class="finale-heading" data-split data-scroll-reveal>FM Receiver</h2>
             </div>
             <p class="radio-head-note">
-              Spin the tuning knob or sweep the dial to lock onto four archive broadcasts between 88 and 108 MHz.
+              Spin the tuning knob or sweep the dial to lock onto five archive broadcasts between 88 and 108 MHz.
             </p>
           </div>
 
@@ -394,7 +397,7 @@
             <div class="radio-band-glass">
               <div class="radio-band-header tabular">
                 <span>FM 88–108 MHz</span>
-                <span id="radio-band-hint">4 Broadcasts</span>
+                <span id="radio-band-hint">5 Broadcasts</span>
               </div>
 
               <div
@@ -405,7 +408,7 @@
               >
                 <div id="radio-scale-ticks" class="radio-scale-ticks"></div>
                 <div id="radio-station-pips" class="radio-station-pips"></div>
-                <div id="radio-needle" class="radio-needle" style="left: 17%">
+                <div id="radio-needle" class="radio-needle" style="left: 11%">
                   <span class="radio-needle-head"></span>
                 </div>
               </div>
@@ -431,7 +434,7 @@
               <div class="radio-screen-col">
                 <div class="radio-readout-row">
                   <div class="radio-freq-display">
-                    <span id="radio-freq-value" class="radio-freq-value tabular">91.4</span>
+                    <span id="radio-freq-value" class="radio-freq-value tabular">90.2</span>
                     <span class="radio-freq-unit tabular">MHz</span>
                   </div>
 
@@ -476,8 +479,8 @@
                     aria-label="Tune radio frequency"
                     aria-valuemin="88.0"
                     aria-valuemax="108.0"
-                    aria-valuenow="91.4"
-                    aria-valuetext="91.4 MHz — Another Sky Lament"
+                    aria-valuenow="90.2"
+                    aria-valuetext="90.2 MHz — Another Sky Lament"
                     data-cursor="Spin"
                     data-testid="radio-knob"
                   >
@@ -583,6 +586,7 @@
 
     <!-- ═══ VIEW 2: COMPLETE 18-PLATE EXHIBITION GALLERY ═══ -->
     <div id="view-gallery" class="spa-view" hidden>
+      <canvas id="gallery-atmos-canvas" class="gallery-atmos-canvas" aria-hidden="true"></canvas>
       <section class="gallery-hero">
         <div class="wrap">
           <p class="section-index tabular">Complete Catalog · 18 Plates</p>
@@ -741,6 +745,6 @@
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=20"></script>
+  <script type="module" src="/studio-engine.js?v=23"></script>
 </body>
 </html>

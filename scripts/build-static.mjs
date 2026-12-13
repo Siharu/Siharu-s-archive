@@ -13,11 +13,14 @@ const clientJsFiles = [
   'plates-data.js',
   'radio-tuner-logic.js',
   'cosmic-voyage-logic.js',
+  'cosmic-assets.js',
   'cosmic-voyage.js',
   'slider-logic.js',
   'chromatic-sliders.js',
   'fluid-motion-logic.js',
   'fluid-motion.js',
+  'gallery-fx-logic.js',
+  'gallery-fx.js',
   'webgl-stage.js',
   'sequence-reel.js',
   'studio-engine.js',
@@ -63,6 +66,7 @@ copyIfExists('index.html', '404.html');
 // 5. Copy artwork and audio assets
 copyIfExists('images');
 copyIfExists('audio');
+copyIfExists('public/assets', 'assets');
 
 // 6. Bundle required client vendor libraries into dist/vendor/
 copyIfExists('node_modules/gsap/dist', 'vendor/gsap');

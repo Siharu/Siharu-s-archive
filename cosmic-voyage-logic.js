@@ -154,7 +154,13 @@ export function evaluateCosmicStage(rawProgress) {
     smoothstep(0.66, 0.73, p) * (1 - smoothstep(0.75, 0.82, p)) * 0.72;
   const solOpacity = smoothstep(0.38, 0.49, p) * (1 - smoothstep(0.70, 0.80, p));
   const earthOpacity = smoothstep(0.69, 0.79, p);
-  const entryFlash = smoothstep(0.925, 0.995, p);
+
+  // Atmospheric re-entry plunge & seamless cloud-breach portal into "ANOTHER SKY" Hero
+  const reentryIntensity = smoothstep(0.885, 0.942, p) * (1 - smoothstep(0.958, 0.996, p));
+  const entryFlash = smoothstep(0.915, 0.952, p) * (1 - smoothstep(0.958, 0.994, p));
+  const cosmicCanvasOpacity = 1 - smoothstep(0.928, 0.982, p);
+  const heroReveal = smoothstep(0.918, 0.986, p);
+  const heroTitleReveal = smoothstep(0.946, 0.996, p);
 
   // Chromatic glitch pulse near each Powers-of-Ten barrier
   let glitchIntensity = 0;
@@ -164,7 +170,7 @@ export function evaluateCosmicStage(rawProgress) {
       glitchIntensity = Math.max(glitchIntensity, 1 - dist / 0.036);
     }
   }
-  glitchIntensity = Math.max(glitchIntensity, entryFlash * 0.92);
+  glitchIntensity = Math.max(glitchIntensity, entryFlash * 0.62);
 
   // Compute smooth 3D camera path per cosmic regime
   let camX = 0;
@@ -174,6 +180,7 @@ export function evaluateCosmicStage(rawProgress) {
   let lookY = 0;
   let lookZ = 0;
   let fov = 46;
+  let cameraRoll = 0;
 
   if (p < 0.46) {
     // Cygnus framing -> diving straight through Cygnus X-1 & Orion Arm warp tunnel
@@ -197,17 +204,32 @@ export function evaluateCosmicStage(rawProgress) {
     lookY = lerp(-0.5, 0, ease);
     lookZ = lerp(0, 1.1, ease);
     fov = lerp(47, 41, ease);
-  } else {
-    // High-Fidelity 3D Earth approach -> sweeping orbital curve -> atmospheric entry
-    const t = clamp01((p - 0.74) / 0.26);
+  } else if (p < 0.855) {
+    // Earth Orbital Showcase: crisp framing of Earth, Moon crescent, and 24-Part Space Station
+    const t = clamp01((p - 0.74) / 0.115);
     const ease = t * t * (3 - 2 * t);
-    camX = lerp(4.2, 0.3, ease);
-    camY = lerp(1.25, -0.05, ease);
-    camZ = lerp(13.2, 3.95, ease);
-    lookX = lerp(-0.3, 0.0, ease);
-    lookY = lerp(-0.2, 0.0, ease);
+    camX = lerp(4.2, 1.45, ease);
+    camY = lerp(1.25, 0.36, ease);
+    camZ = lerp(13.2, 7.65, ease);
+    lookX = lerp(-0.3, -0.05, ease);
+    lookY = lerp(-0.2, 0.04, ease);
     lookZ = 0;
-    fov = lerp(41, 56, smoothstep(0.88, 1.0, p));
+    fov = lerp(41, 42, ease);
+  } else {
+    // Cinematic Orbital Plunge: dive close enough that Earth's glowing cloud horizon fills the frame before breaching
+    const t = clamp01((p - 0.855) / 0.145);
+    const easeInOut = t * t * (3 - 2 * t);
+    const diveCurve = Math.pow(easeInOut, 0.78);
+    camX = lerp(1.45, 0.72, diveCurve);
+    camY = lerp(0.36, 0.48, diveCurve);
+    camZ = lerp(7.65, 2.74, diveCurve);
+    lookX = lerp(-0.05, 0.42, diveCurve);
+    lookY = lerp(0.04, 0.22, diveCurve);
+    lookZ = lerp(0, 0.35, diveCurve);
+    // Keep FOV tight while diving so Earth looms huge, widening subtly only at final cloud breach
+    fov = lerp(42, 54, smoothstep(0.90, 0.98, p));
+    // Smooth orbital spacecraft bank during descent, leveling back to 0 at landing
+    cameraRoll = -0.15 * Math.sin(clamp01((p - 0.855) / 0.125) * Math.PI);
   }
 
   return {
@@ -225,7 +247,12 @@ export function evaluateCosmicStage(rawProgress) {
     warpIntensity: Math.round(warpIntensity * 1000) / 1000,
     solOpacity: Math.round(solOpacity * 1000) / 1000,
     earthOpacity: Math.round(earthOpacity * 1000) / 1000,
+    reentryIntensity: Math.round(reentryIntensity * 1000) / 1000,
     entryFlash: Math.round(entryFlash * 1000) / 1000,
+    cosmicCanvasOpacity: Math.round(cosmicCanvasOpacity * 1000) / 1000,
+    heroReveal: Math.round(heroReveal * 1000) / 1000,
+    heroTitleReveal: Math.round(heroTitleReveal * 1000) / 1000,
+    cameraRoll: Math.round(cameraRoll * 10000) / 10000 || 0,
     glitchIntensity: Math.round(glitchIntensity * 1000) / 1000,
     cameraPos: [camX, camY, camZ],
     cameraLookAt: [lookX, lookY, lookZ],

@@ -16,17 +16,18 @@ import {
 } from './radio-tuner-logic.js';
 
 const STATIONS = [
-  { num: '01', freq: 91.4, title: 'Another Sky Lament' },
-  { num: '02', freq: 96.8, title: 'Obsedia no Kage' },
-  { num: '03', freq: 101.2, title: 'Abo ang Kalibutan' },
-  { num: '04', freq: 105.6, title: 'Echoes of a Family' },
+  { num: '01', freq: 90.2, title: 'Another Sky Lament' },
+  { num: '02', freq: 94.2, title: 'After The Last Traveler' },
+  { num: '03', freq: 98.2, title: 'Beneath Silent Glass' },
+  { num: '04', freq: 102.2, title: 'Abo ang Kalibutan' },
+  { num: '05', freq: 106.2, title: 'Echoes of a Family' },
 ];
 
 test('clampFrequency restricts to FM band with 0.1 MHz resolution', () => {
   assert.equal(clampFrequency(80.2), BAND_MIN);
   assert.equal(clampFrequency(112.9), BAND_MAX);
-  assert.equal(clampFrequency(96.84), 96.8);
-  assert.equal(formatFrequency(91.4), '91.4');
+  assert.equal(clampFrequency(94.24), 94.2);
+  assert.equal(formatFrequency(90.2), '90.2');
 });
 
 test('frequencyToRatio and ratioToFrequency invert cleanly across the dial', () => {
@@ -46,22 +47,22 @@ test('rotary knob angle math handles wrap-around across +/-180 deg boundary', ()
 });
 
 test('evaluateSignal distinguishes LOCKED, DRIFTING, and pure STATIC', () => {
-  const locked = evaluateSignal(91.4, STATIONS);
+  const locked = evaluateSignal(94.2, STATIONS);
   assert.equal(locked.locked, true);
   assert.equal(locked.status, 'LOCKED');
-  assert.equal(locked.station.title, 'Another Sky Lament');
+  assert.equal(locked.station.title, 'After The Last Traveler');
   assert.equal(locked.signalStrength, 1);
   assert.equal(locked.staticLevel, 0);
   assert.equal(locked.signalBars, 5);
 
-  const drifting = evaluateSignal(92.3, STATIONS);
+  const drifting = evaluateSignal(95.1, STATIONS);
   assert.equal(drifting.locked, false);
   assert.equal(drifting.status, 'DRIFTING');
-  assert.equal(drifting.station.title, 'Another Sky Lament');
+  assert.equal(drifting.station.title, 'After The Last Traveler');
   assert.ok(drifting.signalStrength > 0.14 && drifting.signalStrength < 0.72);
   assert.ok(drifting.staticLevel > 0.4);
 
-  const deadAir = evaluateSignal(94.1, STATIONS);
+  const deadAir = evaluateSignal(96.2, STATIONS);
   assert.equal(deadAir.locked, false);
   assert.equal(deadAir.status, 'STATIC');
   assert.equal(deadAir.station, null);
@@ -71,14 +72,15 @@ test('evaluateSignal distinguishes LOCKED, DRIFTING, and pure STATIC', () => {
 });
 
 test('computeMagneticSnap pulls near-tuned frequencies onto station center', () => {
-  assert.equal(computeMagneticSnap(91.6, STATIONS), 91.4);
-  assert.equal(computeMagneticSnap(96.5, STATIONS), 96.8);
-  assert.equal(computeMagneticSnap(94.1, STATIONS), 94.1);
+  assert.equal(computeMagneticSnap(90.4, STATIONS), 90.2);
+  assert.equal(computeMagneticSnap(98.0, STATIONS), 98.2);
+  assert.equal(computeMagneticSnap(96.2, STATIONS), 96.2);
 });
 
 test('findAdjacentStation seeks next and previous frequencies with band wrap', () => {
-  assert.equal(findAdjacentStation(91.4, STATIONS, 1).freq, 96.8);
-  assert.equal(findAdjacentStation(105.6, STATIONS, 1).freq, 91.4);
-  assert.equal(findAdjacentStation(96.8, STATIONS, -1).freq, 91.4);
-  assert.equal(findAdjacentStation(91.4, STATIONS, -1).freq, 105.6);
+  assert.equal(findAdjacentStation(90.2, STATIONS, 1).freq, 94.2);
+  assert.equal(findAdjacentStation(94.2, STATIONS, 1).freq, 98.2);
+  assert.equal(findAdjacentStation(106.2, STATIONS, 1).freq, 90.2);
+  assert.equal(findAdjacentStation(98.2, STATIONS, -1).freq, 94.2);
+  assert.equal(findAdjacentStation(90.2, STATIONS, -1).freq, 106.2);
 });

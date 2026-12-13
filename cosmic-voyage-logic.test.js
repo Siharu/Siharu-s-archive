@@ -67,3 +67,25 @@ test('getStageTargetProgress resolves every stage id to its canonical scroll anc
     assert.equal(evaluated.stageId, s.id);
   }
 });
+
+test('atmospheric plunge dives into Earth horizon, crests re-entry bloom, and smoothly hands off to Hero', () => {
+  const orbit = evaluateCosmicStage(0.84);
+  assert.equal(orbit.reentryIntensity, 0);
+  assert.equal(orbit.heroReveal, 0);
+  assert.equal(orbit.cosmicCanvasOpacity, 1);
+
+  const breach = evaluateCosmicStage(0.945);
+  assert.ok(breach.reentryIntensity > 0.7, 'stratospheric cloud mist should peak during atmospheric breach');
+  assert.ok(breach.entryFlash > 0.5, 'cloud-breach bloom should crest mid-transition');
+  assert.ok(breach.cameraRoll < -0.05, 'camera should bank smoothly during orbital descent');
+  assert.ok(breach.cameraPos[2] < orbit.cameraPos[2] - 2.5, 'camera should plunge close into Earth horizon');
+  assert.ok(breach.fov > orbit.fov + 4, 'FOV should open gently at cloud breach');
+
+  const landed = evaluateCosmicStage(1.0);
+  assert.equal(landed.entryFlash, 0, 'cloud-breach bloom must clear completely once Hero lands');
+  assert.equal(landed.cosmicCanvasOpacity, 0, 'cosmic 3D canvas must dissolve cleanly by end of portal');
+  assert.equal(landed.heroReveal, 1, 'Hero artwork must be 100% revealed at portal end');
+  assert.equal(landed.heroTitleReveal, 1, 'Hero typography must settle cleanly at portal end');
+  assert.equal(landed.cameraRoll, 0, 'camera roll must level back to 0 at landing');
+});
+

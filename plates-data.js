@@ -6,10 +6,11 @@ export const HERO_PLATES = [
 ];
 
 export const TRACKS = [
-  { num: '01', channel: 'CH-01', freq: 91.4, title: 'Another Sky Lament', src: '/audio/Another_Sky_WWIII_Lament.mp3' },
-  { num: '02', channel: 'CH-02', freq: 96.8, title: 'Obsedia no Kage', src: '/audio/Obsedia_no_Kage.mp3' },
-  { num: '03', channel: 'CH-03', freq: 101.2, title: 'Abo ang Kalibutan', src: '/audio/Abo_ang_Kalibutan.mp3' },
-  { num: '04', channel: 'CH-04', freq: 105.6, title: 'Echoes of a Family', src: '/audio/Echoes%20of%20a%20family.mp3' },
+  { num: '01', channel: 'CH-01', freq: 90.2, title: 'Another Sky Lament', src: '/audio/Another_Sky_WWIII_Lament.mp3' },
+  { num: '02', channel: 'CH-02', freq: 94.2, title: 'After The Last Traveler', src: '/assets/aistudio/After_The_Last_Traveler_1a411107.mp3' },
+  { num: '03', channel: 'CH-03', freq: 98.2, title: 'Beneath Silent Glass', src: '/assets/aistudio/Beneath_Silent_Glass_44bbe105.mp3' },
+  { num: '04', channel: 'CH-04', freq: 102.2, title: 'Abo ang Kalibutan', src: '/audio/Abo_ang_Kalibutan.mp3' },
+  { num: '05', channel: 'CH-05', freq: 106.2, title: 'Echoes of a Family', src: '/audio/Echoes%20of%20a%20family.mp3' },
 ];
 
 export const PLATES = [

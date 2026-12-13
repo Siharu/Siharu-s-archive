@@ -405,6 +405,8 @@ export function createGalleryWebGLOverlay(containerEl) {
   const domPlanes = [];
 
   let scrollY = window.scrollY || 0;
+  let audioEnergy = 0;
+  let scrollVel = 0;
 
   function createPlaneMaterial(tex, modeNum, revealNum, seed) {
     return new THREE.ShaderMaterial({
@@ -420,6 +422,8 @@ export function createGalleryWebGLOverlay(containerEl) {
         uPointer: { value: new THREE.Vector2(0.5, 0.5) },
         uImageAspect: { value: 1 },
         uPlaneAspect: { value: 1 },
+        uAudioEnergy: { value: 0 },
+        uScrollVel: { value: 0 },
       },
       // Perfectly flat straight-edged rectangle — ZERO vertex bowing
       vertexShader: /* glsl */ `
@@ -441,6 +445,8 @@ export function createGalleryWebGLOverlay(containerEl) {
         uniform vec2 uPointer;
         uniform float uImageAspect;
         uniform float uPlaneAspect;
+        uniform float uAudioEnergy;
+        uniform float uScrollVel;
         varying vec2 vUv;
 
         vec2 coverUv(vec2 uv, float imgA, float planeA) {
@@ -490,47 +496,57 @@ export function createGalleryWebGLOverlay(containerEl) {
           float d = distance(vUv, uPointer);
 
           vec2 modUv = uv;
-          float chroma = uHover * 0.0018;
+          float energy = clamp(uHover * 0.65 + uAudioEnergy * 0.7 + abs(uScrollVel) * 0.55, 0.0, 1.25);
+          float chroma = 0.0008 + uHover * 0.0028 + abs(uScrollVel) * 0.0025 + uAudioEnergy * 0.0018;
           vec3 fxAdd = vec3(0.0);
 
           if (uMode < 0.5) {
-            // MODE 0: WATER — gentle horizontal reflection shimmer on lower horizon + hover ripple
-            float waterMask = smoothstep(0.56, 0.08, vUv.y);
-            float tide = sin(vUv.y * 42.0 - uTime * 1.7 + uSeed * 6.0) * 0.0022 * waterMask;
-            float ripple = sin(d * 20.0 - uTime * 4.0) * exp(-d * 5.0) * uHover * 0.0065;
+            // MODE 0: WATER & MIST RAIN — tidal horizon ripples + pointer raindrop refraction
+            float waterMask = smoothstep(0.62, 0.05, vUv.y);
+            float tide = sin(vUv.y * 46.0 - uTime * 2.1 + uSeed * 6.0) * (0.0028 + energy * 0.003) * waterMask;
+            float ripple = sin(d * 26.0 - uTime * 5.2) * exp(-d * 4.2) * (0.002 + uHover * 0.009);
             modUv.x += tide + ripple;
-            modUv.y += ripple * 0.45;
+            modUv.y += ripple * 0.55;
+            fxAdd += vec3(0.03, 0.045, 0.06) * abs(ripple) * 18.0;
           } else if (uMode < 1.5) {
-            // MODE 1: RAIN — slanting diagonal raindrop streaks + nocturnal pulse
-            vec2 rainUv = vec2(vUv.x * 38.0 + vUv.y * 9.0, vUv.y * 6.0 + uTime * 2.4);
+            // MODE 1: RAIN — wind-tilted raindrop pixel refraction + silver storm streaks
+            float wind = (uPointer.x - 0.5) * 6.0 - uScrollVel * 4.0;
+            vec2 rainUv = vec2(vUv.x * 42.0 + vUv.y * (10.0 + wind), vUv.y * 6.5 + uTime * (3.1 + energy * 1.4));
             float colId = floor(rainUv.x);
             float drop = fract(rainUv.y + hash(vec2(colId, uSeed)) * 10.0);
-            float streak = smoothstep(0.92, 1.0, drop) * step(0.76, hash(vec2(colId, floor(uTime * 1.5))));
-            fxAdd += vec3(0.11, 0.14, 0.13) * streak * (0.35 + uHover * 0.65);
-            modUv += (uPointer - 0.5) * uHover * 0.006;
+            float streak = smoothstep(0.89, 1.0, drop) * step(0.66, hash(vec2(colId, floor(uTime * 2.2))));
+            modUv.y -= streak * 0.007 * (0.5 + uHover);
+            modUv.x += streak * 0.003 * (0.5 + uHover);
+            fxAdd += vec3(0.14, 0.17, 0.19) * streak * (0.45 + energy * 0.65);
           } else if (uMode < 2.5) {
-            // MODE 2: GLITCH — intermittent scanline slice drift + crimson prism shift
-            float band = floor(vUv.y * 22.0);
-            float pulse = step(0.86, sin(uTime * 1.6 + uSeed * 4.0) * 0.5 + 0.5);
-            float jitter = (hash(vec2(band, floor(uTime * 6.0))) - 0.5) * 0.012 * (pulse * 0.45 + uHover);
+            // MODE 2: NOISE / GLITCH — RF static slice tear + strong crimson/cyan prism split
+            float band = floor(vUv.y * 28.0);
+            float pulse = step(0.78, sin(uTime * 2.1 + uSeed * 4.0) * 0.5 + 0.5);
+            float jitter = (hash(vec2(band, floor(uTime * 9.0))) - 0.5) * 0.022 * (pulse * 0.55 + energy);
             modUv.x += jitter;
-            chroma += (pulse * 0.0022 + uHover * 0.0055);
-            fxAdd += vec3(0.05, 0.005, 0.008) * uHover * smoothstep(0.6, 0.0, d);
+            chroma += (pulse * 0.0032 + energy * 0.0075);
+            float snow = (hash(vUv * 240.0 + fract(uTime * 19.0)) - 0.5) * (0.045 + energy * 0.055);
+            fxAdd += vec3(snow) + vec3(0.07, 0.008, 0.012) * uHover * smoothstep(0.65, 0.0, d);
           } else if (uMode < 3.5) {
-            // MODE 3: HEAT — rising vertical heat convection wave + warm ember sheen
-            float haze = sin(vUv.y * 24.0 - uTime * 2.6 + vUv.x * 7.0) * (0.0018 + uHover * 0.0038);
+            // MODE 3: HEAT / THERMAL NOISE — rising harmonic convection + granular ember haze
+            float haze = sin(vUv.y * 28.0 - uTime * 3.1 + vUv.x * 9.0) * (0.0024 + energy * 0.0048);
             modUv.x += haze;
-            fxAdd += vec3(0.06, 0.014, 0.006) * (0.25 + uHover * 0.55) * smoothstep(0.7, 0.0, d);
+            float grain = (hash(vUv * 180.0 + fract(uTime * 13.0)) - 0.5) * 0.035;
+            fxAdd += vec3(0.08, 0.02, 0.008) * (0.25 + energy * 0.5) * smoothstep(0.75, 0.0, d) + vec3(grain);
           } else if (uMode < 4.5) {
-            // MODE 4: SIGNAL — CRT scanline micro-flicker + crimson phosphor glow
-            float scan = sin(vUv.y * 220.0 + uTime * 8.0) * 0.025;
+            // MODE 4: SIGNAL / FREQUENCY — harmonic horizontal wave modulation + CRT scan resonance
+            float carrier = sin(vUv.y * 36.0 - uTime * 4.2 + uSeed) * (0.0018 + energy * 0.0045);
+            modUv.x += carrier * smoothstep(0.6, 0.0, abs(vUv.y - uPointer.y) + (1.0 - uHover) * 0.45);
+            float scan = sin(vUv.y * 240.0 + uTime * 10.0) * 0.032;
             fxAdd -= vec3(scan);
-            chroma += 0.0015 + uHover * 0.0035;
+            chroma += 0.002 + energy * 0.0045;
           } else {
-            // MODE 5: FOCUS — subtle slow breathing zoom + pointer spotlight
-            float breath = sin(uTime * 0.85 + uSeed * 5.0) * 0.008;
+            // MODE 5: FOCUS / HARMONIC RESONANCE — frequency wave breathing + resonant pointer spotlight
+            float wave = sin(vUv.y * 22.0 + uTime * 2.4 + uSeed * 3.0) * (0.0012 + energy * 0.0028);
+            modUv.x += wave * (0.4 + uHover * 0.8);
+            float breath = sin(uTime * 1.1 + uSeed * 5.0) * 0.01;
             modUv = (modUv - 0.5) / (1.0 + breath) + 0.5;
-            fxAdd += vec3(0.03, 0.006, 0.006) * uHover * smoothstep(0.55, 0.0, d);
+            fxAdd += vec3(0.045, 0.008, 0.01) * uHover * smoothstep(0.58, 0.0, d);
           }
 
           modUv = clamp(modUv, 0.002, 0.998);
@@ -644,6 +660,8 @@ export function createGalleryWebGLOverlay(containerEl) {
 
   function setParams(p = {}) {
     if (typeof p.scrollY === 'number') scrollY = p.scrollY;
+    if (typeof p.audioEnergy === 'number') audioEnergy = p.audioEnergy;
+    if (typeof p.scrollVel === 'number') scrollVel = p.scrollVel;
   }
 
   function renderTick(dt) {
@@ -675,6 +693,8 @@ export function createGalleryWebGLOverlay(containerEl) {
       p.mat.uniforms.uTime.value += dt;
       p.mat.uniforms.uHover.value = p.hoverCurrent;
       p.mat.uniforms.uPointer.value.copy(p.pointer);
+      p.mat.uniforms.uAudioEnergy.value = audioEnergy;
+      p.mat.uniforms.uScrollVel.value = scrollVel;
       const revRaw = p.el.dataset.revealProgress;
       p.mat.uniforms.uReveal.value = revRaw !== undefined ? Number(revRaw) : 1;
     }
