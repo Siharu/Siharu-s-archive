@@ -1,12 +1,17 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=11';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=11';
-import { createSequenceReel } from '/sequence-reel.js?v=11';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=11';
+import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=18';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=20';
+import { createSequenceReel } from '/sequence-reel.js?v=20';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=20';
+import {
+  initChromaticRangeSliders,
+  initChromaticScrollRail,
+} from '/chromatic-sliders.js?v=18';
+import { initFluidMotion } from '/fluid-motion.js?v=19';
 import {
   getStageTargetProgress,
   shouldTriggerBoundaryGlitch,
-} from '/cosmic-voyage-logic.js?v=11';
+} from '/cosmic-voyage-logic.js?v=18';
 import {
   BAND_MIN,
   BAND_MAX,
@@ -20,7 +25,7 @@ import {
   evaluateSignal,
   computeMagneticSnap,
   findAdjacentStation,
-} from '/radio-tuner-logic.js?v=11';
+} from '/radio-tuner-logic.js?v=18';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -194,7 +199,7 @@ function createPlateFigure(plate, useHomeSpan = false) {
   fig.className = `work-figure ${span}`;
   fig.dataset.category = plate.category;
   fig.dataset.cursor = 'View';
-  fig.dataset.meta = `Plate ${plate.num} · ${plate.categoryLabel}`;
+  fig.dataset.meta = plate.categoryLabel;
   fig.dataset.title = plate.title;
   fig.dataset.desc = plate.desc;
   fig.dataset.reveal = plate.reveal || 'curtain-up';
@@ -240,7 +245,7 @@ function createPlateFigure(plate, useHomeSpan = false) {
   titleSpan.textContent = plate.title;
   const metaSpan = document.createElement('span');
   metaSpan.className = 'work-meta tabular';
-  metaSpan.textContent = `${plate.num} · ${plate.categoryLabel}`;
+  metaSpan.textContent = plate.categoryLabel;
   caption.appendChild(titleSpan);
   caption.appendChild(metaSpan);
 
@@ -250,7 +255,7 @@ function createPlateFigure(plate, useHomeSpan = false) {
 }
 
 function hydrateDynamicCatalog() {
-  // Hero plate switcher buttons
+  // Hero plate switcher buttons (housed inside the Hamburger Archive Drawer, zero 01/02 prefixes)
   const switcher = document.getElementById('hero-plate-switcher');
   if (switcher && !switcher.children.length) {
     HERO_PLATES.forEach((p, idx) => {
@@ -258,13 +263,7 @@ function hydrateDynamicCatalog() {
       btn.type = 'button';
       btn.className = `hero-plate-btn${idx === 0 ? ' is-active' : ''}`;
       btn.setAttribute('aria-pressed', String(idx === 0));
-      const num = document.createElement('span');
-      num.className = 'hero-plate-num tabular';
-      num.textContent = p.num;
-      const label = document.createElement('span');
-      label.textContent = p.title;
-      btn.appendChild(num);
-      btn.appendChild(label);
+      btn.textContent = p.title;
       switcher.appendChild(btn);
     });
   }
@@ -652,7 +651,12 @@ function createAudioEngine() {
 
     if (powerBtn) {
       powerBtn.setAttribute('aria-pressed', String(powered));
-      powerBtn.textContent = powered ? 'Power: On' : 'Power: Off';
+      const powerLabelEl = document.getElementById('radio-power-label');
+      if (powerLabelEl) {
+        powerLabelEl.textContent = powered ? 'PWR · ON' : 'PWR · OFF';
+      } else {
+        powerBtn.textContent = powered ? 'PWR · ON' : 'PWR · OFF';
+      }
     }
 
     if (soundBtn) {
@@ -660,7 +664,7 @@ function createAudioEngine() {
       soundBtn.setAttribute('aria-pressed', String(powered));
     }
     if (soundText) {
-      soundText.textContent = powered ? `${formatted} FM` : 'Sound';
+      soundText.textContent = powered ? `${formatted} FM` : 'FM Off';
     }
 
     trackRows.forEach((row, idx) => {
@@ -695,7 +699,7 @@ function createAudioEngine() {
     syncUI();
   }
 
-  function animateToFrequency(targetFreq, durationMs = 460) {
+  function animateToFrequency(targetFreq, durationMs = 520) {
     cancelTween();
     const startFreq = currentFreq;
     const endFreq = clampFrequency(targetFreq);
@@ -706,7 +710,7 @@ function createAudioEngine() {
     const startTime = performance.now();
     const tick = (now) => {
       const t = Math.min(1, (now - startTime) / durationMs);
-      const ease = 1 - Math.pow(1 - t, 3);
+      const ease = 1 - Math.pow(1 - t, 4);
       setFrequency(startFreq + (endFreq - startFreq) * ease, { withDetent: true });
       if (t < 1) {
         tweenRaf = requestAnimationFrame(tick);
@@ -1035,6 +1039,10 @@ function initCustomSvgCursor() {
     ready = false;
   });
 
+  window.addEventListener('pointerdown', () => document.body.classList.add('cursor-pressed'), { passive: true });
+  window.addEventListener('pointerup', () => document.body.classList.remove('cursor-pressed'), { passive: true });
+  window.addEventListener('pointercancel', () => document.body.classList.remove('cursor-pressed'), { passive: true });
+
   document.querySelectorAll('a, button').forEach((el) => {
     el.addEventListener('pointerenter', () => document.body.classList.add('cursor-hover-link'));
     el.addEventListener('pointerleave', () => document.body.classList.remove('cursor-hover-link'));
@@ -1050,22 +1058,10 @@ function initCustomSvgCursor() {
     });
   });
 
-  document.querySelectorAll('.magnetic').forEach((el) => {
-    el.addEventListener('pointermove', (e) => {
-      const r = el.getBoundingClientRect();
-      const dx = (e.clientX - (r.left + r.width * 0.5)) * 0.16;
-      const dy = (e.clientY - (r.top + r.height * 0.5)) * 0.16;
-      el.style.transform = `translate3d(${dx.toFixed(1)}px, ${dy.toFixed(1)}px, 0)`;
-    });
-    el.addEventListener('pointerleave', () => {
-      el.style.transform = '';
-    });
-  });
-
   return function updateCursor() {
     if (!ready) return;
-    cx += (mx - cx) * 0.18;
-    cy += (my - cy) * 0.18;
+    cx += (mx - cx) * 0.15;
+    cy += (my - cy) * 0.15;
     wrap.style.transform = `translate3d(${cx.toFixed(2)}px, ${cy.toFixed(2)}px, 0)`;
   };
 }
@@ -1214,6 +1210,22 @@ function initExhibitionLightbox(lenisRef) {
     const idx = items.indexOf(activeEl);
     if (idx === -1 || !items.length) return;
     fill(items[(idx + delta + items.length) % items.length]);
+    if (gsap && !prefersReduced) {
+      const dir = delta >= 0 ? 1 : -1;
+      gsap.fromTo(
+        imgEl,
+        { opacity: 0.25, x: dir * 24, scale: 0.985 },
+        { opacity: 1, x: 0, scale: 1, duration: 0.42, ease: 'expo.out', overwrite: true }
+      );
+      const captionNodes = [titleEl, descEl, metaEl].filter(Boolean);
+      if (captionNodes.length) {
+        gsap.fromTo(
+          captionNodes,
+          { opacity: 0, y: 10 },
+          { opacity: 1, y: 0, duration: 0.36, stagger: 0.04, ease: 'expo.out', overwrite: true }
+        );
+      }
+    }
   }
 
   document.querySelectorAll('.work-figure').forEach((fig) => {
@@ -1278,40 +1290,15 @@ function initHeroSwitcher(heroStage) {
 
 function initCrtStudy() {
   const frame = document.getElementById('crt-sculpture-frame');
-  const btns = Array.from(document.querySelectorAll('.crt-mode-btn'));
-  const statusEl = document.getElementById('crt-study-state');
-  if (!frame) return;
-
-  let manualOverride = false;
-
-  const setWatched = (watched) => {
-    frame.classList.toggle('is-watched', watched);
-    btns.forEach((b) => {
-      const isMatch = (b.dataset.crtMode === 'watched') === watched;
-      b.classList.toggle('is-active', isMatch);
-      b.setAttribute('aria-pressed', String(isMatch));
-    });
-    if (statusEl) {
-      statusEl.textContent = watched ? 'Signal Observed — Watcher Present' : 'Idle Cathode — Carrier Standby';
-    }
-  };
-
-  btns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      manualOverride = true;
-      setWatched(btn.dataset.crtMode === 'watched');
-    });
-  });
-
+  if (frame) {
+    frame.classList.add('is-watched');
+  }
   return {
-    onScrollProgress(p) {
-      if (manualOverride) return;
-      setWatched(p > 0.42);
-    },
+    onScrollProgress() {},
   };
 }
 
-function initGalleryFilters(galleryOverlay) {
+function initGalleryFilters(galleryOverlay, fluidMotion, prefersReduced) {
   const tabs = Array.from(document.querySelectorAll('.filter-tab'));
   const galleryView = document.getElementById('view-gallery');
   if (!tabs.length || !galleryView) return;
@@ -1324,10 +1311,23 @@ function initGalleryFilters(galleryOverlay) {
         t.classList.toggle('is-active', active);
         t.setAttribute('aria-pressed', String(active));
       });
+      fluidMotion?.syncFilterIndicator(tab, false);
+
+      const visibleFigures = [];
       galleryView.querySelectorAll('.work-figure[data-category]').forEach((item) => {
         const match = filter === 'all' || item.dataset.category === filter;
         item.classList.toggle('is-hidden', !match);
+        if (match) visibleFigures.push(item);
       });
+
+      if (gsap && !prefersReduced && visibleFigures.length) {
+        gsap.fromTo(
+          visibleFigures,
+          { opacity: 0, y: 20 },
+          { opacity: 1, y: 0, duration: 0.52, stagger: 0.028, ease: 'expo.out', overwrite: true }
+        );
+      }
+
       requestAnimationFrame(() => {
         galleryOverlay.syncDomBounds();
         if (ScrollTrigger) ScrollTrigger.refresh();
@@ -1424,9 +1424,9 @@ function createRouteShutter(prefersReduced, glitchEngine) {
         window.setTimeout(() => {
           shutter.classList.remove('is-revealing');
           busy = false;
-        }, 360);
+        }, 480);
       });
-    }, 240);
+    }, 280);
   };
 }
 
@@ -1522,8 +1522,10 @@ function initPlayableGame(audioEngine, lenisRef, runShutter) {
       if (homeView?.hidden) {
         homeView.hidden = false;
         const galleryView = document.getElementById('view-gallery');
+        const aboutView = document.getElementById('view-about');
         const notFoundView = document.getElementById('view-not-found');
         if (galleryView) galleryView.hidden = true;
+        if (aboutView) aboutView.hidden = true;
         if (notFoundView) notFoundView.hidden = true;
       }
       if (!iframe) mountFrame();
@@ -1603,6 +1605,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const views = {
     home: document.getElementById('view-home'),
     gallery: document.getElementById('view-gallery'),
+    about: document.getElementById('view-about'),
     notFound: document.getElementById('view-not-found'),
   };
 
@@ -1610,17 +1613,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const glitchEngine = createChromaticGlitchEngine(prefersReduced);
 
-  // Cosmic Voyage HUD references
+  // Cosmic Voyage Stage (Pure Full-Bleed Cinema — Stage Controls live in Hamburger Drawer)
   const cosmicStageEl = document.getElementById('cosmic-stage');
-  const cosmicScaleEl = document.getElementById('cosmic-scale-readout');
-  const cosmicFreqEl = document.getElementById('cosmic-freq-readout');
-  const cosmicTitleEl = document.getElementById('cosmic-stage-title');
-  const cosmicSubEl = document.getElementById('cosmic-stage-sub');
-  const cosmicProgressFill = document.getElementById('cosmic-progress-fill');
   const cosmicEntryVeil = document.getElementById('cosmic-entry-veil');
   const cosmicStageBtns = Array.from(document.querySelectorAll('.cosmic-stage-btn'));
-  const cosmicHudDock = document.getElementById('cosmic-hud-dock');
-  const cosmicHudToggle = document.getElementById('cosmic-hud-toggle');
 
   let lastRenderedCosmicStageId = '';
   let prevCosmicProgress = 0;
@@ -1629,16 +1625,11 @@ document.addEventListener('DOMContentLoaded', () => {
   const cosmicStage = createCosmicVoyageStage(
     document.getElementById('cosmic-webgl-canvas'),
     (info) => {
-      if (cosmicScaleEl) cosmicScaleEl.textContent = info.scaleLabel;
-      if (cosmicProgressFill) cosmicProgressFill.style.width = `${Math.max(2, info.progress * 100).toFixed(1)}%`;
       if (cosmicEntryVeil) cosmicEntryVeil.style.opacity = info.entryFlash.toFixed(3);
 
       if (info.stageId !== lastRenderedCosmicStageId) {
         lastRenderedCosmicStageId = info.stageId;
         if (cosmicStageEl) cosmicStageEl.dataset.stage = info.stageId;
-        if (cosmicTitleEl) cosmicTitleEl.textContent = info.stageTitle;
-        if (cosmicSubEl) cosmicSubEl.textContent = info.stageSubtitle;
-        if (cosmicFreqEl) cosmicFreqEl.textContent = info.freqLabel;
         cosmicStageBtns.forEach((btn) => {
           const active = btn.dataset.cosmicStage === info.stageId;
           btn.classList.toggle('is-active', active);
@@ -1659,31 +1650,56 @@ document.addEventListener('DOMContentLoaded', () => {
     { passive: true }
   );
 
-  // Collapsible Zen HUD toggle on bottom dock (H shortcut too)
-  const toggleCosmicHud = () => {
-    if (!cosmicHudDock || !cosmicHudToggle) return;
-    const collapsed = cosmicHudDock.classList.toggle('is-collapsed');
-    cosmicStageEl?.classList.toggle('is-hud-hidden', collapsed);
-    cosmicHudToggle.setAttribute('aria-expanded', String(!collapsed));
-    cosmicHudToggle.textContent = collapsed ? '▴ Show HUD' : '▾ Hide HUD';
-  };
-  cosmicHudToggle?.addEventListener('click', toggleCosmicHud);
+  // Hamburger Archive Menu Drawer (All Hero Controls, Cosmic Stages & Site Navigation)
+  const menuToggleBtn = document.getElementById('menu-toggle');
+  const drawerEl = document.getElementById('archive-drawer');
+  const drawerBackdrop = document.getElementById('archive-drawer-backdrop');
+  const drawerCloseBtn = document.getElementById('drawer-close');
+  const lenisRef = { current: null };
 
-  window.addEventListener('keydown', (e) => {
-    if (e.key === 'h' || e.key === 'H') {
-      const tag = document.activeElement?.tagName;
-      if (tag === 'INPUT' || tag === 'TEXTAREA') return;
-      const rect = cosmicStageEl?.getBoundingClientRect();
-      if (rect && rect.top <= 40 && rect.bottom >= 200) {
-        toggleCosmicHud();
-      }
+  let drawerOpen = false;
+  function setDrawerOpen(nextOpen) {
+    drawerOpen = Boolean(nextOpen);
+    if (drawerEl) {
+      drawerEl.classList.toggle('is-open', drawerOpen);
+      drawerEl.setAttribute('aria-hidden', String(!drawerOpen));
     }
+    if (drawerBackdrop) {
+      drawerBackdrop.classList.toggle('is-open', drawerOpen);
+      drawerBackdrop.setAttribute('aria-hidden', String(!drawerOpen));
+    }
+    if (menuToggleBtn) {
+      menuToggleBtn.classList.toggle('is-open', drawerOpen);
+      menuToggleBtn.setAttribute('aria-expanded', String(drawerOpen));
+      menuToggleBtn.setAttribute('aria-label', drawerOpen ? 'Close archive menu' : 'Open archive menu');
+    }
+    document.body.classList.toggle('is-drawer-open', drawerOpen);
+    if (drawerOpen) {
+      lenisRef.current?.stop();
+    } else {
+      const theaterOpen = document.getElementById('game-stage-shell')?.classList.contains('is-theater');
+      const lightboxOpen = document.getElementById('lightbox')?.classList.contains('is-open');
+      if (!theaterOpen && !lightboxOpen) lenisRef.current?.start();
+    }
+  }
+
+  menuToggleBtn?.addEventListener('click', () => setDrawerOpen(!drawerOpen));
+  drawerCloseBtn?.addEventListener('click', () => setDrawerOpen(false));
+  drawerBackdrop?.addEventListener('click', () => setDrawerOpen(false));
+  document.querySelectorAll('[data-drawer-close], #drawer-play-btn').forEach((el) => {
+    el.addEventListener('click', () => setDrawerOpen(false));
+  });
+  window.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
   });
 
-  // Expose stage jump helper for dock tabs + ?stage= deep links
+  // Expose stage jump helper for Hamburger Drawer stage tabs + ?stage= deep links
   function jumpToCosmicStage(stageId, { immediate = false } = {}) {
     const targetP = getStageTargetProgress(stageId);
     glitchEngine.trigger(0.75, 190);
+    if (activeRoute !== 'home') {
+      showRoute('home', { pushPath: '/', animate: false });
+    }
     if (cosmicScrollTrigger) {
       const destY = cosmicScrollTrigger.start + (cosmicScrollTrigger.end - cosmicScrollTrigger.start) * targetP;
       if (immediate) {
@@ -1701,6 +1717,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   cosmicStageBtns.forEach((btn) => {
     btn.addEventListener('click', () => {
+      setDrawerOpen(false);
       jumpToCosmicStage(btn.dataset.cosmicStage);
     });
   });
@@ -1714,21 +1731,22 @@ document.addEventListener('DOMContentLoaded', () => {
   const galleryOverlay = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
   galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
 
+  const chromaticSliders = initChromaticRangeSliders({ prefersReduced });
+  const scrollRail = initChromaticScrollRail({ lenisRef, prefersReduced });
+  const fluidMotion = initFluidMotion({ prefersReduced });
+
   const reel = createSequenceReel({
     canvas: document.getElementById('sequence-canvas'),
-    titleEl: document.getElementById('sequence-reel-title'),
-    descEl: document.getElementById('sequence-reel-desc'),
-    counterEl: document.getElementById('sequence-frame-readout'),
     sliderEl: document.getElementById('sequence-slider'),
+    onFrameChange: () => chromaticSliders.syncById('sequence-slider', true),
   });
 
   const crtStudy = initCrtStudy();
   const audioEngine = createAudioEngine();
   const updateCursor = initCustomSvgCursor();
-  const lenisRef = { current: null };
   const runShutter = createRouteShutter(prefersReduced, glitchEngine);
   initExhibitionLightbox(lenisRef);
-  initGalleryFilters(galleryOverlay);
+  initGalleryFilters(galleryOverlay, fluidMotion, prefersReduced);
   initPlayableGame(audioEngine, lenisRef, runShutter);
 
   let currentScrollY = window.scrollY || 0;
@@ -1740,8 +1758,8 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     document.body.classList.toggle('is-scrolled', sy > 48);
 
-    // Highlight active section in top nav as user scrolls through acts
-    const spySections = ['cosmic-voyage', 'exhibition', 'sequence', 'sound'];
+    // Highlight active section inside the Archive Drawer as user scrolls through acts
+    const spySections = ['cosmic-voyage', 'hero', 'exhibition', 'sequence', 'crt-study', 'game', 'sound'];
     let activeSection = null;
     const probeY = window.innerHeight * 0.38;
     for (const id of spySections) {
@@ -1752,7 +1770,7 @@ document.addEventListener('DOMContentLoaded', () => {
         activeSection = id;
       }
     }
-    document.querySelectorAll('.site-nav-link').forEach((link) => {
+    document.querySelectorAll('.drawer-nav-link').forEach((link) => {
       link.classList.toggle('is-current', link.dataset.nav === activeSection);
     });
   }
@@ -1761,6 +1779,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const clean = (pathname || '/').replace(/\/+$/, '') || '/';
     if (clean === '/' || clean === '/index.html' || clean === '/game' || clean === '/play') return 'home';
     if (clean === '/gallery' || clean === '/gallery.html') return 'gallery';
+    if (clean === '/about' || clean === '/about.html') return 'about';
     return 'notFound';
   }
 
@@ -1778,11 +1797,13 @@ document.addEventListener('DOMContentLoaded', () => {
       document.title =
         route === 'gallery'
           ? 'Exhibition Gallery — SIHARU'
-          : route === 'notFound'
-            ? '404 — SIHARU'
-            : 'SIHARU — Another Sky Visual & Acoustic Archive';
+          : route === 'about'
+            ? 'About — Siharu Production'
+            : route === 'notFound'
+              ? '404 — SIHARU'
+              : 'SIHARU — Another Sky Visual & Acoustic Archive';
 
-      document.querySelectorAll('.site-nav-link').forEach((link) => {
+      document.querySelectorAll('.drawer-nav-link').forEach((link) => {
         link.classList.toggle('is-current', link.dataset.nav === route);
       });
 
@@ -1793,18 +1814,69 @@ document.addEventListener('DOMContentLoaded', () => {
           if (route !== 'home') m.dataset.revealProgress = '1';
         });
         if (gsap) {
-          gsap.set(activeEl.querySelectorAll('.work-figure, .work-media'), {
-            opacity: 1,
-            y: 0,
-            clearProps: 'clipPath',
-          });
+          const workTargets = activeEl.querySelectorAll('.work-figure, .work-media');
+          if (workTargets.length) {
+            gsap.set(workTargets, {
+              opacity: 1,
+              y: 0,
+              clearProps: 'clipPath',
+            });
+          }
           if (route === 'gallery' && !prefersReduced) {
             const galleryUnits = activeEl.querySelectorAll('.gallery-title .split-unit');
             if (galleryUnits.length) {
               gsap.fromTo(
                 galleryUnits,
                 { yPercent: 105, opacity: 0 },
-                { yPercent: 0, opacity: 1, duration: 0.72, stagger: 0.04, ease: 'expo.out' }
+                { yPercent: 0, opacity: 1, duration: 0.78, stagger: 0.04, ease: 'expo.out' }
+              );
+            }
+          }
+          if (route === 'about') {
+            const aboutUnits = activeEl.querySelectorAll('.about-title .split-unit');
+            const aboutDossier = activeEl.querySelector('#about-dossier');
+            const aboutCopyNodes = activeEl.querySelectorAll('.about-manifesto, .about-body, .about-colophon-meta');
+            const aboutWorkItems = activeEl.querySelectorAll('.about-work-item');
+
+            if (!prefersReduced && aboutUnits.length) {
+              gsap.fromTo(
+                aboutUnits,
+                { yPercent: 105, opacity: 0 },
+                { yPercent: 0, opacity: 1, duration: 0.78, stagger: 0.045, ease: 'expo.out' }
+              );
+            } else if (aboutUnits.length) {
+              gsap.set(aboutUnits, { yPercent: 0, opacity: 1 });
+            }
+
+            if (aboutCopyNodes.length) {
+              if (!prefersReduced) {
+                gsap.fromTo(
+                  aboutCopyNodes,
+                  { opacity: 0, y: 16 },
+                  { opacity: 1, y: 0, duration: 0.68, stagger: 0.07, delay: 0.08, ease: 'expo.out' }
+                );
+              } else {
+                gsap.set(aboutCopyNodes, { opacity: 1, y: 0 });
+              }
+            }
+
+            if (aboutDossier) {
+              if (!prefersReduced) {
+                gsap.fromTo(
+                  aboutDossier,
+                  { opacity: 0, y: 10 },
+                  { opacity: 1, y: 0, duration: 0.46, ease: 'expo.out' }
+                );
+              } else {
+                gsap.set(aboutDossier, { opacity: 1, y: 0 });
+              }
+            }
+
+            if (aboutWorkItems.length && !prefersReduced) {
+              gsap.fromTo(
+                aboutWorkItems,
+                { opacity: 0 },
+                { opacity: 1, duration: 0.42, stagger: 0.06, delay: 0.06, ease: 'power2.out' }
               );
             }
           }
@@ -1814,7 +1886,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (scrollTarget) {
         const targetEl = document.querySelector(scrollTarget);
         if (targetEl) {
-          if (lenisRef.current) lenisRef.current.scrollTo(targetEl, { offset: -64, duration: 0.9 });
+          if (lenisRef.current) lenisRef.current.scrollTo(targetEl, { offset: -64, duration: 0.95 });
           else targetEl.scrollIntoView({ behavior: 'smooth' });
         }
       } else {
@@ -1825,14 +1897,28 @@ document.addEventListener('DOMContentLoaded', () => {
 
       updateHeaderState(window.scrollY || 0);
       requestAnimationFrame(() => {
+        if (route === 'home') {
+          cosmicStage.resize?.();
+          heroStage.resize?.();
+          reel.resize?.();
+        }
         audioEngine.resizeWave();
         galleryOverlay.syncDomBounds();
+        if (route === 'gallery') {
+          fluidMotion.syncFilterIndicator(null, true);
+        }
         if (ScrollTrigger) ScrollTrigger.refresh();
+        scrollRail.refresh();
       });
     };
 
     if (animate && route !== activeRoute) {
-      const label = route === 'gallery' ? 'EXHIBITION' : 'ANOTHER SKY';
+      const label =
+        route === 'gallery'
+          ? 'EXHIBITION'
+          : route === 'about'
+            ? 'SIHARU PRODUCTION'
+            : 'ANOTHER SKY';
       runShutter(label, commit);
     } else {
       commit();
@@ -1846,7 +1932,12 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
       e.preventDefault();
       const targetRoute = routeLink.dataset.route;
-      const nextUrl = targetRoute === 'gallery' ? '/gallery' : '/';
+      const nextUrl =
+        targetRoute === 'gallery'
+          ? '/gallery'
+          : targetRoute === 'about'
+            ? '/about'
+            : '/';
       showRoute(targetRoute, { pushPath: nextUrl, animate: true });
       return;
     }
@@ -1882,15 +1973,16 @@ document.addEventListener('DOMContentLoaded', () => {
   // Single-clock integration: Lenis + GSAP ScrollTrigger + Three.js share ONE ticker
   if (!prefersReduced) {
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.075,
       smoothWheel: true,
-      wheelMultiplier: 0.95,
+      wheelMultiplier: 0.92,
     });
     lenisRef.current = lenis;
 
     lenis.on('scroll', (e) => {
       currentScrollY = e.scroll ?? window.scrollY;
       updateHeaderState(currentScrollY);
+      scrollRail.sync(currentScrollY);
       if (ScrollTrigger) ScrollTrigger.update();
     });
   } else {
@@ -1899,6 +1991,7 @@ document.addEventListener('DOMContentLoaded', () => {
       () => {
         currentScrollY = window.scrollY || 0;
         updateHeaderState(currentScrollY);
+        scrollRail.sync(currentScrollY);
       },
       { passive: true }
     );
@@ -1924,6 +2017,7 @@ document.addEventListener('DOMContentLoaded', () => {
       cosmicStage.renderTick(dt);
       heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
       heroStage.renderTick(dt);
+      reel.renderTick?.(dt);
     }
 
     galleryOverlay.setParams({ scrollY: currentScrollY });
@@ -2068,11 +2162,26 @@ document.addEventListener('DOMContentLoaded', () => {
           {
             opacity: 1,
             y: 0,
-            duration: 0.8,
+            duration: 0.85,
             ease: 'expo.out',
             scrollTrigger: { trigger: radioChassisEl, start: 'top 90%', once: true },
           }
         );
+        const presetRows = radioChassisEl.querySelectorAll('.track-row');
+        if (presetRows.length) {
+          gsap.fromTo(
+            presetRows,
+            { opacity: 0, y: 12 },
+            {
+              opacity: 1,
+              y: 0,
+              duration: 0.56,
+              stagger: 0.06,
+              ease: 'expo.out',
+              scrollTrigger: { trigger: radioChassisEl, start: 'top 86%', once: true },
+            }
+          );
+        }
       }
 
       // Bind bespoke individual reveal per artwork figure on homepage & WebGL revealProgress sync
@@ -2116,6 +2225,7 @@ document.addEventListener('DOMContentLoaded', () => {
           onUpdate: (self) => {
             if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress)) {
               glitchEngine.trigger(0.88, 230);
+              scrollRail.triggerGlitch(0.9, 230);
             }
             prevCosmicProgress = self.progress;
             cosmicStage.setProgress(self.progress);
@@ -2145,8 +2255,12 @@ document.addEventListener('DOMContentLoaded', () => {
         });
       }
 
-      ScrollTrigger.addEventListener('refresh', () => galleryOverlay.syncDomBounds());
+      ScrollTrigger.addEventListener('refresh', () => {
+        galleryOverlay.syncDomBounds();
+        scrollRail.refresh();
+      });
       ScrollTrigger.refresh();
+      scrollRail.refresh();
 
       // Deep-link support (?stage=cygnus|warp|sol|earth)
       const stageParam = new URLSearchParams(window.location.search).get('stage');
@@ -2166,11 +2280,19 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
-  // Expose controlled test hook for direct cosmic stage scrubbing without affecting UI
+  // Expose controlled test hook for direct cosmic stage, demoscene & slider verification
   window.__siharuCosmic = {
     setStage: (id) => jumpToCosmicStage(id, { immediate: true }),
     setProgress: (p) => cosmicStage.setProgress(p, { immediate: true }),
-    triggerGlitch: () => glitchEngine.trigger(0.9, 260),
+    setReelFrame: (f) => reel.setFrame?.(f),
+    triggerGlitch: () => {
+      glitchEngine.trigger(0.9, 260);
+      scrollRail.triggerGlitch(0.9, 280);
+    },
+    triggerSliderGlitch: () => {
+      chromaticSliders.glitchAll(0.88, 380);
+      scrollRail.triggerGlitch(0.88, 380);
+    },
     getInfo: () => cosmicStage.getStageInfo(),
   };
 
@@ -2178,5 +2300,6 @@ document.addEventListener('DOMContentLoaded', () => {
     galleryOverlay.syncDomBounds();
     updateHeaderState(window.scrollY || 0);
     if (ScrollTrigger) ScrollTrigger.refresh();
+    scrollRail.refresh();
   });
 });

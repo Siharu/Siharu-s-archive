@@ -13,7 +13,7 @@ const INDEX_HTML = path.join(__dirname, 'index.html');
 app.use((req, res, next) => {
   if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/vendor/')) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/' || req.path === '/gallery' || req.path === '/game' || req.path === '/play') {
+  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/' || req.path === '/gallery' || req.path === '/about' || req.path === '/game' || req.path === '/play') {
     res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   }
   next();
@@ -48,7 +48,7 @@ app.use(express.static(__dirname, {
 }));
 
 // Unified SPA routes rendered from single index.html
-app.get(['/', '/gallery', '/gallery.html', '/game', '/play'], (_req, res) => {
+app.get(['/', '/gallery', '/gallery.html', '/about', '/about.html', '/game', '/play'], (_req, res) => {
   res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   res.sendFile(INDEX_HTML);
 });

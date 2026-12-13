@@ -15,7 +15,7 @@
   <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=11">
+  <link rel="stylesheet" href="/lusion.css?v=19">
 
   <script type="importmap">
     {
@@ -53,103 +53,135 @@
     <div class="glitch-scanline"></div>
   </div>
 
-  <!-- Strict 3-Zone Persistent Header (Shared Across All Views) -->
+  <!-- Custom Chromatic Digital Glitch Viewport Scroll Rail (Replaces Default Browser Scrollbar) -->
+  <div
+    id="chromatic-scroll-rail"
+    class="chromatic-scroll-rail"
+    role="slider"
+    tabindex="0"
+    aria-label="Page scroll position"
+    aria-orientation="vertical"
+    aria-valuemin="0"
+    aria-valuemax="100"
+    aria-valuenow="0"
+    data-testid="chromatic-scroll-rail"
+  >
+    <div id="scroll-rail-track" class="scroll-rail-track" aria-hidden="true">
+      <div id="scroll-rail-ticks" class="scroll-rail-ticks"></div>
+      <div class="scroll-rail-groove">
+        <div id="scroll-rail-fill" class="scroll-rail-fill"></div>
+      </div>
+      <div id="scroll-rail-thumb" class="scroll-rail-thumb">
+        <span class="scroll-thumb-ghost scroll-thumb-ghost--r"></span>
+        <span class="scroll-thumb-ghost scroll-thumb-ghost--c"></span>
+        <span class="scroll-thumb-body">
+          <span class="scroll-thumb-grip"></span>
+          <span class="scroll-thumb-core"></span>
+          <span class="scroll-thumb-grip"></span>
+        </span>
+        <span class="scroll-thumb-tear"></span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Minimal Obsidian Top Bar (Brand + Hardware FM Switch + Hamburger Menu) -->
   <header class="site-header">
     <div class="site-header-inner">
       <a href="/" class="brand-mark" data-route="home">SIHARU</a>
 
-      <nav class="site-nav" aria-label="Primary">
-        <a href="#cosmic-voyage" class="site-nav-link" data-nav="cosmic-voyage">Cosmos</a>
-        <a href="#exhibition" class="site-nav-link" data-nav="exhibition">Plates</a>
-        <a href="#sequence" class="site-nav-link" data-nav="sequence">Sequence</a>
-        <a href="#sound" class="site-nav-link" data-nav="sound">Radio</a>
-        <a href="/gallery" class="site-nav-link" data-route="gallery" data-nav="gallery">Gallery</a>
-      </nav>
-
       <div class="header-actions">
-        <button id="header-play-btn" class="header-play-btn magnetic" type="button" data-play-game="theater">
-          <span aria-hidden="true">▶</span>
-          <span>Play</span>
-        </button>
-
         <button id="sound-toggle" class="sound-btn magnetic" type="button" aria-pressed="false">
+          <span class="sound-hw-led" aria-hidden="true"></span>
           <span class="sound-bars" aria-hidden="true">
             <span class="sound-bar"></span>
             <span class="sound-bar"></span>
             <span class="sound-bar"></span>
           </span>
-          <span id="sound-label">Sound</span>
+          <span id="sound-label" class="tabular">FM Off</span>
+        </button>
+
+        <button
+          id="menu-toggle"
+          class="menu-btn magnetic"
+          type="button"
+          aria-expanded="false"
+          aria-controls="archive-drawer"
+          aria-label="Open archive menu"
+        >
+          <span class="menu-bars" aria-hidden="true">
+            <span></span>
+            <span></span>
+            <span></span>
+          </span>
+          <span class="menu-btn-label tabular">Menu</span>
         </button>
       </div>
     </div>
   </header>
 
+  <!-- Slide-Over Obsidian Archive Hamburger Menu (All Hero Controls, Navigation & Stages) -->
+  <div id="archive-drawer-backdrop" class="archive-drawer-backdrop" aria-hidden="true"></div>
+  <aside
+    id="archive-drawer"
+    class="archive-drawer"
+    role="dialog"
+    aria-modal="true"
+    aria-label="Archive navigation and controls"
+    aria-hidden="true"
+  >
+    <div class="drawer-header">
+      <span class="drawer-brand">SIHARU · Another Sky</span>
+      <button id="drawer-close" class="drawer-close-btn tabular" type="button" aria-label="Close menu">
+        Close ✕
+      </button>
+    </div>
+
+    <div class="drawer-body" data-lenis-prevent>
+      <!-- Hero Primary Chapter Action -->
+      <div class="drawer-block">
+        <p class="drawer-block-label tabular">Interactive Chapter</p>
+        <p class="drawer-hero-summary">
+          Eighteen still plates, a 120-frame optical sequence, four radio broadcasts, and a playable chapter inside one room.
+        </p>
+        <div class="drawer-hero-actions">
+          <button id="drawer-play-btn" type="button" class="hero-play-btn drawer-play-btn" data-play-game="theater">
+            <span>Play A Different Sky</span>
+            <span aria-hidden="true">→</span>
+          </button>
+          <a href="#exhibition" class="drawer-secondary-link" data-drawer-close>Explore Plates</a>
+        </div>
+      </div>
+
+      <!-- Primary Archive Navigation -->
+      <div class="drawer-block">
+        <p class="drawer-block-label tabular">Archive</p>
+        <nav class="drawer-nav" aria-label="Archive sections">
+          <a href="#cosmic-voyage" class="drawer-nav-link" data-nav="cosmic-voyage" data-drawer-close>Cosmos</a>
+          <a href="#hero" class="drawer-nav-link" data-nav="hero" data-drawer-close>Another Sky</a>
+          <a href="#exhibition" class="drawer-nav-link" data-nav="exhibition" data-drawer-close>Selected Plates</a>
+          <a href="#sequence" class="drawer-nav-link" data-nav="sequence" data-drawer-close>Optical Sequence</a>
+          <a href="#crt-study" class="drawer-nav-link" data-nav="crt-study" data-drawer-close>WNCORE Cathode Study</a>
+          <a href="#game" class="drawer-nav-link" data-nav="game" data-drawer-close>A Different Sky</a>
+          <a href="#sound" class="drawer-nav-link" data-nav="sound" data-drawer-close>FM Receiver</a>
+          <a href="/about" class="drawer-nav-link" data-route="about" data-nav="about" data-drawer-close>About</a>
+          <a href="/gallery" class="drawer-nav-link" data-route="gallery" data-nav="gallery" data-drawer-close>Full Exhibition</a>
+        </nav>
+      </div>
+    </div>
+  </aside>
+
   <main class="site-shell" id="top">
     <!-- ═══ VIEW 1: OVERVIEW (HOME) ═══ -->
     <div id="view-home" class="spa-view">
-      <!-- ACT 0: POWERS-OF-TEN 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH) -->
+      <!-- ACT 0: PURE FULL-BLEED 3D COSMIC DESCENT (CYGNUS -> SOL -> EARTH · ZERO HUD) -->
       <section id="cosmic-voyage" class="cosmic-voyage-act" aria-label="Powers of Ten Cosmic Descent">
         <div id="cosmic-stage" class="cosmic-stage" data-stage="cygnus">
           <canvas id="cosmic-webgl-canvas" class="cosmic-webgl-canvas" data-testid="cosmic-canvas"></canvas>
           <div id="cosmic-entry-veil" class="cosmic-entry-veil" aria-hidden="true"></div>
-
-          <!-- Top-Left Minimal Scale & Sector Telemetry (Zero Center Obstruction) -->
-          <div class="cosmic-corner-hud" id="cosmic-corner-hud">
-            <div class="cosmic-scale-line tabular">
-              <span id="cosmic-scale-readout" class="cosmic-scale-readout">10¹⁹ m</span>
-              <span aria-hidden="true">·</span>
-              <span id="cosmic-freq-readout" class="cosmic-freq-readout">1420.4 MHz · H-I Line</span>
-            </div>
-            <h2 id="cosmic-stage-title" class="cosmic-stage-title">Cygnus Constellation</h2>
-            <p id="cosmic-stage-sub" class="cosmic-stage-sub">Northern Cross · Cygnus X-1 Radio Beacon</p>
-          </div>
-
-          <!-- Unified Collapsible Bottom Control Dock -->
-          <div id="cosmic-hud-dock" class="cosmic-hud-dock">
-            <button
-              id="cosmic-hud-toggle"
-              class="cosmic-hud-toggle tabular"
-              type="button"
-              aria-expanded="true"
-              aria-controls="cosmic-dock-body"
-            >
-              ▾ Hide HUD
-            </button>
-
-            <div id="cosmic-dock-body" class="cosmic-dock-body">
-              <div class="cosmic-progress-track" aria-hidden="true">
-                <div id="cosmic-progress-fill" class="cosmic-progress-fill"></div>
-              </div>
-
-              <div class="cosmic-dock-row">
-                <div class="cosmic-stage-tabs" role="group" aria-label="Cosmic descent stages">
-                  <button type="button" class="cosmic-stage-btn is-active" data-cosmic-stage="cygnus" aria-pressed="true">
-                    <span class="tabular">01</span> Cygnus
-                  </button>
-                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="warp" aria-pressed="false">
-                    <span class="tabular">02</span> Transit
-                  </button>
-                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="sol" aria-pressed="false">
-                    <span class="tabular">03</span> Sol System
-                  </button>
-                  <button type="button" class="cosmic-stage-btn" data-cosmic-stage="earth" aria-pressed="false">
-                    <span class="tabular">04</span> Earth
-                  </button>
-                </div>
-
-                <div class="cosmic-dock-actions">
-                  <span class="cosmic-scroll-cue tabular">Scroll to zoom</span>
-                  <a id="cosmic-skip-btn" href="#hero" class="cosmic-skip-btn">
-                    Enter Archive ↓
-                  </a>
-                </div>
-              </div>
-            </div>
-          </div>
         </div>
       </section>
 
-      <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO -->
+      <!-- ACT I: FULL-BLEED CINEMATIC ARTWORK HERO (CLEAN GALLERY VIEW) -->
       <section id="hero" class="hero-stage" aria-label="Featured Artwork">
         <div class="hero-media-layer">
           <img
@@ -171,25 +203,9 @@
           <div class="hero-vignette" aria-hidden="true"></div>
         </div>
 
-        <div class="wrap hero-content">
-          <div class="hero-bottom-grid">
-            <div>
-              <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
-              <h1 class="hero-title" data-split>ANOTHER SKY</h1>
-              <p class="hero-sub">
-                Eighteen still plates, a 120-frame optical sequence, four tape recordings, and a playable chapter inside one room.
-              </p>
-              <div class="hero-actions">
-                <button id="hero-play-btn" type="button" class="hero-play-btn magnetic" data-play-game="theater">
-                  <span>Play A Different Sky</span>
-                  <span aria-hidden="true">→</span>
-                </button>
-                <a href="#exhibition" class="hero-secondary-link">Explore Plates</a>
-              </div>
-            </div>
-
-            <div id="hero-plate-switcher" class="hero-plate-switcher" role="group" aria-label="Switch featured plate"></div>
-          </div>
+        <div class="wrap hero-content hero-content-minimal">
+          <p class="hero-kicker tabular">SIHARU · Visual &amp; Acoustic Archive</p>
+          <h1 class="hero-title" data-split>ANOTHER SKY</h1>
         </div>
       </section>
 
@@ -198,7 +214,7 @@
         <div class="wrap">
           <div class="section-header-row">
             <div>
-              <p class="section-index tabular">01 / Selected Plates</p>
+              <p class="section-index tabular">Selected Plates</p>
               <h2 class="section-heading" data-split data-scroll-reveal>Horizon Studies &amp; Night Skies</h2>
             </div>
             <p class="section-lead">
@@ -209,7 +225,7 @@
           <div id="home-exhibition-grid" class="exhibition-grid"></div>
 
           <div class="exhibition-cta-row">
-            <span class="work-meta tabular">Showing 06 of 18 Plates</span>
+            <span class="work-meta tabular">6 of 18 Plates</span>
             <a href="/gallery" class="editorial-link magnetic" data-route="gallery">
               <span>View Full Exhibition</span>
               <span aria-hidden="true">→</span>
@@ -224,36 +240,49 @@
           <div class="wrap sequence-stage-wrap">
             <div class="sequence-head">
               <h2 class="sequence-title" data-split data-scroll-reveal>Optical Sequence</h2>
-              <span class="work-meta tabular">02 / 120-Frame Reel</span>
+              <span class="work-meta tabular">120-Frame Reel</span>
             </div>
 
             <div class="sequence-canvas-shell" data-cursor="Scrub">
-              <img
-                class="sequence-fallback-img"
-                src="/images/Dawning%20sunset.png"
-                alt="Dawning Sunset — optical archive plate"
-                referrerpolicy="no-referrer"
-              >
-              <canvas id="sequence-canvas" class="sequence-canvas" aria-hidden="true"></canvas>
-              <div class="sequence-overlay">
-                <div>
-                  <h3 id="sequence-reel-title" class="sequence-reel-title">01. Last Tower</h3>
-                  <p id="sequence-reel-desc" class="sequence-reel-desc">Scroll or drag the timeline below to step through the archive reel.</p>
-                </div>
-                <span id="sequence-frame-readout" class="sequence-frame-readout tabular">001 / 120</span>
-              </div>
+              <canvas id="sequence-canvas" class="sequence-canvas" data-testid="demoscene-canvas" aria-label="Cryptic geometric optical sequence"></canvas>
             </div>
 
             <div class="sequence-controls">
-              <input
-                id="sequence-slider"
-                class="sequence-slider"
-                type="range"
-                min="0"
-                max="119"
-                value="0"
-                aria-label="Scrub optical sequence frame"
+              <div
+                class="glitch-slider glitch-slider--sequence"
+                data-glitch-slider
+                data-ticks="25"
+                data-testid="sequence-glitch-slider"
               >
+                <div class="glitch-slider-track" aria-hidden="true">
+                  <div class="glitch-slider-ticks"></div>
+                  <div class="glitch-slider-rail">
+                    <div class="glitch-slider-fill">
+                      <span class="glitch-fill-ghost glitch-fill-ghost--r"></span>
+                      <span class="glitch-fill-ghost glitch-fill-ghost--c"></span>
+                    </div>
+                  </div>
+                  <div class="glitch-slider-thumb">
+                    <span class="glitch-thumb-ghost glitch-thumb-ghost--r"></span>
+                    <span class="glitch-thumb-ghost glitch-thumb-ghost--c"></span>
+                    <span class="glitch-thumb-body">
+                      <span class="glitch-thumb-notch"></span>
+                      <span class="glitch-thumb-core"></span>
+                      <span class="glitch-thumb-notch"></span>
+                    </span>
+                    <span class="glitch-thumb-tear"></span>
+                  </div>
+                </div>
+                <input
+                  id="sequence-slider"
+                  class="glitch-slider-native"
+                  type="range"
+                  min="0"
+                  max="119"
+                  value="0"
+                  aria-label="Scrub optical sequence frame"
+                >
+              </div>
             </div>
           </div>
         </div>
@@ -264,24 +293,14 @@
         <div class="wrap">
           <div class="crt-grid">
             <div class="crt-copy-col">
-              <p class="section-index tabular">03 / Signal Object</p>
+              <p class="section-index tabular">Signal Object</p>
               <h2 class="section-heading" data-split data-scroll-reveal>WNCORE Cathode Study</h2>
               <p class="section-lead">
-                A weathered console receiver tuned to a warped crimson grid. Scroll further—or toggle below—to reveal the silhouette kneeling before the tube.
+                A weathered console receiver tuned to a warped crimson grid—its quiet phosphor glow illuminating the lone silhouette kneeling before the tube.
               </p>
-
-              <div class="crt-state-toggle" role="group" aria-label="Toggle cathode receiver state">
-                <button type="button" class="crt-mode-btn is-active" data-crt-mode="idle" aria-pressed="true">Idle Set</button>
-                <button type="button" class="crt-mode-btn" data-crt-mode="watched" aria-pressed="false">Someone Watching</button>
-              </div>
-
-              <div class="crt-meta-strip">
-                <span id="crt-study-state">Idle Cathode — Carrier Standby</span>
-                <span class="tabular">WNCORE / ARCHIVES_REACHED</span>
-              </div>
             </div>
 
-            <div id="crt-sculpture-frame" class="crt-sculpture-frame">
+            <div id="crt-sculpture-frame" class="crt-sculpture-frame is-watched">
               <img
                 class="crt-layer"
                 src="/images/Retrotv.png"
@@ -306,7 +325,7 @@
         <div class="wrap game-wrap">
           <div class="game-head-bar">
             <div>
-              <p class="section-index tabular">04 / Interactive Chapter</p>
+              <p class="section-index tabular">Interactive Chapter</p>
               <h2 id="game-heading" class="game-section-heading" data-split data-scroll-reveal>A Different Sky</h2>
             </div>
             <p class="game-head-note">
@@ -362,7 +381,7 @@
         <div class="wrap">
           <div class="radio-head-bar">
             <div>
-              <p class="finale-kicker tabular">05 / Acoustic Archive</p>
+              <p class="finale-kicker tabular">Acoustic Archive</p>
               <h2 class="finale-heading" data-split data-scroll-reveal>FM Receiver</h2>
             </div>
             <p class="radio-head-note">
@@ -472,44 +491,74 @@
 
                 <p class="radio-knob-caption tabular">Drag knob to spin · Scroll or Arrow keys to fine-tune</p>
 
-                <div class="radio-controls-row">
+                <div class="radio-controls-row" role="group" aria-label="Receiver power and seek controls">
                   <button
                     id="radio-power-btn"
                     type="button"
-                    class="radio-ctrl-btn radio-power-btn"
+                    class="radio-hw-switch radio-power-btn"
                     aria-pressed="false"
                   >
-                    Power On
+                    <span class="hw-switch-led" aria-hidden="true"></span>
+                    <span class="hw-switch-stack">
+                      <span class="hw-switch-kicker tabular">Mains</span>
+                      <span id="radio-power-label" class="hw-switch-label tabular">PWR · OFF</span>
+                    </span>
                   </button>
                   <button
                     id="radio-seek-prev"
                     type="button"
-                    class="radio-ctrl-btn"
+                    class="radio-hw-switch radio-seek-btn"
                     aria-label="Seek previous station"
                   >
-                    ◀ Seek
+                    <span class="hw-seek-chevron" aria-hidden="true">◂</span>
+                    <span class="hw-switch-label tabular">Seek</span>
                   </button>
                   <button
                     id="radio-seek-next"
                     type="button"
-                    class="radio-ctrl-btn"
+                    class="radio-hw-switch radio-seek-btn"
                     aria-label="Seek next station"
                   >
-                    Seek ▶
+                    <span class="hw-switch-label tabular">Seek</span>
+                    <span class="hw-seek-chevron" aria-hidden="true">▸</span>
                   </button>
                 </div>
 
                 <div class="radio-volume-row">
                   <label for="radio-volume" class="radio-vol-label tabular">Vol</label>
-                  <input
-                    id="radio-volume"
-                    class="radio-volume-slider"
-                    type="range"
-                    min="0"
-                    max="100"
-                    value="65"
-                    aria-label="Radio volume"
+                  <div
+                    class="glitch-slider glitch-slider--compact"
+                    data-glitch-slider
+                    data-ticks="13"
+                    data-testid="volume-glitch-slider"
                   >
+                    <div class="glitch-slider-track" aria-hidden="true">
+                      <div class="glitch-slider-ticks"></div>
+                      <div class="glitch-slider-rail">
+                        <div class="glitch-slider-fill">
+                          <span class="glitch-fill-ghost glitch-fill-ghost--r"></span>
+                          <span class="glitch-fill-ghost glitch-fill-ghost--c"></span>
+                        </div>
+                      </div>
+                      <div class="glitch-slider-thumb">
+                        <span class="glitch-thumb-ghost glitch-thumb-ghost--r"></span>
+                        <span class="glitch-thumb-ghost glitch-thumb-ghost--c"></span>
+                        <span class="glitch-thumb-body">
+                          <span class="glitch-thumb-core"></span>
+                        </span>
+                        <span class="glitch-thumb-tear"></span>
+                      </div>
+                    </div>
+                    <input
+                      id="radio-volume"
+                      class="glitch-slider-native"
+                      type="range"
+                      min="0"
+                      max="100"
+                      value="65"
+                      aria-label="Radio volume"
+                    >
+                  </div>
                   <span id="radio-vol-readout" class="radio-vol-readout tabular">65%</span>
                 </div>
               </div>
@@ -517,13 +566,14 @@
           </div>
 
           <footer class="site-footer">
-            <span>SIHARU — Visual &amp; Acoustic Archive</span>
+            <span>SIHARU Production — Cygnus Project Archive</span>
             <nav class="footer-nav" aria-label="Footer">
               <a href="#top">Top</a>
               <a href="#exhibition">Plates</a>
               <a href="#sequence">Sequence</a>
               <a href="#crt-study">Signal</a>
               <a href="#game">Game</a>
+              <a href="/about" data-route="about">About</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
             </nav>
           </footer>
@@ -539,6 +589,7 @@
           <h1 class="gallery-title" data-split>Visual Exhibition</h1>
 
           <div class="filter-bar" role="group" aria-label="Filter exhibition plates">
+            <span id="filter-indicator" class="filter-indicator" aria-hidden="true"></span>
             <button type="button" class="filter-tab is-active" data-filter="all" aria-pressed="true">All</button>
             <button type="button" class="filter-tab" data-filter="atmosphere" aria-pressed="false">Landscapes</button>
             <button type="button" class="filter-tab" data-filter="signals" aria-pressed="false">Signals</button>
@@ -555,7 +606,88 @@
             <span>SIHARU — Complete Visual Exhibition</span>
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Return Home</a>
+              <a href="/about" data-route="about">About</a>
               <a href="#top">Back to Top</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 3: ABOUT — SIHARU PRODUCTION & THE CYGNUS PROJECT ═══ -->
+    <div id="view-about" class="spa-view" hidden>
+      <section id="about" class="about-section about-page" aria-labelledby="about-heading">
+        <div class="wrap about-page-wrap">
+          <div class="about-top-bar">
+            <a href="/" class="about-back-link tabular" data-route="home">
+              <span aria-hidden="true">←</span>
+              <span>Return to Archive</span>
+            </a>
+          </div>
+
+          <div class="about-grid">
+            <div class="about-statement-col">
+              <p class="section-index tabular">About · Solo Studio</p>
+              <h1 id="about-heading" class="about-title" data-split>Siharu Production</h1>
+              <p class="about-manifesto">
+                An independent solo developer building the Cygnus Project—weaving playable worlds, long-form fiction, still plates, and nocturnal sound into one connected universe.
+              </p>
+              <p class="about-body">
+                Every environment, line of story, shader, and acoustic signal in this archive is crafted solo—tracing solitary horizons, forgotten relay towers, and quiet transmissions drifting beneath an unfamiliar sky.
+              </p>
+              <div class="about-colophon-meta tabular">
+                <span>Solo Developer</span>
+                <span aria-hidden="true">·</span>
+                <span>Cygnus Project</span>
+                <span aria-hidden="true">·</span>
+                <span>Visuals, Code, Writing &amp; Sound</span>
+              </div>
+            </div>
+
+            <div id="about-dossier" class="about-dossier">
+              <div class="about-dossier-header">
+                <span class="about-dossier-kicker tabular">Cygnus Project · Active Works</span>
+              </div>
+
+              <article class="about-work-item">
+                <div class="about-work-top">
+                  <h2 class="about-work-title">A Different Sky</h2>
+                  <span class="about-work-medium tabular">Interactive Game</span>
+                </div>
+                <p class="about-work-desc">
+                  The playable chapter of the Cygnus Project—an atmospheric indie game built to be experienced directly in the browser, exploring signal ruins and quiet open horizons.
+                </p>
+                <div class="about-work-actions">
+                  <button type="button" class="about-action-btn" data-play-game="theater">
+                    <span>Play Chapter</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </article>
+
+              <article class="about-work-item">
+                <div class="about-work-top">
+                  <h2 class="about-work-title">Another Sky</h2>
+                  <span class="about-work-medium tabular">Novel</span>
+                </div>
+                <p class="about-work-desc">
+                  The companion novel unfolding alongside the Cygnus Project—expanding the characters, memory fragments, and nocturnal landscapes glimpsed across the visual plates and radio archive.
+                </p>
+                <div class="about-work-actions">
+                  <a href="/gallery" class="about-action-link" data-route="gallery">
+                    <span>Inspect Visual Plates</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <footer class="site-footer">
+            <span>SIHARU Production — Cygnus Project Archive</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="/" data-route="home">Home</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
             </nav>
           </footer>
         </div>
@@ -609,6 +741,6 @@
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=11"></script>
+  <script type="module" src="/studio-engine.js?v=20"></script>
 </body>
 </html>

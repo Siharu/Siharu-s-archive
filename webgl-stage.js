@@ -242,14 +242,41 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   };
   window.addEventListener('pointermove', onPointerMove, { passive: true });
 
-  const resize = () => {
+  let lastBufW = 0;
+  let lastBufH = 0;
+  const ensureSize = (force = false) => {
+    const rect = canvasEl.getBoundingClientRect();
     const parent = canvasEl.parentElement;
-    const w = parent ? parent.clientWidth : window.innerWidth;
-    const h = parent ? parent.clientHeight : window.innerHeight;
+    const w = Math.round(rect.width || (parent ? parent.clientWidth : 0));
+    const h = Math.round(rect.height || (parent ? parent.clientHeight : 0));
+    if (w < 2 || h < 2) return false;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const bufW = Math.round(w * dpr);
+    const bufH = Math.round(h * dpr);
+    if (!force && lastBufW === bufW && lastBufH === bufH && canvasEl.width === bufW && canvasEl.height === bufH) {
+      return true;
+    }
+    lastBufW = bufW;
+    lastBufH = bufH;
+    renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
     uniforms.uResolution.value.set(w, h);
+    return true;
   };
-  resize();
+  const resize = () => {
+    if (ensureSize(true) && ready) {
+      renderer.render(scene, camera);
+    }
+  };
+  let resizeObserver = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      if (ensureSize(false) && ready) renderer.render(scene, camera);
+    });
+    if (canvasEl.parentElement) resizeObserver.observe(canvasEl.parentElement);
+    resizeObserver.observe(canvasEl);
+  }
+  ensureSize(true);
   window.addEventListener('resize', resize, { passive: true });
 
   function setPlate(idx) {
@@ -276,7 +303,10 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   function renderTick(dt) {
     if (!ready || document.hidden) return;
     const rect = canvasEl.getBoundingClientRect();
+    if (rect.width < 2 || rect.height < 2) return;
     if (rect.bottom < -120 || rect.top > window.innerHeight + 120) return;
+
+    ensureSize(false);
 
     const smooth = 1 - Math.exp(-5.5 * dt);
     ptrCurr.x += (ptrTarget.x - ptrCurr.x) * smooth;
@@ -307,6 +337,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   function dispose() {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('resize', resize);
+    resizeObserver?.disconnect();
     textures.forEach((t) => t?.dispose());
     material.dispose();
     quad.geometry.dispose();
@@ -317,6 +348,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     setPlate,
     setParams,
     renderTick,
+    resize,
     dispose,
     isActive: () => ready && loadedCount > 0,
   };

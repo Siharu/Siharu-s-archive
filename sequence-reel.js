@@ -1,532 +1,683 @@
-// sequence-reel.js — 120-Frame Wordless Cryptic Demoscene Canvas
-// Five pure-geometry obsidian & crimson demoscene movements tied to SIHARU's visual motifs
+// sequence-reel.js — High-Fidelity 5-Act Real-Time 3D WebGL / GLSL Raymarched Demoscene
+// Pure procedural volumetric & SDF raymarched obsidian-crimson cinema
 // Zero gallery images · Zero letters, words, or digits inside the viewport
 
-export const FRAME_COUNT = 120;
+import * as THREE from 'three';
 
-const TAU = Math.PI * 2;
+export const FRAME_COUNT = 120;
 
 function clamp01(v) {
   return Math.max(0, Math.min(1, v));
 }
 
-function smoothstep(e0, e1, x) {
-  const t = clamp01((x - e0) / Math.max(1e-5, e1 - e0));
-  return t * t * (3 - 2 * t);
-}
-
-// 3D rotation & perspective projection helpers for pure geometric wireframe demoscene acts
-function project3D(x, y, z, cx, cy, scale, rx, ry, rz) {
-  // Rotate X
-  const cy1 = y * Math.cos(rx) - z * Math.sin(rx);
-  const cz1 = y * Math.sin(rx) + z * Math.cos(rx);
-  // Rotate Y
-  const cx2 = x * Math.cos(ry) + cz1 * Math.sin(ry);
-  const cz2 = -x * Math.sin(ry) + cz1 * Math.cos(ry);
-  // Rotate Z
-  const fx = cx2 * Math.cos(rz) - cy1 * Math.sin(rz);
-  const fy = cx2 * Math.sin(rz) + cy1 * Math.cos(rz);
-  const depth = 4.6 + cz2;
-  const persp = scale / Math.max(0.8, depth);
-  return { x: cx + fx * persp, y: cy + fy * persp, z: cz2, persp };
-}
-
-// Precomputed icosahedron vertices & edges for Act II wireframe vault
-const PHI = (1 + Math.sqrt(5)) / 2;
-const ICO_VERTS = [
-  [-1, PHI, 0], [1, PHI, 0], [-1, -PHI, 0], [1, -PHI, 0],
-  [0, -1, PHI], [0, 1, PHI], [0, -1, -PHI], [0, 1, -PHI],
-  [PHI, 0, -1], [PHI, 0, 1], [-PHI, 0, -1], [-PHI, 0, 1],
-].map(([x, y, z]) => {
-  const l = Math.hypot(x, y, z);
-  return [x / l, y / l, z / l];
-});
-
-const ICO_EDGES = [];
-for (let i = 0; i < ICO_VERTS.length; i++) {
-  for (let j = i + 1; j < ICO_VERTS.length; j++) {
-    const a = ICO_VERTS[i];
-    const b = ICO_VERTS[j];
-    const d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
-    if (d < 1.15) ICO_EDGES.push([i, j]);
+function detectSoftwareWebGL() {
+  try {
+    const probeCanvas = document.createElement('canvas');
+    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
+    if (!gl) return true;
+    const ext = gl.getExtension('WEBGL_debug_renderer_info');
+    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+    const gpu = String(gl.getParameter(param) || '');
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu);
+  } catch {
+    return true;
   }
 }
 
-// Precomputed deterministic star lattice for Act V gravitational singularity
-const LENS_STARS = Array.from({ length: 140 }, (_, i) => {
-  const s1 = Math.sin(i * 127.1 + 3.1) * 43758.5453;
-  const s2 = Math.sin(i * 311.7 + 9.4) * 43758.5453;
-  const s3 = Math.sin(i * 74.7 + 1.7) * 43758.5453;
-  const ang = (s1 - Math.floor(s1)) * TAU;
-  const rad = 0.16 + Math.pow(s2 - Math.floor(s2), 0.72) * 0.92;
-  const size = 0.8 + (s3 - Math.floor(s3)) * 1.9;
-  const crimson = i % 7 === 0;
-  return { ang, rad, size, crimson };
-});
-
-// ── ACT I: CATHODE INTERFERENCE LATTICE (Moiré wavefronts & diffraction) ──
-function drawActInterference(ctx, w, h, t, liveTime, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const minDim = Math.min(w, h);
-  const phase = t * 5.2 + liveTime * 0.65;
-
-  // Dual counter-orbiting moiré centers
-  const sep = minDim * (0.14 + Math.sin(phase * 0.7) * 0.06);
-  const ax = cx + Math.cos(phase * 0.45) * sep;
-  const ay = cy + Math.sin(phase * 0.45) * sep * 0.62;
-  const bx = cx - Math.cos(phase * 0.45) * sep;
-  const by = cy - Math.sin(phase * 0.45) * sep * 0.62;
-
-  const ringCount = 26;
-  const maxR = Math.hypot(w, h) * 0.58;
-
-  for (let i = 1; i <= ringCount; i++) {
-    const f = ((i / ringCount) + (phase * 0.08)) % 1;
-    const r = f * maxR;
-    const fade = Math.sin(f * Math.PI);
-
-    // Source A (crimson carrier rings)
-    ctx.strokeStyle = `rgba(232, 59, 59, ${(0.08 + fade * 0.44).toFixed(3)})`;
-    ctx.lineWidth = i % 4 === 0 ? 1.8 : 0.95;
-    ctx.beginPath();
-    ctx.arc(ax, ay, r, 0, TAU);
-    ctx.stroke();
-
-    // Source B (bone-white interference rings)
-    ctx.strokeStyle = `rgba(238, 234, 226, ${(0.06 + fade * 0.28).toFixed(3)})`;
-    ctx.lineWidth = 0.85;
-    ctx.beginPath();
-    ctx.arc(bx, by, r, 0, TAU);
-    ctx.stroke();
+const VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = vec4(position.xy, 0.0, 1.0);
   }
+`;
 
-  // Central cryptic sacred crosshair diamond
-  const dia = minDim * (0.18 + Math.sin(phase) * 0.025);
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(phase * 0.28);
-  ctx.strokeStyle = 'rgba(243, 241, 236, 0.72)';
-  ctx.lineWidth = 1.4;
-  ctx.strokeRect(-dia * 0.5, -dia * 0.5, dia, dia);
-  ctx.rotate(Math.PI * 0.25);
-  ctx.strokeStyle = 'rgba(232, 59, 59, 0.85)';
-  ctx.strokeRect(-dia * 0.44, -dia * 0.44, dia * 0.88, dia * 0.88);
-  ctx.restore();
+function buildFragmentShader(maxSteps) {
+  return /* glsl */ `
+    precision highp float;
 
-  // Horizontal wave interference ribbons across equator
-  ctx.beginPath();
-  for (let x = 0; x <= w; x += 6) {
-    const nx = x / w;
-    const env = Math.sin(nx * Math.PI);
-    const y =
-      cy +
-      Math.sin(nx * 18 + phase * 1.9) * minDim * 0.065 * env +
-      Math.cos(nx * 31 - phase * 2.4) * minDim * 0.025 * env;
-    if (x === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.strokeStyle = 'rgba(255, 86, 86, 0.88)';
-  ctx.lineWidth = 1.7;
-  ctx.stroke();
+    varying vec2 vUv;
+    uniform float uProgress;
+    uniform float uTime;
+    uniform vec2 uResolution;
 
-  ctx.restore();
-}
+    #define PI 3.14159265359
+    #define TAU 6.28318530718
+    #define MAX_STEPS ${maxSteps}
 
-// ── ACT II: WIREFRAME CYGNUS ASTROLABE VAULT (3D rotating sacred geometry) ──
-function drawActAstrolabe(ctx, w, h, t, liveTime, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const scale = Math.min(w, h) * 1.24;
-  const rx = t * 3.1 + liveTime * 0.35;
-  const ry = t * 4.4 + liveTime * 0.52;
-  const rz = t * 1.6;
-
-  // Radial faint polar astrolabe spokes
-  ctx.strokeStyle = 'rgba(243, 241, 236, 0.07)';
-  ctx.lineWidth = 1;
-  const outerR = Math.min(w, h) * 0.44;
-  for (let i = 0; i < 24; i++) {
-    const a = (i / 24) * TAU + t * 0.35;
-    ctx.beginPath();
-    ctx.moveTo(cx + Math.cos(a) * outerR * 0.24, cy + Math.sin(a) * outerR * 0.24);
-    ctx.lineTo(cx + Math.cos(a) * outerR, cy + Math.sin(a) * outerR);
-    ctx.stroke();
-  }
-
-  // Three nested 3D rotating gimbal rings
-  const gimbals = [
-    { rad: 1.55, rx: rx * 0.9, ry: ry * 0.5, rz: 0.2, col: 'rgba(232, 59, 59, 0.78)', lw: 1.6 },
-    { rad: 1.28, rx: -rx * 0.6, ry: ry * 1.15, rz: 0.9, col: 'rgba(243, 241, 236, 0.55)', lw: 1.2 },
-    { rad: 1.02, rx: rx * 1.2, ry: -ry * 0.7, rz: 1.4, col: 'rgba(148, 197, 255, 0.36)', lw: 1.0 },
-  ];
-
-  gimbals.forEach((g) => {
-    ctx.beginPath();
-    for (let i = 0; i <= 72; i++) {
-      const a = (i / 72) * TAU;
-      const p = project3D(Math.cos(a) * g.rad, Math.sin(a) * g.rad, 0, cx, cy, scale, g.rx, g.ry, g.rz);
-      if (i === 0) ctx.moveTo(p.x, p.y);
-      else ctx.lineTo(p.x, p.y);
+    mat2 rot(float a) {
+      float s = sin(a), c = cos(a);
+      return mat2(c, -s, s, c);
     }
-    ctx.strokeStyle = g.col;
-    ctx.lineWidth = g.lw;
-    ctx.stroke();
-  });
 
-  // 3D Wireframe Icosahedron with chromatic R/C offset ghost
-  const drawPoly = (ox, oy, strokeStyle, lineWidth, rScale) => {
-    const pts = ICO_VERTS.map(([vx, vy, vz]) =>
-      project3D(vx * rScale, vy * rScale, vz * rScale, cx + ox, cy + oy, scale, rx, ry, rz)
-    );
-    ctx.strokeStyle = strokeStyle;
-    ctx.lineWidth = lineWidth;
-    ctx.beginPath();
-    ICO_EDGES.forEach(([i, j]) => {
-      ctx.moveTo(pts[i].x, pts[i].y);
-      ctx.lineTo(pts[j].x, pts[j].y);
+    float hash21(vec2 p) {
+      p = fract(p * vec2(123.34, 456.21));
+      p += dot(p, p + 45.32);
+      return fract(p.x * p.y);
+    }
+
+    float noise2(vec2 p) {
+      vec2 i = floor(p);
+      vec2 f = fract(p);
+      f = f * f * (3.0 - 2.0 * f);
+      float a = hash21(i);
+      float b = hash21(i + vec2(1.0, 0.0));
+      float c = hash21(i + vec2(0.0, 1.0));
+      float d = hash21(i + vec2(1.0, 1.0));
+      return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+    }
+
+    float fbm(vec2 p) {
+      float v = 0.0;
+      float a = 0.5;
+      mat2 m = mat2(0.8, 0.6, -0.6, 0.8);
+      for (int i = 0; i < 5; i++) {
+        v += a * noise2(p);
+        p = m * p * 2.04 + vec2(1.7, 9.2);
+        a *= 0.5;
+      }
+      return v;
+    }
+
+    float sdBox(vec3 p, vec3 b) {
+      vec3 q = abs(p) - b;
+      return length(max(q, 0.0)) + min(max(q.x, max(q.y, q.z)), 0.0);
+    }
+
+    float sdOctahedron(vec3 p, float s) {
+      p = abs(p);
+      return (p.x + p.y + p.z - s) * 0.57735027;
+    }
+
+    float sdTorus(vec3 p, vec2 t) {
+      vec2 q = vec2(length(p.xz) - t.x, p.y);
+      return length(q) - t.y;
+    }
+
+    // ── ACT I: RELATIVISTIC SINGULARITY & GRAVITATIONAL LENSING ──
+    vec3 renderSingularity(vec2 uv, float t, float live) {
+      float time = t * 5.0 + live * 0.65;
+      vec3 ro = vec3(0.0, 0.55 + sin(time * 0.3) * 0.25, -4.6);
+      vec3 rd = normalize(vec3(uv, 1.55));
+      rd.yz *= rot(0.11);
+      rd.xy *= rot(sin(time * 0.22) * 0.12 - 0.24);
+
+      vec3 p = ro;
+      vec3 col = vec3(0.015, 0.014, 0.022);
+      float bhRadius = 0.62;
+      float glow = 0.0;
+      bool swallowed = false;
+
+      for (int i = 0; i < MAX_STEPS; i++) {
+        float r = length(p);
+        if (r < bhRadius) {
+          swallowed = true;
+          break;
+        }
+        // Gravitational light bending toward origin
+        vec3 toCenter = -p / max(r, 0.001);
+        float bend = 0.165 / (r * r + 0.04);
+        rd = normalize(rd + toCenter * bend * 0.22);
+
+        float stepLen = clamp(r * 0.14, 0.055, 0.42);
+        vec3 nextP = p + rd * stepLen;
+
+        // Volumetric relativistic accretion disk around y = 0
+        float diskDist = abs(p.y);
+        float radial = length(p.xz);
+        if (radial > bhRadius * 1.15 && radial < 3.6 && diskDist < 0.34) {
+          float ang = atan(p.z, p.x);
+          float spiral = fbm(vec2(radial * 2.8 - time * 0.45, ang * 2.5 + radial * 3.8 - time * 1.2));
+          float spiral2 = fbm(vec2(radial * 5.6 + time * 0.3, ang * 5.0 - time * 1.7));
+          float band = exp(-diskDist * 14.0) * smoothstep(bhRadius * 1.12, bhRadius * 1.65, radial) * smoothstep(3.6, 1.35, radial);
+          // Relativistic Doppler beaming (left approaching side hotter/brighter)
+          float doppler = 0.72 + 0.58 * clamp(-p.x / max(radial, 0.2), -1.0, 1.0);
+          vec3 innerHot = vec3(1.0, 0.88, 0.72);
+          vec3 midCrim = vec3(0.95, 0.19, 0.18);
+          vec3 outerEmber = vec3(0.32, 0.05, 0.09);
+          vec3 dCol = mix(outerEmber, midCrim, smoothstep(3.1, 1.4, radial));
+          dCol = mix(dCol, innerHot, smoothstep(1.55, 0.85, radial) * (0.65 + spiral * 0.5));
+          float density = band * (0.45 + spiral * 0.65 + spiral2 * 0.35) * doppler;
+          col += dCol * density * stepLen * 1.45;
+        }
+
+        // Razor photon sphere halo
+        float photon = exp(-abs(r - bhRadius * 1.32) * 9.5);
+        glow += photon * stepLen * 0.16;
+
+        p = nextP;
+        if (r > 12.0) break;
+      }
+
+      if (!swallowed) {
+        // Lensed deep-space background starfield + subtle nebula dust
+        vec2 starUv = vec2(atan(rd.z, rd.x) * 3.2, rd.y * 5.0);
+        float sGrid = hash21(floor(starUv * 18.0));
+        vec2 sCell = fract(starUv * 18.0) - 0.5;
+        float star = smoothstep(0.14, 0.01, length(sCell)) * step(0.94, sGrid);
+        float neb = fbm(starUv * 1.3 + vec2(time * 0.05, 0.0));
+        col += vec3(0.14, 0.03, 0.05) * pow(neb, 2.2) * 0.65;
+        col += mix(vec3(0.95, 0.92, 0.88), vec3(0.95, 0.3, 0.3), step(0.98, sGrid)) * star * 1.35;
+      } else {
+        col *= 0.96;
+      }
+
+      col += vec3(1.0, 0.34, 0.28) * glow * 1.15;
+      return col;
+    }
+
+    // ── ACT II: RAYMARCHED OBSIDIAN MONOLITH CATHEDRAL & DARK ECLIPSE ──
+    float mapCathedral(vec3 p, float flow, out float matId) {
+      matId = 0.0;
+      // Reflective obsidian floor
+      float floorD = p.y + 1.15;
+
+      // Infinite repeating monolithic colonnade along Z
+      vec3 q = p;
+      q.z = mod(q.z + flow, 3.2) - 1.6;
+      float sideSign = sign(q.x);
+      vec3 mP = q;
+      mP.x = abs(mP.x) - 2.15;
+      // Tiered brutalist monolith spire with recessed crimson vertical channel
+      float mainTower = sdBox(mP - vec3(0.0, 0.85, 0.0), vec3(0.36, 2.6, 0.34));
+      float innerTower = sdBox(vec3(abs(q.x) - 3.65, q.y - 1.35, mod(q.z + 1.6, 3.2) - 1.6), vec3(0.48, 3.2, 0.44));
+      float archBeam = sdBox(vec3(q.x, q.y - 3.1, q.z), vec3(2.4, 0.14, 0.18));
+
+      // Floating vertical crimson laser slit on inner face of each monolith
+      float slit = sdBox(vec3(abs(q.x) - 1.78, q.y - 0.65, q.z), vec3(0.025, 1.35, 0.04));
+
+      float solid = min(floorD, min(min(mainTower, innerTower), archBeam));
+      if (slit < solid) {
+        matId = 2.0; // Emissive crimson slit
+        return slit;
+      }
+      if (floorD <= mainTower && floorD <= innerTower && floorD <= archBeam) {
+        matId = 1.0; // Wet obsidian grid floor
+      } else {
+        matId = 0.0; // Brushed basalt monolith
+      }
+      return solid;
+    }
+
+    vec3 calcCathedralNormal(vec3 p, float flow) {
+      float m;
+      vec2 e = vec2(0.004, 0.0);
+      return normalize(vec3(
+        mapCathedral(p + e.xyy, flow, m) - mapCathedral(p - e.xyy, flow, m),
+        mapCathedral(p + e.yxy, flow, m) - mapCathedral(p - e.yxy, flow, m),
+        mapCathedral(p + e.yyx, flow, m) - mapCathedral(p - e.yyx, flow, m)
+      ));
+    }
+
+    vec3 renderCathedral(vec2 uv, float t, float live) {
+      float flow = t * 9.5 + live * 1.4;
+      vec3 ro = vec3(sin(t * PI * 2.0) * 0.28, -0.05 + cos(live * 0.5) * 0.06, 0.0);
+      vec3 rd = normalize(vec3(uv, 1.32));
+
+      // Horizon eclipse backdrop
+      vec2 sunPos = vec2(0.0, 0.12);
+      float sunDist = length(uv - sunPos);
+      float eclipseCore = smoothstep(0.205, 0.195, sunDist);
+      float eclipseRim = exp(-abs(sunDist - 0.205) * 34.0) * 1.55;
+      float eclipseGlow = exp(-sunDist * 3.8) * 0.65;
+      vec3 skyCol = vec3(0.015, 0.014, 0.02)
+        + vec3(0.92, 0.18, 0.18) * eclipseGlow
+        + vec3(1.0, 0.62, 0.42) * eclipseRim;
+      skyCol = mix(skyCol, vec3(0.008, 0.008, 0.012), eclipseCore);
+
+      float dist = 0.0;
+      float matId = 0.0;
+      float crimsonAccum = 0.0;
+      bool hit = false;
+
+      for (int i = 0; i < MAX_STEPS; i++) {
+        vec3 p = ro + rd * dist;
+        float d = mapCathedral(p, flow, matId);
+        if (matId > 1.5) {
+          crimsonAccum += 0.018 / (abs(d) + 0.045);
+        }
+        if (d < 0.004) {
+          hit = true;
+          break;
+        }
+        dist += max(d * 0.82, 0.02);
+        if (dist > 34.0) break;
+      }
+
+      vec3 col = skyCol;
+      if (hit) {
+        vec3 p = ro + rd * dist;
+        vec3 n = calcCathedralNormal(p, flow);
+        vec3 lightDir = normalize(vec3(0.0, 0.45, 1.0));
+        float diff = max(dot(n, lightDir), 0.0);
+        float spec = pow(max(dot(reflect(-lightDir, n), -rd), 0.0), 28.0);
+        float fres = pow(1.0 - max(dot(n, -rd), 0.0), 4.0);
+
+        if (matId > 1.5) {
+          col = vec3(1.0, 0.28, 0.24) * 1.9;
+        } else if (matId > 0.5) {
+          // Wet specular obsidian floor with crisp crimson architectural grid + eclipse reflection
+          vec2 gp = vec2(p.x, p.z + flow);
+          vec2 grid = abs(fract(gp * 0.85 - 0.5) - 0.5) / max(0.012, dist * 0.016);
+          float line = 1.0 - min(min(grid.x, grid.y), 1.0);
+          float reflSun = exp(-abs(p.x) * (1.8 / max(1.0, dist * 0.22))) * 0.72;
+          col = vec3(0.02, 0.02, 0.028)
+            + vec3(0.88, 0.16, 0.18) * line * 0.52
+            + vec3(0.95, 0.26, 0.22) * reflSun * (0.4 + fres * 0.8);
+        } else {
+          // Basalt monolith surface with crimson grazing rim light
+          float rib = 0.85 + 0.15 * sin(p.y * 18.0);
+          col = vec3(0.045, 0.044, 0.055) * rib
+            + vec3(0.75, 0.16, 0.16) * (diff * 0.35 + fres * 0.75)
+            + vec3(0.96, 0.86, 0.82) * spec * 0.45;
+        }
+
+        float fog = 1.0 - exp(-dist * dist * 0.0052);
+        col = mix(col, skyCol, clamp(fog, 0.0, 1.0));
+      }
+
+      col += vec3(0.95, 0.18, 0.18) * min(crimsonAccum * 0.11, 0.85);
+      return col;
+    }
+
+    // ── ACT III: 4D HYPER-POLYTOPE & SACRED ASTROLABE REACTOR ──
+    float mapAstrolabe(vec3 p, float time, out float matId) {
+      matId = 0.0;
+      vec3 rp = p;
+      rp.xz *= rot(time * 0.55);
+      rp.xy *= rot(time * 0.38);
+
+      // Pulsing incandescent inner core
+      float core = length(p) - (0.34 + sin(time * 2.4) * 0.03);
+
+      // Folded crystalline octahedral cage (carved shell)
+      float octOuter = sdOctahedron(rp, 1.18);
+      float octHollow = -(length(rp) - 0.82);
+      float cage = max(octOuter, octHollow);
+      // Carve geometric slits into faces
+      vec3 cp = abs(rp);
+      float carve = min(min(sdBox(cp, vec3(0.18, 1.4, 0.18)), sdBox(cp, vec3(1.4, 0.18, 0.18))), sdBox(cp, vec3(0.18, 0.18, 1.4)));
+      cage = max(cage, -carve);
+
+      // Three orthogonal counter-rotating machined astrolabe gimbals
+      vec3 g1 = p; g1.xy *= rot(time * 0.7); g1.yz *= rot(0.45);
+      float ring1 = sdTorus(g1, vec2(1.42, 0.032));
+
+      vec3 g2 = p; g2.yz *= rot(-time * 0.85 + 0.9); g2.xz *= rot(0.6);
+      float ring2 = sdTorus(g2, vec2(1.68, 0.026));
+
+      vec3 g3 = p; g3.xz *= rot(time * 0.42); g3.xy *= rot(1.25);
+      float ring3 = sdTorus(g3, vec2(1.92, 0.018));
+
+      float rings = min(ring1, min(ring2, ring3));
+      float d = min(core, min(cage, rings));
+
+      if (d == core) matId = 2.0;
+      else if (d == rings) matId = 1.0;
+      else matId = 0.0;
+      return d;
+    }
+
+    vec3 calcAstrolabeNormal(vec3 p, float time) {
+      float m;
+      vec2 e = vec2(0.003, 0.0);
+      return normalize(vec3(
+        mapAstrolabe(p + e.xyy, time, m) - mapAstrolabe(p - e.xyy, time, m),
+        mapAstrolabe(p + e.yxy, time, m) - mapAstrolabe(p - e.yxy, time, m),
+        mapAstrolabe(p + e.yyx, time, m) - mapAstrolabe(p - e.yyx, time, m)
+      ));
+    }
+
+    vec3 renderAstrolabe(vec2 uv, float t, float live) {
+      float time = t * 5.2 + live * 0.72;
+      vec3 ro = vec3(0.0, 0.0, -4.3);
+      vec3 rd = normalize(vec3(uv, 1.48));
+
+      // Subtle polar radial field behind the reactor
+      float r2d = length(uv);
+      float ang2d = atan(uv.y, uv.x);
+      float spokes = pow(0.5 + 0.5 * cos(ang2d * 24.0 + time * 0.4), 16.0) * smoothstep(0.95, 0.18, r2d) * 0.14;
+      vec3 col = vec3(0.016, 0.015, 0.022) + vec3(0.85, 0.18, 0.2) * (exp(-r2d * 2.8) * 0.34 + spokes);
+
+      float dist = 0.0;
+      float matId = 0.0;
+      float coreGlow = 0.0;
+      bool hit = false;
+
+      for (int i = 0; i < MAX_STEPS; i++) {
+        vec3 p = ro + rd * dist;
+        float d = mapAstrolabe(p, time, matId);
+        float cDist = length(p) - 0.35;
+        coreGlow += 0.016 / (abs(cDist) + 0.14);
+        if (d < 0.0035) {
+          hit = true;
+          break;
+        }
+        dist += max(d * 0.85, 0.018);
+        if (dist > 12.0) break;
+      }
+
+      if (hit) {
+        vec3 p = ro + rd * dist;
+        vec3 n = calcAstrolabeNormal(p, time);
+        vec3 l1 = normalize(vec3(1.2, 1.5, -1.6));
+        vec3 l2 = normalize(vec3(-1.4, -0.8, 0.6));
+        float d1 = max(dot(n, l1), 0.0);
+        float d2 = max(dot(n, l2), 0.0);
+        float spec = pow(max(dot(reflect(-l1, n), -rd), 0.0), 42.0);
+        float fres = pow(1.0 - max(dot(n, -rd), 0.0), 3.2);
+
+        if (matId > 1.5) {
+          col = mix(vec3(0.95, 0.16, 0.18), vec3(1.0, 0.86, 0.72), max(dot(n, -rd), 0.0)) * 1.65;
+        } else if (matId > 0.5) {
+          // Machined silver-crimson precision gimbal rings
+          col = vec3(0.08, 0.08, 0.10) + vec3(0.92, 0.90, 0.86) * (d1 * 0.55 + spec * 1.1) + vec3(0.92, 0.22, 0.22) * (d2 * 0.45 + fres * 0.7);
+        } else {
+          // Sculpted obsidian-chrome polytope shell
+          col = vec3(0.03, 0.03, 0.04)
+            + vec3(0.94, 0.92, 0.88) * (d1 * 0.42 + spec * 0.95)
+            + vec3(0.95, 0.2, 0.2) * (fres * 0.88 + d2 * 0.32);
+        }
+      }
+
+      col += vec3(0.96, 0.22, 0.20) * min(coreGlow * 0.08, 0.78);
+      return col;
+    }
+
+    // ── ACT IV: DOMAIN-WARPED CATHODE FLUID & CAUSTIC INTERFERENCE ──
+    float fluidHeight(vec2 p, float time) {
+      vec2 q = vec2(
+        fbm(p * 1.35 + vec2(time * 0.18, -time * 0.14)),
+        fbm(p * 1.35 + vec2(-time * 0.16 + 4.2, time * 0.21 + 1.8))
+      );
+      vec2 r = vec2(
+        fbm(p * 2.1 + q * 2.4 + vec2(1.7, 9.2) + time * 0.12),
+        fbm(p * 2.1 + q * 2.4 + vec2(8.3, 2.8) - time * 0.15)
+      );
+      float h = fbm(p * 1.9 + r * 2.2);
+      // Standing wave moire ripples
+      float wave = sin(length(p - vec2(sin(time * 0.4) * 0.7, cos(time * 0.35) * 0.4)) * 11.0 - time * 2.4) * 0.065;
+      float wave2 = sin(length(p + vec2(sin(time * 0.4) * 0.7, cos(time * 0.35) * 0.4)) * 11.0 - time * 2.4) * 0.065;
+      return h + wave + wave2;
+    }
+
+    vec3 renderFluid(vec2 uv, float t, float live) {
+      float time = t * 5.5 + live * 0.65;
+      vec2 p = uv * 1.85;
+      float h = fluidHeight(p, time);
+      vec2 e = vec2(0.012, 0.0);
+      float hx = fluidHeight(p + e.xy, time);
+      float hy = fluidHeight(p + e.yx, time);
+      vec3 n = normalize(vec3((h - hx) * 7.5, (h - hy) * 7.5, 1.0));
+
+      vec3 l1 = normalize(vec3(0.65, 0.55, 0.7));
+      vec3 l2 = normalize(vec3(-0.75, -0.4, 0.6));
+      float spec1 = pow(max(dot(reflect(-l1, n), vec3(0.0, 0.0, 1.0)), 0.0), 26.0);
+      float spec2 = pow(max(dot(reflect(-l2, n), vec3(0.0, 0.0, 1.0)), 0.0), 18.0);
+      float diff = max(dot(n, l1), 0.0);
+
+      // Sharp topographic caustic contour lines
+      float contour = smoothstep(0.055, 0.008, abs(fract(h * 11.0) - 0.5));
+      vec3 baseObs = mix(vec3(0.015, 0.014, 0.022), vec3(0.16, 0.025, 0.035), smoothstep(0.32, 0.72, h));
+      vec3 col = baseObs * (0.65 + diff * 0.9)
+        + vec3(0.95, 0.22, 0.20) * (spec1 * 0.95 + contour * 0.42)
+        + vec3(0.96, 0.88, 0.82) * (spec2 * 0.52 + pow(contour, 2.0) * 0.38);
+      return col;
+    }
+
+    // ── ACT V: INFINITE HYPERSPACE METRIC FOLD TUNNEL ──
+    float mapTunnel(vec3 p, float flow, out float matId) {
+      matId = 0.0;
+      vec3 q = p;
+      q.z += flow;
+      // Gentle serpentine path twist
+      q.xy *= rot(q.z * 0.14);
+      // Fold space into symmetric octagonal architectural ribs
+      float ang = atan(q.y, q.x);
+      float seg = TAU / 8.0;
+      float sector = mod(ang + seg * 0.5, seg) - seg * 0.5;
+      float rad = length(q.xy);
+      vec2 fp = vec2(cos(sector), sin(sector)) * rad;
+
+      float shell = 2.05 - fp.x;
+      // Repeating metallic structural ribs along Z
+      float zMod = mod(q.z, 1.15) - 0.575;
+      float rib = sdBox(vec3(fp.x - 1.88, fp.y, zMod), vec3(0.18, 0.65, 0.09));
+      float strip = sdBox(vec3(fp.x - 1.78, fp.y, zMod), vec3(0.03, 0.52, 0.025));
+
+      float solid = min(shell, rib);
+      if (strip < solid) {
+        matId = 1.0; // Emissive crimson ring strip
+        return strip;
+      }
+      return solid;
+    }
+
+    vec3 calcTunnelNormal(vec3 p, float flow) {
+      float m;
+      vec2 e = vec2(0.005, 0.0);
+      return normalize(vec3(
+        mapTunnel(p + e.xyy, flow, m) - mapTunnel(p - e.xyy, flow, m),
+        mapTunnel(p + e.yxy, flow, m) - mapTunnel(p - e.yxy, flow, m),
+        mapTunnel(p + e.yyx, flow, m) - mapTunnel(p - e.yyx, flow, m)
+      ));
+    }
+
+    vec3 renderTunnel(vec2 uv, float t, float live) {
+      float flow = t * 14.0 + live * 2.2;
+      vec3 ro = vec3(0.0, 0.0, 0.0);
+      vec3 rd = normalize(vec3(uv, 1.18));
+      rd.xy *= rot(t * 0.8 + live * 0.12);
+
+      float dist = 0.0;
+      float matId = 0.0;
+      float glow = 0.0;
+      bool hit = false;
+
+      for (int i = 0; i < MAX_STEPS; i++) {
+        vec3 p = ro + rd * dist;
+        float d = mapTunnel(p, flow, matId);
+        if (matId > 0.5) glow += 0.015 / (abs(d) + 0.05);
+        if (d < 0.004) {
+          hit = true;
+          break;
+        }
+        dist += max(d * 0.78, 0.02);
+        if (dist > 28.0) break;
+      }
+
+      vec3 coreFog = vec3(0.02, 0.012, 0.016) + vec3(0.95, 0.22, 0.20) * exp(-length(uv) * 3.2) * 0.95;
+      vec3 col = coreFog;
+
+      if (hit) {
+        vec3 p = ro + rd * dist;
+        vec3 n = calcTunnelNormal(p, flow);
+        vec3 lDir = normalize(vec3(0.0, 0.0, 1.0));
+        float fres = pow(1.0 - max(dot(n, -rd), 0.0), 3.0);
+        float diff = max(dot(n, lDir), 0.0);
+        if (matId > 0.5) {
+          col = vec3(1.0, 0.34, 0.28) * 1.7;
+        } else {
+          col = vec3(0.032, 0.032, 0.042)
+            + vec3(0.88, 0.86, 0.82) * diff * 0.34
+            + vec3(0.92, 0.18, 0.18) * fres * 0.78;
+        }
+        float fog = 1.0 - exp(-dist * dist * 0.0085);
+        col = mix(col, coreFog, clamp(fog, 0.0, 1.0));
+      }
+
+      col += vec3(0.95, 0.22, 0.22) * min(glow * 0.1, 0.72);
+      return col;
+    }
+
+    vec3 sampleScene(vec2 uv, float p, float live) {
+      // Smooth crossfade weights across all 5 high-fidelity acts
+      float w1 = 1.0 - smoothstep(0.16, 0.24, p);
+      float w2 = smoothstep(0.16, 0.24, p) * (1.0 - smoothstep(0.36, 0.44, p));
+      float w3 = smoothstep(0.36, 0.44, p) * (1.0 - smoothstep(0.56, 0.64, p));
+      float w4 = smoothstep(0.56, 0.64, p) * (1.0 - smoothstep(0.76, 0.84, p));
+      float w5 = smoothstep(0.76, 0.84, p);
+
+      vec3 col = vec3(0.0);
+      if (w1 > 0.005) col += renderSingularity(uv, clamp(p / 0.24, 0.0, 1.0), live) * w1;
+      if (w2 > 0.005) col += renderCathedral(uv, clamp((p - 0.16) / 0.28, 0.0, 1.0), live) * w2;
+      if (w3 > 0.005) col += renderAstrolabe(uv, clamp((p - 0.36) / 0.28, 0.0, 1.0), live) * w3;
+      if (w4 > 0.005) col += renderFluid(uv, clamp((p - 0.56) / 0.28, 0.0, 1.0), live) * w4;
+      if (w5 > 0.005) col += renderTunnel(uv, clamp((p - 0.76) / 0.24, 0.0, 1.0), live) * w5;
+      return col;
+    }
+
+    void main() {
+      vec2 fragUv = vUv;
+      vec2 aspectUv = (fragUv - 0.5) * vec2(uResolution.x / max(1.0, uResolution.y), 1.0) * 2.0;
+
+      // Subtle optical edge chromatic dispersion
+      float r2 = dot(fragUv - 0.5, fragUv - 0.5);
+      vec2 caOff = (fragUv - 0.5) * (0.011 + r2 * 0.018);
+
+      vec3 baseCol = sampleScene(aspectUv, uProgress, uTime);
+      vec3 redShift = sampleScene(aspectUv + caOff * 1.4, uProgress, uTime);
+      vec3 col = vec3(mix(baseCol.r, redShift.r, 0.42), baseCol.g, baseCol.b * 0.98);
+
+      // Filmic ACES-like tone curve for lush highlights & obsidian blacks
+      col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
+      col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+
+      // Fine phosphor CRT micro-scanlines & organic grain
+      float scan = 0.93 + 0.07 * sin(fragUv.y * uResolution.y * 1.4);
+      float grain = (hash21(fragUv * uResolution + fract(uTime * 17.0)) - 0.5) * 0.032;
+      col = col * scan + grain;
+
+      // Deep optical vignette
+      float vig = smoothstep(0.92, 0.22, length(fragUv - 0.5) * 1.15);
+      col *= mix(0.28, 1.0, vig);
+
+      // Minimal crisp geometric corner registration ticks (pure geometry, zero text)
+      vec2 px = fragUv * uResolution;
+      vec2 edge = min(px, uResolution - px);
+      float pad = min(uResolution.x, uResolution.y) * 0.042;
+      float arm = min(uResolution.x, uResolution.y) * 0.026;
+      bool hArm = abs(edge.y - pad) < 1.2 && edge.x >= pad && edge.x <= pad + arm;
+      bool vArm = abs(edge.x - pad) < 1.2 && edge.y >= pad && edge.y <= pad + arm;
+      if (hArm || vArm) {
+        col = mix(col, vec3(0.91, 0.23, 0.23), 0.62);
+      }
+
+      gl_FragColor = vec4(col, 1.0);
+    }
+  `;
+}
+
+export function createSequenceReel({ canvas, sliderEl, onFrameChange }) {
+  const noop = { setProgress: () => {}, setFrame: () => {}, renderTick: () => {}, destroy: () => {} };
+  if (!canvas) return noop;
+
+  const isSoftwareGl = detectSoftwareWebGL();
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({
+      canvas,
+      antialias: false,
+      alpha: false,
+      powerPreference: 'high-performance',
     });
-    ctx.stroke();
-    return pts;
+  } catch {
+    return noop;
+  }
+
+  renderer.setClearColor(0x040407, 1);
+  const dpr = isSoftwareGl ? 0.72 : Math.min(window.devicePixelRatio || 1, 1.6);
+  renderer.setPixelRatio(dpr);
+
+  const scene = new THREE.Scene();
+  const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
+
+  const uniforms = {
+    uProgress: { value: 0 },
+    uTime: { value: 0 },
+    uResolution: { value: new THREE.Vector2(1280, 720) },
   };
 
-  drawPoly(-3.5, 0, 'rgba(232, 59, 59, 0.42)', 1.2, 0.92);
-  drawPoly(3.5, 0, 'rgba(92, 225, 255, 0.28)', 1.1, 0.92);
-  const mainPts = drawPoly(0, 0, 'rgba(245, 243, 238, 0.92)', 1.5, 0.92);
-
-  // Inner counter-rotating tetrahedron core in crimson
-  drawPoly(0, 0, 'rgba(232, 59, 59, 0.85)', 1.25, 0.48);
-
-  // Crisp vertex nodes
-  mainPts.forEach((pt) => {
-    const r = Math.max(1.5, (pt.z + 1.6) * 1.45);
-    ctx.fillStyle = pt.z > 0 ? '#e83b3b' : 'rgba(243,241,236,0.5)';
-    ctx.fillRect(pt.x - r, pt.y - r, r * 2, r * 2);
+  const material = new THREE.ShaderMaterial({
+    vertexShader: VERTEX_SHADER,
+    fragmentShader: buildFragmentShader(isSoftwareGl ? 34 : 58),
+    uniforms,
+    depthTest: false,
+    depthWrite: false,
   });
 
-  ctx.restore();
-}
+  const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), material);
+  scene.add(quad);
 
-// ── ACT III: MONOLITH HORIZON & ECLIPSE TUNNEL (Brutalist spires & solar eclipse) ──
-function drawActMonolith(ctx, w, h, t, liveTime, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const cx = w * 0.5;
-  const horizonY = h * 0.56;
-  const minDim = Math.min(w, h);
-  const drift = (t * 4.0 + liveTime * 0.55) % 1;
-
-  // Crimson-obsidian sky horizon glow
-  const skyGrad = ctx.createRadialGradient(cx, horizonY, minDim * 0.04, cx, horizonY, minDim * 0.62);
-  skyGrad.addColorStop(0, 'rgba(232, 59, 59, 0.44)');
-  skyGrad.addColorStop(0.35, 'rgba(130, 22, 28, 0.20)');
-  skyGrad.addColorStop(1, 'rgba(5, 5, 8, 0)');
-  ctx.fillStyle = skyGrad;
-  ctx.fillRect(0, 0, w, h);
-
-  // Receding perspective wireframe floor grid
-  ctx.strokeStyle = 'rgba(232, 59, 59, 0.44)';
-  ctx.lineWidth = 1.1;
-  const cols = 18;
-  for (let i = -cols; i <= cols; i++) {
-    const spread = i / cols;
-    ctx.beginPath();
-    ctx.moveTo(cx + spread * w * 0.08, horizonY);
-    ctx.lineTo(cx + spread * w * 1.35, h);
-    ctx.stroke();
-  }
-
-  for (let r = 0; r < 14; r++) {
-    const z = ((r + drift) / 14);
-    const y = horizonY + Math.pow(z, 2.35) * (h - horizonY);
-    ctx.strokeStyle = `rgba(232, 59, 59, ${(0.14 + z * 0.52).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-
-  // Upper mirrored ceiling perspective rails (cryptic corridor framing)
-  for (let r = 0; r < 8; r++) {
-    const z = ((r + drift) / 8);
-    const y = horizonY - Math.pow(z, 2.4) * horizonY * 0.92;
-    ctx.strokeStyle = `rgba(243, 241, 236, ${(0.05 + z * 0.16).toFixed(3)})`;
-    ctx.beginPath();
-    ctx.moveTo(0, y);
-    ctx.lineTo(w, y);
-    ctx.stroke();
-  }
-
-  // Solar Eclipse Orb above horizon
-  const sunR = minDim * (0.145 + Math.sin(t * Math.PI * 2) * 0.012);
-  const sunY = horizonY - sunR * 0.72;
-
-  // Corona diffraction halo
-  ctx.strokeStyle = 'rgba(255, 112, 96, 0.78)';
-  ctx.lineWidth = 2.4;
-  ctx.beginPath();
-  ctx.arc(cx, sunY, sunR * 1.04, 0, TAU);
-  ctx.stroke();
-
-  ctx.strokeStyle = 'rgba(243, 241, 236, 0.35)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.arc(cx, sunY, sunR * 1.32, 0, TAU);
-  ctx.stroke();
-
-  // Pitch-black eclipsing disk
-  ctx.fillStyle = '#050508';
-  ctx.beginPath();
-  ctx.arc(cx, sunY, sunR, 0, TAU);
-  ctx.fill();
-
-  // Flanking brutalist silhouette monolith spires rising symmetrically from horizon
-  const spireCount = 5;
-  for (let side = -1; side <= 1; side += 2) {
-    for (let s = 1; s <= spireCount; s++) {
-      const k = s / spireCount;
-      const sway = Math.sin(t * 4.0 + s) * 0.008;
-      const sx = cx + side * (minDim * (0.19 + Math.pow(k, 1.35) * 0.42 + sway));
-      const sw = minDim * (0.018 + k * 0.022);
-      const sh = minDim * (0.16 + Math.pow(k, 1.2) * 0.34);
-      const sy = horizonY - sh + k * minDim * 0.08;
-
-      ctx.fillStyle = '#07070b';
-      ctx.fillRect(sx - sw * 0.5, sy, sw, sh + minDim * 0.14);
-      ctx.strokeStyle = s % 2 === 0 ? 'rgba(232, 59, 59, 0.65)' : 'rgba(243, 241, 236, 0.32)';
-      ctx.lineWidth = 1.1;
-      ctx.strokeRect(sx - sw * 0.5, sy, sw, sh + minDim * 0.14);
-
-      // Vertical crimson signal slit inside each monolith
-      ctx.fillStyle = 'rgba(232, 59, 59, 0.8)';
-      ctx.fillRect(sx - 1, sy + 8, 2, sh * 0.48);
-    }
-  }
-
-  ctx.restore();
-}
-
-// ── ACT IV: HARMONIC LISSAJOUS SIGNAL ATTRACTOR (Chromatic phase ribbons) ──
-function drawActAttractor(ctx, w, h, t, liveTime, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const rx = w * 0.34;
-  const ry = h * 0.33;
-  const phase = t * 6.0 + liveTime * 0.85;
-
-  // Minimal oscilloscope graticule crosshair (no numbers/text)
-  ctx.strokeStyle = 'rgba(243, 241, 236, 0.08)';
-  ctx.lineWidth = 1;
-  ctx.beginPath();
-  ctx.moveTo(0, cy);
-  ctx.lineTo(w, cy);
-  ctx.moveTo(cx, 0);
-  ctx.lineTo(cx, h);
-  ctx.stroke();
-
-  const passes = [
-    { dx: -4.5, dy: -1.5, col: 'rgba(232, 59, 59, 0.82)', lw: 1.8, freqA: 3, freqB: 4 },
-    { dx: 4.5, dy: 1.5, col: 'rgba(96, 224, 255, 0.42)', lw: 1.2, freqA: 3, freqB: 4 },
-    { dx: 0, dy: 0, col: 'rgba(246, 244, 238, 0.92)', lw: 1.5, freqA: 3, freqB: 4 },
-    { dx: 0, dy: 0, col: 'rgba(232, 59, 59, 0.46)', lw: 1.0, freqA: 5, freqB: 6 },
-  ];
-
-  passes.forEach((p, idx) => {
-    ctx.beginPath();
-    const steps = 320;
-    const mod = idx === 3 ? 0.62 : 1.0;
-    for (let i = 0; i <= steps; i++) {
-      const s = (i / steps) * TAU;
-      const env = 0.72 + 0.28 * Math.cos(s * 2 - phase * 0.7);
-      const x = cx + p.dx + Math.sin(s * p.freqA + phase) * rx * env * mod;
-      const y = cy + p.dy + Math.sin(s * p.freqB + phase * 1.35 + Math.PI * 0.25) * ry * env * mod;
-      if (i === 0) ctx.moveTo(x, y);
-      else ctx.lineTo(x, y);
-    }
-    ctx.strokeStyle = p.col;
-    ctx.lineWidth = p.lw;
-    ctx.stroke();
-  });
-
-  // Orbiting harmonic phase beacons along the curve
-  for (let b = 0; b < 6; b++) {
-    const s = ((b / 6) * TAU + phase * 0.5) % TAU;
-    const env = 0.72 + 0.28 * Math.cos(s * 2 - phase * 0.7);
-    const x = cx + Math.sin(s * 3 + phase) * rx * env;
-    const y = cy + Math.sin(s * 4 + phase * 1.35 + Math.PI * 0.25) * ry * env;
-    ctx.strokeStyle = 'rgba(232, 59, 59, 0.9)';
-    ctx.lineWidth = 1.4;
-    ctx.strokeRect(x - 5, y - 5, 10, 10);
-  }
-
-  ctx.restore();
-}
-
-// ── ACT V: GRAVITATIONAL LENSING SINGULARITY (Cryptic event horizon) ──
-function drawActSingularity(ctx, w, h, t, liveTime, alpha) {
-  if (alpha <= 0.01) return;
-  ctx.save();
-  ctx.globalAlpha = alpha;
-
-  const cx = w * 0.5;
-  const cy = h * 0.5;
-  const minDim = Math.min(w, h);
-  const phase = t * 4.5 + liveTime * 0.55;
-  const holeR = minDim * (0.13 + Math.sin(phase) * 0.012);
-
-  // Gravitationally lensed procedural star arcs orbiting the dark core
-  LENS_STARS.forEach((st) => {
-    const a = st.ang + phase * (0.22 / Math.max(0.22, st.rad));
-    const baseR = holeR * 1.12 + st.rad * minDim * 0.44;
-    // Einstein-ring deflection stretch near the photon sphere
-    const warp = Math.exp(-Math.pow((baseR - holeR * 1.32) / (holeR * 0.65), 2));
-    const arcLen = 0.015 + warp * 0.34;
-    ctx.strokeStyle = st.crimson
-      ? `rgba(232, 59, 59, ${(0.45 + warp * 0.5).toFixed(3)})`
-      : `rgba(240, 242, 248, ${(0.28 + warp * 0.62).toFixed(3)})`;
-    ctx.lineWidth = st.size * (1 + warp * 0.7);
-    ctx.beginPath();
-    ctx.arc(cx, cy, baseR, a - arcLen, a + arcLen);
-    ctx.stroke();
-  });
-
-  // Glowing accretion plasma halo rings (dual chromatic offset)
-  const ringGrad = ctx.createRadialGradient(cx, cy, holeR * 0.92, cx, cy, holeR * 2.4);
-  ringGrad.addColorStop(0, 'rgba(255, 210, 175, 0.92)');
-  ringGrad.addColorStop(0.22, 'rgba(232, 59, 59, 0.68)');
-  ringGrad.addColorStop(0.55, 'rgba(130, 18, 28, 0.22)');
-  ringGrad.addColorStop(1, 'rgba(4, 4, 7, 0)');
-  ctx.fillStyle = ringGrad;
-  ctx.beginPath();
-  ctx.arc(cx, cy, holeR * 2.4, 0, TAU);
-  ctx.fill();
-
-  // Tilted relativistic accretion ellipse
-  ctx.save();
-  ctx.translate(cx, cy);
-  ctx.rotate(-0.28 + Math.sin(phase * 0.4) * 0.08);
-  for (let i = 0; i < 6; i++) {
-    const k = i / 5;
-    ctx.strokeStyle = i < 2 ? 'rgba(255, 224, 196, 0.85)' : `rgba(232, 59, 59, ${(0.72 - k * 0.45).toFixed(3)})`;
-    ctx.lineWidth = 2.4 - k * 1.3;
-    ctx.beginPath();
-    ctx.ellipse(0, 0, holeR * (1.35 + k * 1.15), holeR * (0.28 + k * 0.22), 0, 0, TAU);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  // Event Horizon Void Core
-  ctx.fillStyle = '#030306';
-  ctx.beginPath();
-  ctx.arc(cx, cy, holeR, 0, TAU);
-  ctx.fill();
-
-  // Razor photon-sphere white rim
-  ctx.strokeStyle = 'rgba(255, 232, 220, 0.85)';
-  ctx.lineWidth = 1.4;
-  ctx.beginPath();
-  ctx.arc(cx, cy, holeR * 1.01, 0, TAU);
-  ctx.stroke();
-
-  ctx.restore();
-}
-
-export function createSequenceReel({ canvas, sliderEl }) {
-  if (!canvas) return { setProgress: () => {}, renderTick: () => {}, destroy: () => {} };
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return { setProgress: () => {}, renderTick: () => {}, destroy: () => {} };
-
-  let w = 1280;
-  let h = 720;
   let currentFrame = 0;
   let liveTime = 0;
+  let lastSwDrawAt = 0;
 
-  function resize() {
-    const rect = canvas.getBoundingClientRect();
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
-    w = Math.max(320, Math.round((rect.width || 1280) * dpr));
-    h = Math.max(200, Math.round((rect.height || 720) * dpr));
-    if (canvas.width !== w || canvas.height !== h) {
-      canvas.width = w;
-      canvas.height = h;
-    }
-    drawFrame(currentFrame);
+  function renderNow() {
+    uniforms.uProgress.value = currentFrame / (FRAME_COUNT - 1);
+    uniforms.uTime.value = liveTime;
+    renderer.render(scene, camera);
+    lastSwDrawAt = performance.now();
   }
 
-  function drawFrame(frameIndex) {
-    const clamped = Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(frameIndex)));
-    currentFrame = clamped;
-    const p = clamped / (FRAME_COUNT - 1);
+  let lastBufW = 0;
+  let lastBufH = 0;
 
-    // Pure obsidian CRT canvas background
-    ctx.fillStyle = '#040407';
-    ctx.fillRect(0, 0, w, h);
-
-    // Smooth overlapping weights across the 5 cryptic wordless demoscene acts
-    const w1 = 1 - smoothstep(0.16, 0.25, p);
-    const w2 = smoothstep(0.16, 0.25, p) * (1 - smoothstep(0.37, 0.46, p));
-    const w3 = smoothstep(0.37, 0.46, p) * (1 - smoothstep(0.58, 0.67, p));
-    const w4 = smoothstep(0.58, 0.67, p) * (1 - smoothstep(0.78, 0.86, p));
-    const w5 = smoothstep(0.78, 0.86, p);
-
-    drawActInterference(ctx, w, h, clamp01(p / 0.25), liveTime, w1);
-    drawActAstrolabe(ctx, w, h, clamp01((p - 0.16) / 0.30), liveTime, w2);
-    drawActMonolith(ctx, w, h, clamp01((p - 0.37) / 0.30), liveTime, w3);
-    drawActAttractor(ctx, w, h, clamp01((p - 0.58) / 0.28), liveTime, w4);
-    drawActSingularity(ctx, w, h, clamp01((p - 0.78) / 0.22), liveTime, w5);
-
-    // Crisp horizontal CRT phosphor scanlines & analog frame vignette (no text/numbers)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.24)';
-    for (let y = 0; y < h; y += 4) {
-      ctx.fillRect(0, y, w, 1);
+  function ensureSize(force = false) {
+    const rect = canvas.getBoundingClientRect();
+    const cssW = Math.round(rect.width);
+    const cssH = Math.round(rect.height);
+    if (cssW < 2 || cssH < 2) return false;
+    const curDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const bufW = Math.round(cssW * curDpr);
+    const bufH = Math.round(cssH * curDpr);
+    if (!force && lastBufW === bufW && lastBufH === bufH && canvas.width === bufW && canvas.height === bufH) {
+      return true;
     }
+    lastBufW = bufW;
+    lastBufH = bufH;
+    renderer.setPixelRatio(curDpr);
+    renderer.setSize(cssW, cssH, false);
+    uniforms.uResolution.value.set(bufW, bufH);
+    return true;
+  }
 
-    const vig = ctx.createRadialGradient(w * 0.5, h * 0.5, Math.min(w, h) * 0.28, w * 0.5, h * 0.5, Math.hypot(w, h) * 0.54);
-    vig.addColorStop(0, 'rgba(4,4,7,0)');
-    vig.addColorStop(1, 'rgba(4,4,7,0.72)');
-    ctx.fillStyle = vig;
-    ctx.fillRect(0, 0, w, h);
+  function resize() {
+    if (ensureSize(true)) {
+      renderNow();
+    }
+  }
 
-    // Minimal geometric corner optical registration marks (pure lines, zero text)
-    const pad = Math.round(Math.min(w, h) * 0.045);
-    const arm = Math.round(Math.min(w, h) * 0.028);
-    ctx.strokeStyle = 'rgba(232, 59, 59, 0.55)';
-    ctx.lineWidth = 1.5;
-    ctx.beginPath();
-    // Top-left
-    ctx.moveTo(pad, pad + arm); ctx.lineTo(pad, pad); ctx.lineTo(pad + arm, pad);
-    // Top-right
-    ctx.moveTo(w - pad - arm, pad); ctx.lineTo(w - pad, pad); ctx.lineTo(w - pad, pad + arm);
-    // Bottom-left
-    ctx.moveTo(pad, h - pad - arm); ctx.lineTo(pad, h - pad); ctx.lineTo(pad + arm, h - pad);
-    // Bottom-right
-    ctx.moveTo(w - pad - arm, h - pad); ctx.lineTo(w - pad, h - pad); ctx.lineTo(w - pad, h - pad - arm);
-    ctx.stroke();
-
-    if (sliderEl && document.activeElement !== sliderEl) {
+  function drawFrame(frameIndex, { fromInput = false } = {}) {
+    const clamped = Math.max(0, Math.min(FRAME_COUNT - 1, Math.floor(frameIndex)));
+    const changed = clamped !== currentFrame;
+    currentFrame = clamped;
+    if (ensureSize(false)) {
+      renderNow();
+    }
+    if (sliderEl && !fromInput && document.activeElement !== sliderEl) {
       sliderEl.value = String(clamped);
+    }
+    if (changed && !fromInput && typeof onFrameChange === 'function') {
+      onFrameChange(clamped);
     }
   }
 
   if (sliderEl) {
     sliderEl.max = String(FRAME_COUNT - 1);
     sliderEl.addEventListener('input', (e) => {
-      drawFrame(Number(e.target.value));
+      drawFrame(Number(e.target.value), { fromInput: true });
     });
+  }
+
+  let resizeObserver = null;
+  if (typeof ResizeObserver !== 'undefined') {
+    resizeObserver = new ResizeObserver(() => {
+      if (ensureSize(false)) renderNow();
+    });
+    if (canvas.parentElement) resizeObserver.observe(canvas.parentElement);
+    resizeObserver.observe(canvas);
   }
 
   window.addEventListener('resize', resize, { passive: true });
@@ -540,14 +691,23 @@ export function createSequenceReel({ canvas, sliderEl }) {
     setFrame(frameIndex) {
       drawFrame(frameIndex);
     },
+    resize,
     renderTick(dt) {
+      if (document.hidden) return;
       const rect = canvas.getBoundingClientRect();
+      if (rect.width < 2 || rect.height < 2) return;
       if (rect.bottom < -80 || rect.top > window.innerHeight + 80) return;
+      ensureSize(false);
       liveTime += dt;
-      drawFrame(currentFrame);
+      if (isSoftwareGl && performance.now() - lastSwDrawAt < 135) return;
+      renderNow();
     },
     destroy() {
       window.removeEventListener('resize', resize);
+      resizeObserver?.disconnect();
+      quad.geometry.dispose();
+      material.dispose();
+      renderer.dispose();
     },
   };
 }
