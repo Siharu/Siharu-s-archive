@@ -1221,9 +1221,9 @@ export function buildOrbitalSpaceStation(maxAniso, isSoftwareGl, envMap = null) 
   beacon.position.set(0, 0.16, 0.21);
   station.add(beacon);
 
-  // Orient station at a heroic 3/4 orbital flight attitude catching full sunlight
+  // Orient station at a crisp 3/4 orbital flight attitude catching full sunlight at realistic LEO scale
   station.rotation.set(0.32, -0.44, 0.14);
-  station.scale.setScalar(1.62);
+  station.scale.setScalar(0.42);
 
   const fadeMaterials = [
     { mat: hullWhiteMat, baseOp: 1 },

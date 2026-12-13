@@ -10,7 +10,7 @@ import {
   createRealisticMoonTextures,
   createSolPlanetTextures,
   buildOrbitalSpaceStation,
-} from '/cosmic-assets.js?v=21';
+} from '/cosmic-assets.js?v=24';
 
 /* ═══════════════════════════════════════════════════════════════════════
    SIHARU — HIGH-FIDELITY 3D POWERS-OF-TEN COSMIC DESCENT ENGINE
@@ -280,10 +280,10 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   keyLight.position.copy(earthSunDir).multiplyScalar(28);
   keyLight.castShadow = !isSoftwareGl;
   keyLight.shadow.mapSize.set(2048, 2048);
-  keyLight.shadow.camera.left = -9;
-  keyLight.shadow.camera.right = 9;
-  keyLight.shadow.camera.top = 9;
-  keyLight.shadow.camera.bottom = -9;
+  keyLight.shadow.camera.left = -11;
+  keyLight.shadow.camera.right = 11;
+  keyLight.shadow.camera.top = 11;
+  keyLight.shadow.camera.bottom = -11;
   keyLight.shadow.camera.near = 6;
   keyLight.shadow.camera.far = 48;
   keyLight.shadow.bias = -0.0004;
@@ -1385,31 +1385,33 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     transparent: true,
     opacity: 1,
   });
-  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.62, 84, 64), moonMat);
+  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.74, 84, 64), moonMat);
   moonMesh.castShadow = !isSoftwareGl;
   moonMesh.receiveShadow = !isSoftwareGl;
-  moonMesh.position.set(-4.6, 1.48, -1.6);
+  // Positioned cleanly in Earth's upper-left background sky — outside Earth's shadow umbra & guaranteed inside the Earth showcase frustum
+  moonMesh.position.set(-6.5, 2.25, -4.8);
   earthHeroGroup.add(moonMesh);
 
-  // High-Detail 24-Part Composite Orbital Space Station (ISS / Cygnus Deep-Space Observatory)
+  // High-Detail 24-Part Composite Orbital Space Station (ISS / Cygnus Deep-Space Observatory in tight LEO)
   const satOrbitPivot = new THREE.Group();
-  satOrbitPivot.rotation.z = 0.36;
+  satOrbitPivot.rotation.z = 0.34;
   earthHeroGroup.add(satOrbitPivot);
 
+  const satOrbitRadius = 3.22;
   const spaceStation = buildOrbitalSpaceStation(maxAniso, isSoftwareGl, envTex);
-  spaceStation.group.position.set(3.55, 0, 0);
+  spaceStation.group.position.set(satOrbitRadius, 0, 0);
   satOrbitPivot.add(spaceStation.group);
 
   // Subtle crimson orbital telemetry ring around Earth
   const satTrackPts = [];
   for (let i = 0; i < 128; i++) {
     const a = (i / 128) * Math.PI * 2;
-    satTrackPts.push(new THREE.Vector3(Math.cos(a) * 3.55, 0, Math.sin(a) * 3.55));
+    satTrackPts.push(new THREE.Vector3(Math.cos(a) * satOrbitRadius, 0, Math.sin(a) * satOrbitRadius));
   }
   const satTrackMat = new THREE.LineBasicMaterial({
     color: 0xe83b3b,
     transparent: true,
-    opacity: 0.34,
+    opacity: 0.24,
   });
   satOrbitPivot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(satTrackPts), satTrackMat));
 
@@ -1418,7 +1420,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     { mat: earthCloudMat, baseOp: 0.92 },
     { mat: moonMat, baseOp: 1 },
     ...spaceStation.fadeMaterials,
-    { mat: satTrackMat, baseOp: 0.34 },
+    { mat: satTrackMat, baseOp: 0.24 },
   ];
 
   // ── 5B. VOLUMETRIC GLSL STRATOSPHERIC CLOUD-BREACH PASS ──────────────
@@ -1717,12 +1719,16 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       earthSphere.rotation.y = earthRot;
       earthClouds.rotation.y = cloudRot;
       earthSurfaceUniforms.uCloudOffset.value = (cloudRot - earthRot) / (Math.PI * 2);
-      // Frame the 24-part Space Station heroically in the sunlit upper-right orbital foreground
-      satOrbitPivot.rotation.y = -0.56 + elapsed * 0.055;
+      // Frame the realistically scaled 24-part Space Station gliding along Earth's sunlit upper-right LEO limb
+      satOrbitPivot.rotation.y = -0.42 + elapsed * 0.048;
       spaceStation.update(elapsed);
-      moonMesh.rotation.y = 1.45 + elapsed * 0.04;
-      const moonAngle = 2.72 + elapsed * 0.025;
-      moonMesh.position.set(Math.cos(moonAngle) * 5.1, 1.38, Math.sin(moonAngle) * 5.1 - 1.5);
+      // Stately lunar libration & slow orbital drift keeping the cratered Moon framed in Earth's upper-left sky
+      moonMesh.rotation.y = 1.38 + elapsed * 0.015;
+      moonMesh.position.set(
+        -6.5 + Math.sin(elapsed * 0.032) * 0.36,
+        2.25 + Math.cos(elapsed * 0.026) * 0.16,
+        -4.8 + Math.cos(elapsed * 0.032) * 0.32
+      );
     }
 
     // 5B. Volumetric Stratospheric Cloud-Breach Pass

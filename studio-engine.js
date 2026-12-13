@@ -2,7 +2,7 @@ import Lenis from '/vendor/lenis/lenis.mjs';
 import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=23';
 import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=23';
 import { createSequenceReel } from '/sequence-reel.js?v=20';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=22';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=24';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
