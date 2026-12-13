@@ -1,7 +1,15 @@
 User-agent: Mediapartners-Google
 Allow: /
 
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
 User-agent: *
 Allow: /
+Disallow: /scripts/
+Disallow: /.aistudio/
 
 Sitemap: https://siharu.vercel.app/sitemap.xml

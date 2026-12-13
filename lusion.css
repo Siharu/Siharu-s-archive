@@ -2548,10 +2548,7 @@ body.cursor-over-game .chromatic-scroll-rail {
 
 @media (max-width: 768px) {
   .chromatic-scroll-rail {
-    right: 4px;
-    width: 18px;
-    top: 70px;
-    bottom: 16px;
+    display: none !important;
   }
 }
 
@@ -4330,14 +4327,19 @@ body.cursor-over-game .chromatic-scroll-rail {
   gap: 10px;
 }
 
-/* ── RESPONSIVE ────────────────────────────────────────────────────── */
+/* ── RESPONSIVE (TABLET & MOBILE POLISH) ───────────────────────────── */
 @media (max-width: 960px) {
   .hero-bottom-grid,
   .section-header-row,
   .crt-grid,
   .radio-deck-grid,
+  .about-grid,
   .lightbox-footer {
     grid-template-columns: 1fr;
+  }
+
+  .section-header-row {
+    gap: 18px;
   }
 
   .radio-screen-col {
@@ -4364,17 +4366,96 @@ body.cursor-over-game .chromatic-scroll-rail {
   }
 }
 
-@media (max-width: 680px) {
+@media (max-width: 768px) {
+  html,
+  body,
+  .site-shell {
+    overflow-x: clip;
+  }
+
+  .wrap {
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  /* Compact Obsidian Pixel Header */
   .site-header {
-    height: 60px;
+    height: 58px;
+  }
+
+  .site-header-inner {
+    padding: 0 14px;
+    gap: 10px;
+  }
+
+  .brand-mark {
+    font-size: 0.98rem;
+    letter-spacing: 0.16em;
+    padding: 3px 6px;
+    gap: 6px;
+  }
+
+  .header-actions {
+    gap: 8px;
+  }
+
+  .sound-btn,
+  .menu-btn {
+    min-height: 36px;
+    padding: 6px 10px;
+    font-size: 0.82rem;
+    gap: 6px;
   }
 
   .site-nav {
     display: none;
   }
 
+  /* Archive Slide-Over Drawer */
+  .archive-drawer {
+    width: min(100vw, 360px);
+    max-width: 100vw;
+  }
+
+  .drawer-header {
+    padding: 16px;
+  }
+
+  .drawer-body {
+    padding: 18px 16px 28px;
+    gap: 22px;
+  }
+
+  .drawer-nav-link {
+    padding: 11px 10px;
+    font-size: 1.06rem;
+  }
+
+  /* Act 0 + Act I: Cosmic Descent & Another Sky Hero */
+  .cosmic-hero-portal {
+    min-height: 540px;
+  }
+
+  .hero-content-minimal {
+    padding-bottom: max(36px, env(safe-area-inset-bottom, 24px));
+  }
+
+  .hero-kicker {
+    font-size: 0.92rem;
+    letter-spacing: 0.1em;
+    margin-bottom: 10px;
+  }
+
+  .hero-title {
+    font-size: clamp(2.55rem, 12.8vw, 4.1rem);
+    line-height: 0.94;
+  }
+
   .cosmic-corner-hud {
-    top: 72px;
+    top: 68px;
+    left: 14px;
+    right: 14px;
+    max-width: none;
   }
 
   .cosmic-scroll-cue {
@@ -4387,21 +4468,29 @@ body.cursor-over-game .chromatic-scroll-rail {
   }
 
   .cosmic-stage-btn {
-    padding: 5px 8px;
+    padding: 6px 8px;
     font-size: 0.78rem;
   }
 
-  .radio-band-header {
-    font-size: 0.88rem;
-    letter-spacing: 0.04em;
+  /* Act II: Selected Plates & Full Exhibition */
+  .paper-section {
+    padding: 58px 0 64px;
   }
 
-  .radio-presets {
-    grid-template-columns: 1fr;
+  .section-heading {
+    font-size: clamp(1.85rem, 7.6vw, 2.6rem);
+    line-height: 1.06;
   }
 
-  .radio-band-numbers span:nth-child(even) {
-    display: none;
+  .section-lead {
+    font-size: 0.92rem;
+    line-height: 1.6;
+  }
+
+  .exhibition-grid,
+  .gallery-catalog-grid {
+    column-gap: 16px;
+    row-gap: 28px;
   }
 
   .work-span-7,
@@ -4412,5 +4501,375 @@ body.cursor-over-game .chromatic-scroll-rail {
   .work-span-6-right,
   .work-span-4 {
     grid-column: span 12;
+    margin-top: 0;
+  }
+
+  .work-media {
+    aspect-ratio: 16 / 10;
+  }
+
+  .work-caption {
+    padding-top: 10px;
+    gap: 8px;
+    flex-wrap: wrap;
+  }
+
+  .work-title {
+    font-size: 1.02rem;
+  }
+
+  .exhibition-cta-row {
+    margin-top: 34px;
+    padding-top: 18px;
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+
+  /* Act III: Optical Sequence Scrubber */
+  .sequence-stage {
+    height: auto;
+    min-height: 0;
+    padding: 60px 0 46px;
+  }
+
+  .sequence-head {
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .sequence-title {
+    font-size: clamp(1.55rem, 6.8vw, 2rem);
+  }
+
+  .sequence-canvas-shell {
+    flex: none;
+    aspect-ratio: 16 / 10;
+    min-height: 210px;
+    max-height: 46svh;
+  }
+
+  .sequence-controls {
+    margin-top: 16px;
+  }
+
+  /* Act IV: WNCORE Cathode Study */
+  .crt-study-section {
+    padding: 58px 0;
+  }
+
+  .crt-grid {
+    gap: 28px;
+  }
+
+  .crt-copy-col {
+    gap: 14px;
+  }
+
+  .crt-sculpture-frame {
+    max-width: 360px;
+    padding: 16px;
+  }
+
+  /* Act V: Playable Browser Indie Game */
+  .game-section {
+    min-height: auto;
+    padding: 60px 0 56px;
+  }
+
+  .game-head-bar {
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .game-section-heading {
+    font-size: clamp(1.9rem, 8vw, 2.7rem);
+  }
+
+  .game-toolbar {
+    padding: 10px 12px;
+    gap: 10px;
+    align-items: flex-start;
+  }
+
+  .game-toolbar-meta {
+    gap: 8px;
+  }
+
+  .game-session-label {
+    font-size: 0.9rem;
+    letter-spacing: 0.05em;
+  }
+
+  .game-toolbar-actions {
+    width: 100%;
+    justify-content: flex-start;
+    gap: 8px;
+  }
+
+  .game-ctrl-btn {
+    flex: 1 1 auto;
+    text-align: center;
+    padding: 8px 10px;
+    min-height: 38px;
+  }
+
+  .game-viewport {
+    aspect-ratio: 16 / 10;
+    min-height: 248px;
+    max-height: 62svh;
+  }
+
+  .game-poster {
+    padding: 20px 16px;
+  }
+
+  .game-poster-title {
+    font-size: clamp(1.7rem, 8.2vw, 2.3rem);
+  }
+
+  .game-launch-btn {
+    padding: 12px 28px;
+    min-height: 46px;
+  }
+
+  /* Act VI: Analog FM Receiver */
+  .finale-act {
+    padding: 58px 0 40px;
+  }
+
+  .radio-head-bar {
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .finale-heading {
+    font-size: clamp(1.9rem, 8vw, 2.7rem);
+  }
+
+  .radio-band-glass {
+    padding: 14px 14px 12px;
+  }
+
+  .radio-band-header {
+    font-size: 0.88rem;
+    letter-spacing: 0.04em;
+  }
+
+  .radio-band-numbers span:nth-child(even) {
+    display: none;
+  }
+
+  .radio-screen-col,
+  .radio-knob-col {
+    padding: 18px 14px;
+    gap: 16px;
+  }
+
+  .radio-readout-row {
+    gap: 12px;
+    align-items: center;
+  }
+
+  .radio-freq-value {
+    font-size: clamp(2.2rem, 11vw, 3rem);
+  }
+
+  .radio-freq-unit {
+    font-size: 1.05rem;
+  }
+
+  .radio-status-label {
+    font-size: 0.96rem;
+  }
+
+  .radio-station-title {
+    font-size: 1.24rem;
+  }
+
+  .audio-wave-shell {
+    height: 54px;
+  }
+
+  .radio-presets {
+    grid-template-columns: 1fr;
+    gap: 8px;
+  }
+
+  .track-row {
+    min-height: 46px;
+    padding: 10px 12px;
+  }
+
+  .radio-knob-stage {
+    width: 176px;
+    height: 176px;
+  }
+
+  .radio-knob {
+    width: 132px;
+    height: 132px;
+  }
+
+  .radio-knob-dimple {
+    top: 28px;
+    width: 20px;
+    height: 20px;
+  }
+
+  .radio-knob-caption {
+    font-size: 0.9rem;
+    line-height: 1.35;
+  }
+
+  .radio-controls-row {
+    grid-template-columns: 1fr 1fr;
+    max-width: 100%;
+    gap: 8px;
+    padding: 8px;
+  }
+
+  .radio-power-btn {
+    grid-column: 1 / -1;
+    justify-content: center;
+    padding-left: 12px;
+  }
+
+  .radio-hw-switch {
+    min-height: 46px;
+  }
+
+  .radio-volume-row {
+    max-width: 100%;
+  }
+
+  /* Gallery & Filter Bar */
+  .gallery-hero {
+    padding-top: 84px;
+    padding-bottom: 24px;
+  }
+
+  .gallery-title {
+    font-size: clamp(2.1rem, 9.8vw, 3.2rem);
+    margin-bottom: 18px;
+  }
+
+  .filter-bar {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+    gap: 6px;
+  }
+
+  .filter-indicator {
+    display: none;
+  }
+
+  .filter-tab {
+    padding: 10px 12px;
+    text-align: center;
+    font-size: 0.88rem;
+    border-radius: 2px;
+  }
+
+  .filter-tab.is-active {
+    background: var(--accent);
+    color: #fff;
+    box-shadow: 0 0 14px rgba(232, 59, 59, 0.35);
+  }
+
+  .gallery-catalog-grid {
+    padding-bottom: 52px;
+  }
+
+  /* Dedicated About Page */
+  .about-section {
+    padding: 80px 0 36px;
+  }
+
+  .about-title {
+    font-size: clamp(2.1rem, 9.6vw, 3.1rem);
+  }
+
+  .about-manifesto {
+    font-size: 1.02rem;
+    line-height: 1.56;
+  }
+
+  .about-dossier-header {
+    padding: 14px 16px;
+  }
+
+  .about-work-item {
+    padding: 18px 16px;
+  }
+
+  .about-work-title {
+    font-size: 1.3rem;
+  }
+
+  .about-action-btn {
+    width: 100%;
+    justify-content: center;
+    min-height: 44px;
+  }
+
+  /* Shared Lightbox */
+  .lightbox-inner {
+    padding: 18px 14px 40px;
+  }
+
+  .lightbox-bar {
+    margin-bottom: 14px;
+    gap: 12px;
+  }
+
+  .lightbox-meta-top {
+    font-size: 0.94rem;
+  }
+
+  .lightbox-btn {
+    min-height: 40px;
+    padding: 8px 14px;
+  }
+
+  .lightbox-nav {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  /* Footer */
+  .site-footer {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 14px;
+    padding-top: 22px;
+    font-size: 0.84rem;
+  }
+
+  .footer-nav {
+    gap: 10px 16px;
+  }
+
+  .footer-nav a {
+    padding: 4px 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .brand-mark {
+    font-size: 0.88rem;
+    letter-spacing: 0.12em;
+  }
+
+  .sound-btn,
+  .menu-btn {
+    padding: 5px 8px;
+    font-size: 0.76rem;
+  }
+
+  .radio-freq-value {
+    font-size: 2.05rem;
   }
 }

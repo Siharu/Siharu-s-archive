@@ -54,7 +54,9 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
 
   if (!canvasEl || !imageUrls.length) return noop;
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  if (prefersReduced) return noop;
+  const isMobileTouch =
+    window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (prefersReduced || isMobileTouch) return noop;
 
   let renderer;
   try {
@@ -200,7 +202,9 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   let transitioning = false;
   let ready = false;
 
-  imageUrls.forEach((url, idx) => {
+  const loadPlateTex = (idx) => {
+    const url = imageUrls[idx];
+    if (!url || textures[idx]) return;
     loader.load(
       url,
       (tex) => {
@@ -220,12 +224,17 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
           uniforms.uAspectB.value = aspects[0];
           ready = true;
           canvasEl.classList.add('is-webgl-ready');
+          // Load secondary plates lazily during idle time instead of blocking first paint
+          window.setTimeout(() => {
+            for (let i = 1; i < imageUrls.length; i++) loadPlateTex(i);
+          }, 900);
         }
       },
       undefined,
       () => {}
     );
-  });
+  };
+  loadPlateTex(0);
 
   const ptrTarget = { x: 0.5, y: 0.5 };
   const ptrCurr = { x: 0.5, y: 0.5 };
@@ -366,8 +375,9 @@ export function createGalleryWebGLOverlay(containerEl) {
 
   if (!containerEl) return noop;
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isTouch = window.matchMedia('(hover: none), (pointer: coarse)').matches;
-  if (prefersReduced || isTouch) return noop;
+  const isMobileOrTouch =
+    window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  if (prefersReduced || isMobileOrTouch) return noop;
 
   let renderer;
   try {

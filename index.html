@@ -2,20 +2,158 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>SIHARU — Another Sky Visual &amp; Acoustic Archive</title>
-  <meta name="description" content="SIHARU — Interactive visual exhibition, optical plate sequence, and acoustic archive of Another Sky.">
-  <meta property="og:title" content="SIHARU — Another Sky Visual &amp; Acoustic Archive">
-  <meta property="og:description" content="Interactive visual exhibition, optical plate sequence, and acoustic archive of Another Sky.">
-  <meta property="og:type" content="website">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>SIHARU — A Different Sky Indie Game &amp; Visual Archive</title>
+  <meta name="description" content="Play A Different Sky, an atmospheric browser indie game by solo studio Siharu Production. Explore the Cygnus Project 3D cosmos, art gallery, and FM radio.">
+  <meta name="keywords" content="indie games, browser indie game, free indie game online, atmospheric indie game, narrative indie game, sci-fi indie game, solo dev indie game, A Different Sky, Another Sky, Siharu Production, Cygnus Project, interactive web art, 3D solar system, visual archive">
+  <meta name="author" content="Siharu Production">
+  <meta name="application-name" content="SIHARU — A Different Sky">
+  <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
+  <meta name="googlebot" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1">
   <meta name="theme-color" content="#08080a">
+  <link rel="canonical" href="https://siharu.vercel.app/">
+
+  <!-- OpenGraph Social Share Cards -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="SIHARU — Siharu Production">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:url" content="https://siharu.vercel.app/">
+  <meta property="og:title" content="SIHARU — A Different Sky Indie Game &amp; Visual Archive">
+  <meta property="og:description" content="Play A Different Sky, an atmospheric browser indie game by solo studio Siharu Production. Explore the Cygnus Project 3D cosmos, art gallery, and FM radio.">
+  <meta property="og:image" content="https://siharu.vercel.app/images/lasttower.png">
+  <meta property="og:image:width" content="1920">
+  <meta property="og:image:height" content="1080">
+  <meta property="og:image:alt" content="A Different Sky — Atmospheric Indie Game and Nocturnal Visual Archive by Siharu Production">
+
+  <!-- Twitter / X Social Cards -->
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="SIHARU — A Different Sky Indie Game &amp; Visual Archive">
+  <meta name="twitter:description" content="Play A Different Sky, an atmospheric browser indie game by solo studio Siharu Production. Explore the Cygnus Project 3D cosmos, art gallery, and FM radio.">
+  <meta name="twitter:image" content="https://siharu.vercel.app/images/lasttower.png">
+  <meta name="twitter:image:alt" content="A Different Sky — Atmospheric Indie Game and Visual Archive by SIHARU">
+
+  <!-- Rich Schema.org Structured Data (VideoGame + WebSite + Organization + WebApplication + CreativeWorkSeries + FAQPage) -->
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://siharu.vercel.app/#website",
+        "url": "https://siharu.vercel.app/",
+        "name": "SIHARU — A Different Sky Indie Game & Visual Archive",
+        "alternateName": ["SIHARU", "Siharu Production", "Cygnus Project", "Another Sky"],
+        "description": "Official home of A Different Sky, a free atmospheric browser indie game, visual exhibition, 3D cosmic descent, and nocturnal FM radio archive by solo developer Siharu Production.",
+        "inLanguage": "en",
+        "publisher": { "@id": "https://siharu.vercel.app/#organization" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://siharu.vercel.app/#organization",
+        "name": "Siharu Production",
+        "alternateName": ["SIHARU", "Haru Nexis Studio"],
+        "url": "https://siharu.vercel.app/",
+        "logo": "https://siharu.vercel.app/images/wncorelogo.png",
+        "description": "Independent solo indie game studio and visual art project crafting atmospheric narrative browser indie games, companion fiction, digital paintings, and nocturnal audio.",
+        "knowsAbout": [
+          "Indie Games",
+          "Browser Indie Games",
+          "Atmospheric Narrative Games",
+          "Interactive WebGL Art",
+          "Cygnus Project",
+          "Ambient Soundscapes"
+        ]
+      },
+      {
+        "@type": "VideoGame",
+        "@id": "https://siharu.vercel.app/#game",
+        "name": "A Different Sky",
+        "alternateName": ["A Different Sky Indie Game", "Cygnus Signal Series"],
+        "url": "https://siharu.vercel.app/game",
+        "image": "https://siharu.vercel.app/images/lasttower.png",
+        "description": "An atmospheric narrative browser indie game from the Cygnus Project by solo developer Siharu Production. Explore signal ruins, solitary towers, and nocturnal horizons directly in your web browser for free.",
+        "genre": ["Indie", "Adventure", "Atmospheric", "Sci-Fi", "Narrative"],
+        "keywords": "indie games, browser indie game, free indie game, atmospheric indie game, narrative sci-fi indie game, solo dev game, A Different Sky, Cygnus Project",
+        "gamePlatform": ["Web Browser", "PC", "Mobile Web"],
+        "applicationCategory": "Game",
+        "operatingSystem": "Any (Web Browser)",
+        "playMode": "SinglePlayer",
+        "isAccessibleForFree": true,
+        "inLanguage": "en",
+        "author": { "@id": "https://siharu.vercel.app/#organization" },
+        "publisher": { "@id": "https://siharu.vercel.app/#organization" },
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD",
+          "availability": "https://schema.org/InStock",
+          "url": "https://siharu.vercel.app/game"
+        },
+        "isPartOf": { "@id": "https://siharu.vercel.app/#series" }
+      },
+      {
+        "@type": "WebApplication",
+        "@id": "https://siharu.vercel.app/#webapp",
+        "name": "SIHARU — Another Sky Interactive 3D Archive",
+        "url": "https://siharu.vercel.app/",
+        "applicationCategory": "GameApplication",
+        "operatingSystem": "All",
+        "browserRequirements": "Requires HTML5 and WebGL",
+        "description": "Interactive 3D cosmic descent from Cygnus constellation to Earth orbit, 18-plate visual exhibition, analog FM radio tuner, and playable browser indie game A Different Sky.",
+        "offers": {
+          "@type": "Offer",
+          "price": "0",
+          "priceCurrency": "USD"
+        }
+      },
+      {
+        "@type": "CreativeWorkSeries",
+        "@id": "https://siharu.vercel.app/#series",
+        "name": "Cygnus Project",
+        "creator": { "@id": "https://siharu.vercel.app/#organization" },
+        "description": "An independent multimedia universe uniting the browser indie game A Different Sky, the companion novel Another Sky, 18 visual art plates, and five original FM radio broadcasts."
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://siharu.vercel.app/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "How can I play the indie game A Different Sky?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "You can play A Different Sky for free directly in your desktop or mobile web browser on SIHARU with no download required—open the Interactive Chapter section or visit /game."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "Who created A Different Sky and the Cygnus Project?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A Different Sky, the companion novel Another Sky, and the SIHARU visual and acoustic archive are developed solo by independent studio Siharu Production."
+            }
+          },
+          {
+            "@type": "Question",
+            "name": "What genre of indie game is A Different Sky?",
+            "acceptedAnswer": {
+              "@type": "Answer",
+              "text": "A Different Sky is an atmospheric, story-driven sci-fi exploration indie game featuring signal ruins, nocturnal skies, and an original ambient soundtrack."
+            }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet">
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=23">
+  <link rel="stylesheet" href="/lusion.css?v=27">
 
   <script type="importmap">
     {
@@ -181,16 +319,20 @@
             <img
               id="hero-fallback-img"
               class="hero-fallback-img is-visible"
-              src="/images/lasttower.png"
-              alt="Last Tower — SIHARU visual archive"
+              src="/images/opt/lasttower.webp"
+              alt="Last Tower — A Different Sky atmospheric indie game and SIHARU visual archive"
+              decoding="async"
+              fetchpriority="low"
               referrerpolicy="no-referrer"
             >
             <img
               id="hero-fallback-img-b"
               class="hero-fallback-img"
-              src="/images/Dawning%20sunset.png"
+              src="/images/opt/Dawning%20sunset.webp"
               alt=""
               aria-hidden="true"
+              loading="lazy"
+              decoding="async"
               referrerpolicy="no-referrer"
             >
             <canvas id="hero-webgl-canvas" class="hero-webgl-canvas" aria-hidden="true"></canvas>
@@ -306,16 +448,18 @@
             <div id="crt-sculpture-frame" class="crt-sculpture-frame is-watched">
               <img
                 class="crt-layer"
-                src="/images/Retrotv.png"
+                src="/images/opt/Retrotv.webp"
                 alt="WNCORE rusted CRT console displaying a crimson curved grid"
                 loading="lazy"
+                decoding="async"
                 referrerpolicy="no-referrer"
               >
               <img
                 class="crt-layer crt-layer-watcher"
-                src="/images/Retrotvsomeonewatching.png"
+                src="/images/opt/Retrotvsomeonewatching.webp"
                 alt="Silhouette of a watcher kneeling in front of the WNCORE CRT console"
                 loading="lazy"
+                decoding="async"
                 referrerpolicy="no-referrer"
               >
             </div>
@@ -332,7 +476,7 @@
               <h2 id="game-heading" class="game-section-heading" data-split data-scroll-reveal>A Different Sky</h2>
             </div>
             <p class="game-head-note">
-              Cygnus Signal Series — play directly inside the archive.
+              Atmospheric browser indie game from the Cygnus Signal Series — play free directly inside the archive.
             </p>
           </div>
 
@@ -340,7 +484,7 @@
             <div class="game-toolbar">
               <div class="game-toolbar-meta">
                 <span class="game-title-chip">A Different Sky</span>
-                <span id="game-session-label" class="game-session-label tabular">Cygnus Signal Series</span>
+                <span id="game-session-label" class="game-session-label tabular">Indie Game · Cygnus Signal Series</span>
               </div>
 
               <div class="game-toolbar-actions">
@@ -355,10 +499,11 @@
               <div id="game-poster" class="game-poster">
                 <img
                   class="game-poster-bg"
-                  src="/images/lasttower.png"
+                  src="/images/opt/lasttower.webp"
                   alt=""
                   aria-hidden="true"
                   loading="lazy"
+                  decoding="async"
                   referrerpolicy="no-referrer"
                 >
                 <div class="game-poster-scrim" aria-hidden="true"></div>
@@ -743,8 +888,16 @@
     </div>
   </div>
 
+  <noscript>
+    <div style="background:#08080a;color:#f3f1ec;padding:32px 20px;font-family:sans-serif;max-width:760px;margin:0 auto;">
+      <h1>SIHARU — A Different Sky Indie Game &amp; Another Sky Visual Archive</h1>
+      <p>Play A Different Sky, a free atmospheric narrative browser indie game created solo by Siharu Production as part of the Cygnus Project, alongside an 18-plate nocturnal visual exhibition and FM radio soundtrack.</p>
+      <p><a href="/game" style="color:#e83b3b;">Play A Different Sky</a> · <a href="/gallery" style="color:#e83b3b;">Visual Exhibition Gallery</a> · <a href="/about" style="color:#e83b3b;">About Siharu Production</a></p>
+    </div>
+  </noscript>
+
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=24"></script>
+  <script type="module" src="/studio-engine.js?v=26"></script>
 </body>
 </html>

@@ -1,8 +1,8 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=23';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=23';
+import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=26';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=26';
 import { createSequenceReel } from '/sequence-reel.js?v=20';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=24';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=26';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
@@ -220,7 +220,8 @@ function createPlateFigure(plate, useHomeSpan = false) {
   img.className = 'work-img';
   img.src = plate.src;
   img.alt = plate.title;
-  img.loading = Number(plate.num) <= 2 ? 'eager' : 'lazy';
+  img.loading = 'lazy';
+  img.decoding = 'async';
   img.referrerPolicy = 'no-referrer';
 
   const fallback = document.createElement('div');
@@ -255,6 +256,51 @@ function createPlateFigure(plate, useHomeSpan = false) {
   return fig;
 }
 
+function ensureGalleryGridHydrated() {
+  const galleryGrid = document.getElementById('gallery-catalog-grid');
+  if (!galleryGrid || galleryGrid.children.length) return false;
+  PLATES.forEach((plate) => {
+    galleryGrid.appendChild(createPlateFigure(plate, false));
+  });
+  return true;
+}
+
+function updateRouteSeoMeta(route) {
+  const metaMap = {
+    home: {
+      title: 'SIHARU — A Different Sky Indie Game & Visual Archive',
+      desc: 'Play A Different Sky, an atmospheric browser indie game by solo studio Siharu Production. Explore the Cygnus Project 3D cosmos, art gallery, and FM radio.',
+    },
+    gallery: {
+      title: 'Visual Exhibition Gallery — SIHARU Indie Game & Art Archive',
+      desc: 'Browse all 18 painted horizon plates, nocturnal landscapes, and signal studies from the Cygnus Project and indie game A Different Sky by Siharu Production.',
+    },
+    about: {
+      title: 'About Siharu Production — Solo Indie Game Studio & Cygnus Project',
+      desc: 'Meet Siharu Production, the independent solo developer behind the browser indie game A Different Sky and companion novel Another Sky.',
+    },
+    notFound: {
+      title: '404 Signal Absent — SIHARU',
+      desc: 'Requested route not found in the SIHARU archive. Return home to play the indie game A Different Sky or explore the visual exhibition.',
+    },
+  };
+  const cfg = metaMap[route] || metaMap.home;
+  document.title = cfg.title;
+
+  const setMeta = (selector, attr, val) => {
+    const el = document.querySelector(selector);
+    if (el && val) el.setAttribute(attr, val);
+  };
+  const canonicalUrl = `${window.location.origin}${window.location.pathname === '/index.html' ? '/' : window.location.pathname}`;
+  setMeta('meta[name="description"]', 'content', cfg.desc);
+  setMeta('meta[property="og:title"]', 'content', cfg.title);
+  setMeta('meta[property="og:description"]', 'content', cfg.desc);
+  setMeta('meta[property="og:url"]', 'content', canonicalUrl);
+  setMeta('meta[name="twitter:title"]', 'content', cfg.title);
+  setMeta('meta[name="twitter:description"]', 'content', cfg.desc);
+  setMeta('link[rel="canonical"]', 'href', canonicalUrl);
+}
+
 function hydrateDynamicCatalog() {
   // Hero plate switcher buttons (housed inside the Hamburger Archive Drawer, zero 01/02 prefixes)
   const switcher = document.getElementById('hero-plate-switcher');
@@ -279,12 +325,10 @@ function hydrateDynamicCatalog() {
     });
   }
 
-  // Complete 18-plate Gallery view
-  const galleryGrid = document.getElementById('gallery-catalog-grid');
-  if (galleryGrid && !galleryGrid.children.length) {
-    PLATES.forEach((plate) => {
-      galleryGrid.appendChild(createPlateFigure(plate, false));
-    });
+  // Defer 18-plate Gallery DOM creation until user actually visits /gallery (faster initial mobile load)
+  const pathClean = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  if (pathClean === '/gallery' || pathClean === '/gallery.html') {
+    ensureGalleryGridHydrated();
   }
 
   // 4-station FM Radio Preset Buttons
@@ -1044,20 +1088,35 @@ function initCustomSvgCursor() {
   window.addEventListener('pointerup', () => document.body.classList.remove('cursor-pressed'), { passive: true });
   window.addEventListener('pointercancel', () => document.body.classList.remove('cursor-pressed'), { passive: true });
 
-  document.querySelectorAll('a, button').forEach((el) => {
-    el.addEventListener('pointerenter', () => document.body.classList.add('cursor-hover-link'));
-    el.addEventListener('pointerleave', () => document.body.classList.remove('cursor-hover-link'));
-  });
+  document.addEventListener(
+    'pointerover',
+    (e) => {
+      if (e.target.closest?.('a, button')) {
+        document.body.classList.add('cursor-hover-link');
+      }
+      const mediaTarget = e.target.closest?.('[data-cursor]');
+      if (mediaTarget) {
+        if (label) label.textContent = mediaTarget.dataset.cursor || 'View';
+        document.body.classList.add('cursor-hover-media');
+      }
+    },
+    { passive: true }
+  );
 
-  document.querySelectorAll('[data-cursor]').forEach((el) => {
-    el.addEventListener('pointerenter', () => {
-      if (label) label.textContent = el.dataset.cursor || 'View';
-      document.body.classList.add('cursor-hover-media');
-    });
-    el.addEventListener('pointerleave', () => {
-      document.body.classList.remove('cursor-hover-media');
-    });
-  });
+  document.addEventListener(
+    'pointerout',
+    (e) => {
+      const linkFrom = e.target.closest?.('a, button');
+      if (linkFrom && !e.relatedTarget?.closest?.('a, button')) {
+        document.body.classList.remove('cursor-hover-link');
+      }
+      const mediaFrom = e.target.closest?.('[data-cursor]');
+      if (mediaFrom && !e.relatedTarget?.closest?.('[data-cursor]')) {
+        document.body.classList.remove('cursor-hover-media');
+      }
+    },
+    { passive: true }
+  );
 
   return function updateCursor() {
     if (!ready) return;
@@ -1229,14 +1288,18 @@ function initExhibitionLightbox(lenisRef) {
     }
   }
 
-  document.querySelectorAll('.work-figure').forEach((fig) => {
-    fig.addEventListener('click', () => open(fig));
-    fig.addEventListener('keydown', (e) => {
-      if (e.key === 'Enter' || e.key === ' ') {
-        e.preventDefault();
-        open(fig);
-      }
-    });
+  document.addEventListener('click', (e) => {
+    const fig = e.target.closest?.('.work-figure');
+    if (fig) open(fig);
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    const fig = e.target.closest?.('.work-figure');
+    if (fig) {
+      e.preventDefault();
+      open(fig);
+    }
   });
 
   closeBtn?.addEventListener('click', close);
@@ -1865,18 +1928,17 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.hidden = key !== route;
       });
 
+      if (route === 'gallery' && ensureGalleryGridHydrated()) {
+        const galleryCards = Array.from(document.querySelectorAll('#gallery-catalog-grid .work-figure'));
+        galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+        galleryFx.registerCards(galleryCards);
+      }
+
       if (pushPath && window.location.pathname + window.location.hash !== pushPath) {
         window.history.pushState({ route }, '', pushPath);
       }
 
-      document.title =
-        route === 'gallery'
-          ? 'Exhibition Gallery — SIHARU'
-          : route === 'about'
-            ? 'About — Siharu Production'
-            : route === 'notFound'
-              ? '404 — SIHARU'
-              : 'SIHARU — Another Sky Visual & Acoustic Archive';
+      updateRouteSeoMeta(route);
 
       document.querySelectorAll('.drawer-nav-link').forEach((link) => {
         link.classList.toggle('is-current', link.dataset.nav === route);
@@ -2067,8 +2129,11 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Single-clock integration: Lenis + GSAP ScrollTrigger + Three.js share ONE ticker
-  if (!prefersReduced) {
+  // Single-clock integration: Lenis on desktop mouse wheels, crisp native inertia on mobile touchscreens
+  const isTouchScrollDevice =
+    window.matchMedia('(hover: none), (pointer: coarse)').matches || window.innerWidth <= 820;
+
+  if (!prefersReduced && !isTouchScrollDevice) {
     const lenis = new Lenis({
       lerp: 0.075,
       smoothWheel: true,
@@ -2318,14 +2383,15 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
+      const isCompactScroll = window.innerWidth <= 768;
       const cosmicPinTarget = cosmicHeroPortal || document.getElementById('cosmic-stage');
       if (cosmicPinTarget) {
         cosmicScrollTrigger = ScrollTrigger.create({
           trigger: cosmicPinTarget,
           start: 'top top',
-          end: '+=4100',
+          end: isCompactScroll ? '+=1950' : '+=4100',
           pin: true,
-          scrub: 0.65,
+          scrub: isCompactScroll ? 0.35 : 0.65,
           onUpdate: (self) => {
             if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress)) {
               glitchEngine.trigger(0.82, 210);
@@ -2342,8 +2408,8 @@ document.addEventListener('DOMContentLoaded', () => {
         ScrollTrigger.create({
           trigger: seqStage,
           start: 'top top',
-          end: '+=950',
-          pin: true,
+          end: isCompactScroll ? '+=460' : '+=950',
+          pin: !isCompactScroll,
           scrub: 0.45,
           onUpdate: (self) => reel.setProgress(self.progress),
         });

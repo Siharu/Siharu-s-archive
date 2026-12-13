@@ -194,9 +194,10 @@ export function buildNormalMapFromHeight(heightBuf, w, h, strength = 4.5, maxAni
  * Albedo + Tangent-Space Normal + Specular Roughness + Night City Webs + Swirling Cyclones Cloud Deck
  * Zero hard rectangular box cutoffs, zero UV seams, crisp coastlines & alpine chains.
  */
-export function createRealisticEarthTextures(maxAniso, highRes = true) {
-  const w = highRes ? 1536 : 1280;
-  const h = highRes ? 768 : 640;
+export function createRealisticEarthTextures(maxAniso, quality = 'high') {
+  const tier = quality === true ? 'high' : quality === false ? 'medium' : quality;
+  const w = tier === 'mobile' ? 512 : tier === 'medium' ? 1024 : 1536;
+  const h = tier === 'mobile' ? 256 : tier === 'medium' ? 512 : 768;
 
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = w;
@@ -591,9 +592,10 @@ export function createRealisticEarthTextures(maxAniso, highRes = true) {
  * Dark basalt Maria basins + bright anorthositic highlands + 72 multi-scale 3D impact craters
  * (raised rim walls, bowl floors, central peaks, Tycho-style bright ejecta rays) + Sobel Normal Map.
  */
-export function createRealisticMoonTextures(maxAniso, highRes = true) {
-  const w = highRes ? 1024 : 768;
-  const h = highRes ? 512 : 384;
+export function createRealisticMoonTextures(maxAniso, quality = 'high') {
+  const tier = quality === true ? 'high' : quality === false ? 'medium' : quality;
+  const w = tier === 'mobile' ? 384 : tier === 'medium' ? 640 : 1024;
+  const h = tier === 'mobile' ? 192 : tier === 'medium' ? 320 : 512;
 
   const albedoCanvas = document.createElement('canvas');
   albedoCanvas.width = w;
@@ -736,9 +738,10 @@ export function createRealisticMoonTextures(maxAniso, highRes = true) {
  * Supports turbulent banded gas giants (Jupiter eddies + Great Red Spot, Saturn fine bands)
  * and cratered rocky worlds (Mercury, Mars with Valles Marineris & polar ice caps).
  */
-export function createSolPlanetTextures(preset, maxAniso, highRes = true) {
-  const w = highRes ? 768 : 512;
-  const h = highRes ? 384 : 256;
+export function createSolPlanetTextures(preset, maxAniso, quality = 'high') {
+  const tier = quality === true ? 'high' : quality === false ? 'medium' : quality;
+  const w = tier === 'mobile' ? 256 : tier === 'medium' ? 512 : 768;
+  const h = tier === 'mobile' ? 128 : tier === 'medium' ? 256 : 384;
   const c = document.createElement('canvas');
   c.width = w;
   c.height = h;

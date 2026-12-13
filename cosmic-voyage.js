@@ -10,7 +10,7 @@ import {
   createRealisticMoonTextures,
   createSolPlanetTextures,
   buildOrbitalSpaceStation,
-} from '/cosmic-assets.js?v=24';
+} from '/cosmic-assets.js?v=25';
 
 /* ═══════════════════════════════════════════════════════════════════════
    SIHARU — HIGH-FIDELITY 3D POWERS-OF-TEN COSMIC DESCENT ENGINE
@@ -234,6 +234,11 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
 
   if (!canvasEl) return noop;
   const isSoftwareGl = detectSoftwareWebGL();
+  const isMobileViewport =
+    window.innerWidth <= 820 ||
+    (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+  const textureQuality = isMobileViewport ? 'mobile' : isSoftwareGl ? 'medium' : 'high';
+  const useShadows = !isSoftwareGl && !isMobileViewport;
 
   let renderer;
   try {
@@ -241,7 +246,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       canvas: canvasEl,
       antialias: !isSoftwareGl,
       alpha: false,
-      powerPreference: 'high-performance',
+      powerPreference: isMobileViewport ? 'default' : 'high-performance',
     });
   } catch {
     return noop;
@@ -250,21 +255,27 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.15;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2));
   renderer.setClearColor(0x030306, 1);
-  renderer.shadowMap.enabled = !isSoftwareGl;
+  renderer.shadowMap.enabled = useShadows;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+  const maxAniso = isMobileViewport ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(0x030306);
   scene.fog = new THREE.FogExp2(0x030306, 0.0018);
 
-  // Metallic reflection map ONLY for the Space Station (NEVER applied to scene.environment so planets sit in true pitch-black space vacuum!)
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // Lazy metallic reflection map ONLY for the Space Station (NEVER applied to scene.environment)
+  let envTex = null;
+  function getStationEnvTex() {
+    if (!envTex) {
+      const pmrem = new THREE.PMREMGenerator(renderer);
+      envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+      pmrem.dispose();
+    }
+    return envTex;
+  }
 
   const camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 450);
   camera.position.set(2.0, 1.4, 45);
@@ -278,8 +289,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   const earthSunDir = new THREE.Vector3(8.5, 2.4, 2.2).normalize();
   const keyLight = new THREE.DirectionalLight(0xfff5e6, 3.55);
   keyLight.position.copy(earthSunDir).multiplyScalar(28);
-  keyLight.castShadow = !isSoftwareGl;
-  keyLight.shadow.mapSize.set(2048, 2048);
+  keyLight.castShadow = useShadows;
+  keyLight.shadow.mapSize.set(isMobileViewport ? 1024 : 2048, isMobileViewport ? 1024 : 2048);
   keyLight.shadow.camera.left = -11;
   keyLight.shadow.camera.right = 11;
   keyLight.shadow.camera.top = 11;
@@ -296,7 +307,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   scene.add(rimLight);
 
   // ── 1. DEEP-SPACE MULTI-SPECTRAL STARFIELD ──────────────────────────
-  const starCount = 3400;
+  const starCount = isMobileViewport ? 1800 : 3400;
   const starPos = new Float32Array(starCount * 3);
   const starCol = new Float32Array(starCount * 3);
   const starSize = new Float32Array(starCount);
@@ -373,8 +384,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   const cygnusGroup = new THREE.Group();
   scene.add(cygnusGroup);
 
-  const flareSize = isSoftwareGl ? 256 : 384;
-  const nebulaSize = isSoftwareGl ? 384 : 512;
+  const flareSize = isMobileViewport ? 192 : isSoftwareGl ? 256 : 384;
+  const nebulaSize = isMobileViewport ? 224 : isSoftwareGl ? 384 : 512;
   const flareWhiteTex = createStarFlareTexture('#dbeafe', flareSize, maxAniso);
   const flareGoldTex = createStarFlareTexture('#fde68a', flareSize, maxAniso);
   const flareCrimsonTex = createStarFlareTexture('#ff3b3b', flareSize, maxAniso);
@@ -860,10 +871,17 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   solGroup.add(eclipticDisc);
   solGroup.add(sunGroup);
 
-  // Build Realistic Earth & LRO Moon Textures once (high-res normal-mapped topography)
-  const earthMaps = createRealisticEarthTextures(maxAniso, !isSoftwareGl);
-  const moonMaps = createRealisticMoonTextures(maxAniso, !isSoftwareGl);
-  const saturnRingTex = createSaturnRingTexture(maxAniso);
+  // Lazy-built Earth/Moon procedural maps (built after first Cygnus paint so mobile loads instantaneously!)
+  let earthMaps = null;
+  let moonMaps = null;
+  function ensureEarthMaps() {
+    if (!earthMaps) earthMaps = createRealisticEarthTextures(maxAniso, textureQuality);
+    return earthMaps;
+  }
+  function ensureMoonMaps() {
+    if (!moonMaps) moonMaps = createRealisticMoonTextures(maxAniso, textureQuality);
+    return moonMaps;
+  }
 
   const planetSpecs = [
     { name: 'Mercury', r: 0.36, orbit: 4.9, speed: 0.55, angle: 0.7, preset: { type: 'rock', seed: 11, c1: [84, 80, 78], c2: [168, 158, 150] } },
@@ -884,10 +902,18 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   const solAtmoMaterials = [];
   let saturnRingUniforms = null;
   let saturnPlanetUniforms = null;
-  const sharedPlanetGeo = new THREE.SphereGeometry(1, 64, 48);
-  const sharedMoonGeo = new THREE.SphereGeometry(1, 24, 18);
+  let asteroidBelt = null;
+  let solBuilt = false;
 
-  planetSpecs.forEach((spec) => {
+  function ensureSolStageBuilt() {
+    if (solBuilt) return;
+    solBuilt = true;
+    const eMaps = ensureEarthMaps();
+    const saturnRingTex = createSaturnRingTexture(maxAniso);
+    const sharedPlanetGeo = new THREE.SphereGeometry(1, isMobileViewport ? 36 : 64, isMobileViewport ? 28 : 48);
+    const sharedMoonGeo = new THREE.SphereGeometry(1, isMobileViewport ? 16 : 24, isMobileViewport ? 12 : 18);
+
+    planetSpecs.forEach((spec) => {
     // Hairline orbital ring
     const pts = [];
     const segs = 128;
@@ -909,9 +935,9 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     let mat;
     if (spec.isEarth) {
       mat = new THREE.MeshStandardMaterial({
-        map: earthMaps.albedoMap,
-        roughnessMap: earthMaps.roughnessMap,
-        normalMap: earthMaps.normalMap,
+        map: eMaps.albedoMap,
+        roughnessMap: eMaps.roughnessMap,
+        normalMap: eMaps.normalMap,
         normalScale: new THREE.Vector2(1.2, 1.2),
         roughness: 1.0,
         metalness: 0.02,
@@ -920,7 +946,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         opacity: 1,
       });
     } else {
-      const pMaps = createSolPlanetTextures(spec.preset, maxAniso, !isSoftwareGl);
+      const pMaps = createSolPlanetTextures(spec.preset, maxAniso, textureQuality);
       mat = new THREE.MeshStandardMaterial({
         map: pMaps.albedoMap,
         normalMap: pMaps.normalMap,
@@ -1143,8 +1169,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     solPlanets.push({ pivot, mesh, spec, moons: planetMoons, ringMesh });
   });
 
-  // Instanced Main Asteroid Belt (220 faceted rocks between Mars & Jupiter, pure solar lighting)
-  const asteroidCount = 220;
+  // Instanced Main Asteroid Belt (faceted rocks between Mars & Jupiter, pure solar lighting)
+  const asteroidCount = isMobileViewport ? 120 : 220;
   const asteroidGeo = new THREE.DodecahedronGeometry(0.11, 0);
   const asteroidMat = new THREE.MeshStandardMaterial({
     color: 0x9c9288,
@@ -1154,7 +1180,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     transparent: true,
     opacity: 0.85,
   });
-  const asteroidBelt = new THREE.InstancedMesh(asteroidGeo, asteroidMat, asteroidCount);
+  asteroidBelt = new THREE.InstancedMesh(asteroidGeo, asteroidMat, asteroidCount);
   const astColor = new THREE.Color();
   for (let i = 0; i < asteroidCount; i++) {
     const a = (i / asteroidCount) * Math.PI * 2 + Math.random() * 0.2;
@@ -1175,36 +1201,55 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   asteroidBelt.computeBoundingSphere();
   solGroup.add(asteroidBelt);
   solFadeMaterials.push({ mat: asteroidMat, baseOp: 0.85 });
+  }
 
-  // ── 5. STAGE 4: CINEMA-GRADE REALISTIC 3D EARTH, LRO MOON & SPACE STATION ──
+  // ── 5. STAGE 4: CINEMA-GRADE REALISTIC 3D EARTH, LRO MOON & SPACE STATION (LAZY) ──
   const earthHeroGroup = new THREE.Group();
   earthHeroGroup.visible = false;
   scene.add(earthHeroGroup);
 
-  const earthSystem = new THREE.Group();
-  earthSystem.rotation.z = THREE.MathUtils.degToRad(23.4); // Real axial tilt
-  earthHeroGroup.add(earthSystem);
+  let earthBuilt = false;
+  let earthSphere = null;
+  let earthClouds = null;
+  let earthSurfaceUniforms = null;
+  let earthAtmoInnerMat = null;
+  let earthAtmoOuterMat = null;
+  let moonMesh = null;
+  let satOrbitPivot = null;
+  let spaceStation = null;
+  let earthFadeMaterials = [];
 
-  // Earth Surface Sphere: Normal-Mapped Ridged Topography + Real Cloud Shadows + Golden Twilight + Night City Webs
-  const earthSurfaceUniforms = {
-    uSunDir: { value: earthSunDir.clone() },
-    uCloudMap: { value: earthMaps.cloudMap },
-    uCloudOffset: { value: 0.02 },
-  };
-  const earthSurfaceMat = new THREE.MeshStandardMaterial({
-    color: 0xffffff,
-    map: earthMaps.albedoMap,
-    roughnessMap: earthMaps.roughnessMap,
-    normalMap: earthMaps.normalMap,
-    normalScale: new THREE.Vector2(0.85, 0.85),
-    roughness: 1.0,
-    metalness: 0.02,
-    emissive: new THREE.Color(0xffb85c),
-    emissiveMap: earthMaps.nightMap,
-    emissiveIntensity: 3.1,
-    transparent: true,
-    opacity: 1,
-  });
+  function ensureEarthStageBuilt() {
+    if (earthBuilt) return;
+    earthBuilt = true;
+
+    const eMaps = ensureEarthMaps();
+    const mMaps = ensureMoonMaps();
+
+    const earthSystem = new THREE.Group();
+    earthSystem.rotation.z = THREE.MathUtils.degToRad(23.4); // Real axial tilt
+    earthHeroGroup.add(earthSystem);
+
+    // Earth Surface Sphere: Normal-Mapped Ridged Topography + Real Cloud Shadows + Golden Twilight + Night City Webs
+    earthSurfaceUniforms = {
+      uSunDir: { value: earthSunDir.clone() },
+      uCloudMap: { value: eMaps.cloudMap },
+      uCloudOffset: { value: 0.02 },
+    };
+    const earthSurfaceMat = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      map: eMaps.albedoMap,
+      roughnessMap: eMaps.roughnessMap,
+      normalMap: eMaps.normalMap,
+      normalScale: new THREE.Vector2(0.85, 0.85),
+      roughness: 1.0,
+      metalness: 0.02,
+      emissive: new THREE.Color(0xffb85c),
+      emissiveMap: eMaps.nightMap,
+      emissiveIntensity: 3.1,
+      transparent: true,
+      opacity: 1,
+    });
 
   earthSurfaceMat.onBeforeCompile = (shader) => {
     shader.uniforms.uSunDir = earthSurfaceUniforms.uSunDir;
@@ -1249,14 +1294,17 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       );
   };
 
-  const earthSphere = new THREE.Mesh(new THREE.SphereGeometry(2.65, 112, 84), earthSurfaceMat);
-  earthSphere.castShadow = !isSoftwareGl;
-  earthSphere.receiveShadow = !isSoftwareGl;
+  earthSphere = new THREE.Mesh(
+    new THREE.SphereGeometry(2.65, isMobileViewport ? 64 : 112, isMobileViewport ? 48 : 84),
+    earthSurfaceMat
+  );
+  earthSphere.castShadow = useShadows;
+  earthSphere.receiveShadow = useShadows;
   earthSystem.add(earthSphere);
 
   // Independent Swirling Cloud Layer Sphere with subtle twilight amber kiss & true pitch-black night falloff
   const earthCloudMat = new THREE.MeshStandardMaterial({
-    map: earthMaps.cloudMap,
+    map: eMaps.cloudMap,
     transparent: true,
     opacity: 0.92,
     roughness: 0.96,
@@ -1283,12 +1331,15 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         #include <dithering_fragment>`
       );
   };
-  const earthClouds = new THREE.Mesh(new THREE.SphereGeometry(2.695, 96, 72), earthCloudMat);
+  earthClouds = new THREE.Mesh(
+    new THREE.SphereGeometry(2.695, isMobileViewport ? 56 : 96, isMobileViewport ? 42 : 72),
+    earthCloudMat
+  );
   earthClouds.renderOrder = 2;
   earthSystem.add(earthClouds);
 
   // Layer A: Front-Side Rayleigh Limb Scattering (vivid sapphire horizon + warm crimson/amber terminator)
-  const earthAtmoInnerMat = new THREE.ShaderMaterial({
+  earthAtmoInnerMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.FrontSide,
@@ -1334,7 +1385,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   earthHeroGroup.add(earthAtmoInner);
 
   // Layer B: Soft Exosphere Outer Glow (fades smoothly to 0.0 at outer edge — zero hard ring!)
-  const earthAtmoOuterMat = new THREE.ShaderMaterial({
+  earthAtmoOuterMat = new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
     side: THREE.BackSide,
@@ -1376,8 +1427,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
 
   // High-Detail LRO Cratered Moon with True Tangent-Space Normal Map & Pitch-Black Shadowed Crescent
   const moonMat = new THREE.MeshStandardMaterial({
-    map: moonMaps.albedoMap,
-    normalMap: moonMaps.normalMap,
+    map: mMaps.albedoMap,
+    normalMap: mMaps.normalMap,
     normalScale: new THREE.Vector2(2.3, 2.3),
     roughness: 0.96,
     metalness: 0.0,
@@ -1385,20 +1436,23 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     transparent: true,
     opacity: 1,
   });
-  const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(0.74, 84, 64), moonMat);
-  moonMesh.castShadow = !isSoftwareGl;
-  moonMesh.receiveShadow = !isSoftwareGl;
+  moonMesh = new THREE.Mesh(
+    new THREE.SphereGeometry(0.74, isMobileViewport ? 48 : 84, isMobileViewport ? 36 : 64),
+    moonMat
+  );
+  moonMesh.castShadow = useShadows;
+  moonMesh.receiveShadow = useShadows;
   // Positioned cleanly in Earth's upper-left background sky — outside Earth's shadow umbra & guaranteed inside the Earth showcase frustum
   moonMesh.position.set(-6.5, 2.25, -4.8);
   earthHeroGroup.add(moonMesh);
 
   // High-Detail 24-Part Composite Orbital Space Station (ISS / Cygnus Deep-Space Observatory in tight LEO)
-  const satOrbitPivot = new THREE.Group();
+  satOrbitPivot = new THREE.Group();
   satOrbitPivot.rotation.z = 0.34;
   earthHeroGroup.add(satOrbitPivot);
 
   const satOrbitRadius = 3.22;
-  const spaceStation = buildOrbitalSpaceStation(maxAniso, isSoftwareGl, envTex);
+  spaceStation = buildOrbitalSpaceStation(maxAniso, !useShadows, getStationEnvTex());
   spaceStation.group.position.set(satOrbitRadius, 0, 0);
   satOrbitPivot.add(spaceStation.group);
 
@@ -1415,13 +1469,14 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   });
   satOrbitPivot.add(new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(satTrackPts), satTrackMat));
 
-  const earthFadeMaterials = [
+  earthFadeMaterials = [
     { mat: earthSurfaceMat, baseOp: 1 },
     { mat: earthCloudMat, baseOp: 0.92 },
     { mat: moonMat, baseOp: 1 },
     ...spaceStation.fadeMaterials,
     { mat: satTrackMat, baseOp: 0.24 },
   ];
+  }
 
   // ── 5B. VOLUMETRIC GLSL STRATOSPHERIC CLOUD-BREACH PASS ──────────────
   // Camera-mounted procedural FBM cloud-deck & Rayleigh twilight mist shader (zero chunky cartoon beams!)
@@ -1536,7 +1591,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     const h = Math.round(rect.height || (parent ? parent.clientHeight : 0));
     if (w < 2 || h < 2) return false;
 
-    const targetDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2);
+    const targetDpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2);
     const targetBufW = Math.round(w * targetDpr);
     const targetBufH = Math.round(h * targetDpr);
 
@@ -1666,6 +1721,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
 
     solGroup.visible = solOp > 0.01;
     if (solGroup.visible) {
+      ensureSolStageBuilt();
       sunShaderMat.uniforms.uTime.value = elapsed;
       sunShaderMat.uniforms.uOpacity.value = solOp;
       sunRaysMat.uniforms.uTime.value = elapsed;
@@ -1678,7 +1734,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         m.uniforms.uOpacity.value = solOp;
       });
       solGroup.rotation.y = smoothPtrX * 0.06;
-      asteroidBelt.rotation.y = elapsed * 0.035;
+      if (asteroidBelt) asteroidBelt.rotation.y = elapsed * 0.035;
       solPlanets.forEach(({ pivot, mesh, spec, moons, ringMesh }) => {
         const a = spec.angle + elapsed * spec.speed * 0.35;
         pivot.position.set(Math.cos(a) * spec.orbit, 0, Math.sin(a) * spec.orbit);
@@ -1703,10 +1759,14 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       solSunLight.intensity = 0;
     }
 
+    // Portrait mobile framing factor (0 on desktop landscape, up to 1 on narrow 390x844 phones)
+    const portraitBoost = Math.max(0, Math.min(1, (0.95 - camera.aspect) / 0.52));
+
     // 5. Realistic High-Fidelity 3D Earth, LRO Moon & 24-Part Space Station Composite
     const reentryOp = info.reentryIntensity || 0;
     earthHeroGroup.visible = earthOp > 0.01;
     if (earthHeroGroup.visible) {
+      ensureEarthStageBuilt();
       earthFadeMaterials.forEach(({ mat, baseOp }) => {
         mat.opacity = baseOp * earthOp;
       });
@@ -1720,13 +1780,15 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       earthClouds.rotation.y = cloudRot;
       earthSurfaceUniforms.uCloudOffset.value = (cloudRot - earthRot) / (Math.PI * 2);
       // Frame the realistically scaled 24-part Space Station gliding along Earth's sunlit upper-right LEO limb
-      satOrbitPivot.rotation.y = -0.42 + elapsed * 0.048;
+      satOrbitPivot.rotation.y = -0.42 - portraitBoost * 0.52 + elapsed * 0.048;
       spaceStation.update(elapsed);
-      // Stately lunar libration & slow orbital drift keeping the cratered Moon framed in Earth's upper-left sky
+      // Stately lunar libration keeping the cratered Moon framed in Earth's upper-left sky on both landscape & portrait screens
       moonMesh.rotation.y = 1.38 + elapsed * 0.015;
+      const moonBaseX = -6.5 + portraitBoost * 4.35;
+      const moonBaseY = 2.25 + portraitBoost * 1.9;
       moonMesh.position.set(
-        -6.5 + Math.sin(elapsed * 0.032) * 0.36,
-        2.25 + Math.cos(elapsed * 0.026) * 0.16,
+        moonBaseX + Math.sin(elapsed * 0.032) * 0.36,
+        moonBaseY + Math.cos(elapsed * 0.026) * 0.16,
         -4.8 + Math.cos(elapsed * 0.032) * 0.32
       );
     }
@@ -1739,11 +1801,19 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       reentryVeilMat.uniforms.uProgress.value = progress;
     }
 
-    // 6. Camera Path + Gentle Parallax Damping + Banked Atmospheric Roll
+    // 6. Camera Path + Gentle Parallax Damping + Portrait Mobile Pullback + Banked Atmospheric Roll
     const [tx, ty, tz] = info.cameraPos;
     const [lx, ly, lz] = info.cameraLookAt;
     const parallaxFade = 1 - reentryOp * 0.75;
-    _camTargetPos.set(tx + smoothPtrX * 1.15 * parallaxFade, ty + smoothPtrY * 0.7 * parallaxFade, tz);
+    const plungeRelease = 1 - Math.min(1, Math.max(0, (progress - 0.87) / 0.08));
+    const portraitZAdd = portraitBoost * plungeRelease * (progress < 0.46 ? 22 : progress < 0.74 ? 14 : 7.8);
+    const portraitFovAdd = portraitBoost * plungeRelease * 8.5;
+    const targetFov = info.fov + portraitFovAdd;
+    _camTargetPos.set(
+      tx + smoothPtrX * 1.15 * parallaxFade,
+      ty + smoothPtrY * 0.7 * parallaxFade,
+      tz + portraitZAdd
+    );
     _camTargetLook.set(lx, ly, lz);
     const targetRoll = info.cameraRoll || 0;
 
@@ -1751,15 +1821,15 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       camera.position.copy(_camTargetPos);
       _curLook.copy(_camTargetLook);
       smoothRoll = targetRoll;
-      camera.fov = info.fov;
+      camera.fov = targetFov;
       camera.updateProjectionMatrix();
     } else {
       const k = 1 - Math.exp(-7.5 * dt);
       camera.position.lerp(_camTargetPos, k);
       _curLook.lerp(_camTargetLook, k);
       smoothRoll += (targetRoll - smoothRoll) * k;
-      if (Math.abs(camera.fov - info.fov) > 0.05) {
-        camera.fov += (info.fov - camera.fov) * k;
+      if (Math.abs(camera.fov - targetFov) > 0.05) {
+        camera.fov += (targetFov - camera.fov) * k;
         camera.updateProjectionMatrix();
       }
     }
@@ -1834,19 +1904,44 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     renderer.render(scene, camera);
   }
 
+  let idleTimerA = 0;
+  let idleTimerB = 0;
+  let disposed = false;
+
+  function scheduleDeepStages() {
+    const schedule = (fn, delay) =>
+      typeof window.requestIdleCallback === 'function'
+        ? window.setTimeout(() => {
+            if (!disposed) window.requestIdleCallback(() => !disposed && fn(), { timeout: 1400 });
+          }, delay)
+        : window.setTimeout(() => !disposed && fn(), delay);
+
+    // Hydrate Earth/Moon & Sol System quietly in idle slices AFTER Cygnus has already painted
+    idleTimerA = schedule(() => {
+      ensureEarthStageBuilt();
+      idleTimerB = schedule(() => {
+        ensureSolStageBuilt();
+      }, isMobileViewport ? 500 : 280);
+    }, isMobileViewport ? 1200 : 220);
+  }
+
   function dispose() {
+    disposed = true;
     window.removeEventListener('resize', resize);
     resizeObserver?.disconnect();
     clearTimeout(swTimerId);
-    envTex.dispose();
+    clearTimeout(idleTimerA);
+    clearTimeout(idleTimerB);
+    envTex?.dispose();
     renderer.dispose();
   }
 
-  // Render initial frame immediately when canvas has real layout dimensions
+  // Render initial Cygnus frame immediately — zero blocking procedural Earth/Sol startup lag!
   if (ensureCanvasSize(true)) {
     applySceneState(0.016, true);
     renderer.render(scene, camera);
   }
+  scheduleDeepStages();
 
   return {
     setProgress,
