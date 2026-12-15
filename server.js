@@ -86,6 +86,7 @@ app.use((req, res, next) => {
     req.path === '/about' ||
     req.path === '/game' ||
     req.path === '/play' ||
+    req.path === '/radio' ||
     req.path === '/novel' ||
     req.path === '/transmissions' ||
     req.path === '/devlog'
@@ -156,6 +157,8 @@ app.get(
     '/game',
     '/game.html',
     '/play',
+    '/radio',
+    '/radio.html',
     '/novel',
     '/novel.html',
     '/transmissions',

@@ -164,7 +164,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=35">
+  <link rel="stylesheet" href="/lusion.css?v=37">
 
   <script type="importmap">
     {
@@ -290,7 +290,7 @@
       <div class="drawer-block">
         <p class="drawer-block-label tabular">Interactive Chapter</p>
         <p class="drawer-hero-summary">
-          Eighteen still plates, a 120-frame optical sequence, five radio broadcasts, and a playable chapter inside one room.
+          Still plates, an optical sequence, an analog FM receiver, and a playable chapter inside one archive.
         </p>
         <div class="drawer-hero-actions">
           <a id="drawer-game-link" href="/game" class="hero-play-btn drawer-play-btn" data-route="game" data-drawer-close>
@@ -310,7 +310,6 @@
           <a href="#exhibition" class="drawer-nav-link" data-nav="exhibition" data-drawer-close>Selected Plates</a>
           <a href="#sequence" class="drawer-nav-link" data-nav="sequence" data-drawer-close>Optical Sequence</a>
           <a href="#crt-study" class="drawer-nav-link" data-nav="crt-study" data-drawer-close>WNCORE Cathode Study</a>
-          <a href="#sound" class="drawer-nav-link" data-nav="sound" data-drawer-close>FM Receiver</a>
         </nav>
       </div>
 
@@ -319,7 +318,8 @@
         <p class="drawer-block-label tabular">Dedicated Rooms</p>
         <nav class="drawer-nav" aria-label="Dedicated archive pages">
           <a href="/game" class="drawer-nav-link" data-route="game" data-nav="game" data-drawer-close>Game · A Different Sky</a>
-          <a href="/gallery" class="drawer-nav-link" data-route="gallery" data-nav="gallery" data-drawer-close>Full Exhibition (18 Plates)</a>
+          <a href="/radio" class="drawer-nav-link" data-route="radio" data-nav="radio" data-drawer-close>Radio · FM Receiver</a>
+          <a href="/gallery" class="drawer-nav-link" data-route="gallery" data-nav="gallery" data-drawer-close>Full Exhibition</a>
           <a href="/novel" class="drawer-nav-link" data-route="novel" data-nav="novel" data-drawer-close>Novel · Another Sky</a>
           <a href="/transmissions" class="drawer-nav-link" data-route="transmissions" data-nav="transmissions" data-drawer-close>Devlog · Transmissions</a>
           <a href="/about" class="drawer-nav-link" data-route="about" data-nav="about" data-drawer-close>About · Siharu Production</a>
@@ -375,7 +375,7 @@
       </div>
 
       <!-- ACT II: SELECTED PLATES -->
-      <section id="exhibition" class="paper-section">
+      <section id="exhibition" class="paper-section" data-backdrop-theme="exhibition">
         <div class="wrap">
           <div class="section-header-row">
             <div>
@@ -383,14 +383,13 @@
               <h2 class="section-heading" data-split data-scroll-reveal>Horizon Studies &amp; Night Skies</h2>
             </div>
             <p class="section-lead">
-              Six works from the SIHARU catalog—painted horizons, solitary towers, and atmospheric drift. Select any plate to inspect full-bleed.
+              Works from the SIHARU catalog—painted horizons, solitary towers, and atmospheric drift. Select any plate to inspect full-bleed.
             </p>
           </div>
 
           <div id="home-exhibition-grid" class="exhibition-grid"></div>
 
           <div class="exhibition-cta-row">
-            <span class="work-meta tabular">6 of 18 Plates</span>
             <a href="/gallery" class="editorial-link magnetic" data-route="gallery">
               <span>View Full Exhibition</span>
               <span aria-hidden="true">→</span>
@@ -400,12 +399,11 @@
       </section>
 
       <!-- ACT III: PINNED 100svh OPTICAL SEQUENCE SCRUBBER -->
-      <section id="sequence" class="sequence-act">
+      <section id="sequence" class="sequence-act" data-backdrop-theme="sequence">
         <div id="sequence-stage" class="sequence-stage">
           <div class="wrap sequence-stage-wrap">
             <div class="sequence-head">
               <h2 class="sequence-title" data-split data-scroll-reveal>Optical Sequence</h2>
-              <span class="work-meta tabular">120-Frame Reel</span>
             </div>
 
             <div class="sequence-canvas-shell" data-cursor="Scrub">
@@ -454,7 +452,7 @@
       </section>
 
       <!-- ACT IV: SIGNAL STUDY — ARCHIVAL SPECIMEN PLATE -->
-      <section id="crt-study" class="crt-study-section">
+      <section id="crt-study" class="crt-study-section" data-backdrop-theme="crt-study">
         <div class="wrap">
           <div class="crt-grid">
             <div class="crt-copy-col">
@@ -541,8 +539,14 @@
                     </a>
                   </li>
                   <li>
+                    <a href="/radio" data-route="radio">
+                      <span>FM Receiver — Acoustic Archive</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                  <li>
                     <a href="/gallery" data-route="gallery">
-                      <span>Full Exhibition — 18 Visual Plates</span>
+                      <span>Full Exhibition — Visual Plates</span>
                       <span aria-hidden="true">→</span>
                     </a>
                   </li>
@@ -553,25 +557,95 @@
         </div>
       </section>
 
-      <!-- ACT VI: ANALOG FM RECEIVER & FOOTER -->
-      <section class="finale-act" id="sound">
+      <!-- ACT VI: FM RECEIVER GATEWAY BOX & HOME FOOTER -->
+      <section id="radio-teaser" class="radio-teaser-section" aria-labelledby="radio-teaser-heading">
         <div class="wrap">
-          <div class="radio-head-bar">
+          <div id="radio-home-teaser" class="radio-teaser-card" data-backdrop-theme="radio-card">
+            <div class="radio-teaser-grid">
+              <div class="radio-teaser-copy">
+                <p class="section-index tabular">Acoustic Archive · FM 88–108 MHz</p>
+                <h2 id="radio-teaser-heading" class="game-teaser-title" data-split data-scroll-reveal>FM Receiver</h2>
+                <p class="game-teaser-desc">
+                  Enter the dedicated tuner room to sweep the illuminated frequency dial, spin the weighted rotary knob, and lock onto nocturnal transmissions across the Cygnus band.
+                </p>
+                <div class="game-teaser-actions">
+                  <a href="/radio" class="game-launch-btn magnetic" data-route="radio">
+                    <span>Open FM Receiver</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                  <button id="home-radio-quick-toggle" type="button" class="game-teaser-secondary-btn" aria-pressed="false">
+                    <span id="home-radio-quick-label">Power On FM</span>
+                  </button>
+                </div>
+              </div>
+
+              <div class="radio-teaser-readout" aria-live="polite">
+                <div class="radio-teaser-readout-top tabular">
+                  <span>Receiver Deck</span>
+                  <span id="home-radio-state" class="radio-teaser-state">Standby</span>
+                </div>
+                <div class="radio-teaser-freq-row">
+                  <span id="home-radio-freq" class="radio-teaser-freq tabular">90.2</span>
+                  <span class="radio-teaser-unit tabular">MHz</span>
+                </div>
+                <p id="home-radio-title" class="radio-teaser-track">Another Sky Lament</p>
+                <div class="radio-teaser-dial-bar" aria-hidden="true">
+                  <span id="home-radio-dial-needle" class="radio-teaser-dial-needle" style="left: 11%"></span>
+                </div>
+                <div class="radio-teaser-dial-marks tabular" aria-hidden="true">
+                  <span>88</span>
+                  <span>94</span>
+                  <span>98</span>
+                  <span>102</span>
+                  <span>108</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <footer class="site-footer">
+            <span>SIHARU Production — Cygnus Project Archive</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="#top">Top</a>
+              <a href="/game" data-route="game">Game</a>
+              <a href="/radio" data-route="radio">Radio</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
+              <a href="/about" data-route="about">About</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 1B: DEDICATED FM RECEIVER ROOM (/radio) ═══ -->
+    <div id="view-radio" class="spa-view" hidden>
+      <section id="sound" class="dedicated-page radio-page" data-backdrop-theme="radio-room" aria-labelledby="radio-page-heading">
+        <div class="wrap dedicated-page-wrap">
+          <div class="about-top-bar">
+            <a href="/" class="about-back-link tabular" data-route="home">
+              <span aria-hidden="true">←</span>
+              <span>Return to Archive</span>
+            </a>
+          </div>
+
+          <header class="radio-head-bar">
             <div>
               <p class="finale-kicker tabular">Acoustic Archive</p>
-              <h2 class="finale-heading" data-split data-scroll-reveal>FM Receiver</h2>
+              <h1 id="radio-page-heading" class="about-title" data-split>FM Receiver</h1>
             </div>
             <p class="radio-head-note">
-              Spin the tuning knob or sweep the dial to lock onto five archive broadcasts between 88 and 108 MHz.
+              Spin the tuning knob or sweep the dial to lock onto nocturnal archive broadcasts between 88 and 108 MHz.
             </p>
-          </div>
+          </header>
 
           <div id="radio-chassis" class="radio-chassis" data-state="standby">
             <!-- Illuminated Frequency Band Glass -->
             <div class="radio-band-glass">
               <div class="radio-band-header tabular">
                 <span>FM 88–108 MHz</span>
-                <span id="radio-band-hint">5 Broadcasts</span>
+                <span id="radio-band-hint">Standby · FM Band</span>
               </div>
 
               <div
@@ -626,7 +700,7 @@
 
                 <div class="radio-station-info">
                   <span id="radio-channel-code" class="radio-channel-code tabular">CH-01 · FM</span>
-                  <h3 id="radio-station-title" class="radio-station-title">Another Sky Lament</h3>
+                  <h2 id="radio-station-title" class="radio-station-title">Another Sky Lament</h2>
                 </div>
 
                 <div class="audio-wave-shell" aria-hidden="true">
@@ -743,9 +817,9 @@
           </div>
 
           <footer class="site-footer">
-            <span>SIHARU Production — Cygnus Project Archive</span>
+            <span>SIHARU — Acoustic Archive &amp; FM Receiver</span>
             <nav class="footer-nav" aria-label="Footer">
-              <a href="#top">Top</a>
+              <a href="/" data-route="home">Home</a>
               <a href="/game" data-route="game">Game</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
               <a href="/novel" data-route="novel">Novel</a>
@@ -757,12 +831,12 @@
       </section>
     </div>
 
-    <!-- ═══ VIEW 2: COMPLETE 18-PLATE EXHIBITION GALLERY ═══ -->
+    <!-- ═══ VIEW 2: COMPLETE EXHIBITION GALLERY ═══ -->
     <div id="view-gallery" class="spa-view" hidden>
       <canvas id="gallery-atmos-canvas" class="gallery-atmos-canvas" aria-hidden="true"></canvas>
       <section class="gallery-hero">
         <div class="wrap">
-          <p class="section-index tabular">Complete Catalog · 18 Plates</p>
+          <p class="section-index tabular">Complete Catalog</p>
           <h1 class="gallery-title" data-split>Visual Exhibition</h1>
 
           <div class="filter-bar" role="group" aria-label="Filter exhibition plates">
@@ -784,6 +858,7 @@
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
               <a href="/game" data-route="game">Game</a>
+              <a href="/radio" data-route="radio">Radio</a>
               <a href="/novel" data-route="novel">Novel</a>
               <a href="/transmissions" data-route="transmissions">Devlog</a>
               <a href="/about" data-route="about">About</a>
@@ -795,7 +870,7 @@
 
     <!-- ═══ VIEW 3: ABOUT — SIHARU PRODUCTION & THE CYGNUS PROJECT ═══ -->
     <div id="view-about" class="spa-view" hidden>
-      <section id="about" class="about-section about-page" aria-labelledby="about-heading">
+      <section id="about" class="about-section about-page" data-backdrop-theme="about" aria-labelledby="about-heading">
         <div class="wrap about-page-wrap">
           <div class="about-top-bar">
             <a href="/" class="about-back-link tabular" data-route="home">
@@ -889,6 +964,7 @@
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
               <a href="/game" data-route="game">Game</a>
+              <a href="/radio" data-route="radio">Radio</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
               <a href="/novel" data-route="novel">Novel</a>
               <a href="/transmissions" data-route="transmissions">Devlog</a>
@@ -1029,6 +1105,7 @@
             <span>A Different Sky — Siharu Production</span>
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
+              <a href="/radio" data-route="radio">Radio</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
               <a href="/novel" data-route="novel">Novel</a>
               <a href="/transmissions" data-route="transmissions">Devlog</a>
@@ -1044,7 +1121,7 @@
       <div class="novel-progress-bar" aria-hidden="true">
         <span id="novel-progress-fill" class="novel-progress-fill"></span>
       </div>
-      <section class="dedicated-page novel-page" aria-labelledby="novel-heading">
+      <section class="dedicated-page novel-page" data-backdrop-theme="novel" aria-labelledby="novel-heading">
         <div class="wrap dedicated-page-wrap">
           <div class="about-top-bar">
             <a href="/" class="about-back-link tabular" data-route="home">
@@ -1058,7 +1135,7 @@
               <p class="section-index tabular">Companion Novel · Cygnus Project</p>
               <h1 id="novel-heading" class="about-title" data-split>Another Sky</h1>
               <p class="novel-lead">
-                Selected manuscript excerpts accompanying A Different Sky, the 18 visual plates, and the 88–108 MHz radio archive.
+                Selected manuscript excerpts accompanying A Different Sky, the visual plates, and the 88–108 MHz radio archive.
               </p>
             </div>
 
@@ -1102,6 +1179,7 @@
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
               <a href="/game" data-route="game">Game</a>
+              <a href="/radio" data-route="radio">Radio</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
               <a href="/transmissions" data-route="transmissions">Devlog</a>
               <a href="/about" data-route="about">About</a>
@@ -1113,7 +1191,7 @@
 
     <!-- ═══ VIEW 6: DEVLOG / TRANSMISSIONS (/transmissions) ═══ -->
     <div id="view-transmissions" class="spa-view" hidden>
-      <section class="dedicated-page transmissions-page" aria-labelledby="transmissions-heading">
+      <section class="dedicated-page transmissions-page" data-backdrop-theme="transmissions" aria-labelledby="transmissions-heading">
         <div class="wrap dedicated-page-wrap">
           <div class="about-top-bar">
             <a href="/" class="about-back-link tabular" data-route="home">
@@ -1147,6 +1225,7 @@
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
               <a href="/game" data-route="game">Game</a>
+              <a href="/radio" data-route="radio">Radio</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
               <a href="/novel" data-route="novel">Novel</a>
               <a href="/about" data-route="about">About</a>
@@ -1203,10 +1282,10 @@
 
   <!-- Persistent Cross-Page Mini FM Radio Bar (Visible Only While FM Is On Away From Main Receiver) -->
   <div id="mini-fm-dock" class="mini-fm-dock" role="region" aria-label="Now playing FM radio" hidden>
-    <div class="mini-fm-info">
+    <a href="/radio" data-route="radio" class="mini-fm-info" aria-label="Open FM Receiver room">
       <span id="mini-fm-freq" class="mini-fm-freq tabular">90.2 FM</span>
       <span id="mini-fm-title" class="mini-fm-title">Another Sky Lament</span>
-    </div>
+    </a>
     <div class="mini-fm-actions">
       <button id="mini-fm-prev" type="button" class="mini-fm-btn" aria-label="Previous FM station">◂</button>
       <button id="mini-fm-next" type="button" class="mini-fm-btn" aria-label="Next FM station">▸</button>
@@ -1217,13 +1296,13 @@
   <noscript>
     <div style="background:#08080a;color:#f3f1ec;padding:32px 20px;font-family:sans-serif;max-width:760px;margin:0 auto;">
       <h1>SIHARU — A Different Sky Indie Game &amp; Another Sky Visual Archive</h1>
-      <p>Play A Different Sky, a free atmospheric narrative browser indie game created solo by Siharu Production as part of the Cygnus Project, alongside an 18-plate nocturnal visual exhibition, companion novel, devlog transmissions, and FM radio soundtrack.</p>
-      <p><a href="/game" style="color:#e83b3b;">Play A Different Sky</a> · <a href="/gallery" style="color:#e83b3b;">Visual Exhibition Gallery</a> · <a href="/novel" style="color:#e83b3b;">Another Sky Novel</a> · <a href="/transmissions" style="color:#e83b3b;">Devlog Transmissions</a> · <a href="/about" style="color:#e83b3b;">About Siharu Production</a></p>
+      <p>Play A Different Sky, a free atmospheric narrative browser indie game created solo by Siharu Production as part of the Cygnus Project, alongside a nocturnal visual exhibition, companion novel, devlog transmissions, and FM radio soundtrack.</p>
+      <p><a href="/game" style="color:#e83b3b;">Play A Different Sky</a> · <a href="/radio" style="color:#e83b3b;">FM Receiver</a> · <a href="/gallery" style="color:#e83b3b;">Visual Exhibition Gallery</a> · <a href="/novel" style="color:#e83b3b;">Another Sky Novel</a> · <a href="/transmissions" style="color:#e83b3b;">Devlog Transmissions</a> · <a href="/about" style="color:#e83b3b;">About Siharu Production</a></p>
     </div>
   </noscript>
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=44"></script>
+  <script type="module" src="/studio-engine.js?v=50"></script>
 </body>
 </html>

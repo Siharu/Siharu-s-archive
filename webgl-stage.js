@@ -511,27 +511,87 @@ export function createGalleryWebGLOverlay(containerEl) {
 
           vec2 modUv = uv;
           float energy = clamp(uHover * 0.65 + uAudioEnergy * 0.7 + abs(uScrollVel) * 0.55, 0.0, 1.25);
-          float chroma = 0.0008 + uHover * 0.0028 + abs(uScrollVel) * 0.0025 + uAudioEnergy * 0.0018;
+          float chroma = 0.00025 + uHover * 0.0011 + abs(uScrollVel) * 0.0014 + uAudioEnergy * 0.0008;
           vec3 fxAdd = vec3(0.0);
+          float rainMist = 0.0;
 
           if (uMode < 0.5) {
             // MODE 0: WATER & MIST RAIN — tidal horizon ripples + pointer raindrop refraction
             float waterMask = smoothstep(0.62, 0.05, vUv.y);
-            float tide = sin(vUv.y * 46.0 - uTime * 2.1 + uSeed * 6.0) * (0.0028 + energy * 0.003) * waterMask;
-            float ripple = sin(d * 26.0 - uTime * 5.2) * exp(-d * 4.2) * (0.002 + uHover * 0.009);
+            float tide = sin(vUv.y * 46.0 - uTime * 2.1 + uSeed * 6.0) * (0.0024 + energy * 0.0026) * waterMask;
+            float ripple = sin(d * 26.0 - uTime * 5.2) * exp(-d * 4.2) * (0.0018 + uHover * 0.0075);
             modUv.x += tide + ripple;
             modUv.y += ripple * 0.55;
-            fxAdd += vec3(0.03, 0.045, 0.06) * abs(ripple) * 18.0;
+            fxAdd += vec3(0.03, 0.045, 0.06) * abs(ripple) * 16.0;
           } else if (uMode < 1.5) {
-            // MODE 1: RAIN — wind-tilted raindrop pixel refraction + silver storm streaks
-            float wind = (uPointer.x - 0.5) * 6.0 - uScrollVel * 4.0;
-            vec2 rainUv = vec2(vUv.x * 42.0 + vUv.y * (10.0 + wind), vUv.y * 6.5 + uTime * (3.1 + energy * 1.4));
-            float colId = floor(rainUv.x);
-            float drop = fract(rainUv.y + hash(vec2(colId, uSeed)) * 10.0);
-            float streak = smoothstep(0.89, 1.0, drop) * step(0.66, hash(vec2(colId, floor(uTime * 2.2))));
-            modUv.y -= streak * 0.007 * (0.5 + uHover);
-            modUv.x += streak * 0.003 * (0.5 + uHover);
-            fxAdd += vec3(0.14, 0.17, 0.19) * streak * (0.45 + energy * 0.65);
+            // MODE 1: HIGH-FIDELITY OPTICAL RAIN — 3 parallax depth layers of razor-fine slanted needles,
+            // delicate droplet lens refraction, and soft atmospheric horizon mist (zero blocky bars)
+            float windSlope = -0.22 + (uPointer.x - 0.5) * 0.22 - uScrollVel * 0.14;
+            vec2 ap = vec2((vUv.x - 0.5) * max(0.6, uPlaneAspect), vUv.y);
+            float streakAccum = 0.0;
+            float tipAccum = 0.0;
+            vec2 refractPush = vec2(0.0);
+
+            for (int layerIdx = 0; layerIdx < 3; layerIdx++) {
+              float layer = float(layerIdx);
+              float densityX = 56.0 + layer * 34.0;
+              float stretchY = 3.2 + layer * 1.45;
+              float speed = (2.15 + layer * 0.78) * (1.0 + uHover * 0.35 + abs(uScrollVel) * 0.4);
+              float depthFade = 1.0 - layer * 0.27;
+
+              vec2 rp = vec2((ap.x + ap.y * windSlope) * densityX + layer * 17.3, ap.y * stretchY + uTime * speed);
+              float colId = floor(rp.x);
+              float colRand = hash(vec2(colId, uSeed * 3.1 + layer * 11.7));
+              float yShift = rp.y + colRand * 19.0;
+              float rowId = floor(yShift);
+              float cellRand = hash(vec2(colId, rowId + layer * 23.0 + uSeed));
+
+              // Razor-thin vertical filament centered in column with slight organic jitter
+              float xOffset = (cellRand - 0.5) * 0.52;
+              float xLocal = abs(fract(rp.x) - 0.5 - xOffset);
+              float thinWidth = mix(0.042, 0.022, layer * 0.5);
+              float xMask = smoothstep(thinWidth, thinWidth * 0.14, xLocal);
+
+              // Elongated falling streak with soft trailing tail and luminous leading tip
+              float yLocal = fract(yShift);
+              float lenSpan = 0.42 + colRand * 0.36;
+              float tail = smoothstep(0.02, lenSpan, yLocal) * smoothstep(lenSpan + 0.08, lenSpan - 0.03, yLocal);
+              float tip = smoothstep(0.055, 0.0, abs(yLocal - lenSpan)) * xMask;
+              float dropOn = step(0.46 + layer * 0.08, cellRand);
+
+              float needle = xMask * tail * dropOn * depthFade;
+              streakAccum += needle;
+              tipAccum += tip * dropOn * depthFade;
+
+              // Micro optical refraction along close foreground needles
+              if (layer < 1.5) {
+                refractPush += vec2(windSlope, 1.0) * needle * 0.0022 * (0.45 + uHover * 0.75);
+              }
+            }
+
+            // Subtle out-of-focus foreground rain bokeh beads (lens depth-of-field shimmer)
+            vec2 bokehGrid = vec2(ap.x * 8.5 + ap.y * windSlope * 1.4, ap.y * 5.2 + uTime * 0.32);
+            vec2 bCell = floor(bokehGrid);
+            vec2 bLocal = fract(bokehGrid) - 0.5;
+            float bRand = hash(bCell + uSeed * 5.7);
+            float bDist = length(bLocal - (vec2(bRand, fract(bRand * 13.7)) - 0.5) * 0.45);
+            float bRadius = 0.065 + fract(bRand * 7.3) * 0.06;
+            float bokehMask = smoothstep(bRadius, bRadius * 0.25, bDist) * step(0.86, bRand);
+            float bokehRim = smoothstep(bRadius * 0.35, 0.0, abs(bDist - bRadius * 0.72)) * step(0.86, bRand);
+            refractPush += normalize(bLocal + 0.001) * bokehMask * 0.0028 * (0.35 + uHover * 0.65);
+
+            modUv -= refractPush;
+            // Restrain chromatic split on rain plates so painted birds/foliage stay crisp
+            chroma = 0.00018 + (streakAccum * 0.00065 + bokehMask * 0.0008) * (0.5 + uHover * 0.5);
+
+            // Cool silver-sapphire atmospheric lighting + subtle horizon rain-mist veil
+            float mistBand = smoothstep(0.58, 0.0, vUv.y) * (0.045 + uHover * 0.035);
+            float windSheet = sin(ap.x * 5.5 + ap.y * 2.2 - uTime * 1.35) * 0.5 + 0.5;
+            rainMist = mistBand * (0.65 + windSheet * 0.35);
+
+            vec3 rainTint = mix(vec3(0.68, 0.78, 0.88), vec3(0.92, 0.96, 1.0), clamp(tipAccum, 0.0, 1.0));
+            fxAdd += rainTint * (streakAccum * (0.16 + energy * 0.14) + tipAccum * (0.24 + uHover * 0.18));
+            fxAdd += vec3(0.76, 0.86, 0.96) * (bokehMask * 0.045 + bokehRim * 0.07) * (0.55 + uHover * 0.65);
           } else if (uMode < 2.5) {
             // MODE 2: NOISE / GLITCH — RF static slice tear + strong crimson/cyan prism split
             float band = floor(vUv.y * 28.0);
@@ -553,7 +613,7 @@ export function createGalleryWebGLOverlay(containerEl) {
             modUv.x += carrier * smoothstep(0.6, 0.0, abs(vUv.y - uPointer.y) + (1.0 - uHover) * 0.45);
             float scan = sin(vUv.y * 240.0 + uTime * 10.0) * 0.032;
             fxAdd -= vec3(scan);
-            chroma += 0.002 + energy * 0.0045;
+            chroma += 0.0018 + energy * 0.0042;
           } else {
             // MODE 5: FOCUS / HARMONIC RESONANCE — frequency wave breathing + resonant pointer spotlight
             float wave = sin(vUv.y * 22.0 + uTime * 2.4 + uSeed * 3.0) * (0.0012 + energy * 0.0028);
@@ -570,6 +630,9 @@ export function createGalleryWebGLOverlay(containerEl) {
             texture2D(uTexture, clamp(modUv - vec2(chroma, 0.0), 0.002, 0.998)).b
           );
 
+          if (rainMist > 0.001) {
+            col = mix(col, vec3(0.58, 0.65, 0.72), clamp(rainMist, 0.0, 0.14));
+          }
           col += fxAdd;
           gl_FragColor = vec4(col, alpha);
         }

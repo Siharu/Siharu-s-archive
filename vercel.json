@@ -27,6 +27,8 @@
     { "source": "/game", "destination": "/index.html" },
     { "source": "/game.html", "destination": "/index.html" },
     { "source": "/play", "destination": "/index.html" },
+    { "source": "/radio", "destination": "/index.html" },
+    { "source": "/radio.html", "destination": "/index.html" },
     { "source": "/novel", "destination": "/index.html" },
     { "source": "/novel.html", "destination": "/index.html" },
     { "source": "/transmissions", "destination": "/index.html" },

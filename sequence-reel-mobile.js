@@ -183,7 +183,8 @@ function buildMobileFragmentShader(maxSteps) {
 
       // Multi-layered falling luminous rain streaks with parallax depth
       vec3 rainAccum = vec3(0.0);
-      for (float layer = 0.0; layer < 3.0; layer++) {
+      for (int layerIdx = 0; layerIdx < 3; layerIdx++) {
+        float layer = float(layerIdx);
         float scaleX = 14.0 + layer * 10.0;
         float speed = (1.8 + layer * 1.15) * time;
         vec2 g = vec2(p.x * scaleX + uTouch.x * (1.2 + layer), p.y * (2.6 + layer * 1.1) + speed);
@@ -360,32 +361,47 @@ function buildMobileFragmentShader(maxSteps) {
       return plateCol + lava * (fissure * (0.85 + pulseRing * 0.65) + pulseRing * 0.16);
     }
 
-    // ── ACT V: ZENITH POLAR LATTICE (INFINITE VERTICAL STAR-WELL) ──
+    // ── ACT V: CRYPTIC ZENITH POLAR SANCTUM (INFINITE VERTICAL STAR-WELL) ──
+    float mobileCrypticSigil(vec2 uv, float time) {
+      float r = length(uv);
+      float ang = atan(uv.y, uv.x);
+      float ringA = smoothstep(0.012, 0.002, abs(r - 0.62)) * smoothstep(0.08, 0.26, sin(ang * 6.0 + time * 0.45));
+      float ringB = smoothstep(0.010, 0.002, abs(r - 0.36)) * smoothstep(0.05, 0.22, cos(ang * 3.0 - time * 0.6));
+      vec2 tu = uv * rot(time * 0.22);
+      float aTri = mod(atan(tu.y, tu.x) + PI / 3.0, TAU / 3.0) - PI / 3.0;
+      float tri = smoothstep(0.009, 0.002, abs(cos(aTri) * length(tu) - 0.26)) * step(length(tu), 0.62);
+      float ticks = smoothstep(0.022, 0.004, abs(r - 0.68)) * pow(0.5 + 0.5 * cos(ang * 36.0 - time * 0.25), 14.0);
+      return ringA * 0.58 + ringB * 0.52 + tri * 0.36 + ticks * 0.55;
+    }
+
     vec3 renderZenithWell(vec2 uv, float t, float live) {
       float time = t * 6.2 + live * 1.2;
       vec2 p = uv - uTouch * 0.25;
       float r = max(0.04, length(p));
       float ang = atan(p.y, p.x);
 
-      // Perspective projection straight up an octagonal recursive tower well
-      float depth = 1.15 / r + time * 1.35;
-      float sectors = 8.0;
+      // Perspective projection straight up a hexagonal cryptic monolith well
+      float depth = 1.18 / r + time * 1.32;
+      float sectors = 6.0;
       float secAng = abs(fract((ang / TAU) * sectors + 0.5) - 0.5);
-      float ringBand = abs(fract(depth * 0.55) - 0.5);
+      float ringBand = abs(fract(depth * 0.52) - 0.5);
 
-      float ribLine = smoothstep(0.065, 0.012, secAng);
-      float tierLine = smoothstep(0.055, 0.01, ringBand);
+      float ribLine = smoothstep(0.058, 0.010, secAng);
+      float tierLine = smoothstep(0.048, 0.008, ringBand);
       float lattice = max(ribLine, tierLine);
 
-      // Traveling crimson pulse waves shooting upward toward the zenith aperture
+      // Traveling crimson & Kapton-gold pulse waves shooting upward toward the zenith eye
       float wave = pow(0.5 + 0.5 * sin(depth * 3.1 - time * 3.5), 6.0);
-      float zenithCore = exp(-r * 3.6);
+      float zenithCore = exp(-r * 3.8);
       float depthShade = smoothstep(0.08, 0.85, r);
+      float sigil = mobileCrypticSigil(p, time * 0.7);
+      float rays = pow(0.5 + 0.5 * cos(ang * 6.0 - time * 0.4), 5.0) * exp(-r * 2.2) * 0.42;
 
-      vec3 wall = vec3(0.018, 0.018, 0.028) + vec3(0.06, 0.07, 0.11) * (1.0 - lattice);
-      vec3 crimsonGrid = vec3(0.96, 0.20, 0.22) * lattice * (0.48 + wave * 0.95) * depthShade;
-      vec3 apex = mix(vec3(0.96, 0.26, 0.26), vec3(1.0, 0.92, 0.82), zenithCore) * zenithCore * 1.55;
-      return wall + crimsonGrid + apex;
+      vec3 wall = vec3(0.012, 0.014, 0.024) + vec3(0.05, 0.06, 0.11) * (1.0 - lattice);
+      vec3 crimsonGrid = mix(vec3(0.96, 0.20, 0.22), vec3(1.0, 0.72, 0.36), wave * 0.65) * lattice * (0.46 + wave * 0.98) * depthShade;
+      vec3 apex = mix(vec3(0.98, 0.24, 0.24), vec3(1.0, 0.92, 0.80), zenithCore) * (zenithCore * 1.65 + rays);
+      vec3 sealCol = mix(vec3(1.0, 0.72, 0.36), vec3(0.32, 0.76, 1.0), 0.32) * sigil * 0.72;
+      return wall + crimsonGrid + apex + sealCol;
     }
 
     vec3 sampleMobileScene(vec2 uv, float p, float live) {
@@ -411,19 +427,23 @@ function buildMobileFragmentShader(maxSteps) {
 
       // Subtle vertical-tuned chromatic aberration
       float r2 = dot(fragUv - 0.5, fragUv - 0.5);
-      vec2 caOff = (fragUv - 0.5) * (0.010 + r2 * 0.016 + uTouchEnergy * 0.012);
+      vec2 caOff = (fragUv - 0.5) * (0.009 + r2 * 0.014 + uTouchEnergy * 0.010);
 
       vec3 baseCol = sampleMobileScene(aspectUv, uProgress, uTime);
-      vec3 redShift = sampleMobileScene(aspectUv + caOff * 1.35, uProgress, uTime);
-      vec3 col = vec3(mix(baseCol.r, redShift.r, 0.44), baseCol.g, baseCol.b * 0.99);
+      vec3 redShift = sampleMobileScene(aspectUv + caOff * 1.3, uProgress, uTime);
+      vec3 col = vec3(mix(baseCol.r, redShift.r, 0.42), baseCol.g, baseCol.b * 0.99);
+
+      // Subtle cryptic halo & optical highlight halation bloom
+      float lum = dot(col, vec3(0.299, 0.587, 0.114));
+      col += col * smoothstep(0.72, 1.65, lum) * 0.22;
 
       // Filmic ACES-like tone curve
       col = (col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14);
-      col = pow(clamp(col, 0.0, 1.0), vec3(0.95));
+      col = pow(clamp(col, 0.0, 1.0), vec3(0.94));
 
       // Fine phosphor micro-scanlines & organic grain
-      float scan = 0.94 + 0.06 * sin(fragUv.y * uResolution.y * 1.2);
-      float grain = (hash21(fragUv * uResolution + fract(uTime * 15.0)) - 0.5) * 0.028;
+      float scan = 0.955 + 0.045 * sin(fragUv.y * uResolution.y * 1.2);
+      float grain = (hash21(fragUv * uResolution + fract(uTime * 15.0)) - 0.5) * 0.024;
       col = col * scan + grain;
 
       // Vignette
@@ -438,7 +458,7 @@ function buildMobileFragmentShader(maxSteps) {
       bool hArm = abs(edge.y - pad) < 1.3 && edge.x >= pad && edge.x <= pad + arm;
       bool vArm = abs(edge.x - pad) < 1.3 && edge.y >= pad && edge.y <= pad + arm;
       if (hArm || vArm) {
-        col = mix(col, vec3(0.92, 0.23, 0.24), 0.68);
+        col = mix(col, vec3(0.94, 0.26, 0.26), 0.68);
       }
 
       gl_FragColor = vec4(col, 1.0);

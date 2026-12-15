@@ -45,20 +45,45 @@ function buildNoiseTileCanvas() {
 
 function createRainPool(count, seed) {
   const drops = [];
-  for (let i = 0; i < count; i++) {
+  const total = Math.max(count, 42);
+  for (let i = 0; i < total; i++) {
     const s = seed * 13.1 + i * 4.17;
-    const depth = 0.45 + hash11(s + 0.3) * 0.85;
+    // 3 distinct depth strata: distant mist needles (0), mid-field rain (1), foreground sharp streaks (2)
+    const layer = i % 3;
+    const depth = layer === 0
+      ? 0.36 + hash11(s + 0.3) * 0.24
+      : layer === 1
+        ? 0.66 + hash11(s + 0.3) * 0.28
+        : 0.96 + hash11(s + 0.3) * 0.38;
     drops.push({
       x: hash11(s + 1.1),
       y: hash11(s + 2.3),
-      len: (0.075 + hash11(s + 3.7) * 0.13) * depth,
-      speed: (0.52 + hash11(s + 4.9) * 0.72) * depth,
-      alpha: (0.18 + hash11(s + 5.7) * 0.48) * Math.min(1, depth),
-      width: depth > 0.95 ? 1.4 : 0.95,
+      len: (0.068 + hash11(s + 3.7) * 0.145) * depth,
+      speed: (0.58 + hash11(s + 4.9) * 0.78) * depth,
+      alpha: (layer === 0 ? 0.16 : layer === 1 ? 0.32 : 0.5) * (0.65 + hash11(s + 5.7) * 0.55),
+      width: layer === 0 ? 0.55 : layer === 1 ? 0.85 : 1.2,
+      phase: hash11(s + 6.9) * Math.PI * 2,
+      layer,
       depth,
     });
   }
   return drops;
+}
+
+function createRainBokehPool(count, seed) {
+  const beads = [];
+  for (let i = 0; i < count; i++) {
+    const s = seed * 29.7 + i * 7.13;
+    beads.push({
+      x: hash11(s + 0.9),
+      y: hash11(s + 2.1),
+      vy: 0.04 + hash11(s + 3.4) * 0.08,
+      radius: 2.2 + hash11(s + 4.8) * 5.2,
+      phase: hash11(s + 6.1) * Math.PI * 2,
+      alpha: 0.14 + hash11(s + 7.7) * 0.22,
+    });
+  }
+  return beads;
 }
 
 function createParticlePool(count, seed) {
@@ -171,6 +196,7 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         pointerY: 0.5,
         pointerVel: 0,
         drops: profile.rainCount > 0 ? createRainPool(profile.rainCount, seed) : [],
+        rainBokeh: profile.rainCount > 0 ? createRainBokehPool(10, seed) : [],
         particles: profile.particleCount > 0 ? createParticlePool(profile.particleCount, seed) : [],
         ripples: [],
         lastRippleAt: 0,
@@ -285,9 +311,9 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     scrollSign = Math.sign(pxPerSec);
   }
 
-  // ── 1. RAIN (Murmuration, Death in the Morning) ──────────────────────
+  // ── 1. HIGH-FIDELITY OPTICAL RAIN (Murmuration, Death in the Morning) ─
   function drawCardRain(entry, dt, audioEnergy) {
-    const { ctx, w, h, profile, drops, hover, pointerX, pointerY, surge } = entry;
+    const { ctx, w, h, profile, drops, rainBokeh, hover, pointerX, pointerY, surge, seed } = entry;
     const windAngle = computeRainTilt(
       profile.rainAngle,
       (pointerX - 0.5) * (0.4 + hover * 0.85),
@@ -295,29 +321,48 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
     );
     const sinA = Math.sin(windAngle);
     const cosA = Math.cos(windAngle);
-    const speedMult = profile.rainSpeed * (1.0 + hover * 0.6 + scrollEnergy * 0.95 + audioEnergy * 0.35 + surge * 0.4);
-    const alphaMult = 0.58 + hover * 0.42 + scrollEnergy * 0.25;
+    const speedMult = profile.rainSpeed * (1.0 + hover * 0.52 + scrollEnergy * 0.85 + audioEnergy * 0.3 + surge * 0.35);
+    const alphaMult = 0.68 + hover * 0.36 + scrollEnergy * 0.22;
 
     ctx.save();
+    ctx.globalCompositeOperation = 'screen';
     ctx.lineCap = 'round';
     const [r, g, b] = profile.accentRgb;
 
+    // 1. Subtle wind-drifting volumetric rain-mist veil along the lower horizon
+    const mistDrift = Math.sin(elapsed * 0.55 + seed) * w * 0.06;
+    const mistGrad = ctx.createLinearGradient(mistDrift, h * 0.38, mistDrift + sinA * h * 0.4, h);
+    mistGrad.addColorStop(0, 'rgba(182, 206, 228, 0)');
+    mistGrad.addColorStop(0.55, `rgba(190, 214, 236, ${(0.045 + hover * 0.045 + audioEnergy * 0.025).toFixed(3)})`);
+    mistGrad.addColorStop(1, `rgba(174, 200, 224, ${(0.085 + hover * 0.06).toFixed(3)})`);
+    ctx.fillStyle = mistGrad;
+    ctx.fillRect(0, h * 0.35, w, h * 0.65);
+
+    // 2. Soft backlit storm light sheen shifting subtly with pointer
+    const sheenX = (0.36 + (pointerX - 0.5) * (0.18 + hover * 0.26)) * w;
+    const sheen = ctx.createRadialGradient(sheenX, h * 0.22, 0, sheenX, h * 0.22, Math.max(w, h) * 0.58);
+    sheen.addColorStop(0, `rgba(214, 232, 248, ${(0.055 + hover * 0.055).toFixed(3)})`);
+    sheen.addColorStop(1, 'rgba(214, 232, 248, 0)');
+    ctx.fillStyle = sheen;
+    ctx.fillRect(0, 0, w, h);
+
+    // 3. 3-Layer parallax razor-thin tapered rain needles with specular leading tips
     for (let i = 0; i < drops.length; i++) {
       const d = drops[i];
       d.y += d.speed * speedMult * dt;
       d.x += sinA * d.speed * speedMult * dt * 0.65;
 
       if (d.y > 1.15) {
-        d.y = -0.15 - hash11(elapsed * 3.1 + i) * 0.12;
-        d.x = hash11(elapsed * 7.3 + i * 2.1 + entry.seed);
-        if (entry.ripples.length < 5 && hash11(elapsed * 13.7 + i) > 0.78) {
+        d.y = -0.16 - hash11(elapsed * 3.1 + i) * 0.14;
+        d.x = hash11(elapsed * 7.3 + i * 2.1 + seed);
+        if (d.layer >= 1 && entry.ripples.length < 6 && hash11(elapsed * 13.7 + i) > 0.74) {
           entry.ripples.push({
             x: d.x,
-            y: 0.64 + hash11(elapsed + i * 3.3) * 0.3,
-            r: 0.008,
-            maxR: 0.06 + hash11(i + elapsed) * 0.045,
-            alpha: 0.48,
-            speed: 0.22,
+            y: 0.68 + hash11(elapsed + i * 3.3) * 0.27,
+            r: 0.006,
+            maxR: 0.048 + hash11(i + elapsed) * 0.042,
+            alpha: 0.38,
+            speed: 0.2,
           });
         }
       }
@@ -331,21 +376,38 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
         const dy = d.y - pointerY;
         const dist = Math.hypot(dx, dy);
         if (dist < 0.22 && dist > 0.001) {
-          const push = (1 - dist / 0.22) * hover * 16;
+          const push = (1 - dist / 0.22) * hover * (8 + d.depth * 9);
           px += (dx / dist) * push;
-          py += (dy / dist) * push * 0.4;
+          py += (dy / dist) * push * 0.35;
         }
       }
 
-      const lenPx = d.len * h * (0.9 + scrollEnergy * 0.45 + hover * 0.22);
+      const lenPx = d.len * h * (0.95 + scrollEnergy * 0.42 + hover * 0.18);
       const x2 = px + sinA * lenPx;
       const y2 = py + cosA * lenPx;
-      const peakA = Math.min(0.84, d.alpha * alphaMult);
+      const glint = 0.78 + 0.22 * Math.sin(elapsed * 5.2 + d.phase);
+      const peakA = Math.min(0.76, d.alpha * alphaMult * glint);
 
+      // Soft optical halo sheath on foreground drops
+      if (d.layer === 2 && peakA > 0.24) {
+        const halo = ctx.createLinearGradient(px, py, x2, y2);
+        halo.addColorStop(0, 'rgba(130, 198, 244, 0)');
+        halo.addColorStop(0.75, `rgba(148, 206, 246, ${(peakA * 0.22).toFixed(3)})`);
+        halo.addColorStop(1, `rgba(215, 236, 255, ${(peakA * 0.34).toFixed(3)})`);
+        ctx.strokeStyle = halo;
+        ctx.lineWidth = d.width * 2.8;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(x2, y2);
+        ctx.stroke();
+      }
+
+      // Crisp tapered silver-sapphire needle core
       const grad = ctx.createLinearGradient(px, py, x2, y2);
       grad.addColorStop(0, `rgba(${r}, ${g}, ${b}, 0)`);
-      grad.addColorStop(0.65, `rgba(${r}, ${g}, ${b}, ${(peakA * 0.7).toFixed(3)})`);
-      grad.addColorStop(1, `rgba(248, 252, 255, ${peakA.toFixed(3)})`);
+      grad.addColorStop(0.55, `rgba(${r}, ${g}, ${b}, ${(peakA * 0.55).toFixed(3)})`);
+      grad.addColorStop(0.92, `rgba(232, 244, 255, ${(peakA * 0.92).toFixed(3)})`);
+      grad.addColorStop(1, `rgba(255, 255, 255, ${peakA.toFixed(3)})`);
 
       ctx.strokeStyle = grad;
       ctx.lineWidth = d.width;
@@ -353,9 +415,44 @@ export function createGalleryFxEngine({ prefersReduced = false } = {}) {
       ctx.moveTo(px, py);
       ctx.lineTo(x2, y2);
       ctx.stroke();
+
+      // Pinpoint specular raindrop catchlight at leading tip of foreground needles
+      if (d.layer === 2) {
+        ctx.fillStyle = `rgba(244, 250, 255, ${(peakA * 0.72).toFixed(3)})`;
+        ctx.beginPath();
+        ctx.arc(x2, y2, 1.05, 0, Math.PI * 2);
+        ctx.fill();
+      }
     }
 
-    drawRipples(entry, dt, r, g, b, false);
+    // 4. Delicate out-of-focus foreground optical rain bokeh droplets
+    if (rainBokeh && rainBokeh.length) {
+      for (let i = 0; i < rainBokeh.length; i++) {
+        const bk = rainBokeh[i];
+        bk.y += bk.vy * dt * (1 + hover * 0.65);
+        bk.x += sinA * bk.vy * dt * 0.35;
+        if (bk.y > 1.08) {
+          bk.y = -0.08;
+          bk.x = hash11(elapsed * 5.7 + i * 3.1 + seed);
+        }
+        const bx = bk.x * w;
+        const by = bk.y * h;
+        const pulse = 0.65 + 0.35 * Math.sin(elapsed * 2.4 + bk.phase);
+        const rad = bk.radius * (0.9 + hover * 0.25);
+        const ba = bk.alpha * pulse * (0.55 + hover * 0.55);
+        const orb = ctx.createRadialGradient(bx, by, rad * 0.1, bx, by, rad);
+        orb.addColorStop(0, `rgba(236, 246, 255, ${(ba * 0.55).toFixed(3)})`);
+        orb.addColorStop(0.7, `rgba(176, 212, 240, ${(ba * 0.28).toFixed(3)})`);
+        orb.addColorStop(0.9, `rgba(220, 240, 255, ${(ba * 0.52).toFixed(3)})`);
+        orb.addColorStop(1, 'rgba(176, 212, 240, 0)');
+        ctx.fillStyle = orb;
+        ctx.beginPath();
+        ctx.arc(bx, by, rad, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
+    drawRipples(entry, dt, 206, 226, 244, false);
     ctx.restore();
   }
 

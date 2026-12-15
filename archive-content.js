@@ -1,6 +1,7 @@
 export const SPA_ROUTES = Object.freeze([
   'home',
   'game',
+  'radio',
   'gallery',
   'novel',
   'transmissions',
@@ -29,7 +30,7 @@ export const GAME_META = {
     },
     {
       label: 'Connected Cygnus Lore',
-      detail: 'Uncover signal fragments tied directly to the 18 visual plates, FM broadcasts, and companion novel.',
+      detail: 'Uncover signal fragments tied directly to the visual plates, FM broadcasts, and companion novel.',
     },
     {
       label: 'Zero-Download Play',
@@ -74,7 +75,8 @@ export const GAME_META = {
   ],
   studioLinks: [
     { label: 'Play Browser Build', href: 'https://drifter-tale.vercel.app/', note: 'Direct standalone link', external: true },
-    { label: 'Visual Exhibition (18 Plates)', route: 'gallery', href: '/gallery', note: 'Concept art & horizon studies' },
+    { label: 'FM Receiver', route: 'radio', href: '/radio', note: 'Acoustic archive & live tuner' },
+    { label: 'Visual Exhibition', route: 'gallery', href: '/gallery', note: 'Concept art & horizon studies' },
     { label: 'Read Another Sky Novel', route: 'novel', href: '/novel', note: 'Companion fiction excerpts' },
     { label: 'Devlog & Transmissions', route: 'transmissions', href: '/transmissions', note: 'Build notes & progress' },
   ],
@@ -168,6 +170,7 @@ export function resolveSpaRoute(pathname) {
   const clean = String(pathname || '/').replace(/\/+$/, '') || '/';
   if (clean === '/' || clean === '/index.html') return 'home';
   if (clean === '/game' || clean === '/play' || clean === '/game.html') return 'game';
+  if (clean === '/radio' || clean === '/radio.html') return 'radio';
   if (clean === '/gallery' || clean === '/gallery.html') return 'gallery';
   if (clean === '/novel' || clean === '/novel.html') return 'novel';
   if (clean === '/transmissions' || clean === '/devlog' || clean === '/transmissions.html') return 'transmissions';
@@ -179,6 +182,8 @@ export function getRoutePushPath(route) {
   switch (route) {
     case 'game':
       return '/game';
+    case 'radio':
+      return '/radio';
     case 'gallery':
       return '/gallery';
     case 'novel':
@@ -197,6 +202,8 @@ export function getRouteShutterLabel(route) {
   switch (route) {
     case 'game':
       return 'A DIFFERENT SKY';
+    case 'radio':
+      return 'FM RECEIVER';
     case 'gallery':
       return 'EXHIBITION';
     case 'novel':

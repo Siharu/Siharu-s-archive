@@ -18,6 +18,8 @@ test('resolveSpaRoute maps all dedicated routes and falls back to notFound', () 
   assert.equal(resolveSpaRoute('/game'), 'game');
   assert.equal(resolveSpaRoute('/game/'), 'game');
   assert.equal(resolveSpaRoute('/play'), 'game');
+  assert.equal(resolveSpaRoute('/radio'), 'radio');
+  assert.equal(resolveSpaRoute('/radio/'), 'radio');
   assert.equal(resolveSpaRoute('/gallery'), 'gallery');
   assert.equal(resolveSpaRoute('/novel'), 'novel');
   assert.equal(resolveSpaRoute('/transmissions'), 'transmissions');
@@ -28,10 +30,12 @@ test('resolveSpaRoute maps all dedicated routes and falls back to notFound', () 
 
 test('getRoutePushPath and getRouteShutterLabel return valid paths and labels', () => {
   assert.equal(getRoutePushPath('game'), '/game');
+  assert.equal(getRoutePushPath('radio'), '/radio');
   assert.equal(getRoutePushPath('novel'), '/novel');
   assert.equal(getRoutePushPath('transmissions'), '/transmissions');
   assert.equal(getRoutePushPath('home'), '/');
   assert.equal(getRouteShutterLabel('game'), 'A DIFFERENT SKY');
+  assert.equal(getRouteShutterLabel('radio'), 'FM RECEIVER');
   assert.equal(getRouteShutterLabel('novel'), 'ANOTHER SKY · NOVEL');
   assert.equal(getRouteShutterLabel('transmissions'), 'TRANSMISSIONS');
 });

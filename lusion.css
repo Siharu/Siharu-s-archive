@@ -1976,7 +1976,7 @@ body.is-scrolled .site-header::after {
   border-top: 1px solid var(--hairline);
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: flex-end;
   gap: 24px;
   flex-wrap: wrap;
 }
@@ -5099,7 +5099,191 @@ body.cursor-over-game .chromatic-scroll-rail {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   SHARED DEDICATED ARCHIVE ROOMS (/game, /novel, /transmissions)
+   ACT VI (HOME): FM RECEIVER GATEWAY BOX & DEDICATED /radio ROOM
+   ═══════════════════════════════════════════════════════════════════════ */
+.radio-teaser-section {
+  background: var(--bg);
+  color: var(--ink);
+  padding: clamp(20px, 3vw, 44px) 0 clamp(44px, 5vw, 72px);
+}
+
+.radio-teaser-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid rgba(160, 188, 224, 0.20);
+  border-top: 1px solid rgba(232, 59, 59, 0.44);
+  background:
+    radial-gradient(
+      520px circle at var(--ui-light-x, 24%) var(--ui-light-y, 12%),
+      rgba(205, 228, 255, 0.08) 0%,
+      rgba(66, 196, 255, 0.032) 38%,
+      transparent 72%
+    ),
+    linear-gradient(158deg, #10131d 0%, #090b11 54%, #0d0d14 100%);
+  padding: clamp(28px, 4.2vw, 52px);
+  box-shadow:
+    inset 0 1px 0 rgba(235, 244, 255, 0.08),
+    inset 0 -1px 0 rgba(66, 196, 255, 0.06),
+    0 24px 64px rgba(0, 0, 0, 0.52);
+}
+
+.radio-teaser-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(66, 196, 255, 0.48) 0%,
+    rgba(223, 167, 66, 0.56) 46%,
+    rgba(232, 59, 59, 0.62) 100%
+  );
+  box-shadow: 0 0 12px rgba(232, 59, 59, 0.22);
+}
+
+.radio-teaser-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: clamp(24px, 4vw, 56px);
+  align-items: center;
+}
+
+.radio-teaser-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.radio-teaser-readout {
+  border: 1px solid rgba(160, 188, 224, 0.16);
+  background: linear-gradient(180deg, rgba(8, 11, 18, 0.86) 0%, rgba(5, 7, 12, 0.94) 100%);
+  padding: clamp(20px, 2.5vw, 28px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  box-shadow: inset 0 1px 0 rgba(224, 238, 255, 0.06);
+}
+
+.radio-teaser-readout-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 0.94rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.radio-teaser-state {
+  color: var(--muted);
+  transition: color 0.24s var(--ease-fluid);
+}
+
+.radio-teaser-state.is-live {
+  color: var(--accent-bright);
+  text-shadow: 0 0 10px rgba(232, 59, 59, 0.48);
+}
+
+.radio-teaser-freq-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.radio-teaser-freq {
+  font-family: var(--font-display);
+  font-size: clamp(2.1rem, 3.6vw, 3.1rem);
+  font-weight: 600;
+  line-height: 0.95;
+  color: var(--ink);
+  text-shadow: 0 0 18px rgba(66, 196, 255, 0.16);
+}
+
+.radio-teaser-unit {
+  font-size: 0.96rem;
+  letter-spacing: 0.14em;
+  color: var(--muted);
+}
+
+.radio-teaser-track {
+  font-size: 0.98rem;
+  color: rgba(243, 241, 236, 0.86);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.radio-teaser-dial-bar {
+  position: relative;
+  height: 14px;
+  margin-top: 4px;
+  border-top: 1px solid rgba(160, 188, 224, 0.18);
+  border-bottom: 1px solid rgba(160, 188, 224, 0.12);
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(215, 232, 255, 0.18) 0px,
+    rgba(215, 232, 255, 0.18) 1px,
+    transparent 1px,
+    transparent 10px
+  );
+}
+
+.radio-teaser-dial-needle {
+  position: absolute;
+  top: -3px;
+  bottom: -3px;
+  width: 2px;
+  background: var(--accent-bright);
+  box-shadow: 0 0 10px rgba(232, 59, 59, 0.72);
+  transform: translateX(-50%);
+  transition: left 0.35s var(--ease-fluid);
+}
+
+.radio-teaser-dial-marks {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.86rem;
+  letter-spacing: 0.08em;
+  color: rgba(243, 241, 236, 0.45);
+}
+
+.radio-page .radio-head-bar {
+  margin-bottom: 8px;
+}
+
+.radio-page .about-title {
+  font-size: clamp(2.1rem, 4vw, 3.35rem);
+}
+
+a.mini-fm-info {
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  transition: opacity 0.22s var(--ease-fluid);
+}
+
+a.mini-fm-info:hover {
+  opacity: 0.9;
+}
+
+a.mini-fm-info:hover .mini-fm-title {
+  color: #ffffff;
+}
+
+@media (max-width: 900px) {
+  .radio-teaser-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SHARED DEDICATED ARCHIVE ROOMS (/game, /radio, /novel, /transmissions)
    ═══════════════════════════════════════════════════════════════════════ */
 .dedicated-page {
   background: var(--bg);
@@ -6396,6 +6580,7 @@ body.is-scrolled .site-header::after {
   }
 
   .radio-chassis,
+  .radio-teaser-card,
   .game-teaser-card,
   .game-stage-shell,
   .game-panel,
@@ -6405,5 +6590,51 @@ body.is-scrolled .site-header::after {
     --ui-light-y: 12% !important;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   POST-APOCALYPTIC RENDERED COLLAGE & RANSOM-ZINE BACKDROPS
+   (Sits behind negative space & typography — never covers or filters <img>s)
+   ═══════════════════════════════════════════════════════════════════════ */
+[data-backdrop-theme] {
+  position: relative;
+  overflow: clip;
+  isolation: isolate;
+}
+
+.backdrop-collage-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: 0;
+  pointer-events: none;
+  display: block;
+}
+
+[data-backdrop-theme] > *:not(.backdrop-collage-canvas) {
+  position: relative;
+  z-index: 2;
+}
+
+/* Crisp legibility over detailed post-apocalyptic newsprint & fallout haze */
+[data-backdrop-theme] .section-heading,
+[data-backdrop-theme] .about-title,
+[data-backdrop-theme] .game-teaser-title,
+[data-backdrop-theme] .sequence-title {
+  text-shadow: 0 2px 24px rgba(5, 6, 10, 0.92), 0 0 1px rgba(0, 0, 0, 0.95);
+}
+
+[data-backdrop-theme] .section-lead,
+[data-backdrop-theme] .radio-head-note,
+[data-backdrop-theme] .game-teaser-desc {
+  text-shadow: 0 1px 14px rgba(5, 6, 10, 0.92);
+}
+
+.radio-teaser-card[data-backdrop-theme] .radio-teaser-readout {
+  background: linear-gradient(180deg, rgba(7, 10, 17, 0.90) 0%, rgba(4, 6, 11, 0.95) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+
 
 

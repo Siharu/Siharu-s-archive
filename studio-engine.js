@@ -1,8 +1,8 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
 import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=28';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=28';
-import { createSequenceReel } from '/sequence-reel.js?v=20';
-import { createMobileSequenceReel } from '/sequence-reel-mobile.js?v=32';
+import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=31';
+import { createSequenceReel } from '/sequence-reel.js?v=22';
+import { createMobileSequenceReel } from '/sequence-reel-mobile.js?v=34';
 import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=38';
 import { createMobileCosmicVoyageStage } from '/cosmic-voyage-mobile.js?v=40';
 import {
@@ -10,7 +10,9 @@ import {
   initChromaticScrollRail,
 } from '/chromatic-sliders.js?v=18';
 import { initFluidMotion } from '/fluid-motion.js?v=19';
-import { createGalleryFxEngine } from '/gallery-fx.js?v=28';
+import { createGalleryFxEngine } from '/gallery-fx.js?v=29';
+import { createMenuPianoEngine } from '/menu-piano.js?v=1';
+import { createBackdropCollageEngine } from '/backdrop-collage.js?v=2';
 import {
   selectExperienceProfile,
   getStageTargetProgress,
@@ -40,7 +42,7 @@ import {
   filterTransmissions,
   estimateReadMinutes,
   formatPressFactSheet,
-} from '/archive-content.js?v=30';
+} from '/archive-content.js?v=31';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -293,9 +295,13 @@ function updateRouteSeoMeta(route) {
       title: 'A Different Sky — Play Free Browser Indie Game | SIHARU',
       desc: 'Play A Different Sky free in your browser. Read the synopsis, inspect screenshots and controls, and explore the Cygnus Signal Series indie game by Siharu Production.',
     },
+    radio: {
+      title: 'FM Receiver — Nocturnal Acoustic Archive | SIHARU',
+      desc: 'Tune the analog 88–108 MHz FM receiver to explore nocturnal ambient transmissions from the Cygnus Project and A Different Sky by Siharu Production.',
+    },
     gallery: {
       title: 'Visual Exhibition Gallery — SIHARU Indie Game & Art Archive',
-      desc: 'Browse all 18 painted horizon plates, nocturnal landscapes, and signal studies from the Cygnus Project and indie game A Different Sky by Siharu Production.',
+      desc: 'Browse painted horizon plates, nocturnal landscapes, and signal studies from the Cygnus Project and indie game A Different Sky by Siharu Production.',
     },
     novel: {
       title: 'Another Sky — Companion Novel Excerpts | SIHARU',
@@ -506,13 +512,19 @@ function createAudioEngine() {
   const volumeSlider = document.getElementById('radio-volume');
   const volReadout = document.getElementById('radio-vol-readout');
 
-  // Persistent Cross-Page Mini FM Dock elements
+  // Persistent Cross-Page Mini FM Dock & Home Gateway Card elements
   const miniDock = document.getElementById('mini-fm-dock');
   const miniFreqEl = document.getElementById('mini-fm-freq');
   const miniTitleEl = document.getElementById('mini-fm-title');
   const miniPrevBtn = document.getElementById('mini-fm-prev');
   const miniNextBtn = document.getElementById('mini-fm-next');
   const miniStopBtn = document.getElementById('mini-fm-stop');
+  const homeRadioToggleBtn = document.getElementById('home-radio-quick-toggle');
+  const homeRadioToggleLabel = document.getElementById('home-radio-quick-label');
+  const homeRadioFreqEl = document.getElementById('home-radio-freq');
+  const homeRadioTitleEl = document.getElementById('home-radio-title');
+  const homeRadioStateEl = document.getElementById('home-radio-state');
+  const homeRadioNeedleEl = document.getElementById('home-radio-dial-needle');
   let activeRouteForDock = 'home';
 
   const audio = new Audio();
@@ -698,7 +710,7 @@ function createAudioEngine() {
 
     if (bandHint) {
       bandHint.textContent = !powered
-        ? `${TRACKS.length} Broadcasts`
+        ? 'Standby · FM Band'
         : sig.locked && sig.station
           ? `Locked · ${sig.station.channel}`
           : sig.status === 'DRIFTING'
@@ -764,6 +776,26 @@ function createAudioEngine() {
     if (miniTitleEl) {
       miniTitleEl.textContent = sig.station ? sig.station.title : 'Tuning · Static';
     }
+    if (homeRadioFreqEl) homeRadioFreqEl.textContent = formatted;
+    if (homeRadioTitleEl) {
+      homeRadioTitleEl.textContent = sig.station ? sig.station.title : 'Static / Between Frequencies';
+    }
+    if (homeRadioStateEl) {
+      homeRadioStateEl.textContent = !powered
+        ? 'Standby'
+        : sig.status === 'LOCKED'
+          ? 'On Air'
+          : 'Tuning';
+      homeRadioStateEl.classList.toggle('is-live', powered);
+    }
+    if (homeRadioNeedleEl) homeRadioNeedleEl.style.left = `${pct}%`;
+    if (homeRadioToggleBtn) {
+      homeRadioToggleBtn.setAttribute('aria-pressed', String(powered));
+      homeRadioToggleBtn.classList.toggle('is-active', powered);
+    }
+    if (homeRadioToggleLabel) {
+      homeRadioToggleLabel.textContent = powered ? 'Power Off FM' : 'Power On FM';
+    }
     syncDockVisibility(activeRouteForDock);
 
     applyAudioMix(sig);
@@ -777,12 +809,7 @@ function createAudioEngine() {
       miniDock.classList.remove('is-visible');
       return;
     }
-    let mainRadioInView = false;
-    if (route === 'home' && chassis) {
-      const r = chassis.getBoundingClientRect();
-      mainRadioInView = r.top < window.innerHeight * 0.92 && r.bottom > 64;
-    }
-    const shouldShow = !mainRadioInView;
+    const shouldShow = route !== 'radio';
     miniDock.hidden = !shouldShow;
     miniDock.classList.toggle('is-visible', shouldShow);
   }
@@ -882,6 +909,7 @@ function createAudioEngine() {
   miniPrevBtn?.addEventListener('click', handleSeekPrev);
   miniNextBtn?.addEventListener('click', handleSeekNext);
   miniStopBtn?.addEventListener('click', () => setPowered(false));
+  homeRadioToggleBtn?.addEventListener('click', () => setPowered(!powered));
 
   // Volume Slider
   volumeSlider?.addEventListener('input', () => {
@@ -2138,6 +2166,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const views = {
     home: document.getElementById('view-home'),
     game: document.getElementById('view-game'),
+    radio: document.getElementById('view-radio'),
     gallery: document.getElementById('view-gallery'),
     novel: document.getElementById('view-novel'),
     transmissions: document.getElementById('view-transmissions'),
@@ -2247,10 +2276,6 @@ document.addEventListener('DOMContentLoaded', () => {
   const seqStageBootEl = document.getElementById('sequence-stage');
   if (seqStageBootEl) {
     seqStageBootEl.dataset.experience = experienceProfile;
-    const seqMeta = seqStageBootEl.querySelector('.sequence-head .work-meta');
-    if (seqMeta && experienceProfile === 'mobile') {
-      seqMeta.textContent = '120-Frame Vertical Reel';
-    }
   }
 
   let cosmicStageReal = null;
@@ -2345,6 +2370,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
   });
 
+  // Subtle felt-piano notes when hovering or scrolling through archive menu options
+  const menuPiano = createMenuPianoEngine({ prefersReduced });
+  menuPiano.attachDrawer(drawerEl, menuToggleBtn);
+
   // Expose stage jump helper for Hamburger Drawer stage tabs + ?stage= deep links
   function jumpToCosmicStage(stageId, { immediate = false } = {}) {
     const targetP = getStageTargetProgress(stageId, experienceProfile);
@@ -2409,6 +2438,9 @@ document.addEventListener('DOMContentLoaded', () => {
   galleryFx.attachAmbientBackdrop(document.getElementById('gallery-atmos-canvas'));
   galleryFx.registerCards(Array.from(document.querySelectorAll('.work-figure')));
 
+  const backdropCollage = createBackdropCollageEngine({ prefersReduced });
+  backdropCollage.mountAll();
+
   const chromaticSliders = initChromaticRangeSliders({ prefersReduced });
   const scrollRail = initChromaticScrollRail({ lenisRef, prefersReduced });
   const fluidMotion = initFluidMotion({ prefersReduced });
@@ -2452,7 +2484,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (cosmicScrollTrigger && sy <= cosmicScrollTrigger.end + 40) {
       activeSection = prevCosmicProgress >= 0.93 ? 'hero' : 'cosmic-voyage';
     } else {
-      const spySections = ['hero', 'exhibition', 'sequence', 'crt-study', 'game', 'sound'];
+      const spySections = ['hero', 'exhibition', 'sequence', 'crt-study', 'game', 'radio-teaser'];
       const probeY = window.innerHeight * 0.38;
       for (const id of spySections) {
         const el = document.getElementById(id);
@@ -2580,7 +2612,7 @@ document.addEventListener('DOMContentLoaded', () => {
               );
             }
           }
-          if (route === 'game' || route === 'novel' || route === 'transmissions') {
+          if (route === 'game' || route === 'radio' || route === 'novel' || route === 'transmissions') {
             const pageUnits = activeEl.querySelectorAll('.about-title .split-unit');
             if (!prefersReduced && pageUnits.length) {
               gsap.fromTo(
@@ -2620,6 +2652,7 @@ document.addEventListener('DOMContentLoaded', () => {
         audioEngine.resizeWave();
         galleryOverlay.syncDomBounds();
         galleryFx.resize();
+        backdropCollage.refreshAll();
         if (route === 'gallery') {
           fluidMotion.syncFilterIndicator(null, true);
           galleryFx.triggerFilterSweep();
@@ -2742,9 +2775,15 @@ document.addEventListener('DOMContentLoaded', () => {
     const audioEnergy = audioEngine.sampleEnergy(now);
 
     if (activeRoute === 'home') {
-      cosmicStage.renderTick(dt);
-      heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
-      heroStage.renderTick(dt);
+      const portalRect = cosmicHeroPortal?.getBoundingClientRect();
+      const portalInView = !portalRect || (portalRect.bottom > -120 && portalRect.top < window.innerHeight + 120);
+      if (portalInView) {
+        if (cosmicVoyageSection?.style.visibility !== 'hidden') {
+          cosmicStage.renderTick(dt);
+        }
+        heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
+        heroStage.renderTick(dt);
+      }
       reel.renderTick?.(dt);
     }
 
@@ -2759,6 +2798,8 @@ document.addEventListener('DOMContentLoaded', () => {
       galleryOverlay.setParams({ scrollY: currentScrollY, audioEnergy, scrollVel: scrollVelNorm });
       galleryOverlay.renderTick(dt);
     }
+
+    backdropCollage.renderTick(dt);
     updateCursor?.();
   }
 
@@ -3037,7 +3078,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const reducedMotionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
   if (finePointerMq?.matches && !reducedMotionMq?.matches) {
     const ORBITAL_PANEL_SELECTOR =
-      '.radio-chassis, .game-teaser-card, .game-stage-shell, .game-panel, .about-dossier, .archive-drawer, .mini-fm-dock, .cosmic-corner-hud, .cosmic-dock-body, .sequence-canvas-shell';
+      '.radio-chassis, .radio-teaser-card, .game-teaser-card, .game-stage-shell, .game-panel, .about-dossier, .archive-drawer, .mini-fm-dock, .cosmic-corner-hud, .cosmic-dock-body, .sequence-canvas-shell';
     let pendingPanel = null;
     let pendingClientX = 0;
     let pendingClientY = 0;
@@ -3074,6 +3115,7 @@ document.addEventListener('DOMContentLoaded', () => {
   window.addEventListener('load', () => {
     galleryOverlay.syncDomBounds();
     galleryFx.resize();
+    backdropCollage.refreshAll();
     updateHeaderState(window.scrollY || 0);
     if (ScrollTrigger) ScrollTrigger.refresh();
     scrollRail.refresh();
