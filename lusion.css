@@ -18,6 +18,20 @@
   --accent-soft: rgba(212, 43, 43, 0.16);
   --accent-border: rgba(212, 43, 43, 0.42);
 
+  /* Orbital Relay PBR & Telephoto Optical Tokens (Interface Chrome Only) */
+  --orbital-carbon-hi: #181d29;
+  --orbital-carbon-mid: #10131c;
+  --orbital-carbon-lo: #080a10;
+  --orbital-titanium: rgba(198, 214, 238, 0.24);
+  --orbital-titanium-hi: rgba(224, 238, 255, 0.44);
+  --orbital-cyan: #42c4ff;
+  --orbital-cyan-soft: rgba(66, 196, 255, 0.14);
+  --orbital-cyan-rim: rgba(66, 196, 255, 0.36);
+  --orbital-gold: #dfa742;
+  --orbital-gold-soft: rgba(223, 167, 66, 0.16);
+  --orbital-gold-rim: rgba(223, 167, 66, 0.42);
+  --orbital-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.88' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.055'/%3E%3C/svg%3E");
+
   --font-display: 'Pixelify Sans', sans-serif;
   --font-sans: 'DotGothic16', monospace;
   --font-mono: 'VT323', ui-monospace, monospace;
@@ -313,9 +327,26 @@ body.cursor-hover-media #cursor-label-text {
   display: flex;
   align-items: center;
   color: var(--ink);
-  background: transparent;
-  border-bottom: 2px solid transparent;
-  transition: background-color 0.38s var(--ease-fluid), border-color 0.38s var(--ease-fluid), backdrop-filter 0.38s var(--ease-fluid);
+  background: #000000;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: translate3d(0, -14px, 0);
+  transition:
+    opacity 0.42s var(--ease-fluid),
+    transform 0.42s var(--ease-fluid),
+    visibility 0.42s var(--ease-fluid),
+    background-color 0.32s var(--ease-fluid),
+    border-color 0.32s var(--ease-fluid);
+}
+
+body.is-header-visible .site-header,
+body.is-drawer-open .site-header {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: translate3d(0, 0, 0);
 }
 
 .site-header::after {
@@ -323,31 +354,20 @@ body.cursor-hover-media #cursor-label-text {
   position: absolute;
   left: 0;
   right: 0;
-  bottom: -2px;
-  height: 2px;
+  bottom: -1px;
+  height: 1px;
   opacity: 0;
   pointer-events: none;
-  background-image: repeating-linear-gradient(
-    90deg,
-    rgba(212, 43, 43, 0.72) 0px,
-    rgba(212, 43, 43, 0.72) 4px,
-    rgba(243, 241, 236, 0.14) 4px,
-    rgba(243, 241, 236, 0.14) 8px,
-    transparent 8px,
-    transparent 12px
-  );
   transition: opacity 0.38s var(--ease-fluid);
 }
 
 body.is-scrolled .site-header {
-  background: rgba(8, 8, 10, 0.92);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border-bottom-color: rgba(243, 241, 236, 0.14);
+  background: #000000;
+  border-bottom-color: rgba(255, 255, 255, 0.12);
 }
 
 body.is-scrolled .site-header::after {
-  opacity: 1;
+  opacity: 0;
 }
 
 .site-header-inner {
@@ -1119,6 +1139,7 @@ body.is-scrolled .site-header::after {
   inset: 0;
   width: 100%;
   height: 100%;
+  min-height: 0;
   z-index: 1;
   will-change: opacity;
 }
@@ -4473,11 +4494,17 @@ body.cursor-over-game .chromatic-scroll-rail {
 
   /* Act 0 + Act I: Cosmic Descent & Another Sky Hero */
   .cosmic-hero-portal {
-    min-height: 540px;
+    height: 100svh;
+    min-height: 460px;
+  }
+
+  .cosmic-hero-portal > .hero-stage {
+    height: 100%;
+    min-height: 0;
   }
 
   .hero-content-minimal {
-    padding-bottom: max(36px, env(safe-area-inset-bottom, 24px));
+    padding-bottom: max(38px, env(safe-area-inset-bottom, 28px));
   }
 
   .hero-kicker {
@@ -4487,8 +4514,9 @@ body.cursor-over-game .chromatic-scroll-rail {
   }
 
   .hero-title {
-    font-size: clamp(2.55rem, 12.8vw, 4.1rem);
-    line-height: 0.94;
+    font-size: clamp(2.45rem, 12vw, 4rem);
+    line-height: 0.96;
+    margin-bottom: 6px;
   }
 
   .cosmic-corner-hud {
@@ -4583,9 +4611,14 @@ body.cursor-over-game .chromatic-scroll-rail {
 
   .sequence-canvas-shell {
     flex: none;
-    aspect-ratio: 16 / 10;
-    min-height: 210px;
-    max-height: 46svh;
+    aspect-ratio: 4 / 5;
+    min-height: 360px;
+    max-height: 60svh;
+    touch-action: pan-y;
+  }
+
+  .sequence-canvas {
+    touch-action: pan-y;
   }
 
   .sequence-controls {
@@ -4913,3 +4946,1464 @@ body.cursor-over-game .chromatic-scroll-rail {
     font-size: 2.05rem;
   }
 }
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ACT V (HOME): A DIFFERENT SKY — FEATURED GAME TEASER BANNER
+   ═══════════════════════════════════════════════════════════════════════ */
+.game-teaser-section {
+  background: var(--bg);
+  color: var(--ink);
+  padding: clamp(72px, 7vw, 118px) 0;
+  border-top: 1px solid var(--hairline);
+}
+
+.game-teaser-card {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--hairline-strong);
+  border-top: 1px solid var(--accent-border);
+  background: #0a0a0e;
+  padding: clamp(28px, 4.4vw, 56px);
+}
+
+.game-teaser-bg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.24;
+  filter: saturate(0.8) contrast(1.08);
+  pointer-events: none;
+}
+
+.game-teaser-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(105deg, rgba(8, 8, 10, 0.94) 0%, rgba(8, 8, 10, 0.82) 55%, rgba(12, 8, 10, 0.92) 100%);
+  pointer-events: none;
+}
+
+.game-teaser-grid {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 0.85fr);
+  gap: clamp(28px, 4.2vw, 60px);
+  align-items: end;
+}
+
+.game-teaser-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.game-teaser-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.15rem, 4.4vw, 3.6rem);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: 0.015em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.game-teaser-desc {
+  font-size: 0.96rem;
+  line-height: 1.68;
+  color: rgba(243, 241, 236, 0.78);
+  max-width: 56ch;
+}
+
+.game-teaser-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.02rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.game-teaser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding-top: 6px;
+}
+
+.game-teaser-secondary-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 13px 22px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 500;
+  color: var(--ink);
+  background: rgba(8, 8, 10, 0.52);
+  white-space: nowrap;
+  transition: border-color 0.25s var(--ease-fluid), background-color 0.25s var(--ease-fluid), color 0.25s var(--ease-fluid);
+}
+
+.game-teaser-secondary-btn:hover {
+  border-color: var(--accent-bright);
+  background: var(--accent-soft);
+  color: #ffffff;
+}
+
+.game-teaser-aside {
+  border-top: 1px solid var(--hairline);
+  padding-top: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-teaser-aside-head {
+  font-size: 0.98rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.game-teaser-links {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-teaser-links a {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 13px 0;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.9rem;
+  color: rgba(243, 241, 236, 0.84);
+  transition: color 0.24s var(--ease-fluid), border-color 0.24s var(--ease-fluid);
+}
+
+.game-teaser-links li:last-child a {
+  border-bottom: none;
+}
+
+.game-teaser-links a:hover {
+  color: #ffffff;
+  border-color: var(--accent-border);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   SHARED DEDICATED ARCHIVE ROOMS (/game, /novel, /transmissions)
+   ═══════════════════════════════════════════════════════════════════════ */
+.dedicated-page {
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 100svh;
+  display: flex;
+  flex-direction: column;
+  padding: clamp(78px, 6.4vw, 96px) 0 clamp(36px, 4vw, 56px);
+}
+
+.dedicated-page-wrap {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: clamp(22px, 2.8vw, 38px);
+}
+
+/* ── DEDICATED GAME PAGE (/game) ─────────────────────────────────────── */
+.game-page-hero {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px 32px;
+  flex-wrap: wrap;
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.game-page-hero .about-title {
+  font-size: clamp(2.1rem, 4vw, 3.35rem);
+}
+
+.game-page-tagline {
+  font-size: clamp(0.94rem, 1.15vw, 1.04rem);
+  line-height: 1.56;
+  color: rgba(243, 241, 236, 0.82);
+  max-width: 58ch;
+  margin-top: 8px;
+}
+
+.game-page-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 10px;
+  font-size: 0.98rem;
+  line-height: 1.3;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.game-page .game-viewport {
+  max-height: 54svh;
+}
+
+.game-subhead {
+  font-family: var(--font-display);
+  font-size: clamp(1.45rem, 2.4vw, 2.05rem);
+  font-weight: 600;
+  line-height: 1.08;
+  color: var(--ink);
+  margin-top: 6px;
+}
+
+.game-dossier-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+  gap: clamp(32px, 4.4vw, 68px);
+  align-items: start;
+  padding-top: 12px;
+  padding-bottom: clamp(32px, 4vw, 52px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.game-synopsis-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  margin-top: 18px;
+  font-size: 0.96rem;
+  line-height: 1.76;
+  color: rgba(243, 241, 236, 0.84);
+  max-width: 64ch;
+}
+
+.game-highlights-list {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 20px;
+  margin-top: 28px;
+  padding-top: 24px;
+  border-top: 1px solid var(--hairline);
+}
+
+.game-highlight-item {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.game-highlight-title {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.game-highlight-desc {
+  font-size: 0.86rem;
+  line-height: 1.62;
+  color: var(--muted);
+}
+
+.game-facts-col {
+  display: flex;
+  flex-direction: column;
+  gap: 22px;
+}
+
+.game-panel {
+  background: linear-gradient(180deg, #111117 0%, #0b0b0f 100%);
+  border: 1px solid var(--hairline);
+  border-top: 1px solid var(--accent-border);
+  border-radius: 2px;
+}
+
+.game-panel-head {
+  padding: 13px 20px;
+  border-bottom: 1px solid var(--hairline);
+  background: rgba(212, 43, 43, 0.06);
+  font-size: 0.98rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.game-fact-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-fact-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 12px;
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.88rem;
+}
+
+.game-fact-row:last-child {
+  border-bottom: none;
+}
+
+.game-fact-row dt {
+  font-size: 0.98rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.game-fact-row dd {
+  color: var(--ink);
+}
+
+.game-controls-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.game-control-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 11px 20px;
+  border-bottom: 1px solid var(--hairline);
+  font-size: 0.88rem;
+}
+
+.game-control-row:last-child {
+  border-bottom: none;
+}
+
+.game-control-key {
+  font-size: 1rem;
+  color: var(--accent-bright);
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+}
+
+.game-control-action {
+  color: var(--muted);
+  text-align: right;
+}
+
+/* Screenshots Section */
+.game-shots-section {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  padding-bottom: clamp(32px, 4vw, 52px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.game-shots-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.game-shots-note {
+  font-size: 0.9rem;
+  color: var(--muted);
+  max-width: 46ch;
+}
+
+.game-screenshots-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: clamp(18px, 2.2vw, 28px);
+}
+
+.game-shot-figure {
+  grid-column: auto !important;
+}
+
+.game-shot-media {
+  aspect-ratio: 16 / 9;
+}
+
+/* Press Kit & Studio Links */
+.game-press-section {
+  padding-bottom: clamp(28px, 3.6vw, 44px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.game-press-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4vw, 60px);
+  align-items: start;
+}
+
+.game-press-desc {
+  margin-top: 14px;
+  font-size: 0.94rem;
+  line-height: 1.68;
+  color: var(--muted);
+  max-width: 54ch;
+}
+
+.game-press-actions {
+  margin-top: 22px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 18px;
+}
+
+.game-studio-links {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+}
+
+.game-studio-link-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 15px 4px;
+  border-bottom: 1px solid var(--hairline);
+  transition: color 0.24s var(--ease-fluid), border-color 0.24s var(--ease-fluid), padding-left 0.24s var(--ease-fluid);
+}
+
+.game-studio-link-item:hover {
+  color: #ffffff;
+  border-color: var(--accent-border);
+  padding-left: 8px;
+}
+
+.game-studio-link-text {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.game-studio-link-label {
+  font-family: var(--font-display);
+  font-size: 1.04rem;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+.game-studio-link-note {
+  font-size: 0.84rem;
+  color: var(--muted);
+}
+
+/* ── COMPANION NOVEL READER (/novel) ─────────────────────────────────── */
+.novel-progress-bar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 4100;
+  background: rgba(243, 241, 236, 0.08);
+  pointer-events: none;
+}
+
+.novel-progress-fill {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: var(--accent-bright);
+  transform-origin: left center;
+  transform: scaleX(0);
+}
+
+.novel-header,
+.transmissions-header {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.novel-lead {
+  margin-top: 10px;
+  font-size: 0.96rem;
+  line-height: 1.66;
+  color: var(--muted);
+  max-width: 60ch;
+}
+
+.novel-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.novel-chapter-tabs,
+.tx-filter-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.novel-tab-btn,
+.tx-filter-btn {
+  padding: 8px 15px;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+  font-size: 0.86rem;
+  color: var(--muted);
+  white-space: nowrap;
+  transition: color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid), background-color 0.22s var(--ease-fluid);
+}
+
+.novel-tab-btn:hover,
+.tx-filter-btn:hover {
+  color: var(--ink);
+  border-color: rgba(243, 241, 236, 0.42);
+}
+
+.novel-tab-btn.is-active,
+.tx-filter-btn.is-active {
+  color: #ffffff;
+  border-color: var(--accent);
+  background: var(--accent-soft);
+}
+
+.novel-size-group {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid var(--hairline-strong);
+  border-radius: 2px;
+}
+
+.novel-size-btn {
+  min-width: 40px;
+  height: 36px;
+  padding: 0 10px;
+  font-family: var(--font-mono);
+  font-size: 1rem;
+  color: var(--muted);
+  border-right: 1px solid var(--hairline);
+  transition: color 0.2s ease, background-color 0.2s ease;
+}
+
+.novel-size-btn:last-child {
+  border-right: none;
+}
+
+.novel-size-btn.is-active,
+.novel-size-btn:hover {
+  color: #ffffff;
+  background: var(--accent-soft);
+}
+
+.novel-reader-article {
+  max-width: 780px;
+  width: 100%;
+  margin: 0 auto;
+  padding: clamp(16px, 2.4vw, 32px) 0 clamp(32px, 4vw, 52px);
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.novel-chapter-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.02rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.novel-chapter-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.85rem, 3.4vw, 2.8rem);
+  font-weight: 700;
+  line-height: 1.06;
+  color: var(--ink);
+}
+
+.novel-epigraph {
+  font-style: italic;
+  font-size: 1rem;
+  color: rgba(243, 241, 236, 0.72);
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--hairline);
+}
+
+.novel-plate-figure {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 6px 0 8px;
+}
+
+.novel-plate-figure img {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+  border: 1px solid var(--hairline-strong);
+}
+
+.novel-plate-figure figcaption {
+  font-size: 0.96rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.novel-chapter-body {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  color: rgba(243, 241, 236, 0.9);
+  line-height: 1.88;
+}
+
+.novel-reader-article[data-size="sm"] .novel-chapter-body {
+  font-size: 0.92rem;
+}
+
+.novel-reader-article[data-size="md"] .novel-chapter-body {
+  font-size: 1.04rem;
+}
+
+.novel-reader-article[data-size="lg"] .novel-chapter-body {
+  font-size: 1.18rem;
+}
+
+.novel-chapter-nav {
+  margin-top: 16px;
+  padding-top: 22px;
+  border-top: 1px solid var(--hairline);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.novel-chapter-nav button:disabled {
+  opacity: 0.36;
+  cursor: not-allowed;
+}
+
+/* ── TRANSMISSIONS / DEVLOG (/transmissions) ─────────────────────────── */
+.transmissions-list {
+  display: flex;
+  flex-direction: column;
+  border-top: 1px solid var(--hairline);
+  margin-bottom: 12px;
+}
+
+.tx-entry {
+  padding: clamp(22px, 2.8vw, 32px) 0;
+  border-bottom: 1px solid var(--hairline);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tx-entry-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.tx-entry-cat {
+  color: var(--accent-bright);
+}
+
+.tx-entry-title {
+  font-family: var(--font-display);
+  font-size: clamp(1.3rem, 2.2vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  color: var(--ink);
+}
+
+.tx-entry-summary {
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: rgba(243, 241, 236, 0.84);
+  max-width: 72ch;
+}
+
+.tx-entry-body {
+  font-size: 0.92rem;
+  line-height: 1.74;
+  color: var(--muted);
+  max-width: 72ch;
+  padding-top: 6px;
+}
+
+.tx-entry-body[hidden] {
+  display: none !important;
+}
+
+.tx-expand-btn {
+  align-self: flex-start;
+  margin-top: 4px;
+  font-size: 1rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: rgba(243, 241, 236, 0.82);
+  border-bottom: 1px solid var(--hairline-strong);
+  padding-bottom: 2px;
+  transition: color 0.22s var(--ease-fluid), border-color 0.22s var(--ease-fluid);
+}
+
+.tx-expand-btn:hover {
+  color: #ffffff;
+  border-color: var(--accent-bright);
+}
+
+.tx-empty {
+  padding: 36px 0;
+  color: var(--muted);
+}
+
+/* ── PERSISTENT CROSS-PAGE MINI FM DOCK ──────────────────────────────── */
+.mini-fm-dock {
+  position: fixed;
+  right: 24px;
+  bottom: 20px;
+  z-index: 4200;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  max-width: calc(100vw - 32px);
+  height: 46px;
+  padding: 0 12px 0 14px;
+  background: rgba(11, 11, 15, 0.92);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid var(--hairline-strong);
+  border-top: 1px solid var(--accent-bright);
+  border-radius: 2px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.56);
+}
+
+.mini-fm-dock[hidden] {
+  display: none !important;
+}
+
+.mini-fm-info {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  min-width: 0;
+}
+
+.mini-fm-freq {
+  font-size: 1.04rem;
+  letter-spacing: 0.06em;
+  color: var(--accent-bright);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.mini-fm-title {
+  font-size: 0.84rem;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 190px;
+}
+
+.mini-fm-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+
+.mini-fm-btn {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid var(--hairline);
+  border-radius: 2px;
+  font-size: 0.82rem;
+  color: var(--ink);
+  transition: border-color 0.2s ease, background-color 0.2s ease, color 0.2s ease;
+}
+
+.mini-fm-btn:hover {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  color: #ffffff;
+}
+
+.mini-fm-btn-stop:hover {
+  background: var(--accent);
+}
+
+/* ── RESPONSIVE REFLOW FOR DEDICATED PAGES & MINI FM DOCK ────────────── */
+@media (max-width: 960px) {
+  .game-teaser-grid,
+  .game-dossier-grid,
+  .game-press-grid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .game-highlights-list {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}
+
+@media (max-width: 768px) {
+  .game-screenshots-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .game-teaser-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .game-teaser-actions .game-launch-btn,
+  .game-teaser-secondary-btn {
+    width: 100%;
+    justify-content: center;
+  }
+
+  .mini-fm-dock {
+    left: 12px;
+    right: 12px;
+    bottom: max(12px, env(safe-area-inset-bottom, 10px));
+    max-width: none;
+    height: 44px;
+  }
+
+  .mini-fm-title {
+    max-width: 44vw;
+  }
+
+  .novel-chapter-nav {
+    justify-content: center;
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════
+   ORBITAL AEROSPACE PBR & TELEPHOTO OPTICAL POST-PROCESSING INTERFACE
+   Applies brushed carbon-titanium materials, Kapton gold trim, Earthshine
+   cyan bounce lighting, specular clearcoat sheen, and subtle optical bloom
+   exclusively to the website UI chrome — leaving all artwork images pure.
+   ═══════════════════════════════════════════════════════════════════════ */
+
+/* 1. Brushed Carbon-Titanium Orbital Section Backdrops & Horizon Bounce */
+.paper-section,
+.finale-act,
+.wncore-act {
+  position: relative;
+  background-color: #0b0d14;
+  background-image:
+    var(--orbital-grain),
+    radial-gradient(ellipse 85% 42% at 50% 0%, rgba(66, 196, 255, 0.055) 0%, transparent 68%),
+    radial-gradient(ellipse 70% 38% at 88% 100%, rgba(232, 59, 59, 0.05) 0%, transparent 65%),
+    repeating-linear-gradient(
+      135deg,
+      rgba(210, 228, 255, 0.014) 0px,
+      rgba(210, 228, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 7px
+    ),
+    linear-gradient(180deg, #0d1018 0%, #090b11 52%, #07090e 100%);
+  border-top: 1px solid rgba(198, 214, 238, 0.14);
+  box-shadow: inset 0 1px 0 rgba(224, 238, 255, 0.09);
+}
+
+.sequence-act,
+.game-section,
+.game-teaser-section,
+.dedicated-page,
+.about-section,
+.gallery-page {
+  position: relative;
+  background-color: #07080d;
+  background-image:
+    var(--orbital-grain),
+    radial-gradient(ellipse 72% 36% at 14% 0%, rgba(232, 59, 59, 0.045) 0%, transparent 64%),
+    radial-gradient(ellipse 78% 40% at 86% 100%, rgba(66, 196, 255, 0.052) 0%, transparent 68%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(205, 224, 255, 0.012) 0px,
+      rgba(205, 224, 255, 0.012) 1px,
+      transparent 1px,
+      transparent 8px
+    ),
+    linear-gradient(180deg, #090b11 0%, #06070c 100%);
+  border-top: 1px solid rgba(198, 214, 238, 0.13);
+  box-shadow: inset 0 1px 0 rgba(224, 238, 255, 0.08);
+}
+
+/* Precision-machined optical horizon seam on major section headers */
+.section-header-row,
+.game-page-hero,
+.novel-header,
+.transmissions-header,
+.about-top-bar {
+  position: relative;
+  border-bottom: 1px solid rgba(198, 214, 238, 0.14);
+}
+
+.section-header-row::after,
+.game-page-hero::after,
+.novel-header::after,
+.transmissions-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(232, 59, 59, 0.65) 0%,
+    rgba(223, 167, 66, 0.36) 22%,
+    rgba(198, 214, 238, 0.16) 54%,
+    rgba(66, 196, 255, 0.34) 82%,
+    transparent 100%
+  );
+}
+
+/* 2. Telephoto Optical Typography Rendering (Subtle Chromatic Micro-Dispersion & Bloom) */
+.hero-title,
+.section-heading,
+.game-section-heading,
+.game-teaser-title,
+.finale-heading,
+.about-title,
+.novel-chapter-title,
+.sequence-title,
+.game-poster-title {
+  color: #f6f8fc;
+  text-shadow:
+    -0.8px 0 0 rgba(66, 196, 255, 0.28),
+    0.8px 0 0 rgba(255, 72, 82, 0.28),
+    0 0 26px rgba(130, 198, 255, 0.14),
+    0 2px 14px rgba(0, 0, 0, 0.65);
+}
+
+.hero-kicker,
+.section-index,
+.finale-kicker,
+.game-poster-kicker,
+.drawer-block-label,
+.about-dossier-kicker,
+.game-teaser-aside-head,
+.game-panel-head,
+.novel-chapter-meta,
+.tx-entry-cat,
+.cosmic-scale-readout,
+.mini-fm-freq,
+.sequence-frame-readout {
+  text-shadow:
+    0 0 14px rgba(232, 59, 59, 0.52),
+    -0.5px 0 0 rgba(66, 196, 255, 0.24),
+    0 0 2px rgba(255, 212, 196, 0.38);
+}
+
+.radio-freq-value {
+  text-shadow:
+    0 0 20px rgba(232, 59, 59, 0.45),
+    -1px 0 0 rgba(66, 196, 255, 0.26),
+    1px 0 0 rgba(255, 92, 92, 0.24);
+}
+
+.brand-mark {
+  text-shadow:
+    -1px 0 0 rgba(66, 196, 255, 0.45),
+    1.5px 0 0 rgba(232, 59, 59, 0.62),
+    0 0 18px rgba(232, 59, 59, 0.28);
+}
+
+/* 3. Pure Black Header Housing (Revealed after Powers-of-Ten Cosmic Transition) */
+body.is-scrolled .site-header,
+body.is-header-visible .site-header {
+  background-color: #000000;
+  background-image: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.72);
+}
+
+body.is-scrolled .site-header::after {
+  opacity: 0;
+  display: none;
+}
+
+.site-nav-link::after,
+.footer-nav a::after {
+  background: linear-gradient(90deg, var(--accent-bright) 0%, var(--orbital-gold) 55%, var(--orbital-cyan) 100%);
+  box-shadow: 0 0 10px rgba(232, 59, 59, 0.55);
+}
+
+/* 4. Armored Carbon-Titanium Hardware Panels (Fresnel Rim + Specular Sheen + Kapton Trim) */
+.radio-chassis,
+.game-teaser-card,
+.game-stage-shell,
+.game-panel,
+.about-dossier,
+.archive-drawer,
+.mini-fm-dock,
+.cosmic-corner-hud,
+.cosmic-dock-body,
+.sequence-canvas-shell {
+  --ui-light-x: 24%;
+  --ui-light-y: 12%;
+  background-color: var(--orbital-carbon-mid);
+  background-image:
+    radial-gradient(
+      460px circle at var(--ui-light-x) var(--ui-light-y),
+      rgba(205, 228, 255, 0.085) 0%,
+      rgba(66, 196, 255, 0.032) 34%,
+      transparent 72%
+    ),
+    var(--orbital-grain),
+    repeating-linear-gradient(
+      90deg,
+      rgba(215, 232, 255, 0.015) 0px,
+      rgba(215, 232, 255, 0.015) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(168deg, #161b27 0%, #0e111a 46%, #080a10 100%);
+  border: 1px solid rgba(198, 214, 238, 0.18);
+  border-top-color: rgba(224, 238, 255, 0.30);
+  box-shadow:
+    0 22px 54px rgba(0, 0, 0, 0.74),
+    0 0 28px rgba(66, 196, 255, 0.065),
+    inset 0 1px 0 rgba(228, 240, 255, 0.16),
+    inset 0 -1px 0 rgba(66, 196, 255, 0.14);
+}
+
+/* Kapton Gold & Crimson Precision Trim on Panel Headers */
+.radio-band-glass,
+.game-toolbar,
+.game-panel-head,
+.about-dossier-header,
+.drawer-header {
+  position: relative;
+  background-image:
+    var(--orbital-grain),
+    linear-gradient(
+      180deg,
+      rgba(28, 35, 50, 0.72) 0%,
+      rgba(13, 16, 24, 0.92) 60%,
+      rgba(8, 10, 16, 0.96) 100%
+    );
+  border-bottom: 1px solid rgba(198, 214, 238, 0.16);
+  box-shadow: inset 0 1px 0 rgba(223, 167, 66, 0.28);
+}
+
+.radio-band-glass::after,
+.game-toolbar::after,
+.game-panel-head::after,
+.drawer-header::after {
+  content: '';
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(223, 167, 66, 0.52) 0%,
+    rgba(232, 59, 59, 0.58) 38%,
+    rgba(66, 196, 255, 0.42) 78%,
+    transparent 100%
+  );
+}
+
+.radio-chassis[data-state="locked"],
+.game-stage-shell.is-active {
+  border-color: rgba(232, 59, 59, 0.54);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.78),
+    0 0 32px rgba(232, 59, 59, 0.14),
+    0 0 22px rgba(66, 196, 255, 0.08),
+    inset 0 1px 0 rgba(255, 215, 200, 0.2);
+}
+
+/* Deep Optical Sapphire Glass Recess for FM Band Track & Audio Scope */
+.radio-band-track,
+.audio-wave-shell {
+  background:
+    linear-gradient(155deg, rgba(66, 196, 255, 0.06) 0%, rgba(5, 7, 13, 0.96) 36%, #040509 100%);
+  border: 1px solid rgba(198, 214, 238, 0.18);
+  box-shadow:
+    inset 0 2px 10px rgba(0, 0, 0, 0.92),
+    inset 0 1px 0 rgba(66, 196, 255, 0.16),
+    0 1px 0 rgba(224, 238, 255, 0.08);
+}
+
+.radio-needle {
+  background: linear-gradient(180deg, #fff2f2 0%, var(--accent-bright) 55%, #ff8250 100%);
+  box-shadow:
+    0 0 16px rgba(232, 59, 59, 0.95),
+    0 0 6px rgba(255, 210, 190, 0.7);
+}
+
+/* Machined Titanium & Kapton Gold Trim on FM Rotary Tuning Knob */
+.radio-knob {
+  background:
+    radial-gradient(circle at 30% 24%, #31394d 0%, #161b26 48%, #090b11 100%);
+  border: 2px solid rgba(208, 224, 248, 0.26);
+  box-shadow:
+    0 20px 38px rgba(0, 0, 0, 0.8),
+    0 0 0 1px rgba(223, 167, 66, 0.28),
+    0 0 24px rgba(66, 196, 255, 0.09),
+    inset 0 2px 4px rgba(232, 244, 255, 0.18),
+    inset 0 -10px 18px rgba(0, 0, 0, 0.85);
+}
+
+.radio-knob-cap {
+  border: 1px solid rgba(223, 167, 66, 0.32);
+  background:
+    radial-gradient(circle at 34% 28%, #242b3c 0%, #10141e 66%, #080a10 100%);
+  box-shadow:
+    inset 0 2px 8px rgba(0, 0, 0, 0.78),
+    inset 0 -1px 0 rgba(66, 196, 255, 0.18);
+}
+
+.radio-knob:hover,
+.radio-knob:focus-visible {
+  border-color: rgba(223, 167, 66, 0.72);
+  box-shadow:
+    0 24px 44px rgba(0, 0, 0, 0.86),
+    0 0 0 4px rgba(232, 59, 59, 0.18),
+    0 0 28px rgba(66, 196, 255, 0.18),
+    inset 0 2px 4px rgba(240, 248, 255, 0.24);
+}
+
+.radio-knob-notch {
+  background: linear-gradient(180deg, #ffffff 0%, var(--accent-bright) 48%, var(--orbital-gold) 100%);
+  box-shadow:
+    0 0 14px rgba(232, 59, 59, 0.95),
+    0 0 22px rgba(255, 110, 110, 0.45);
+}
+
+/* 5. Brushed Titanium Controls, Buttons & Optical Anamorphic Specular Bloom */
+.sound-btn,
+.menu-btn {
+  background:
+    var(--orbital-grain),
+    linear-gradient(180deg, #1b2130 0%, #111520 58%, #0a0d14 100%);
+  box-shadow:
+    0 -1px 0 0 rgba(210, 228, 255, 0.34),
+    0 1px 0 0 rgba(66, 196, 255, 0.24),
+    -1px 0 0 0 rgba(198, 214, 238, 0.24),
+    1px 0 0 0 rgba(198, 214, 238, 0.24),
+    inset 0 1px 0 0 rgba(232, 244, 255, 0.22),
+    inset 0 -2px 0 0 rgba(4, 5, 9, 0.9),
+    0 8px 20px rgba(0, 0, 0, 0.62);
+}
+
+.sound-btn:hover,
+.menu-btn:hover,
+.menu-btn.is-open {
+  background:
+    var(--orbital-grain),
+    linear-gradient(180deg, #251924 0%, #17111a 60%, #0e0a10 100%);
+  box-shadow:
+    0 -1px 0 0 rgba(255, 120, 125, 0.78),
+    0 1px 0 0 rgba(66, 196, 255, 0.56),
+    -1px 0 0 0 rgba(232, 59, 59, 0.65),
+    1px 0 0 0 rgba(232, 59, 59, 0.65),
+    inset 0 1px 0 0 rgba(255, 225, 225, 0.28),
+    0 0 20px rgba(232, 59, 59, 0.32),
+    0 6px 18px rgba(0, 0, 0, 0.68);
+}
+
+.hero-play-btn,
+.game-launch-btn,
+.header-play-btn,
+.cosmic-skip-btn,
+.about-action-btn {
+  position: relative;
+  overflow: hidden;
+  background-image:
+    linear-gradient(180deg, rgba(255, 236, 228, 0.18) 0%, transparent 44%, rgba(0, 0, 0, 0.22) 100%),
+    linear-gradient(135deg, #df3036 0%, #b72026 56%, #8f171d 100%);
+  border: 1px solid rgba(255, 128, 132, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 232, 226, 0.42),
+    inset 0 -1px 0 rgba(70, 8, 12, 0.78),
+    0 10px 28px rgba(212, 43, 43, 0.36),
+    0 0 18px rgba(232, 59, 59, 0.24);
+}
+
+/* Razor-fine anamorphic top specular flare on primary orbital CTA buttons */
+.hero-play-btn::before,
+.game-launch-btn::before,
+.cosmic-skip-btn::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 8%;
+  right: 8%;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 240, 236, 0.85) 50%,
+    transparent 100%
+  );
+  opacity: 0.75;
+}
+
+.hero-play-btn:hover,
+.game-launch-btn:hover,
+.header-play-btn:hover,
+.cosmic-skip-btn:hover,
+.about-action-btn:hover {
+  border-color: rgba(255, 185, 175, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 242, 236, 0.56),
+    0 12px 34px rgba(232, 59, 59, 0.52),
+    -2px 0 14px rgba(66, 196, 255, 0.24),
+    2px 0 14px rgba(232, 59, 59, 0.36);
+}
+
+/* Secondary Hardware Keys, Tabs, Preset Rows & Switches */
+.game-ctrl-btn,
+.game-teaser-secondary-btn,
+.novel-tab-btn,
+.tx-filter-btn,
+.drawer-stage-btn,
+.drawer-close-btn,
+.cosmic-stage-btn,
+.cosmic-hud-toggle,
+.lightbox-btn,
+.mini-fm-btn,
+.track-row,
+.radio-hw-switch {
+  background-image:
+    var(--orbital-grain),
+    linear-gradient(180deg, #1b2130 0%, #111520 55%, #0b0e16 100%);
+  border-color: rgba(198, 214, 238, 0.2);
+  border-top-color: rgba(224, 238, 255, 0.32);
+  box-shadow:
+    inset 0 1px 0 rgba(224, 238, 255, 0.14),
+    inset 0 -2px 3px rgba(0, 0, 0, 0.72),
+    0 4px 12px rgba(0, 0, 0, 0.52);
+}
+
+.game-ctrl-btn:hover,
+.game-teaser-secondary-btn:hover,
+.novel-tab-btn:hover,
+.tx-filter-btn:hover,
+.drawer-stage-btn:hover,
+.drawer-close-btn:hover,
+.cosmic-stage-btn:hover,
+.cosmic-hud-toggle:hover,
+.lightbox-btn:hover,
+.mini-fm-btn:hover,
+.track-row:hover,
+.radio-hw-switch:hover {
+  border-color: rgba(232, 59, 59, 0.72);
+  border-top-color: rgba(255, 196, 180, 0.56);
+  background-image:
+    var(--orbital-grain),
+    linear-gradient(180deg, #271b24 0%, #17111a 56%, #0f0b12 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 224, 218, 0.22),
+    0 0 18px rgba(232, 59, 59, 0.26),
+    -1px 0 10px rgba(66, 196, 255, 0.18),
+    0 6px 18px rgba(0, 0, 0, 0.64);
+}
+
+.novel-tab-btn.is-active,
+.tx-filter-btn.is-active,
+.drawer-stage-btn.is-active,
+.cosmic-stage-btn.is-active,
+.track-row.is-active,
+.radio-power-btn[aria-pressed="true"] {
+  border-color: var(--accent-bright);
+  border-top-color: rgba(255, 206, 170, 0.72);
+  background-image:
+    var(--orbital-grain),
+    linear-gradient(180deg, #2d1419 0%, #1a0c10 62%, #11070a 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 212, 196, 0.26),
+    0 0 20px rgba(232, 59, 59, 0.34),
+    0 0 8px rgba(223, 167, 66, 0.18);
+}
+
+/* 6. Subtle Titanium Frame Bevels Around Media Containers — ZERO Filters/Overlays Over Artwork Images! */
+.work-media {
+  border: 1px solid rgba(198, 214, 238, 0.2);
+  border-top-color: rgba(224, 238, 255, 0.34);
+  box-shadow:
+    0 14px 36px rgba(0, 0, 0, 0.62),
+    0 0 18px rgba(66, 196, 255, 0.04);
+}
+
+.work-figure:hover .work-media,
+.work-figure.is-fx-active .work-media {
+  border-color: rgba(232, 59, 59, 0.62);
+  border-top-color: rgba(223, 167, 66, 0.56);
+  box-shadow:
+    0 20px 46px rgba(0, 0, 0, 0.72),
+    0 0 26px rgba(232, 59, 59, 0.18),
+    0 0 18px rgba(66, 196, 255, 0.12);
+}
+
+/* Explicitly preserve 100% pristine, untouched rendering on all artwork & media elements */
+.work-img,
+.hero-fallback-img,
+.wncore-stage img,
+.novel-plate-figure img,
+.lightbox-frame img,
+.game-screenshots-grid img {
+  image-rendering: auto;
+  mix-blend-mode: normal;
+}
+
+/* 7. Luminous Optical Progress Bars & Mini FM Dock Rim */
+.cosmic-progress-fill,
+.novel-progress-fill {
+  background: linear-gradient(90deg, var(--accent) 0%, var(--accent-bright) 58%, var(--orbital-gold) 84%, var(--orbital-cyan) 100%);
+  box-shadow:
+    0 0 14px rgba(232, 59, 59, 0.78),
+    0 0 6px rgba(66, 196, 255, 0.45);
+}
+
+.mini-fm-dock {
+  border-top: 1px solid rgba(232, 59, 59, 0.85);
+  box-shadow:
+    0 14px 38px rgba(0, 0, 0, 0.76),
+    0 0 22px rgba(232, 59, 59, 0.18),
+    0 0 14px rgba(66, 196, 255, 0.1),
+    inset 0 1px 0 rgba(255, 224, 210, 0.24);
+}
+
+/* 8. Footer Optical Seam & Telemetry Trim */
+.site-footer {
+  position: relative;
+  border-top: 1px solid rgba(198, 214, 238, 0.16);
+}
+
+.site-footer::before {
+  content: '';
+  position: absolute;
+  top: -1px;
+  left: 0;
+  right: 0;
+  height: 1px;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(66, 196, 255, 0.36) 24%,
+    rgba(223, 167, 66, 0.32) 50%,
+    rgba(232, 59, 59, 0.48) 76%,
+    transparent 100%
+  );
+}
+
+/* 8b. Game Teaser Card — Unified Orbital Bezel & Specular Scrim (Artwork Plate Untouched) */
+.game-teaser-card::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 1px;
+  z-index: 3;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    rgba(223, 167, 66, 0.56) 0%,
+    rgba(232, 59, 59, 0.62) 34%,
+    rgba(224, 238, 255, 0.28) 64%,
+    rgba(66, 196, 255, 0.48) 100%
+  );
+  box-shadow: 0 0 12px rgba(232, 59, 59, 0.24);
+}
+
+.game-teaser-scrim {
+  background:
+    radial-gradient(
+      520px circle at var(--ui-light-x, 24%) var(--ui-light-y, 12%),
+      rgba(205, 228, 255, 0.085) 0%,
+      rgba(66, 196, 255, 0.035) 36%,
+      transparent 72%
+    ),
+    repeating-linear-gradient(
+      90deg,
+      rgba(215, 232, 255, 0.014) 0px,
+      rgba(215, 232, 255, 0.014) 1px,
+      transparent 1px,
+      transparent 4px
+    ),
+    linear-gradient(
+      110deg,
+      rgba(13, 17, 26, 0.92) 0%,
+      rgba(9, 12, 19, 0.80) 52%,
+      rgba(13, 14, 22, 0.90) 100%
+    );
+}
+
+/* 9. Custom Cursor Optical Bloom Upgrade */
+#cursor-ring-circle {
+  filter: drop-shadow(0 0 6px rgba(66, 196, 255, 0.32));
+}
+
+#cursor-center-dot {
+  filter: drop-shadow(0 0 6px rgba(232, 59, 59, 0.85));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-header {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    transform: none;
+  }
+
+  .radio-chassis,
+  .game-teaser-card,
+  .game-stage-shell,
+  .game-panel,
+  .about-dossier,
+  .archive-drawer {
+    --ui-light-x: 24% !important;
+    --ui-light-y: 12% !important;
+  }
+}
+
+

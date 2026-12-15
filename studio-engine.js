@@ -2,7 +2,9 @@ import Lenis from '/vendor/lenis/lenis.mjs';
 import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=28';
 import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=28';
 import { createSequenceReel } from '/sequence-reel.js?v=20';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=26';
+import { createMobileSequenceReel } from '/sequence-reel-mobile.js?v=32';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=38';
+import { createMobileCosmicVoyageStage } from '/cosmic-voyage-mobile.js?v=40';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
@@ -10,9 +12,10 @@ import {
 import { initFluidMotion } from '/fluid-motion.js?v=19';
 import { createGalleryFxEngine } from '/gallery-fx.js?v=28';
 import {
+  selectExperienceProfile,
   getStageTargetProgress,
   shouldTriggerBoundaryGlitch,
-} from '/cosmic-voyage-logic.js?v=22';
+} from '/cosmic-voyage-logic.js?v=35';
 import {
   BAND_MIN,
   BAND_MAX,
@@ -27,6 +30,17 @@ import {
   computeMagneticSnap,
   findAdjacentStation,
 } from '/radio-tuner-logic.js?v=18';
+import {
+  GAME_META,
+  NOVEL_CHAPTERS,
+  TRANSMISSIONS,
+  resolveSpaRoute,
+  getRoutePushPath,
+  getRouteShutterLabel,
+  filterTransmissions,
+  estimateReadMinutes,
+  formatPressFactSheet,
+} from '/archive-content.js?v=30';
 
 const gsap = window.gsap;
 const ScrollTrigger = window.ScrollTrigger;
@@ -275,9 +289,21 @@ function updateRouteSeoMeta(route) {
       title: 'SIHARU — A Different Sky Indie Game & Visual Archive',
       desc: 'Play A Different Sky, an atmospheric browser indie game by solo studio Siharu Production. Explore the Cygnus Project 3D cosmos, art gallery, and FM radio.',
     },
+    game: {
+      title: 'A Different Sky — Play Free Browser Indie Game | SIHARU',
+      desc: 'Play A Different Sky free in your browser. Read the synopsis, inspect screenshots and controls, and explore the Cygnus Signal Series indie game by Siharu Production.',
+    },
     gallery: {
       title: 'Visual Exhibition Gallery — SIHARU Indie Game & Art Archive',
       desc: 'Browse all 18 painted horizon plates, nocturnal landscapes, and signal studies from the Cygnus Project and indie game A Different Sky by Siharu Production.',
+    },
+    novel: {
+      title: 'Another Sky — Companion Novel Excerpts | SIHARU',
+      desc: 'Read Prologue and Chapter I excerpts from Another Sky, the companion sci-fi novel to A Different Sky and the Cygnus Project by Siharu Production.',
+    },
+    transmissions: {
+      title: 'Transmissions Devlog — Cygnus Project Updates | SIHARU',
+      desc: 'Development logs, build notes, art studies, and FM broadcast updates for A Different Sky and the Cygnus Project by solo studio Siharu Production.',
     },
     about: {
       title: 'About Siharu Production — Solo Indie Game Studio & Cygnus Project',
@@ -479,6 +505,15 @@ function createAudioEngine() {
   const seekNextBtn = document.getElementById('radio-seek-next');
   const volumeSlider = document.getElementById('radio-volume');
   const volReadout = document.getElementById('radio-vol-readout');
+
+  // Persistent Cross-Page Mini FM Dock elements
+  const miniDock = document.getElementById('mini-fm-dock');
+  const miniFreqEl = document.getElementById('mini-fm-freq');
+  const miniTitleEl = document.getElementById('mini-fm-title');
+  const miniPrevBtn = document.getElementById('mini-fm-prev');
+  const miniNextBtn = document.getElementById('mini-fm-next');
+  const miniStopBtn = document.getElementById('mini-fm-stop');
+  let activeRouteForDock = 'home';
 
   const audio = new Audio();
   audio.preload = 'none';
@@ -725,7 +760,31 @@ function createAudioEngine() {
       }
     });
 
+    if (miniFreqEl) miniFreqEl.textContent = `${formatted} FM`;
+    if (miniTitleEl) {
+      miniTitleEl.textContent = sig.station ? sig.station.title : 'Tuning · Static';
+    }
+    syncDockVisibility(activeRouteForDock);
+
     applyAudioMix(sig);
+  }
+
+  function syncDockVisibility(route = activeRouteForDock) {
+    activeRouteForDock = route;
+    if (!miniDock) return;
+    if (!powered) {
+      miniDock.hidden = true;
+      miniDock.classList.remove('is-visible');
+      return;
+    }
+    let mainRadioInView = false;
+    if (route === 'home' && chassis) {
+      const r = chassis.getBoundingClientRect();
+      mainRadioInView = r.top < window.innerHeight * 0.92 && r.bottom > 64;
+    }
+    const shouldShow = !mainRadioInView;
+    miniDock.hidden = !shouldShow;
+    miniDock.classList.toggle('is-visible', shouldShow);
   }
 
   function cancelTween() {
@@ -803,20 +862,26 @@ function createAudioEngine() {
     });
   });
 
-  // Seek Previous / Next Station buttons
-  seekPrevBtn?.addEventListener('click', async () => {
+  // Seek Previous / Next Station buttons (Main Receiver + Persistent Mini FM Dock)
+  const handleSeekPrev = async () => {
     const prev = findAdjacentStation(currentFreq, TRACKS, -1);
     if (!prev) return;
     if (!powered) await setPowered(true);
     animateToFrequency(prev.freq, 460);
-  });
+  };
 
-  seekNextBtn?.addEventListener('click', async () => {
+  const handleSeekNext = async () => {
     const next = findAdjacentStation(currentFreq, TRACKS, 1);
     if (!next) return;
     if (!powered) await setPowered(true);
     animateToFrequency(next.freq, 460);
-  });
+  };
+
+  seekPrevBtn?.addEventListener('click', handleSeekPrev);
+  seekNextBtn?.addEventListener('click', handleSeekNext);
+  miniPrevBtn?.addEventListener('click', handleSeekPrev);
+  miniNextBtn?.addEventListener('click', handleSeekNext);
+  miniStopBtn?.addEventListener('click', () => setPowered(false));
 
   // Volume Slider
   volumeSlider?.addEventListener('input', () => {
@@ -1052,7 +1117,7 @@ function createAudioEngine() {
   }
 
   syncUI();
-  return { sampleEnergy, resizeWave, pause, setFrequency, setPowered };
+  return { sampleEnergy, resizeWave, pause, setFrequency, setPowered, syncDockVisibility };
 }
 
 // ── 4. INLINE SVG CUSTOM CURSOR & MAGNETICS ──────────────────────────
@@ -1504,7 +1569,7 @@ function createRouteShutter(prefersReduced, glitchEngine) {
 
 const GAME_BUILD_URL = 'https://drifter-tale.vercel.app/';
 
-function initPlayableGame(audioEngine, lenisRef, runShutter) {
+function initPlayableGame(audioEngine, lenisRef, runShutter, onRouteGame) {
   const shell = document.getElementById('game-stage-shell');
   const viewport = document.getElementById('game-viewport');
   const poster = document.getElementById('game-poster');
@@ -1590,15 +1655,16 @@ function initPlayableGame(audioEngine, lenisRef, runShutter) {
 
   function launchDirectlyInTheater() {
     const enter = () => {
-      const homeView = document.getElementById('view-home');
-      if (homeView?.hidden) {
-        homeView.hidden = false;
-        const galleryView = document.getElementById('view-gallery');
-        const aboutView = document.getElementById('view-about');
-        const notFoundView = document.getElementById('view-not-found');
-        if (galleryView) galleryView.hidden = true;
-        if (aboutView) aboutView.hidden = true;
-        if (notFoundView) notFoundView.hidden = true;
+      if (onRouteGame) {
+        onRouteGame();
+      } else {
+        document.querySelectorAll('.spa-view').forEach((v) => {
+          v.hidden = v.id !== 'view-game';
+        });
+        if (window.location.pathname !== '/game') {
+          window.history.pushState({ route: 'game' }, '', '/game');
+        }
+        updateRouteSeoMeta('game');
       }
       if (!iframe) mountFrame();
       setTheater(true);
@@ -1668,15 +1734,413 @@ function initPlayableGame(audioEngine, lenisRef, runShutter) {
   return { launch: mountFrame, launchTheater: launchDirectlyInTheater, stop: stopFrame };
 }
 
+// ── 6B. DEDICATED GAME, NOVEL READER & TRANSMISSIONS DEVLOG ──────────
+function initDedicatedArchivePages() {
+  // 1. Dedicated Game Page (/game)
+  const taglineEl = document.getElementById('game-page-tagline');
+  if (taglineEl) taglineEl.textContent = GAME_META.tagline;
+
+  const synopsisBody = document.getElementById('game-synopsis-body');
+  if (synopsisBody && !synopsisBody.children.length) {
+    GAME_META.synopsis.forEach((paragraph) => {
+      const p = document.createElement('p');
+      p.textContent = paragraph;
+      synopsisBody.appendChild(p);
+    });
+  }
+
+  const highlightsList = document.getElementById('game-highlights-list');
+  if (highlightsList && !highlightsList.children.length) {
+    GAME_META.highlights.forEach((item) => {
+      const block = document.createElement('div');
+      block.className = 'game-highlight-item';
+      const title = document.createElement('h3');
+      title.className = 'game-highlight-title';
+      title.textContent = item.label;
+      const desc = document.createElement('p');
+      desc.className = 'game-highlight-desc';
+      desc.textContent = item.detail;
+      block.appendChild(title);
+      block.appendChild(desc);
+      highlightsList.appendChild(block);
+    });
+  }
+
+  const factList = document.getElementById('game-fact-list');
+  if (factList && !factList.children.length) {
+    const facts = [
+      ['Studio', GAME_META.studio],
+      ['Series', GAME_META.series],
+      ['Status', GAME_META.status],
+      ['Genre', GAME_META.genre],
+      ['Platform', GAME_META.platform],
+      ['Runtime', GAME_META.engine],
+    ];
+    facts.forEach(([k, v]) => {
+      const row = document.createElement('div');
+      row.className = 'game-fact-row';
+      const dt = document.createElement('dt');
+      dt.className = 'tabular';
+      dt.textContent = k;
+      const dd = document.createElement('dd');
+      dd.textContent = v;
+      row.appendChild(dt);
+      row.appendChild(dd);
+      factList.appendChild(row);
+    });
+  }
+
+  const controlsList = document.getElementById('game-controls-list');
+  if (controlsList && !controlsList.children.length) {
+    GAME_META.controls.forEach((ctrl) => {
+      const li = document.createElement('li');
+      li.className = 'game-control-row';
+      const key = document.createElement('span');
+      key.className = 'game-control-key tabular';
+      key.textContent = ctrl.key;
+      const action = document.createElement('span');
+      action.className = 'game-control-action';
+      action.textContent = ctrl.action;
+      li.appendChild(key);
+      li.appendChild(action);
+      controlsList.appendChild(li);
+    });
+  }
+
+  const shotsGrid = document.getElementById('game-screenshots-grid');
+  if (shotsGrid && !shotsGrid.children.length) {
+    GAME_META.screenshots.forEach((shot) => {
+      const fig = document.createElement('figure');
+      fig.className = 'work-figure game-shot-figure';
+      fig.dataset.cursor = 'View';
+      fig.dataset.meta = shot.meta;
+      fig.dataset.title = shot.title;
+      fig.dataset.desc = shot.desc;
+      fig.dataset.fxSkip = 'true';
+      fig.tabIndex = 0;
+      fig.setAttribute('role', 'button');
+
+      const media = document.createElement('div');
+      media.className = 'work-media game-shot-media';
+      media.dataset.webglSkip = 'true';
+      media.dataset.fxSkip = 'true';
+
+      const img = document.createElement('img');
+      img.className = 'work-img';
+      img.src = shot.src;
+      img.alt = shot.title;
+      img.loading = 'lazy';
+      img.decoding = 'async';
+      img.referrerPolicy = 'no-referrer';
+
+      const fallback = document.createElement('div');
+      fallback.className = 'work-fallback';
+      fallback.textContent = shot.title;
+      img.addEventListener('error', () => {
+        img.style.display = 'none';
+        fallback.style.display = 'flex';
+      });
+
+      media.appendChild(img);
+      media.appendChild(fallback);
+
+      const cap = document.createElement('figcaption');
+      cap.className = 'work-caption';
+      const t = document.createElement('span');
+      t.className = 'work-title';
+      t.textContent = shot.title;
+      const m = document.createElement('span');
+      m.className = 'work-meta tabular';
+      m.textContent = shot.meta;
+      cap.appendChild(t);
+      cap.appendChild(m);
+
+      fig.appendChild(media);
+      fig.appendChild(cap);
+      shotsGrid.appendChild(fig);
+    });
+  }
+
+  const studioLinksEl = document.getElementById('game-studio-links');
+  if (studioLinksEl && !studioLinksEl.children.length) {
+    GAME_META.studioLinks.forEach((link) => {
+      const li = document.createElement('li');
+      const a = document.createElement('a');
+      a.className = 'game-studio-link-item';
+      a.href = link.href;
+      if (link.route) a.dataset.route = link.route;
+      if (link.external) {
+        a.target = '_blank';
+        a.rel = 'noopener noreferrer';
+      }
+      const left = document.createElement('span');
+      left.className = 'game-studio-link-text';
+      const strong = document.createElement('span');
+      strong.className = 'game-studio-link-label';
+      strong.textContent = link.label;
+      const note = document.createElement('span');
+      note.className = 'game-studio-link-note';
+      note.textContent = link.note;
+      left.appendChild(strong);
+      left.appendChild(note);
+
+      const arrow = document.createElement('span');
+      arrow.className = 'tabular';
+      arrow.setAttribute('aria-hidden', 'true');
+      arrow.textContent = link.external ? '↗' : '→';
+
+      a.appendChild(left);
+      a.appendChild(arrow);
+      li.appendChild(a);
+      studioLinksEl.appendChild(li);
+    });
+  }
+
+  const copyPressBtn = document.getElementById('copy-press-kit-btn');
+  const copyPressLabel = document.getElementById('copy-press-kit-label');
+  if (copyPressBtn) {
+    let resetTimer = 0;
+    copyPressBtn.addEventListener('click', async () => {
+      const text = formatPressFactSheet(GAME_META);
+      try {
+        if (navigator.clipboard?.writeText) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        if (copyPressLabel) copyPressLabel.textContent = 'Fact Sheet Copied ✓';
+      } catch {
+        if (copyPressLabel) copyPressLabel.textContent = 'Press Sheet Ready';
+      }
+      clearTimeout(resetTimer);
+      resetTimer = window.setTimeout(() => {
+        if (copyPressLabel) copyPressLabel.textContent = 'Copy Press Fact Sheet';
+      }, 2400);
+    });
+  }
+
+  // 2. Companion Novel Reader (/novel)
+  const novelTabsEl = document.getElementById('novel-chapter-tabs');
+  const novelArticle = document.getElementById('novel-reader-article');
+  const novelNumEl = document.getElementById('novel-chapter-num');
+  const novelSubEl = document.getElementById('novel-chapter-sub');
+  const novelReadTimeEl = document.getElementById('novel-chapter-readtime');
+  const novelTitleEl = document.getElementById('novel-chapter-title');
+  const novelEpigraphEl = document.getElementById('novel-chapter-epigraph');
+  const novelPlateImg = document.getElementById('novel-plate-img');
+  const novelPlateCap = document.getElementById('novel-plate-caption');
+  const novelBodyEl = document.getElementById('novel-chapter-body');
+  const novelPrevBtn = document.getElementById('novel-prev-btn');
+  const novelNextBtn = document.getElementById('novel-next-btn');
+  const novelProgressFill = document.getElementById('novel-progress-fill');
+  const novelSizeBtns = Array.from(document.querySelectorAll('[data-novel-size]'));
+
+  let activeChapterIdx = 0;
+  try {
+    const savedChapter = window.localStorage.getItem('siharu_novel_chapter');
+    const savedIdx = NOVEL_CHAPTERS.findIndex((c) => c.id === savedChapter);
+    if (savedIdx >= 0) activeChapterIdx = savedIdx;
+    const savedSize = window.localStorage.getItem('siharu_novel_size');
+    if (savedSize && ['sm', 'md', 'lg'].includes(savedSize) && novelArticle) {
+      novelArticle.dataset.size = savedSize;
+      novelSizeBtns.forEach((b) => {
+        const active = b.dataset.novelSize === savedSize;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+    }
+  } catch {
+    // Ignore storage access restrictions
+  }
+
+  function renderNovelChapter(idx, { scrollTop = false } = {}) {
+    if (!NOVEL_CHAPTERS.length) return;
+    activeChapterIdx = Math.max(0, Math.min(NOVEL_CHAPTERS.length - 1, idx));
+    const ch = NOVEL_CHAPTERS[activeChapterIdx];
+    try {
+      window.localStorage.setItem('siharu_novel_chapter', ch.id);
+    } catch {
+      // Ignore storage errors
+    }
+
+    if (novelNumEl) novelNumEl.textContent = ch.number;
+    if (novelSubEl) novelSubEl.textContent = ch.subtitle;
+    if (novelReadTimeEl) novelReadTimeEl.textContent = `${estimateReadMinutes(ch.paragraphs)} min read`;
+    if (novelTitleEl) novelTitleEl.textContent = ch.title;
+    if (novelEpigraphEl) novelEpigraphEl.textContent = ch.epigraph;
+    if (novelPlateImg) {
+      novelPlateImg.src = ch.plateSrc;
+      novelPlateImg.alt = ch.plateCaption;
+    }
+    if (novelPlateCap) novelPlateCap.textContent = ch.plateCaption;
+
+    if (novelBodyEl) {
+      novelBodyEl.innerHTML = '';
+      ch.paragraphs.forEach((para) => {
+        const p = document.createElement('p');
+        p.textContent = para;
+        novelBodyEl.appendChild(p);
+      });
+    }
+
+    if (novelTabsEl) {
+      Array.from(novelTabsEl.querySelectorAll('.novel-tab-btn')).forEach((btn, i) => {
+        const active = i === activeChapterIdx;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-selected', String(active));
+      });
+    }
+
+    if (novelPrevBtn) novelPrevBtn.disabled = activeChapterIdx === 0;
+    if (novelNextBtn) novelNextBtn.disabled = activeChapterIdx >= NOVEL_CHAPTERS.length - 1;
+
+    if (scrollTop) {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  }
+
+  if (novelTabsEl && !novelTabsEl.children.length) {
+    NOVEL_CHAPTERS.forEach((ch, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'novel-tab-btn';
+      btn.setAttribute('role', 'tab');
+      btn.textContent = `${ch.number} · ${ch.title}`;
+      btn.addEventListener('click', () => renderNovelChapter(idx));
+      novelTabsEl.appendChild(btn);
+    });
+  }
+
+  novelPrevBtn?.addEventListener('click', () => renderNovelChapter(activeChapterIdx - 1, { scrollTop: true }));
+  novelNextBtn?.addEventListener('click', () => renderNovelChapter(activeChapterIdx + 1, { scrollTop: true }));
+
+  novelSizeBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const size = btn.dataset.novelSize || 'md';
+      if (novelArticle) novelArticle.dataset.size = size;
+      novelSizeBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      try {
+        window.localStorage.setItem('siharu_novel_size', size);
+      } catch {
+        // Ignore storage errors
+      }
+    });
+  });
+
+  renderNovelChapter(activeChapterIdx);
+
+  // 3. Devlog / Transmissions (/transmissions)
+  const txListEl = document.getElementById('transmissions-list');
+  const txFilterBtns = Array.from(document.querySelectorAll('[data-tx-filter]'));
+  let activeTxFilter = 'all';
+
+  function renderTransmissions(category = 'all') {
+    if (!txListEl) return;
+    activeTxFilter = category;
+    const entries = filterTransmissions(TRANSMISSIONS, category);
+    txListEl.innerHTML = '';
+
+    if (!entries.length) {
+      const empty = document.createElement('p');
+      empty.className = 'tx-empty';
+      empty.textContent = 'No field logs recorded under this channel yet.';
+      txListEl.appendChild(empty);
+      return;
+    }
+
+    entries.forEach((entry, index) => {
+      const card = document.createElement('article');
+      card.className = 'tx-entry';
+      card.dataset.category = entry.category;
+
+      const meta = document.createElement('div');
+      meta.className = 'tx-entry-meta tabular';
+      meta.innerHTML = `<span>${entry.code}</span><span aria-hidden="true">·</span><span>${entry.date}</span><span aria-hidden="true">·</span><span class="tx-entry-cat">${entry.categoryLabel}</span>`;
+
+      const title = document.createElement('h2');
+      title.className = 'tx-entry-title';
+      title.textContent = entry.title;
+
+      const summary = document.createElement('p');
+      summary.className = 'tx-entry-summary';
+      summary.textContent = entry.summary;
+
+      const body = document.createElement('p');
+      body.className = 'tx-entry-body';
+      body.textContent = entry.body;
+      const expandedDefault = index === 0;
+      body.hidden = !expandedDefault;
+
+      const toggleBtn = document.createElement('button');
+      toggleBtn.type = 'button';
+      toggleBtn.className = 'tx-expand-btn tabular';
+      toggleBtn.setAttribute('aria-expanded', String(expandedDefault));
+      toggleBtn.textContent = expandedDefault ? 'Hide Full Note' : 'Read Full Note';
+      toggleBtn.addEventListener('click', () => {
+        const nextOpen = body.hidden;
+        body.hidden = !nextOpen;
+        toggleBtn.setAttribute('aria-expanded', String(nextOpen));
+        toggleBtn.textContent = nextOpen ? 'Hide Full Note' : 'Read Full Note';
+      });
+
+      card.appendChild(meta);
+      card.appendChild(title);
+      card.appendChild(summary);
+      card.appendChild(body);
+      card.appendChild(toggleBtn);
+      txListEl.appendChild(card);
+    });
+  }
+
+  txFilterBtns.forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const filter = btn.dataset.txFilter || 'all';
+      txFilterBtns.forEach((b) => {
+        const active = b === btn;
+        b.classList.toggle('is-active', active);
+        b.setAttribute('aria-pressed', String(active));
+      });
+      renderTransmissions(filter);
+    });
+  });
+
+  renderTransmissions(activeTxFilter);
+
+  return {
+    updateNovelProgress(sy) {
+      if (!novelProgressFill) return;
+      const docH = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+      const ratio = Math.max(0, Math.min(1, sy / docH));
+      novelProgressFill.style.transform = `scaleX(${ratio.toFixed(4)})`;
+    },
+  };
+}
+
 // ── 7. UNIFIED SPA ROUTER + MASTER SINGLE-CLOCK BOOTSTRAP ────────────
 document.addEventListener('DOMContentLoaded', () => {
   hydrateDynamicCatalog();
+  const dedicatedPages = initDedicatedArchivePages();
   splitMaskedTypography();
 
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const views = {
     home: document.getElementById('view-home'),
+    game: document.getElementById('view-game'),
     gallery: document.getElementById('view-gallery'),
+    novel: document.getElementById('view-novel'),
+    transmissions: document.getElementById('view-transmissions'),
     about: document.getElementById('view-about'),
     notFound: document.getElementById('view-not-found'),
   };
@@ -1696,11 +2160,29 @@ document.addEventListener('DOMContentLoaded', () => {
   const heroContentWrapEl = document.getElementById('hero-content-wrap');
   const cosmicStageBtns = Array.from(document.querySelectorAll('.cosmic-stage-btn'));
 
+  const HEADER_REVEAL_PROGRESS = 0.94;
   let lastRenderedCosmicStageId = '';
   let prevCosmicProgress = 0;
   let cosmicScrollTrigger = null;
 
+  function isPastCosmicTransition(sy = window.scrollY || 0) {
+    if (activeRoute !== 'home' || prefersReduced) return true;
+    if (prevCosmicProgress >= HEADER_REVEAL_PROGRESS) return true;
+    if (cosmicScrollTrigger) {
+      const span = Math.max(1, cosmicScrollTrigger.end - cosmicScrollTrigger.start);
+      if (sy >= cosmicScrollTrigger.start + span * HEADER_REVEAL_PROGRESS) return true;
+    }
+    return false;
+  }
+
   function applyCosmicPortalBlend(info) {
+    if (typeof info?.progress === 'number') {
+      prevCosmicProgress = info.progress;
+    }
+    const headerVisible = isPastCosmicTransition(window.scrollY || 0);
+    document.body.classList.toggle('is-header-visible', headerVisible);
+    document.body.classList.toggle('is-scrolled', headerVisible);
+
     if (prefersReduced) return;
 
     const canvasOp = info.cosmicCanvasOpacity ?? 1;
@@ -1755,27 +2237,64 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const cosmicStage = createCosmicVoyageStage(
-    cosmicCanvasEl,
-    (info) => {
-      applyCosmicPortalBlend(info);
-
-      if (info.stageId !== lastRenderedCosmicStageId) {
-        lastRenderedCosmicStageId = info.stageId;
-        if (cosmicStageEl) cosmicStageEl.dataset.stage = info.stageId;
-        cosmicStageBtns.forEach((btn) => {
-          const active = btn.dataset.cosmicStage === info.stageId;
-          btn.classList.toggle('is-active', active);
-          btn.setAttribute('aria-pressed', String(active));
-        });
-      }
+  const experienceProfile = selectExperienceProfile({
+    width: window.innerWidth,
+    isCoarsePointer: window.matchMedia('(hover: none), (pointer: coarse)').matches,
+    search: window.location.search,
+  });
+  document.documentElement.dataset.experience = experienceProfile;
+  if (cosmicStageEl) cosmicStageEl.dataset.experience = experienceProfile;
+  const seqStageBootEl = document.getElementById('sequence-stage');
+  if (seqStageBootEl) {
+    seqStageBootEl.dataset.experience = experienceProfile;
+    const seqMeta = seqStageBootEl.querySelector('.sequence-head .work-meta');
+    if (seqMeta && experienceProfile === 'mobile') {
+      seqMeta.textContent = '120-Frame Vertical Reel';
     }
-  );
+  }
+
+  let cosmicStageReal = null;
+  function ensureCosmicStage() {
+    if (cosmicStageReal) return cosmicStageReal;
+    const createStageFn =
+      experienceProfile === 'mobile' ? createMobileCosmicVoyageStage : createCosmicVoyageStage;
+    cosmicStageReal = createStageFn(
+      cosmicCanvasEl,
+      (info) => {
+        applyCosmicPortalBlend(info);
+
+        if (info.stageId !== lastRenderedCosmicStageId) {
+          lastRenderedCosmicStageId = info.stageId;
+          if (cosmicStageEl) cosmicStageEl.dataset.stage = info.stageId;
+          cosmicStageBtns.forEach((btn) => {
+            const active = btn.dataset.cosmicStage === info.stageId;
+            btn.classList.toggle('is-active', active);
+            btn.setAttribute('aria-pressed', String(active));
+          });
+        }
+      }
+    );
+    return cosmicStageReal;
+  }
+
+  const cosmicStage = {
+    setProgress: (p, opts) => ensureCosmicStage().setProgress(p, opts),
+    setPointer: (nx, ny) => cosmicStageReal?.setPointer(nx, ny),
+    renderTick: (dt) => cosmicStageReal?.renderTick(dt),
+    resize: () => cosmicStageReal?.resize?.(),
+    getStageInfo: () =>
+      cosmicStageReal?.getStageInfo?.() || {
+        stageId: experienceProfile === 'mobile' ? 'zenith' : 'cygnus',
+        profile: experienceProfile,
+        progress: 0,
+      },
+  };
 
   // Subtle mouse parallax for Cosmic 3D stage
   window.addEventListener(
     'pointermove',
     (e) => {
+      if (!cosmicStageReal) return;
       const nx = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
       const ny = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
       cosmicStage.setPointer(nx, ny);
@@ -1828,7 +2347,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Expose stage jump helper for Hamburger Drawer stage tabs + ?stage= deep links
   function jumpToCosmicStage(stageId, { immediate = false } = {}) {
-    const targetP = getStageTargetProgress(stageId);
+    const targetP = getStageTargetProgress(stageId, experienceProfile);
     glitchEngine.trigger(0.75, 190);
     if (activeRoute !== 'home') {
       showRoute('home', { pushPath: '/', animate: false });
@@ -1855,14 +2374,36 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  const heroStage = createHeroArtworkStage(
-    document.getElementById('hero-webgl-canvas'),
-    HERO_PLATES.map((p) => p.src)
-  );
+  let heroStageReal = null;
+  function ensureHeroStage() {
+    if (heroStageReal) return heroStageReal;
+    heroStageReal = createHeroArtworkStage(
+      document.getElementById('hero-webgl-canvas'),
+      HERO_PLATES.map((p) => p.src)
+    );
+    return heroStageReal;
+  }
+  const heroStage = {
+    setPlate: (idx) => ensureHeroStage().setPlate(idx),
+    setParams: (params) => heroStageReal?.setParams(params),
+    renderTick: (dt) => heroStageReal?.renderTick(dt),
+    resize: () => heroStageReal?.resize?.(),
+  };
   initHeroSwitcher(heroStage);
 
-  const galleryOverlay = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
-  galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+  let galleryOverlayReal = null;
+  function ensureGalleryOverlay() {
+    if (galleryOverlayReal) return galleryOverlayReal;
+    galleryOverlayReal = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
+    galleryOverlayReal.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+    return galleryOverlayReal;
+  }
+  const galleryOverlay = {
+    registerDomPlanes: (els) => galleryOverlayReal?.registerDomPlanes(els),
+    syncDomBounds: () => galleryOverlayReal?.syncDomBounds(),
+    setParams: (params) => galleryOverlayReal?.setParams(params),
+    renderTick: (dt) => galleryOverlayReal?.renderTick(dt),
+  };
 
   const galleryFx = createGalleryFxEngine({ prefersReduced });
   galleryFx.attachAmbientBackdrop(document.getElementById('gallery-atmos-canvas'));
@@ -1872,7 +2413,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const scrollRail = initChromaticScrollRail({ lenisRef, prefersReduced });
   const fluidMotion = initFluidMotion({ prefersReduced });
 
-  const reel = createSequenceReel({
+  const createReelFn = experienceProfile === 'mobile' ? createMobileSequenceReel : createSequenceReel;
+  const reel = createReelFn({
     canvas: document.getElementById('sequence-canvas'),
     sliderEl: document.getElementById('sequence-slider'),
     onFrameChange: () => chromaticSliders.syncById('sequence-slider', true),
@@ -1884,17 +2426,26 @@ document.addEventListener('DOMContentLoaded', () => {
   const runShutter = createRouteShutter(prefersReduced, glitchEngine);
   initExhibitionLightbox(lenisRef);
   initGalleryFilters(galleryOverlay, galleryFx, fluidMotion, glitchEngine, prefersReduced);
-  initPlayableGame(audioEngine, lenisRef, runShutter);
+  initPlayableGame(audioEngine, lenisRef, runShutter, () => {
+    showRoute('game', { pushPath: '/game', animate: false });
+  });
 
   let currentScrollY = window.scrollY || 0;
   let lastFrameScrollY = currentScrollY;
 
   function updateHeaderState(sy) {
+    audioEngine.syncDockVisibility(activeRoute);
+    if (activeRoute === 'novel') {
+      dedicatedPages.updateNovelProgress(sy);
+    }
     if (activeRoute !== 'home') {
+      document.body.classList.add('is-header-visible');
       document.body.classList.add('is-scrolled');
       return;
     }
-    document.body.classList.toggle('is-scrolled', sy > 48);
+    const headerVisible = isPastCosmicTransition(sy);
+    document.body.classList.toggle('is-header-visible', headerVisible);
+    document.body.classList.toggle('is-scrolled', headerVisible);
 
     // Highlight active section inside the Archive Drawer as user scrolls through acts
     let activeSection = null;
@@ -1918,11 +2469,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function resolveRoute(pathname) {
-    const clean = (pathname || '/').replace(/\/+$/, '') || '/';
-    if (clean === '/' || clean === '/index.html' || clean === '/game' || clean === '/play') return 'home';
-    if (clean === '/gallery' || clean === '/gallery.html') return 'gallery';
-    if (clean === '/about' || clean === '/about.html') return 'about';
-    return 'notFound';
+    return resolveSpaRoute(pathname);
   }
 
   function showRoute(route, { pushPath = null, scrollTarget = null, animate = false } = {}) {
@@ -1931,6 +2478,18 @@ document.addEventListener('DOMContentLoaded', () => {
       Object.entries(views).forEach(([key, el]) => {
         if (el) el.hidden = key !== route;
       });
+      const webglStageEl = document.getElementById('webgl-stage');
+      if (webglStageEl) {
+        webglStageEl.style.display = route === 'home' || route === 'gallery' ? '' : 'none';
+      }
+
+      if (route === 'home') {
+        ensureCosmicStage();
+        ensureHeroStage();
+        ensureGalleryOverlay();
+      } else if (route === 'gallery') {
+        ensureGalleryOverlay();
+      }
 
       if (route === 'gallery' && ensureGalleryGridHydrated()) {
         const galleryCards = Array.from(document.querySelectorAll('#gallery-catalog-grid .work-figure'));
@@ -2021,6 +2580,18 @@ document.addEventListener('DOMContentLoaded', () => {
               );
             }
           }
+          if (route === 'game' || route === 'novel' || route === 'transmissions') {
+            const pageUnits = activeEl.querySelectorAll('.about-title .split-unit');
+            if (!prefersReduced && pageUnits.length) {
+              gsap.fromTo(
+                pageUnits,
+                { yPercent: 105, opacity: 0 },
+                { yPercent: 0, opacity: 1, duration: 0.72, stagger: 0.04, ease: 'expo.out' }
+              );
+            } else if (pageUnits.length) {
+              gsap.set(pageUnits, { yPercent: 0, opacity: 1 });
+            }
+          }
         }
       }
 
@@ -2034,6 +2605,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (lenisRef.current) lenisRef.current.scrollTo(0, { immediate: true });
         else window.scrollTo(0, 0);
         currentScrollY = 0;
+        if (route === 'home') {
+          prevCosmicProgress = 0;
+        }
       }
 
       updateHeaderState(window.scrollY || 0);
@@ -2056,13 +2630,7 @@ document.addEventListener('DOMContentLoaded', () => {
     };
 
     if (animate && route !== activeRoute) {
-      const label =
-        route === 'gallery'
-          ? 'EXHIBITION'
-          : route === 'about'
-            ? 'SIHARU PRODUCTION'
-            : 'ANOTHER SKY';
-      runShutter(label, commit);
+      runShutter(getRouteShutterLabel(route), commit);
     } else {
       commit();
     }
@@ -2075,13 +2643,7 @@ document.addEventListener('DOMContentLoaded', () => {
       if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button === 1) return;
       e.preventDefault();
       const targetRoute = routeLink.dataset.route;
-      const nextUrl =
-        targetRoute === 'gallery'
-          ? '/gallery'
-          : targetRoute === 'about'
-            ? '/about'
-            : '/';
-      showRoute(targetRoute, { pushPath: nextUrl, animate: true });
+      showRoute(targetRoute, { pushPath: getRoutePushPath(targetRoute), animate: true });
       return;
     }
 
@@ -2190,11 +2752,13 @@ document.addEventListener('DOMContentLoaded', () => {
     lastFrameScrollY = currentScrollY;
     const scrollVelNorm = Math.max(-1, Math.min(1, scrollVelPx / 1600));
 
-    galleryFx.setScrollVelocity(scrollVelPx);
-    galleryFx.renderTick(dt, { audioEnergy });
+    if (activeRoute === 'home' || activeRoute === 'gallery') {
+      galleryFx.setScrollVelocity(scrollVelPx);
+      galleryFx.renderTick(dt, { audioEnergy });
 
-    galleryOverlay.setParams({ scrollY: currentScrollY, audioEnergy, scrollVel: scrollVelNorm });
-    galleryOverlay.renderTick(dt);
+      galleryOverlay.setParams({ scrollY: currentScrollY, audioEnergy, scrollVel: scrollVelNorm });
+      galleryOverlay.renderTick(dt);
+    }
     updateCursor?.();
   }
 
@@ -2212,12 +2776,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // Initial route resolution
   const cleanInitialPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
   const initialRoute = resolveRoute(cleanInitialPath);
-  const initialTarget =
-    cleanInitialPath === '/game' || cleanInitialPath === '/play'
-      ? '#game'
-      : initialRoute === 'home' && window.location.hash
-        ? window.location.hash
-        : null;
+  const initialTarget = initialRoute === 'home' && window.location.hash ? window.location.hash : null;
   showRoute(initialRoute, {
     scrollTarget: initialTarget,
   });
@@ -2312,17 +2871,17 @@ document.addEventListener('DOMContentLoaded', () => {
         );
       }
 
-      const gameShellEl = document.getElementById('game-stage-shell');
-      if (gameShellEl) {
+      const gameTeaserEl = document.getElementById('game-home-teaser');
+      if (gameTeaserEl) {
         gsap.fromTo(
-          gameShellEl,
+          gameTeaserEl,
           { opacity: 0, y: 28 },
           {
             opacity: 1,
             y: 0,
             duration: 0.85,
             ease: 'expo.out',
-            scrollTrigger: { trigger: gameShellEl, start: 'top 90%', once: true },
+            scrollTrigger: { trigger: gameTeaserEl, start: 'top 90%', once: true },
           }
         );
       }
@@ -2397,12 +2956,13 @@ document.addEventListener('DOMContentLoaded', () => {
           pin: true,
           scrub: isCompactScroll ? 0.35 : 0.65,
           onUpdate: (self) => {
-            if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress)) {
+            if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress, experienceProfile)) {
               glitchEngine.trigger(0.82, 210);
               scrollRail.triggerGlitch(0.85, 220);
             }
             prevCosmicProgress = self.progress;
             cosmicStage.setProgress(self.progress);
+            updateHeaderState(window.scrollY || 0);
           },
         });
       }
@@ -2435,6 +2995,7 @@ document.addEventListener('DOMContentLoaded', () => {
       });
       ScrollTrigger.refresh();
       scrollRail.refresh();
+      updateHeaderState(window.scrollY || 0);
 
       // Deep-link support (?stage=cygnus|warp|sol|earth)
       const stageParam = new URLSearchParams(window.location.search).get('stage');
@@ -2467,8 +3028,48 @@ document.addEventListener('DOMContentLoaded', () => {
       chromaticSliders.glitchAll(0.88, 380);
       scrollRail.triggerGlitch(0.88, 380);
     },
+    getProfile: () => experienceProfile,
     getInfo: () => cosmicStage.getStageInfo(),
   };
+
+  // Subtle orbital specular sheen tracking across armored carbon-titanium UI panels
+  const finePointerMq = window.matchMedia?.('(pointer: fine)');
+  const reducedMotionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+  if (finePointerMq?.matches && !reducedMotionMq?.matches) {
+    const ORBITAL_PANEL_SELECTOR =
+      '.radio-chassis, .game-teaser-card, .game-stage-shell, .game-panel, .about-dossier, .archive-drawer, .mini-fm-dock, .cosmic-corner-hud, .cosmic-dock-body, .sequence-canvas-shell';
+    let pendingPanel = null;
+    let pendingClientX = 0;
+    let pendingClientY = 0;
+    let sheenRaf = 0;
+
+    const flushPanelSheen = () => {
+      sheenRaf = 0;
+      if (!pendingPanel || !pendingPanel.isConnected) return;
+      const rect = pendingPanel.getBoundingClientRect();
+      if (rect.width <= 0 || rect.height <= 0) return;
+      const xPct = Math.max(0, Math.min(100, ((pendingClientX - rect.left) / rect.width) * 100));
+      const yPct = Math.max(0, Math.min(100, ((pendingClientY - rect.top) / rect.height) * 100));
+      pendingPanel.style.setProperty('--ui-light-x', `${xPct.toFixed(1)}%`);
+      pendingPanel.style.setProperty('--ui-light-y', `${yPct.toFixed(1)}%`);
+    };
+
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        if (e.pointerType && e.pointerType !== 'mouse' && e.pointerType !== 'pen') return;
+        const target = e.target instanceof Element ? e.target.closest(ORBITAL_PANEL_SELECTOR) : null;
+        if (!target) return;
+        pendingPanel = target;
+        pendingClientX = e.clientX;
+        pendingClientY = e.clientY;
+        if (!sheenRaf) {
+          sheenRaf = requestAnimationFrame(flushPanelSheen);
+        }
+      },
+      { passive: true }
+    );
+  }
 
   window.addEventListener('load', () => {
     galleryOverlay.syncDomBounds();

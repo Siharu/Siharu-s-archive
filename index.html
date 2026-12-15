@@ -114,6 +114,17 @@
         "description": "An independent multimedia universe uniting the browser indie game A Different Sky, the companion novel Another Sky, 18 visual art plates, and five original FM radio broadcasts."
       },
       {
+        "@type": "Book",
+        "@id": "https://siharu.vercel.app/#novel",
+        "name": "Another Sky",
+        "url": "https://siharu.vercel.app/novel",
+        "author": { "@id": "https://siharu.vercel.app/#organization" },
+        "genre": ["Sci-Fi", "Atmospheric Fiction", "Post-Signal"],
+        "inLanguage": "en",
+        "isPartOf": { "@id": "https://siharu.vercel.app/#series" },
+        "description": "The companion novel to A Different Sky and the Cygnus Project—exploring solitary relay towers, forgotten frequencies, and nocturnal horizons."
+      },
+      {
         "@type": "FAQPage",
         "@id": "https://siharu.vercel.app/#faq",
         "mainEntity": [
@@ -122,7 +133,7 @@
             "name": "How can I play the indie game A Different Sky?",
             "acceptedAnswer": {
               "@type": "Answer",
-              "text": "You can play A Different Sky for free directly in your desktop or mobile web browser on SIHARU with no download required—open the Interactive Chapter section or visit /game."
+              "text": "You can play A Different Sky for free directly in your desktop or mobile web browser on SIHARU with no download required—visit the dedicated Game page at /game."
             }
           },
           {
@@ -153,7 +164,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=28">
+  <link rel="stylesheet" href="/lusion.css?v=35">
 
   <script type="importmap">
     {
@@ -282,11 +293,11 @@
           Eighteen still plates, a 120-frame optical sequence, five radio broadcasts, and a playable chapter inside one room.
         </p>
         <div class="drawer-hero-actions">
-          <button id="drawer-play-btn" type="button" class="hero-play-btn drawer-play-btn" data-play-game="theater">
-            <span>Play A Different Sky</span>
+          <a id="drawer-game-link" href="/game" class="hero-play-btn drawer-play-btn" data-route="game" data-drawer-close>
+            <span>A Different Sky</span>
             <span aria-hidden="true">→</span>
-          </button>
-          <a href="#exhibition" class="drawer-secondary-link" data-drawer-close>Explore Plates</a>
+          </a>
+          <button id="drawer-play-btn" type="button" class="drawer-secondary-link" data-play-game="theater">Quick Play Theater</button>
         </div>
       </div>
 
@@ -299,10 +310,19 @@
           <a href="#exhibition" class="drawer-nav-link" data-nav="exhibition" data-drawer-close>Selected Plates</a>
           <a href="#sequence" class="drawer-nav-link" data-nav="sequence" data-drawer-close>Optical Sequence</a>
           <a href="#crt-study" class="drawer-nav-link" data-nav="crt-study" data-drawer-close>WNCORE Cathode Study</a>
-          <a href="#game" class="drawer-nav-link" data-nav="game" data-drawer-close>A Different Sky</a>
           <a href="#sound" class="drawer-nav-link" data-nav="sound" data-drawer-close>FM Receiver</a>
-          <a href="/about" class="drawer-nav-link" data-route="about" data-nav="about" data-drawer-close>About</a>
-          <a href="/gallery" class="drawer-nav-link" data-route="gallery" data-nav="gallery" data-drawer-close>Full Exhibition</a>
+        </nav>
+      </div>
+
+      <!-- Dedicated Pages -->
+      <div class="drawer-block">
+        <p class="drawer-block-label tabular">Dedicated Rooms</p>
+        <nav class="drawer-nav" aria-label="Dedicated archive pages">
+          <a href="/game" class="drawer-nav-link" data-route="game" data-nav="game" data-drawer-close>Game · A Different Sky</a>
+          <a href="/gallery" class="drawer-nav-link" data-route="gallery" data-nav="gallery" data-drawer-close>Full Exhibition (18 Plates)</a>
+          <a href="/novel" class="drawer-nav-link" data-route="novel" data-nav="novel" data-drawer-close>Novel · Another Sky</a>
+          <a href="/transmissions" class="drawer-nav-link" data-route="transmissions" data-nav="transmissions" data-drawer-close>Devlog · Transmissions</a>
+          <a href="/about" class="drawer-nav-link" data-route="about" data-nav="about" data-drawer-close>About · Siharu Production</a>
         </nav>
       </div>
     </div>
@@ -467,58 +487,67 @@
         </div>
       </section>
 
-      <!-- ACT V: PLAYABLE CHAPTER (A DIFFERENT SKY) -->
-      <section id="game" class="game-section" aria-labelledby="game-heading">
-        <div class="wrap game-wrap">
-          <div class="game-head-bar">
-            <div>
-              <p class="section-index tabular">Interactive Chapter</p>
-              <h2 id="game-heading" class="game-section-heading" data-split data-scroll-reveal>A Different Sky</h2>
-            </div>
-            <p class="game-head-note">
-              Atmospheric browser indie game from the Cygnus Signal Series — play free directly inside the archive.
-            </p>
-          </div>
-
-          <div id="game-stage-shell" class="game-stage-shell" data-lenis-prevent>
-            <div class="game-toolbar">
-              <div class="game-toolbar-meta">
-                <span class="game-title-chip">A Different Sky</span>
-                <span id="game-session-label" class="game-session-label tabular">Indie Game · Cygnus Signal Series</span>
-              </div>
-
-              <div class="game-toolbar-actions">
-                <button id="game-reload-btn" type="button" class="game-ctrl-btn" hidden>Restart</button>
-                <button id="game-theater-btn" type="button" class="game-ctrl-btn" aria-pressed="false">Theater</button>
-                <button id="game-fullscreen-btn" type="button" class="game-ctrl-btn">Fullscreen</button>
-                <button id="game-stop-btn" type="button" class="game-ctrl-btn game-ctrl-danger" hidden>Close</button>
-              </div>
-            </div>
-
-            <div id="game-viewport" class="game-viewport" data-testid="game-viewport">
-              <div id="game-poster" class="game-poster">
-                <img
-                  class="game-poster-bg"
-                  src="/images/opt/lasttower.webp"
-                  alt=""
-                  aria-hidden="true"
-                  loading="lazy"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                >
-                <div class="game-poster-scrim" aria-hidden="true"></div>
-                <div class="game-poster-content">
-                  <p class="game-poster-kicker tabular">Haru Nexis Studio</p>
-                  <h3 class="game-poster-title">A Different Sky</h3>
-                  <p class="game-poster-desc">Cygnus Signal Series</p>
-                  <button id="game-launch-btn" type="button" class="game-launch-btn magnetic">
-                    <span>Play</span>
+      <!-- ACT V: FEATURED INDIE GAME TEASER (LINKS TO DEDICATED /game PAGE) -->
+      <section id="game" class="game-teaser-section" aria-labelledby="game-teaser-heading">
+        <div class="wrap">
+          <div id="game-home-teaser" class="game-teaser-card">
+            <img
+              class="game-teaser-bg"
+              src="/images/opt/lasttower.webp"
+              alt=""
+              aria-hidden="true"
+              loading="lazy"
+              decoding="async"
+              referrerpolicy="no-referrer"
+            >
+            <div class="game-teaser-scrim" aria-hidden="true"></div>
+            <div class="game-teaser-grid">
+              <div class="game-teaser-copy">
+                <p class="section-index tabular">Playable Indie Game · Cygnus Signal Series</p>
+                <h2 id="game-teaser-heading" class="game-teaser-title" data-split data-scroll-reveal>A Different Sky</h2>
+                <p class="game-teaser-desc">
+                  Explore silent relay towers, weathered signal ruins, and nocturnal horizons directly in your browser. Inspect screenshots, read the synopsis, and launch the full playable chapter on its dedicated page.
+                </p>
+                <div class="game-teaser-meta tabular">
+                  <span>Free in Browser</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Chapter 1 Playable</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Solo Dev</span>
+                </div>
+                <div class="game-teaser-actions">
+                  <a href="/game" class="game-launch-btn magnetic" data-route="game">
+                    <span>Open Game Page</span>
                     <span aria-hidden="true">→</span>
+                  </a>
+                  <button type="button" class="game-teaser-secondary-btn" data-play-game="theater">
+                    <span>Quick Play in Theater</span>
                   </button>
                 </div>
               </div>
-
-              <div id="game-frame-host" class="game-frame-host" hidden></div>
+              <div class="game-teaser-aside">
+                <div class="game-teaser-aside-head tabular">Cygnus Universe</div>
+                <ul class="game-teaser-links">
+                  <li>
+                    <a href="/novel" data-route="novel">
+                      <span>Another Sky — Companion Novel</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/transmissions" data-route="transmissions">
+                      <span>Transmissions — Devlog &amp; Notes</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                  <li>
+                    <a href="/gallery" data-route="gallery">
+                      <span>Full Exhibition — 18 Visual Plates</span>
+                      <span aria-hidden="true">→</span>
+                    </a>
+                  </li>
+                </ul>
+              </div>
             </div>
           </div>
         </div>
@@ -717,12 +746,11 @@
             <span>SIHARU Production — Cygnus Project Archive</span>
             <nav class="footer-nav" aria-label="Footer">
               <a href="#top">Top</a>
-              <a href="#exhibition">Plates</a>
-              <a href="#sequence">Sequence</a>
-              <a href="#crt-study">Signal</a>
-              <a href="#game">Game</a>
-              <a href="/about" data-route="about">About</a>
+              <a href="/game" data-route="game">Game</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
+              <a href="/about" data-route="about">About</a>
             </nav>
           </footer>
         </div>
@@ -754,9 +782,11 @@
           <footer class="site-footer gallery-footer">
             <span>SIHARU — Complete Visual Exhibition</span>
             <nav class="footer-nav" aria-label="Footer">
-              <a href="/" data-route="home">Return Home</a>
+              <a href="/" data-route="home">Home</a>
+              <a href="/game" data-route="game">Game</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
               <a href="/about" data-route="about">About</a>
-              <a href="#top">Back to Top</a>
             </nav>
           </footer>
         </div>
@@ -807,9 +837,12 @@
                   The playable chapter of the Cygnus Project—an atmospheric indie game built to be experienced directly in the browser, exploring signal ruins and quiet open horizons.
                 </p>
                 <div class="about-work-actions">
-                  <button type="button" class="about-action-btn" data-play-game="theater">
-                    <span>Play Chapter</span>
+                  <a href="/game" class="about-action-btn" data-route="game">
+                    <span>Open Game Page</span>
                     <span aria-hidden="true">→</span>
+                  </a>
+                  <button type="button" class="about-action-link" data-play-game="theater">
+                    <span>Launch Theater</span>
                   </button>
                 </div>
               </article>
@@ -823,8 +856,27 @@
                   The companion novel unfolding alongside the Cygnus Project—expanding the characters, memory fragments, and nocturnal landscapes glimpsed across the visual plates and radio archive.
                 </p>
                 <div class="about-work-actions">
+                  <a href="/novel" class="about-action-btn" data-route="novel">
+                    <span>Read Excerpts</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
                   <a href="/gallery" class="about-action-link" data-route="gallery">
-                    <span>Inspect Visual Plates</span>
+                    <span>Inspect Plates</span>
+                  </a>
+                </div>
+              </article>
+
+              <article class="about-work-item">
+                <div class="about-work-top">
+                  <h2 class="about-work-title">Transmissions</h2>
+                  <span class="about-work-medium tabular">Devlog</span>
+                </div>
+                <p class="about-work-desc">
+                  Field notes, build updates, shader experiments, and audio broadcasts logged directly during solo development of the Cygnus Project.
+                </p>
+                <div class="about-work-actions">
+                  <a href="/transmissions" class="about-action-link" data-route="transmissions">
+                    <span>Read Field Logs</span>
                     <span aria-hidden="true">→</span>
                   </a>
                 </div>
@@ -836,7 +888,268 @@
             <span>SIHARU Production — Cygnus Project Archive</span>
             <nav class="footer-nav" aria-label="Footer">
               <a href="/" data-route="home">Home</a>
+              <a href="/game" data-route="game">Game</a>
               <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 4: DEDICATED GAME PAGE (/game & /play) ═══ -->
+    <div id="view-game" class="spa-view" hidden>
+      <section class="dedicated-page game-page" aria-labelledby="game-page-heading">
+        <div class="wrap dedicated-page-wrap">
+          <div class="about-top-bar">
+            <a href="/" class="about-back-link tabular" data-route="home">
+              <span aria-hidden="true">←</span>
+              <span>Return to Archive</span>
+            </a>
+          </div>
+
+          <header class="game-page-hero">
+            <div>
+              <p class="section-index tabular">Cygnus Signal Series · Browser Indie Game</p>
+              <h1 id="game-page-heading" class="about-title" data-split>A Different Sky</h1>
+              <p id="game-page-tagline" class="game-page-tagline"></p>
+            </div>
+            <div class="game-page-meta tabular">
+              <span>Free in Browser</span>
+              <span aria-hidden="true">·</span>
+              <span>Chapter 1 Playable</span>
+              <span aria-hidden="true">·</span>
+              <span>Solo Dev</span>
+            </div>
+          </header>
+
+          <!-- Playable Browser Stage -->
+          <div id="game-stage-shell" class="game-stage-shell" data-lenis-prevent>
+            <div class="game-toolbar">
+              <div class="game-toolbar-meta">
+                <span class="game-title-chip">A Different Sky</span>
+                <span id="game-session-label" class="game-session-label tabular">Indie Game · Cygnus Signal Series</span>
+              </div>
+
+              <div class="game-toolbar-actions">
+                <button id="game-reload-btn" type="button" class="game-ctrl-btn" hidden>Restart</button>
+                <button id="game-theater-btn" type="button" class="game-ctrl-btn" aria-pressed="false">Theater</button>
+                <button id="game-fullscreen-btn" type="button" class="game-ctrl-btn">Fullscreen</button>
+                <button id="game-stop-btn" type="button" class="game-ctrl-btn game-ctrl-danger" hidden>Close</button>
+              </div>
+            </div>
+
+            <div id="game-viewport" class="game-viewport" data-testid="game-viewport">
+              <div id="game-poster" class="game-poster">
+                <img
+                  class="game-poster-bg"
+                  src="/images/opt/lasttower.webp"
+                  alt=""
+                  aria-hidden="true"
+                  loading="eager"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                >
+                <div class="game-poster-scrim" aria-hidden="true"></div>
+                <div class="game-poster-content">
+                  <p class="game-poster-kicker tabular">Siharu Production</p>
+                  <h2 class="game-poster-title">A Different Sky</h2>
+                  <p class="game-poster-desc">Cygnus Signal Series · Chapter 1</p>
+                  <button id="game-launch-btn" type="button" class="game-launch-btn magnetic">
+                    <span>Play Now</span>
+                    <span aria-hidden="true">→</span>
+                  </button>
+                </div>
+              </div>
+
+              <div id="game-frame-host" class="game-frame-host" hidden></div>
+            </div>
+          </div>
+
+          <!-- Synopsis + Fact Sheet & Controls -->
+          <div class="game-dossier-grid">
+            <div class="game-synopsis-col">
+              <p class="section-index tabular">Synopsis</p>
+              <h2 class="game-subhead">Beneath an Inverted Horizon</h2>
+              <div id="game-synopsis-body" class="game-synopsis-body"></div>
+
+              <div class="game-highlights-list" id="game-highlights-list"></div>
+            </div>
+
+            <aside class="game-facts-col" aria-label="Game details and controls">
+              <div class="game-panel">
+                <div class="game-panel-head tabular">Fact Sheet</div>
+                <dl id="game-fact-list" class="game-fact-list"></dl>
+              </div>
+
+              <div class="game-panel">
+                <div class="game-panel-head tabular">Controls</div>
+                <ul id="game-controls-list" class="game-controls-list"></ul>
+              </div>
+            </aside>
+          </div>
+
+          <!-- Screenshots & Visual Stills (Ready for Future Gameplay Captures) -->
+          <section class="game-shots-section" aria-labelledby="game-shots-heading">
+            <div class="game-shots-head">
+              <div>
+                <p class="section-index tabular">Visual Stills &amp; Screenshots</p>
+                <h2 id="game-shots-heading" class="game-subhead">Inside the World</h2>
+              </div>
+              <p class="game-shots-note">Select any frame to inspect full-bleed. Additional gameplay captures will be added here as chapters expand.</p>
+            </div>
+            <div id="game-screenshots-grid" class="game-screenshots-grid"></div>
+          </section>
+
+          <!-- Press Kit & Follow / Studio Links -->
+          <section class="game-press-section" aria-labelledby="game-press-heading">
+            <div class="game-press-grid">
+              <div>
+                <p class="section-index tabular">Press &amp; Curators</p>
+                <h2 id="game-press-heading" class="game-subhead">Media Fact Sheet &amp; Channels</h2>
+                <p class="game-press-desc">
+                  Covering indie browser games or curating atmospheric sci-fi works? Copy the verified fact sheet and synopsis directly, or explore connected rooms across the Cygnus archive.
+                </p>
+                <div class="game-press-actions">
+                  <button id="copy-press-kit-btn" type="button" class="about-action-btn">
+                    <span id="copy-press-kit-label">Copy Press Fact Sheet</span>
+                  </button>
+                  <a href="/transmissions" class="about-action-link" data-route="transmissions">
+                    <span>Read Devlog</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </div>
+              <ul id="game-studio-links" class="game-studio-links"></ul>
+            </div>
+          </section>
+
+          <footer class="site-footer">
+            <span>A Different Sky — Siharu Production</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="/" data-route="home">Home</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
+              <a href="/about" data-route="about">About</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 5: COMPANION NOVEL READER (/novel) ═══ -->
+    <div id="view-novel" class="spa-view" hidden>
+      <div class="novel-progress-bar" aria-hidden="true">
+        <span id="novel-progress-fill" class="novel-progress-fill"></span>
+      </div>
+      <section class="dedicated-page novel-page" aria-labelledby="novel-heading">
+        <div class="wrap dedicated-page-wrap">
+          <div class="about-top-bar">
+            <a href="/" class="about-back-link tabular" data-route="home">
+              <span aria-hidden="true">←</span>
+              <span>Return to Archive</span>
+            </a>
+          </div>
+
+          <header class="novel-header">
+            <div>
+              <p class="section-index tabular">Companion Novel · Cygnus Project</p>
+              <h1 id="novel-heading" class="about-title" data-split>Another Sky</h1>
+              <p class="novel-lead">
+                Selected manuscript excerpts accompanying A Different Sky, the 18 visual plates, and the 88–108 MHz radio archive.
+              </p>
+            </div>
+
+            <div class="novel-controls-bar">
+              <div id="novel-chapter-tabs" class="novel-chapter-tabs" role="tablist" aria-label="Novel chapters"></div>
+              <div class="novel-size-group" role="group" aria-label="Reading text size">
+                <button type="button" class="novel-size-btn" data-novel-size="sm" aria-pressed="false">A-</button>
+                <button type="button" class="novel-size-btn is-active" data-novel-size="md" aria-pressed="true">A</button>
+                <button type="button" class="novel-size-btn" data-novel-size="lg" aria-pressed="false">A+</button>
+              </div>
+            </div>
+          </header>
+
+          <article id="novel-reader-article" class="novel-reader-article" data-size="md">
+            <div class="novel-chapter-meta tabular">
+              <span id="novel-chapter-num"></span>
+              <span aria-hidden="true">·</span>
+              <span id="novel-chapter-sub"></span>
+              <span aria-hidden="true">·</span>
+              <span id="novel-chapter-readtime"></span>
+            </div>
+            <h2 id="novel-chapter-title" class="novel-chapter-title"></h2>
+            <p id="novel-chapter-epigraph" class="novel-epigraph"></p>
+
+            <figure class="novel-plate-figure">
+              <img id="novel-plate-img" src="/images/opt/lasttower.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+              <figcaption id="novel-plate-caption" class="tabular"></figcaption>
+            </figure>
+
+            <div id="novel-chapter-body" class="novel-chapter-body"></div>
+
+            <div class="novel-chapter-nav">
+              <button id="novel-prev-btn" type="button" class="game-ctrl-btn">← Previous Chapter</button>
+              <a href="/game" class="about-action-link" data-route="game">Play A Different Sky →</a>
+              <button id="novel-next-btn" type="button" class="game-ctrl-btn">Next Chapter →</button>
+            </div>
+          </article>
+
+          <footer class="site-footer">
+            <span>Another Sky — Companion Manuscript by Siharu Production</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="/" data-route="home">Home</a>
+              <a href="/game" data-route="game">Game</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/transmissions" data-route="transmissions">Devlog</a>
+              <a href="/about" data-route="about">About</a>
+            </nav>
+          </footer>
+        </div>
+      </section>
+    </div>
+
+    <!-- ═══ VIEW 6: DEVLOG / TRANSMISSIONS (/transmissions) ═══ -->
+    <div id="view-transmissions" class="spa-view" hidden>
+      <section class="dedicated-page transmissions-page" aria-labelledby="transmissions-heading">
+        <div class="wrap dedicated-page-wrap">
+          <div class="about-top-bar">
+            <a href="/" class="about-back-link tabular" data-route="home">
+              <span aria-hidden="true">←</span>
+              <span>Return to Archive</span>
+            </a>
+          </div>
+
+          <header class="transmissions-header">
+            <div>
+              <p class="section-index tabular">Field Notes · Development Log</p>
+              <h1 id="transmissions-heading" class="about-title" data-split>Transmissions</h1>
+              <p class="novel-lead">
+                Chronological updates, engine improvements, art notes, and radio additions logged across the Cygnus Project.
+              </p>
+            </div>
+
+            <div id="tx-filter-bar" class="tx-filter-bar" role="group" aria-label="Filter devlog entries">
+              <button type="button" class="tx-filter-btn is-active" data-tx-filter="all" aria-pressed="true">All</button>
+              <button type="button" class="tx-filter-btn" data-tx-filter="game" aria-pressed="false">Game</button>
+              <button type="button" class="tx-filter-btn" data-tx-filter="art" aria-pressed="false">Art</button>
+              <button type="button" class="tx-filter-btn" data-tx-filter="audio" aria-pressed="false">Audio</button>
+              <button type="button" class="tx-filter-btn" data-tx-filter="writing" aria-pressed="false">Writing</button>
+            </div>
+          </header>
+
+          <div id="transmissions-list" class="transmissions-list"></div>
+
+          <footer class="site-footer">
+            <span>SIHARU Production — Cygnus Field Transmissions</span>
+            <nav class="footer-nav" aria-label="Footer">
+              <a href="/" data-route="home">Home</a>
+              <a href="/game" data-route="game">Game</a>
+              <a href="/gallery" data-route="gallery">Gallery</a>
+              <a href="/novel" data-route="novel">Novel</a>
+              <a href="/about" data-route="about">About</a>
             </nav>
           </footer>
         </div>
@@ -888,16 +1201,29 @@
     </div>
   </div>
 
+  <!-- Persistent Cross-Page Mini FM Radio Bar (Visible Only While FM Is On Away From Main Receiver) -->
+  <div id="mini-fm-dock" class="mini-fm-dock" role="region" aria-label="Now playing FM radio" hidden>
+    <div class="mini-fm-info">
+      <span id="mini-fm-freq" class="mini-fm-freq tabular">90.2 FM</span>
+      <span id="mini-fm-title" class="mini-fm-title">Another Sky Lament</span>
+    </div>
+    <div class="mini-fm-actions">
+      <button id="mini-fm-prev" type="button" class="mini-fm-btn" aria-label="Previous FM station">◂</button>
+      <button id="mini-fm-next" type="button" class="mini-fm-btn" aria-label="Next FM station">▸</button>
+      <button id="mini-fm-stop" type="button" class="mini-fm-btn mini-fm-btn-stop" aria-label="Turn off FM radio">✕</button>
+    </div>
+  </div>
+
   <noscript>
     <div style="background:#08080a;color:#f3f1ec;padding:32px 20px;font-family:sans-serif;max-width:760px;margin:0 auto;">
       <h1>SIHARU — A Different Sky Indie Game &amp; Another Sky Visual Archive</h1>
-      <p>Play A Different Sky, a free atmospheric narrative browser indie game created solo by Siharu Production as part of the Cygnus Project, alongside an 18-plate nocturnal visual exhibition and FM radio soundtrack.</p>
-      <p><a href="/game" style="color:#e83b3b;">Play A Different Sky</a> · <a href="/gallery" style="color:#e83b3b;">Visual Exhibition Gallery</a> · <a href="/about" style="color:#e83b3b;">About Siharu Production</a></p>
+      <p>Play A Different Sky, a free atmospheric narrative browser indie game created solo by Siharu Production as part of the Cygnus Project, alongside an 18-plate nocturnal visual exhibition, companion novel, devlog transmissions, and FM radio soundtrack.</p>
+      <p><a href="/game" style="color:#e83b3b;">Play A Different Sky</a> · <a href="/gallery" style="color:#e83b3b;">Visual Exhibition Gallery</a> · <a href="/novel" style="color:#e83b3b;">Another Sky Novel</a> · <a href="/transmissions" style="color:#e83b3b;">Devlog Transmissions</a> · <a href="/about" style="color:#e83b3b;">About Siharu Production</a></p>
     </div>
   </noscript>
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=28"></script>
+  <script type="module" src="/studio-engine.js?v=44"></script>
 </body>
 </html>

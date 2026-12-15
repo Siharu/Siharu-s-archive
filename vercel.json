@@ -25,6 +25,12 @@
     { "source": "/about", "destination": "/index.html" },
     { "source": "/about.html", "destination": "/index.html" },
     { "source": "/game", "destination": "/index.html" },
-    { "source": "/play", "destination": "/index.html" }
+    { "source": "/game.html", "destination": "/index.html" },
+    { "source": "/play", "destination": "/index.html" },
+    { "source": "/novel", "destination": "/index.html" },
+    { "source": "/novel.html", "destination": "/index.html" },
+    { "source": "/transmissions", "destination": "/index.html" },
+    { "source": "/transmissions.html", "destination": "/index.html" },
+    { "source": "/devlog", "destination": "/index.html" }
   ]
 }

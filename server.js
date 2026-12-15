@@ -77,7 +77,19 @@ app.use((req, res, next) => {
 app.use((req, res, next) => {
   if (req.path.startsWith('/images/') || req.path.startsWith('/audio/') || req.path.startsWith('/assets/') || req.path.startsWith('/vendor/')) {
     res.setHeader('Cache-Control', 'public, max-age=2592000, immutable');
-  } else if (req.path.endsWith('.js') || req.path.endsWith('.css') || req.path.endsWith('.html') || req.path === '/' || req.path === '/gallery' || req.path === '/about' || req.path === '/game' || req.path === '/play') {
+  } else if (
+    req.path.endsWith('.js') ||
+    req.path.endsWith('.css') ||
+    req.path.endsWith('.html') ||
+    req.path === '/' ||
+    req.path === '/gallery' ||
+    req.path === '/about' ||
+    req.path === '/game' ||
+    req.path === '/play' ||
+    req.path === '/novel' ||
+    req.path === '/transmissions' ||
+    req.path === '/devlog'
+  ) {
     res.setHeader('Cache-Control', 'no-cache, must-revalidate');
   }
   next();
@@ -134,9 +146,26 @@ function sendSpaHtml(req, res, statusCode = 200) {
 }
 
 // Unified SPA routes rendered from single index.html
-app.get(['/', '/gallery', '/gallery.html', '/about', '/about.html', '/game', '/play'], (req, res) => {
-  sendSpaHtml(req, res, 200);
-});
+app.get(
+  [
+    '/',
+    '/gallery',
+    '/gallery.html',
+    '/about',
+    '/about.html',
+    '/game',
+    '/game.html',
+    '/play',
+    '/novel',
+    '/novel.html',
+    '/transmissions',
+    '/transmissions.html',
+    '/devlog',
+  ],
+  (req, res) => {
+    sendSpaHtml(req, res, 200);
+  }
+);
 
 // Unknown routes return 404 status with unified index.html (renders #view-not-found)
 app.use((req, res) => {

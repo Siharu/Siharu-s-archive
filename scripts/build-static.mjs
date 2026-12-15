@@ -11,10 +11,12 @@ const DIST = path.join(ROOT, 'dist');
 // 1. Verify syntax of all first-party JS modules
 const clientJsFiles = [
   'plates-data.js',
+  'archive-content.js',
   'radio-tuner-logic.js',
   'cosmic-voyage-logic.js',
   'cosmic-assets.js',
   'cosmic-voyage.js',
+  'cosmic-voyage-mobile.js',
   'slider-logic.js',
   'chromatic-sliders.js',
   'fluid-motion-logic.js',
@@ -23,6 +25,7 @@ const clientJsFiles = [
   'gallery-fx.js',
   'webgl-stage.js',
   'sequence-reel.js',
+  'sequence-reel-mobile.js',
   'studio-engine.js',
 ];
 const jsFiles = ['server.js', ...clientJsFiles];
