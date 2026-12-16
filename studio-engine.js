@@ -1,10 +1,12 @@
 import Lenis from '/vendor/lenis/lenis.mjs';
-import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=28';
+import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=30';
 import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=31';
 import { createSequenceReel } from '/sequence-reel.js?v=22';
 import { createMobileSequenceReel } from '/sequence-reel-mobile.js?v=34';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=38';
-import { createMobileCosmicVoyageStage } from '/cosmic-voyage-mobile.js?v=40';
+import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=40';
+import { createMobileCosmicVoyageStage } from '/cosmic-voyage-mobile.js?v=41';
+import { createGameWorldDiorama } from '/game-diorama-3d.js?v=7';
+import { createRadioDeck3D } from '/radio-deck-3d.js?v=8';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
@@ -12,7 +14,7 @@ import {
 import { initFluidMotion } from '/fluid-motion.js?v=19';
 import { createGalleryFxEngine } from '/gallery-fx.js?v=29';
 import { createMenuPianoEngine } from '/menu-piano.js?v=1';
-import { createBackdropCollageEngine } from '/backdrop-collage.js?v=2';
+import { createBackdropCollageEngine } from '/backdrop-collage.js?v=4';
 import {
   selectExperienceProfile,
   getStageTargetProgress,
@@ -485,7 +487,7 @@ function splitMaskedTypography() {
 }
 
 // ── 3. WEB AUDIO ANALOG FM RADIO RECEIVER + OSCILLOSCOPE ─────────────
-function createAudioEngine() {
+function createAudioEngine({ onStateChange } = {}) {
   const soundBtn = document.getElementById('sound-toggle');
   const soundText = document.getElementById('sound-label');
   const bars = Array.from(document.querySelectorAll('.sound-bar'));
@@ -525,6 +527,9 @@ function createAudioEngine() {
   const homeRadioTitleEl = document.getElementById('home-radio-title');
   const homeRadioStateEl = document.getElementById('home-radio-state');
   const homeRadioNeedleEl = document.getElementById('home-radio-dial-needle');
+  const homeRadioCoverCaptionEl = document.getElementById('home-radio-cover-caption');
+  const homeRadioPrevBtn = document.getElementById('home-radio-prev');
+  const homeRadioNextBtn = document.getElementById('home-radio-next');
   let activeRouteForDock = 'home';
 
   const audio = new Audio();
@@ -549,6 +554,8 @@ function createAudioEngine() {
   let tweenRaf = null;
   let lastDetentBucket = Math.round(currentFreq * 2.5);
   let lastSignal = evaluateSignal(currentFreq, TRACKS);
+  let tuningVelocity = 0;
+  let lastFreqChangeAt = 0;
 
   function resizeWave() {
     if (!waveCanvas) return;
@@ -789,6 +796,11 @@ function createAudioEngine() {
       homeRadioStateEl.classList.toggle('is-live', powered);
     }
     if (homeRadioNeedleEl) homeRadioNeedleEl.style.left = `${pct}%`;
+    if (homeRadioCoverCaptionEl) {
+      homeRadioCoverCaptionEl.textContent = sig.station
+        ? `${sig.station.channel || 'FM'} · ${formatted} MHz`
+        : `${formatted} MHz · Static`;
+    }
     if (homeRadioToggleBtn) {
       homeRadioToggleBtn.setAttribute('aria-pressed', String(powered));
       homeRadioToggleBtn.classList.toggle('is-active', powered);
@@ -796,6 +808,16 @@ function createAudioEngine() {
     if (homeRadioToggleLabel) {
       homeRadioToggleLabel.textContent = powered ? 'Power Off FM' : 'Power On FM';
     }
+    const activeTuningVel =
+      performance.now() - lastFreqChangeAt < 280 ? tuningVelocity : 0;
+    onStateChange?.({
+      freq: currentFreq,
+      isPowered: powered,
+      signalStrength: sig.strength,
+      stationIndex: sig.stationIndex,
+      tuningVelocity: activeTuningVel,
+      isTuning: Boolean(tweenRaf) || activeTuningVel > 0.06,
+    });
     syncDockVisibility(activeRouteForDock);
 
     applyAudioMix(sig);
@@ -823,6 +845,14 @@ function createAudioEngine() {
 
   function setFrequency(nextFreq, { withDetent = false } = {}) {
     const clamped = clampFrequency(nextFreq);
+    const deltaFreq = Math.abs(clamped - currentFreq);
+    if (deltaFreq > 0.001) {
+      const now = performance.now();
+      const dtSec = Math.max(0.016, Math.min(0.25, (now - lastFreqChangeAt) / 1000 || 0.032));
+      const instantVel = Math.min(1, (deltaFreq / dtSec) / 14.0);
+      tuningVelocity = Math.max(instantVel, Math.min(1, deltaFreq * 0.42));
+      lastFreqChangeAt = now;
+    }
     if (withDetent) {
       const bucket = Math.round(clamped * 2.5);
       if (bucket !== lastDetentBucket) {
@@ -910,6 +940,8 @@ function createAudioEngine() {
   miniNextBtn?.addEventListener('click', handleSeekNext);
   miniStopBtn?.addEventListener('click', () => setPowered(false));
   homeRadioToggleBtn?.addEventListener('click', () => setPowered(!powered));
+  homeRadioPrevBtn?.addEventListener('click', handleSeekPrev);
+  homeRadioNextBtn?.addEventListener('click', handleSeekNext);
 
   // Volume Slider
   volumeSlider?.addEventListener('input', () => {
@@ -1145,7 +1177,26 @@ function createAudioEngine() {
   }
 
   syncUI();
-  return { sampleEnergy, resizeWave, pause, setFrequency, setPowered, syncDockVisibility };
+  return {
+    sampleEnergy,
+    resizeWave,
+    pause,
+    setFrequency,
+    setPowered,
+    syncDockVisibility,
+    getRadioState: () => {
+      const activeTuningVel =
+        performance.now() - lastFreqChangeAt < 280 ? tuningVelocity : 0;
+      return {
+        freq: currentFreq,
+        isPowered: powered,
+        signalStrength: lastSignal.strength,
+        stationIndex: lastSignal.stationIndex,
+        tuningVelocity: activeTuningVel,
+        isTuning: Boolean(tweenRaf) || activeTuningVel > 0.06,
+      };
+    },
+  };
 }
 
 // ── 4. INLINE SVG CUSTOM CURSOR & MAGNETICS ──────────────────────────
@@ -2182,7 +2233,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const cosmicHeroPortal = document.getElementById('cosmic-hero-portal');
   const cosmicVoyageSection = document.getElementById('cosmic-voyage');
   const cosmicStageEl = document.getElementById('cosmic-stage');
-  const cosmicCanvasEl = document.getElementById('cosmic-webgl-canvas');
+  let cosmicCanvasEl = document.getElementById('cosmic-webgl-canvas');
   const cosmicEntryVeil = document.getElementById('cosmic-entry-veil');
   const heroSectionEl = document.getElementById('hero');
   const heroMediaLayerEl = document.getElementById('hero-media-layer');
@@ -2196,12 +2247,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function isPastCosmicTransition(sy = window.scrollY || 0) {
     if (activeRoute !== 'home' || prefersReduced) return true;
-    if (prevCosmicProgress >= HEADER_REVEAL_PROGRESS) return true;
     if (cosmicScrollTrigger) {
       const span = Math.max(1, cosmicScrollTrigger.end - cosmicScrollTrigger.start);
-      if (sy >= cosmicScrollTrigger.start + span * HEADER_REVEAL_PROGRESS) return true;
+      return sy >= cosmicScrollTrigger.start + span * HEADER_REVEAL_PROGRESS;
     }
-    return false;
+    return prevCosmicProgress >= HEADER_REVEAL_PROGRESS;
   }
 
   function applyCosmicPortalBlend(info) {
@@ -2278,9 +2328,34 @@ document.addEventListener('DOMContentLoaded', () => {
     seqStageBootEl.dataset.experience = experienceProfile;
   }
 
+  function recycleWebGLCanvas(canvasEl) {
+    if (!canvasEl) return null;
+    try {
+      const gl = canvasEl.getContext('webgl2') || canvasEl.getContext('webgl');
+      if (gl && !gl.isContextLost?.()) {
+        gl.getExtension('WEBGL_lose_context')?.loseContext();
+      }
+    } catch {
+      // ignore
+    }
+    const fresh = canvasEl.cloneNode(false);
+    canvasEl.replaceWith(fresh);
+    return fresh;
+  }
+
   let cosmicStageReal = null;
   function ensureCosmicStage() {
-    if (cosmicStageReal) return cosmicStageReal;
+    if (cosmicStageReal) {
+      if (!cosmicStageReal.isContextLost?.()) return cosmicStageReal;
+      // Recover cleanly if a mobile browser evicted the WebGL context while scrolled down
+      try {
+        cosmicStageReal.dispose?.();
+      } catch {
+        // ignore
+      }
+      cosmicStageReal = null;
+      cosmicCanvasEl = recycleWebGLCanvas(cosmicCanvasEl) || document.getElementById('cosmic-webgl-canvas');
+    }
     const createStageFn =
       experienceProfile === 'mobile' ? createMobileCosmicVoyageStage : createCosmicVoyageStage;
     cosmicStageReal = createStageFn(
@@ -2305,7 +2380,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const cosmicStage = {
     setProgress: (p, opts) => ensureCosmicStage().setProgress(p, opts),
     setPointer: (nx, ny) => cosmicStageReal?.setPointer(nx, ny),
-    renderTick: (dt) => cosmicStageReal?.renderTick(dt),
+    renderTick: (dt) => {
+      if (cosmicStageReal?.isContextLost?.()) {
+        const recovered = ensureCosmicStage();
+        recovered?.setProgress(prevCosmicProgress, { immediate: true });
+        return;
+      }
+      cosmicStageReal?.renderTick(dt);
+    },
     resize: () => cosmicStageReal?.resize?.(),
     getStageInfo: () =>
       cosmicStageReal?.getStageInfo?.() || {
@@ -2453,7 +2535,169 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   const crtStudy = initCrtStudy();
-  const audioEngine = createAudioEngine();
+
+  // Interactive 3D Card Dioramas (lazy-mounted near viewport & auto-released far off-screen to protect Cosmic/Solar WebGL budget)
+  const gameDioramaFrame = document.getElementById('game-diorama-frame');
+  let gameDioramaCanvas = document.getElementById('game-diorama-canvas');
+  const radioDioramaFrame = document.getElementById('radio-diorama-frame');
+  let radioDioramaCanvas = document.getElementById('radio-deck-canvas');
+  // Unified Three.js Post-Processing Pipeline Profile for the Dark Fireplace Radio Deck
+  const RADIO_POSTFX_CONFIG = {
+    filmGrain: 0.046,
+    baseAberration: 0.0022,
+    tuningAberrationPeak: 0.0165,
+    aoBlendIntensity: 1.32,
+    aoRadius: 0.44,
+    aoDistanceExponent: 1.65,
+    aoThickness: 1.15,
+    aoScale: 1.28,
+  };
+
+  let gameDioramaReal = null;
+  let radioDeck3dReal = null;
+  let pendingGameSector = 'last-tower';
+  let pendingRadioState = {
+    freq: 90.2,
+    isPowered: false,
+    signalStrength: 0.95,
+    tuningVelocity: 0,
+    isTuning: false,
+  };
+  let lastObservedRadioFreq = pendingRadioState.freq;
+  let radioTuningImpulse = 0;
+
+  function ensureGameDiorama() {
+    if (gameDioramaReal || !gameDioramaCanvas || prefersReduced) return gameDioramaReal;
+    const inst = createGameWorldDiorama(gameDioramaCanvas, {
+      prefersReduced,
+      onInteract: () => gameDioramaFrame?.classList.add('is-interacted'),
+    });
+    if (inst?.getState?.().mounted) {
+      gameDioramaReal = inst;
+      gameDioramaFrame?.classList.add('has-webgl');
+      gameDioramaReal.setSector(pendingGameSector, { immediate: true });
+    }
+    return gameDioramaReal;
+  }
+
+  function releaseGameDiorama() {
+    if (!gameDioramaReal) return;
+    try {
+      gameDioramaReal.dispose?.();
+    } catch {
+      // ignore
+    }
+    gameDioramaReal = null;
+    gameDioramaFrame?.classList.remove('has-webgl');
+    gameDioramaCanvas = recycleWebGLCanvas(gameDioramaCanvas) || document.getElementById('game-diorama-canvas');
+  }
+
+  function ensureRadioDeck3d() {
+    if (radioDeck3dReal || !radioDioramaCanvas || prefersReduced) return radioDeck3dReal;
+    const inst = createRadioDeck3D(radioDioramaCanvas, {
+      prefersReduced,
+      postFx: RADIO_POSTFX_CONFIG,
+      onInteract: () => radioDioramaFrame?.classList.add('is-interacted'),
+    });
+    if (inst?.getState?.().mounted) {
+      radioDeck3dReal = inst;
+      radioDioramaFrame?.classList.add('has-webgl');
+      radioDeck3dReal.setRadioState(pendingRadioState);
+    }
+    return radioDeck3dReal;
+  }
+
+  function releaseRadioDeck3d() {
+    if (!radioDeck3dReal) return;
+    try {
+      radioDeck3dReal.dispose?.();
+    } catch {
+      // ignore
+    }
+    radioDeck3dReal = null;
+    radioDioramaFrame?.classList.remove('has-webgl');
+    radioDioramaCanvas = recycleWebGLCanvas(radioDioramaCanvas) || document.getElementById('radio-deck-canvas');
+  }
+
+  const audioEngine = createAudioEngine({
+    onStateChange: (nextState) => {
+      const freqShift = Math.abs((nextState.freq ?? lastObservedRadioFreq) - lastObservedRadioFreq);
+      if (freqShift > 0.005) {
+        radioTuningImpulse = Math.min(
+          1,
+          Math.max(radioTuningImpulse, Math.min(1, 0.38 + freqShift * 0.34 + (nextState.tuningVelocity || 0) * 0.55))
+        );
+        lastObservedRadioFreq = nextState.freq;
+      } else if (nextState.isTuning) {
+        radioTuningImpulse = Math.min(1, Math.max(radioTuningImpulse, 0.48));
+      }
+      pendingRadioState = nextState;
+      radioDeck3dReal?.setRadioState(nextState);
+    },
+  });
+  pendingRadioState = audioEngine.getRadioState();
+  lastObservedRadioFreq = pendingRadioState.freq;
+
+  // Wire 4-sector camera switcher strip on the Game Card to the 3D diorama
+  const gamePreviewCaption = document.getElementById('game-teaser-preview-caption');
+  const gamePreviewThumbs = Array.from(document.querySelectorAll('.game-preview-thumb'));
+  if (gamePreviewThumbs.length) {
+    const selectGameSector = (btn) => {
+      const nextSector = btn.dataset.sector || 'last-tower';
+      const nextCaption = btn.dataset.caption || '';
+      pendingGameSector = nextSector;
+      ensureGameDiorama()?.setSector(nextSector);
+      if (gamePreviewCaption && nextCaption) gamePreviewCaption.textContent = nextCaption;
+      gamePreviewThumbs.forEach((t) => {
+        const active = t === btn;
+        t.classList.toggle('is-active', active);
+        t.setAttribute('aria-pressed', String(active));
+      });
+    };
+    gamePreviewThumbs.forEach((btn) => {
+      btn.addEventListener('click', () => selectGameSector(btn));
+    });
+  }
+
+  // Observe card frames to lazily initialize WebGL dioramas ahead of scroll arrival
+  if ('IntersectionObserver' in window && !prefersReduced) {
+    const dioramaObserver = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          if (entry.target === gameDioramaFrame) {
+            ensureGameDiorama();
+          } else if (entry.target === radioDioramaFrame) {
+            ensureRadioDeck3d();
+          }
+        }
+      },
+      { rootMargin: '420px 0px' }
+    );
+    if (gameDioramaFrame) dioramaObserver.observe(gameDioramaFrame);
+    if (radioDioramaFrame) dioramaObserver.observe(radioDioramaFrame);
+  }
+
+  window.__siharuDioramas = {
+    getGameState: () => ensureGameDiorama()?.getState?.() || { sectorId: pendingGameSector, mounted: false },
+    getRadioState: () => ensureRadioDeck3d()?.getState?.() || { ...pendingRadioState, mounted: false },
+    getPostFxState: () => ensureRadioDeck3d()?.getState?.()?.postFx || null,
+    triggerTuningPulse: (strength = 0.92) => {
+      radioTuningImpulse = Math.min(1, Math.max(0, Number(strength) || 0));
+      ensureRadioDeck3d()?.renderTick?.(0.016, {
+        audioEnergy: 0.25,
+        tuningImpulse: radioTuningImpulse,
+        tuningVelocity: radioTuningImpulse,
+        forceRender: true,
+      });
+      return ensureRadioDeck3d()?.getState?.()?.postFx || null;
+    },
+    setGameSector: (id) => {
+      pendingGameSector = id;
+      ensureGameDiorama()?.setSector(id);
+    },
+  };
+
   const updateCursor = initCustomSvgCursor();
   const runShutter = createRouteShutter(prefersReduced, glitchEngine);
   initExhibitionLightbox(lenisRef);
@@ -2751,6 +2995,24 @@ document.addEventListener('DOMContentLoaded', () => {
       'scroll',
       () => {
         currentScrollY = window.scrollY || 0;
+        if (ScrollTrigger) ScrollTrigger.update();
+        if (cosmicScrollTrigger && activeRoute === 'home') {
+          const span = Math.max(1, cosmicScrollTrigger.end - cosmicScrollTrigger.start);
+          const rawP = Math.max(0, Math.min(1, (currentScrollY - cosmicScrollTrigger.start) / span));
+          const isHidden = cosmicVoyageSection?.style.visibility === 'hidden';
+          const largeJump = Math.abs(rawP - prevCosmicProgress) > 0.14;
+          if (rawP < 0.995 && (isHidden || largeJump)) {
+            if (cosmicVoyageSection) {
+              cosmicVoyageSection.style.visibility = 'visible';
+              cosmicVoyageSection.style.pointerEvents = 'auto';
+            }
+            prevCosmicProgress = rawP;
+            cosmicStage.setProgress(rawP, { immediate: true });
+          } else if (rawP >= 0.998 && !isHidden) {
+            prevCosmicProgress = 1;
+            cosmicStage.setProgress(1, { immediate: true });
+          }
+        }
         updateHeaderState(currentScrollY);
         scrollRail.sync(currentScrollY);
       },
@@ -2775,16 +3037,75 @@ document.addEventListener('DOMContentLoaded', () => {
     const audioEnergy = audioEngine.sampleEnergy(now);
 
     if (activeRoute === 'home') {
+      const syNow = window.scrollY || currentScrollY || 0;
       const portalRect = cosmicHeroPortal?.getBoundingClientRect();
       const portalInView = !portalRect || (portalRect.bottom > -120 && portalRect.top < window.innerHeight + 120);
       if (portalInView) {
-        if (cosmicVoyageSection?.style.visibility !== 'hidden') {
-          cosmicStage.renderTick(dt);
+        // Never deadlock when scrolling rapidly down or back up: derive progress directly from scroll
+        let scrollDerivedP = prevCosmicProgress;
+        if (cosmicScrollTrigger) {
+          const span = Math.max(1, cosmicScrollTrigger.end - cosmicScrollTrigger.start);
+          scrollDerivedP = Math.max(0, Math.min(1, (syNow - cosmicScrollTrigger.start) / span));
+        }
+        const isHidden = cosmicVoyageSection?.style.visibility === 'hidden';
+        const largeJump = Math.abs(scrollDerivedP - prevCosmicProgress) > 0.14;
+        const shouldRenderCosmic =
+          scrollDerivedP < 0.995 ||
+          prevCosmicProgress < 0.995 ||
+          !isHidden;
+        if (shouldRenderCosmic) {
+          if (scrollDerivedP < 0.995 && (isHidden || largeJump)) {
+            if (cosmicVoyageSection) {
+              cosmicVoyageSection.style.visibility = 'visible';
+              cosmicVoyageSection.style.pointerEvents = 'auto';
+            }
+            prevCosmicProgress = scrollDerivedP;
+            cosmicStage.setProgress(scrollDerivedP, { immediate: true });
+            updateHeaderState(syNow);
+          } else if (scrollDerivedP >= 0.998 && !isHidden) {
+            prevCosmicProgress = 1;
+            cosmicStage.setProgress(1, { immediate: true });
+            updateHeaderState(syNow);
+          } else {
+            cosmicStage.renderTick(dt);
+          }
         }
         heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
         heroStage.renderTick(dt);
+      } else if (cosmicVoyageSection && cosmicVoyageSection.style.visibility !== 'hidden') {
+        prevCosmicProgress = 1;
+        cosmicStage.setProgress(1, { immediate: true });
+        updateHeaderState(syNow);
       }
       reel.renderTick?.(dt);
+
+      // Viewport-gated 3D diorama rendering + off-screen WebGL recycling to keep Cosmic/Solar GPU budget safe
+      const dioramaReleaseDist = window.innerHeight * 2.4 + 1000;
+      if (gameDioramaCanvas) {
+        const gr = gameDioramaCanvas.getBoundingClientRect();
+        if (gr.bottom > -160 && gr.top < window.innerHeight + 160) {
+          ensureGameDiorama()?.renderTick(dt);
+        } else if (gameDioramaReal && (gr.top > dioramaReleaseDist || gr.bottom < -dioramaReleaseDist)) {
+          releaseGameDiorama();
+        }
+      }
+      if (radioDioramaCanvas) {
+        if (radioTuningImpulse > 0.001) {
+          radioTuningImpulse *= Math.exp(-3.4 * dt);
+          if (radioTuningImpulse < 0.002) radioTuningImpulse = 0;
+        }
+        const rr = radioDioramaCanvas.getBoundingClientRect();
+        if (rr.bottom > -160 && rr.top < window.innerHeight + 160) {
+          const liveRadio = audioEngine.getRadioState();
+          ensureRadioDeck3d()?.renderTick(dt, {
+            audioEnergy,
+            tuningImpulse: radioTuningImpulse,
+            tuningVelocity: liveRadio.tuningVelocity || 0,
+          });
+        } else if (radioDeck3dReal && (rr.top > dioramaReleaseDist || rr.bottom < -dioramaReleaseDist)) {
+          releaseRadioDeck3d();
+        }
+      }
     }
 
     const scrollVelPx = (currentScrollY - lastFrameScrollY) / dt;
@@ -3001,8 +3322,18 @@ document.addEventListener('DOMContentLoaded', () => {
               glitchEngine.trigger(0.82, 210);
               scrollRail.triggerGlitch(0.85, 220);
             }
+            const wasHidden = cosmicVoyageSection?.style.visibility === 'hidden';
+            const largeJump = Math.abs(self.progress - prevCosmicProgress) > 0.14;
             prevCosmicProgress = self.progress;
-            cosmicStage.setProgress(self.progress);
+            if ((wasHidden || largeJump) && self.progress < 0.995 && cosmicVoyageSection) {
+              cosmicVoyageSection.style.visibility = 'visible';
+              cosmicVoyageSection.style.pointerEvents = 'auto';
+              cosmicStage.setProgress(self.progress, { immediate: true });
+            } else if (self.progress >= 0.998 && !wasHidden) {
+              cosmicStage.setProgress(1, { immediate: true });
+            } else {
+              cosmicStage.setProgress(self.progress);
+            }
             updateHeaderState(window.scrollY || 0);
           },
         });

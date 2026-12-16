@@ -2757,7 +2757,10 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
     return true;
   }
 
+  let contextLost = false;
+
   function renderFrame() {
+    if (contextLost || renderer.getContext()?.isContextLost?.()) return;
     if (composer && !isSoftwareGl) {
       composer.render();
     } else {
@@ -2782,7 +2785,19 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
 
   ensureCanvasSize(true);
   window.addEventListener('resize', resize, { passive: true });
-  canvasEl.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  const onContextLost = (e) => {
+    e.preventDefault();
+    contextLost = true;
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    if (ensureCanvasSize(true)) {
+      applySceneState(0.016, true);
+      renderFrame();
+    }
+  };
+  canvasEl.addEventListener('webglcontextlost', onContextLost);
+  canvasEl.addEventListener('webglcontextrestored', onContextRestored);
 
   function applySceneState(dt, snapCamera = false) {
     elapsed += dt;
@@ -3088,6 +3103,8 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
 
   function dispose() {
     window.removeEventListener('resize', resize);
+    canvasEl.removeEventListener('webglcontextlost', onContextLost);
+    canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     resizeObserver?.disconnect();
     clearTimeout(swTimerId);
     envTex.dispose();
@@ -3113,6 +3130,7 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
     renderImmediate,
     resize,
     dispose,
+    isContextLost: () => contextLost || Boolean(renderer.getContext()?.isContextLost?.()),
     isActive: () => true,
   };
 }

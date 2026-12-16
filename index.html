@@ -164,7 +164,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=37">
+  <link rel="stylesheet" href="/lusion.css?v=39">
 
   <script type="importmap">
     {
@@ -485,7 +485,7 @@
         </div>
       </section>
 
-      <!-- ACT V: FEATURED INDIE GAME TEASER (LINKS TO DEDICATED /game PAGE) -->
+      <!-- ACT V: FEATURED INDIE GAME TEASER (VISUAL-FIRST SHOWCASE) -->
       <section id="game" class="game-teaser-section" aria-labelledby="game-teaser-heading">
         <div class="wrap">
           <div id="game-home-teaser" class="game-teaser-card">
@@ -500,57 +500,142 @@
             >
             <div class="game-teaser-scrim" aria-hidden="true"></div>
             <div class="game-teaser-grid">
-              <div class="game-teaser-copy">
-                <p class="section-index tabular">Playable Indie Game · Cygnus Signal Series</p>
-                <h2 id="game-teaser-heading" class="game-teaser-title" data-split data-scroll-reveal>A Different Sky</h2>
-                <p class="game-teaser-desc">
-                  Explore silent relay towers, weathered signal ruins, and nocturnal horizons directly in your browser. Inspect screenshots, read the synopsis, and launch the full playable chapter on its dedicated page.
-                </p>
-                <div class="game-teaser-meta tabular">
-                  <span>Free in Browser</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Chapter 1 Playable</span>
-                  <span aria-hidden="true">·</span>
-                  <span>Solo Dev</span>
-                </div>
-                <div class="game-teaser-actions">
-                  <a href="/game" class="game-launch-btn magnetic" data-route="game">
-                    <span>Open Game Page</span>
-                    <span aria-hidden="true">→</span>
-                  </a>
-                  <button type="button" class="game-teaser-secondary-btn" data-play-game="theater">
-                    <span>Quick Play in Theater</span>
+              <!-- Interactive 3D Three.js World Diorama + Original SIHARU Sector Strip -->
+              <div class="game-teaser-showcase">
+                <figure id="game-diorama-frame" class="game-teaser-visual diorama-3d-frame">
+                  <canvas
+                    id="game-diorama-canvas"
+                    class="diorama-3d-canvas"
+                    data-testid="game-diorama-canvas"
+                    aria-label="Interactive 3D diorama of A Different Sky — drag to orbit"
+                  ></canvas>
+                  <img
+                    id="game-teaser-fallback-img"
+                    class="diorama-fallback-img"
+                    src="/images/opt/lasttower.webp"
+                    alt="Last Tower — A Different Sky atmospheric nocturne"
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy="no-referrer"
+                  >
+                  <div class="game-teaser-visual-scrim" aria-hidden="true"></div>
+                  <span id="game-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to orbit</span>
+                  <figcaption id="game-teaser-preview-caption" class="game-teaser-visual-caption tabular">
+                    Northern Sector · Peak 04 Relay
+                  </figcaption>
+                </figure>
+
+                <div class="game-preview-strip" role="group" aria-label="Switch 3D camera sector in A Different Sky">
+                  <button
+                    type="button"
+                    class="game-preview-thumb is-active"
+                    aria-pressed="true"
+                    data-sector="last-tower"
+                    data-caption="Northern Sector · Peak 04 Relay"
+                  >
+                    <img src="/images/opt/lasttower.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                    <span class="tabular">Last Tower</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="game-preview-thumb"
+                    aria-pressed="false"
+                    data-sector="outer-ridge"
+                    data-caption="Outer Ridge · Inverted Dusk"
+                  >
+                    <img src="/images/opt/Dawning%20sunset.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                    <span class="tabular">Outer Ridge</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="game-preview-thumb"
+                    aria-pressed="false"
+                    data-sector="flooded-shore"
+                    data-caption="Station Nine · Cold Ridge Mist"
+                  >
+                    <img src="/images/opt/ever%20lasting%20paradise%202.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                    <span class="tabular">Shoreline</span>
+                  </button>
+                  <button
+                    type="button"
+                    class="game-preview-thumb"
+                    aria-pressed="false"
+                    data-sector="night-beacon"
+                    data-caption="Sector 09 · Midnight Storm"
+                  >
+                    <img src="/images/opt/serphiric%20bloom.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                    <span class="tabular">Night Beacon</span>
                   </button>
                 </div>
               </div>
-              <div class="game-teaser-aside">
-                <div class="game-teaser-aside-head tabular">Cygnus Universe</div>
-                <ul class="game-teaser-links">
-                  <li>
-                    <a href="/novel" data-route="novel">
-                      <span>Another Sky — Companion Novel</span>
+
+              <!-- Editorial Title, Play Actions & Visual Cygnus Index -->
+              <div class="game-teaser-info">
+                <div class="game-teaser-copy">
+                  <p class="section-index tabular">Playable Indie Game · Cygnus Signal Series</p>
+                  <h2 id="game-teaser-heading" class="game-teaser-title" data-split data-scroll-reveal>A Different Sky</h2>
+                  <p class="game-teaser-desc">
+                    Follow faint shortwave beacons across silent relay towers, rain-soaked walls, and flooded coastal ruins directly in your browser.
+                  </p>
+                  <div class="game-teaser-meta tabular">
+                    <span>Free in Browser</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Chapter 1 Playable</span>
+                    <span aria-hidden="true">·</span>
+                    <span>Solo Dev</span>
+                  </div>
+                  <div class="game-teaser-actions">
+                    <a href="/game" class="game-launch-btn magnetic" data-route="game">
+                      <span>Open Game Page</span>
                       <span aria-hidden="true">→</span>
                     </a>
-                  </li>
-                  <li>
-                    <a href="/transmissions" data-route="transmissions">
-                      <span>Transmissions — Devlog &amp; Notes</span>
-                      <span aria-hidden="true">→</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/radio" data-route="radio">
-                      <span>FM Receiver — Acoustic Archive</span>
-                      <span aria-hidden="true">→</span>
-                    </a>
-                  </li>
-                  <li>
-                    <a href="/gallery" data-route="gallery">
-                      <span>Full Exhibition — Visual Plates</span>
-                      <span aria-hidden="true">→</span>
-                    </a>
-                  </li>
-                </ul>
+                    <button type="button" class="game-teaser-secondary-btn" data-play-game="theater">
+                      <span>Quick Play in Theater</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="game-teaser-aside">
+                  <div class="game-teaser-aside-head tabular">Cygnus Universe</div>
+                  <ul class="game-teaser-links">
+                    <li>
+                      <a href="/novel" data-route="novel">
+                        <span class="game-link-lead">
+                          <img class="game-link-thumb" src="/images/opt/lasttower.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span>Another Sky — Novel</span>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/transmissions" data-route="transmissions">
+                        <span class="game-link-lead">
+                          <img class="game-link-thumb" src="/images/opt/Retrotv.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span>Transmissions — Devlog</span>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/radio" data-route="radio">
+                        <span class="game-link-lead">
+                          <img class="game-link-thumb" src="/images/opt/Retrotvsomeonewatching.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span>FM Receiver — Radio</span>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                    <li>
+                      <a href="/gallery" data-route="gallery">
+                        <span class="game-link-lead">
+                          <img class="game-link-thumb" src="/images/opt/Dawning%20sunset.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+                          <span>Exhibition — Plates</span>
+                        </span>
+                        <span aria-hidden="true">→</span>
+                      </a>
+                    </li>
+                  </ul>
+                </div>
               </div>
             </div>
           </div>
@@ -566,7 +651,7 @@
                 <p class="section-index tabular">Acoustic Archive · FM 88–108 MHz</p>
                 <h2 id="radio-teaser-heading" class="game-teaser-title" data-split data-scroll-reveal>FM Receiver</h2>
                 <p class="game-teaser-desc">
-                  Enter the dedicated tuner room to sweep the illuminated frequency dial, spin the weighted rotary knob, and lock onto nocturnal transmissions across the Cygnus band.
+                  Sweep the illuminated 88–108 MHz dial and lock onto five nocturnal transmissions across the Cygnus band.
                 </p>
                 <div class="game-teaser-actions">
                   <a href="/radio" class="game-launch-btn magnetic" data-route="radio">
@@ -580,24 +665,53 @@
               </div>
 
               <div class="radio-teaser-readout" aria-live="polite">
-                <div class="radio-teaser-readout-top tabular">
-                  <span>Receiver Deck</span>
-                  <span id="home-radio-state" class="radio-teaser-state">Standby</span>
+                <div id="radio-diorama-frame" class="radio-teaser-cover-frame diorama-3d-frame">
+                  <canvas
+                    id="radio-deck-canvas"
+                    class="diorama-3d-canvas"
+                    data-testid="radio-deck-canvas"
+                    aria-label="Interactive 3D WNCORE analog FM shortwave receiver — drag to inspect"
+                  ></canvas>
+                  <img
+                    id="home-radio-fallback-img"
+                    class="diorama-fallback-img"
+                    src="/images/opt/Retrotv.webp"
+                    alt="WNCORE analog receiver cathode study"
+                    loading="lazy"
+                    decoding="async"
+                    referrerpolicy="no-referrer"
+                  >
+                  <div class="radio-teaser-cover-scrim" aria-hidden="true"></div>
+                  <span id="radio-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to inspect</span>
+                  <span id="home-radio-cover-caption" class="radio-teaser-cover-caption tabular">CH-01 · 90.2 MHz</span>
                 </div>
-                <div class="radio-teaser-freq-row">
-                  <span id="home-radio-freq" class="radio-teaser-freq tabular">90.2</span>
-                  <span class="radio-teaser-unit tabular">MHz</span>
-                </div>
-                <p id="home-radio-title" class="radio-teaser-track">Another Sky Lament</p>
-                <div class="radio-teaser-dial-bar" aria-hidden="true">
-                  <span id="home-radio-dial-needle" class="radio-teaser-dial-needle" style="left: 11%"></span>
-                </div>
-                <div class="radio-teaser-dial-marks tabular" aria-hidden="true">
-                  <span>88</span>
-                  <span>94</span>
-                  <span>98</span>
-                  <span>102</span>
-                  <span>108</span>
+
+                <div class="radio-teaser-deck-body">
+                  <div class="radio-teaser-readout-top tabular">
+                    <span>Receiver Deck</span>
+                    <span id="home-radio-state" class="radio-teaser-state">Standby</span>
+                  </div>
+                  <div class="radio-teaser-freq-bar">
+                    <div class="radio-teaser-freq-row">
+                      <span id="home-radio-freq" class="radio-teaser-freq tabular">90.2</span>
+                      <span class="radio-teaser-unit tabular">MHz</span>
+                    </div>
+                    <div class="radio-teaser-seek-group" role="group" aria-label="Step FM stations">
+                      <button id="home-radio-prev" type="button" class="radio-teaser-seek-btn" aria-label="Previous FM broadcast">◂</button>
+                      <button id="home-radio-next" type="button" class="radio-teaser-seek-btn" aria-label="Next FM broadcast">▸</button>
+                    </div>
+                  </div>
+                  <p id="home-radio-title" class="radio-teaser-track">Another Sky Lament</p>
+                  <div class="radio-teaser-dial-bar" aria-hidden="true">
+                    <span id="home-radio-dial-needle" class="radio-teaser-dial-needle" style="left: 11%"></span>
+                  </div>
+                  <div class="radio-teaser-dial-marks tabular" aria-hidden="true">
+                    <span>88</span>
+                    <span>94</span>
+                    <span>98</span>
+                    <span>102</span>
+                    <span>108</span>
+                  </div>
                 </div>
               </div>
             </div>
@@ -1303,6 +1417,6 @@
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=50"></script>
+  <script type="module" src="/studio-engine.js?v=69"></script>
 </body>
 </html>

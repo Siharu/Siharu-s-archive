@@ -306,7 +306,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, isMobileViewport ? 1.5 : 2));
   renderer.setClearColor(0x030306, 1);
   renderer.shadowMap.enabled = useShadows;
-  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.shadowMap.type = THREE.PCFShadowMap;
 
   const maxAniso = isMobileViewport ? 2 : Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
 
@@ -2533,7 +2533,10 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     return true;
   }
 
+  let contextLost = false;
+
   function renderFrame() {
+    if (contextLost || renderer.getContext()?.isContextLost?.()) return;
     if (composer) {
       composer.render();
     } else {
@@ -2561,7 +2564,19 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   ensureCanvasSize(true);
   window.addEventListener('resize', resize, { passive: true });
 
-  canvasEl.addEventListener('webglcontextlost', (e) => e.preventDefault());
+  const onContextLost = (e) => {
+    e.preventDefault();
+    contextLost = true;
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    if (ensureCanvasSize(true)) {
+      applySceneState(0.016, true);
+      renderFrame();
+    }
+  };
+  canvasEl.addEventListener('webglcontextlost', onContextLost);
+  canvasEl.addEventListener('webglcontextrestored', onContextRestored);
 
   function applySceneState(dt, snapCamera = false) {
     elapsed += dt;
@@ -2986,6 +3001,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   function dispose() {
     disposed = true;
     window.removeEventListener('resize', resize);
+    canvasEl.removeEventListener('webglcontextlost', onContextLost);
+    canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     resizeObserver?.disconnect();
     clearTimeout(swTimerId);
     clearTimeout(idleTimerA);
@@ -3011,6 +3028,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     renderImmediate,
     resize,
     dispose,
+    isContextLost: () => contextLost || Boolean(renderer.getContext()?.isContextLost?.()),
     isActive: () => true,
   };
 }
