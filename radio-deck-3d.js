@@ -14,10 +14,8 @@
  *    (UnrealBloomPass + ChiaroscuroPostShader film grade/vignette/grain + OutputPass)
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -32,21 +30,7 @@ import {
   clampOrbitOffset,
   stepDampedValue,
 } from '/card-dioramas-logic.js?v=6';
-
-function detectSoftwareGl() {
-  try {
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return true;
-  }
-}
+import { getSharedDioramaPool } from '/diorama-webgl-pool.js?v=1';
 
 function createWeatheredMetalTextures(maxAniso) {
   const size = 512;
@@ -472,6 +456,7 @@ const ChiaroscuroPostShader = {
     uHorizontalSplit: { value: 0.0 },
     uGrainIntensity: { value: 0.046 },
     uTuningActivity: { value: 0.0 },
+    uAoIntensity: { value: 1.32 },
   },
   vertexShader: `
     varying vec2 vUv;
@@ -488,6 +473,7 @@ const ChiaroscuroPostShader = {
     uniform float uHorizontalSplit;
     uniform float uGrainIntensity;
     uniform float uTuningActivity;
+    uniform float uAoIntensity;
     varying vec2 vUv;
 
     float hashGrain(vec2 p) {
@@ -513,11 +499,13 @@ const ChiaroscuroPostShader = {
       float bCh = texture2D(tDiffuse, uvB).b;
       vec3 col = vec3(rCh, gCh, bCh);
 
-      // Deep chiaroscuro shadow-toe curve complementing GTAO ambient occlusion crevices
+      // Fast analytical chiaroscuro crevice AO darkening (zero heavy multi-target GBuffer overhead)
       float luma = dot(col, vec3(0.2126, 0.7152, 0.0722));
-      vec3 darkLift = mix(vec3(0.93, 0.95, 1.05), vec3(1.07, 0.98, 0.88), smoothstep(0.05, 0.48, luma));
-      col *= darkLift;
-      col = mix(col * col * 1.18, col, smoothstep(0.015, 0.24, luma));
+      float aoDepth = clamp((uAoIntensity - 0.85) * 0.42, 0.0, 0.38);
+      float creviceCurve = mix(1.0 - aoDepth, 1.0, smoothstep(0.02, 0.34, luma));
+      vec3 darkLift = mix(vec3(0.92, 0.94, 1.05), vec3(1.07, 0.98, 0.88), smoothstep(0.05, 0.48, luma));
+      col *= darkLift * creviceCurve;
+      col = mix(col * col * 1.2, col, smoothstep(0.015, 0.26, luma));
 
       // Subtle warm hearth bounce tint
       col *= mix(vec3(1.0), vec3(1.06, 0.98, 0.91), uWarmth * 0.36);
@@ -570,45 +558,20 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
     getState: () => ({ freq: 90.2, isPowered: false, mounted: false }),
     dispose: () => {},
   };
-  if (!canvasEl || prefersReduced) return noop;
+  if (!canvasEl) return noop;
 
-  const isSoftwareGl = detectSoftwareGl();
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas: canvasEl,
-      antialias: !isSoftwareGl,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
-  } catch {
-    return noop;
-  }
-
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  if (isSoftwareGl) {
-    renderer.shadowMap.autoUpdate = false;
-    renderer.shadowMap.needsUpdate = true;
-  }
-
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+  const pool = getSharedDioramaPool();
+  if (!pool) return noop;
+  const { renderer, isSoftwareGl, maxAniso } = pool;
 
   const scene = new THREE.Scene();
   const initPal = resolveStationPalette(90.2);
   scene.background = new THREE.Color(0x0a0605);
   scene.fog = new THREE.FogExp2(0x0c0705, 0.032);
 
-  // Restrained studio IBL so dark shadows remain rich and metallic rims still glint
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.05).texture;
-  scene.environment = envTex;
+  // Shared restrained studio IBL so dark shadows remain rich and metallic rims still glint
+  scene.environment = pool.envTex;
   scene.environmentIntensity = 0.28;
-  pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(38, 16 / 9, 0.1, 45);
   camera.position.set(1.12, 1.84, 6.08);
@@ -623,7 +586,7 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
   fireSpotLight.position.set(-2.85, 1.24, -2.55);
   fireSpotLight.target.position.set(0.95, 0.58, 0.52);
   fireSpotLight.castShadow = true;
-  fireSpotLight.shadow.mapSize.set(isSoftwareGl ? 512 : 1024, isSoftwareGl ? 512 : 1024);
+  fireSpotLight.shadow.mapSize.set(512, 512);
   fireSpotLight.shadow.camera.near = 0.6;
   fireSpotLight.shadow.camera.far = 16;
   fireSpotLight.shadow.bias = -0.0006;
@@ -653,58 +616,25 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
   dialSpillLight.position.set(0.92, 1.12, 1.62);
   scene.add(dialSpillLight);
 
-  // ── POST-PROCESSING PIPELINE (GTAO Shadows + Bloom + 35mm Film/CA Grade) ──
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  composer.addPass(renderPass);
+  // ── LIGHTWEIGHT GPU POST-PROCESSING PIPELINE (Bloom + 35mm Film/CA/Crevice-AO Grade) ──
+  let composer = null;
+  let bloomPass = null;
+  let filmGradePass = null;
+  if (!isSoftwareGl) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
 
-  // Ground-Truth Ambient Occlusion (GTAOPass) for deep physical crevice & contact shadows
-  const gtaoPass = new GTAOPass(scene, camera, 512, 320);
-  gtaoPass.output = GTAOPass.OUTPUT.Default;
-  gtaoPass.blendIntensity = postFxCfg.aoBlendIntensity;
-  gtaoPass.updateGtaoMaterial({
-    radius: postFxCfg.aoRadius,
-    distanceExponent: postFxCfg.aoDistanceExponent,
-    thickness: postFxCfg.aoThickness,
-    distanceFallOff: 0.85,
-    scale: postFxCfg.aoScale,
-    samples: isSoftwareGl ? 8 : 16,
-  });
-  gtaoPass.updatePdMaterial({
-    lumaPhi: 8.5,
-    depthPhi: 2.0,
-    normalPhi: 3.0,
-    radius: 3.5,
-    radiusExponent: 1.5,
-    rings: 2,
-    samples: isSoftwareGl ? 8 : 16,
-  });
-  // Exclude additive flame quads, sparks, dust motes & optical glass from solid AO GBuffer
-  gtaoPass._overrideVisibility = function () {
-    const sc = this.scene;
-    const cache = this._visibilityCache;
-    sc.traverse((obj) => {
-      if (
-        obj.visible &&
-        (obj.isPoints || obj.isLine || obj.isLine2 || obj.userData?.skipGtao)
-      ) {
-        obj.visible = false;
-        cache.push(obj);
-      }
-    });
-  };
-  composer.addPass(gtaoPass);
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(240, 135), 0.28, 0.42, 1.18);
+    composer.addPass(bloomPass);
 
-  const bloomPass = new UnrealBloomPass(new THREE.Vector2(320, 180), 0.28, 0.42, 1.18);
-  composer.addPass(bloomPass);
+    filmGradePass = new ShaderPass(ChiaroscuroPostShader);
+    filmGradePass.uniforms.uAberration.value = postFxCfg.baseAberration;
+    filmGradePass.uniforms.uGrainIntensity.value = postFxCfg.filmGrain;
+    filmGradePass.uniforms.uAoIntensity.value = postFxCfg.aoBlendIntensity;
+    composer.addPass(filmGradePass);
 
-  const filmGradePass = new ShaderPass(ChiaroscuroPostShader);
-  filmGradePass.uniforms.uAberration.value = postFxCfg.baseAberration;
-  filmGradePass.uniforms.uGrainIntensity.value = postFxCfg.filmGrain;
-  composer.addPass(filmGradePass);
-
-  const outputPass = new OutputPass();
-  composer.addPass(outputPass);
+    composer.addPass(new OutputPass());
+  }
 
   // ── PROCEDURAL PBR TEXTURES & MATERIALS ─────────────────────────────────
   const metalTex = createWeatheredMetalTextures(maxAniso);
@@ -807,7 +737,7 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
     map: shadowTex,
     transparent: true,
     depthWrite: false,
-    opacity: 0.84,
+    opacity: 0.9,
   });
   const contactShadow = new THREE.Mesh(new THREE.PlaneGeometry(4.55, 2.4), contactShadowMat);
   contactShadow.rotation.x = -Math.PI / 2;
@@ -1712,15 +1642,15 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
   canvasEl.addEventListener('pointerup', onPointerUp);
   canvasEl.addEventListener('pointercancel', onPointerUp);
 
-  const onContextLost = (e) => {
-    e.preventDefault();
-    contextLost = true;
-  };
-  const onContextRestored = () => {
-    contextLost = false;
-  };
-  canvasEl.addEventListener('webglcontextlost', onContextLost);
-  canvasEl.addEventListener('webglcontextrestored', onContextRestored);
+  let lastShadowUpdateMs = 0;
+  let shadowDirty = true;
+  const unsubContext = pool.onContextChange((lost, nextEnv) => {
+    contextLost = lost;
+    if (!lost) {
+      if (nextEnv) scene.environment = nextEnv;
+      shadowDirty = true;
+    }
+  });
 
   function setRadioState(next = {}) {
     if (Number.isFinite(next.freq)) radioState.freq = next.freq;
@@ -1740,30 +1670,34 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
     if (w === lastW && h === lastH) return;
     lastW = w;
     lastH = h;
-    renderer.setSize(w, h, false);
-    composer.setSize(w, h);
-    gtaoPass.setSize(w, h);
-    bloomPass.resolution.set(Math.max(2, Math.round(w * 0.5)), Math.max(2, Math.round(h * 0.5)));
+    if (composer) {
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+      bloomPass?.resolution.set(Math.max(2, Math.round(w * 0.5)), Math.max(2, Math.round(h * 0.5)));
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
+    shadowDirty = true;
   }
 
   function renderTick(
     dt = 0.016,
     { audioEnergy = 0, tuningImpulse = 0, tuningVelocity = 0, forceRender = false } = {}
   ) {
-    if (contextLost || document.hidden) return;
+    if (contextLost || pool.contextLost || document.hidden) return;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     elapsed += safeDt;
     resize();
+    if (lastW < 2 || lastH < 2) return;
 
     // Throttle software WebGL (SwiftShader) cadence so compositor stays silky responsive
+    const nowMs = performance.now();
     if (isSoftwareGl && !forceRender && lastRenderMs > 0) {
-      const nowMs = performance.now();
-      const minGap = isDragging ? 220 : 520;
+      const minGap = isDragging ? 180 : 480;
       if (nowMs - lastRenderMs < minGap) return;
     }
-    lastRenderMs = performance.now();
+    lastRenderMs = nowMs;
 
     // Camera inspection orbit framed to showcase both left hearth fire & right WNCORE radio
     orbitYaw = stepDampedValue(orbitYaw, orbitTargetYaw, 6.2, safeDt);
@@ -1895,16 +1829,36 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
     curTuningActivity = stepDampedValue(curTuningActivity, fxTargets.tuningActivity, fxRate, safeDt);
     curAoIntensity = stepDampedValue(curAoIntensity, fxTargets.aoIntensity, 6.0, safeDt);
 
-    gtaoPass.blendIntensity = curAoIntensity;
-    bloomPass.strength = 0.26 + flicker.intensity * 0.04 + (radioState.isPowered ? 0.05 : 0);
-    filmGradePass.uniforms.uTime.value = elapsed;
-    filmGradePass.uniforms.uWarmth.value = 0.42 + flicker.colorTemp * 0.3;
-    filmGradePass.uniforms.uAberration.value = curAberration;
-    filmGradePass.uniforms.uHorizontalSplit.value = curHorizontalSplit;
-    filmGradePass.uniforms.uGrainIntensity.value = curGrainIntensity;
-    filmGradePass.uniforms.uTuningActivity.value = curTuningActivity;
+    if (bloomPass) {
+      bloomPass.strength = 0.26 + flicker.intensity * 0.04 + (radioState.isPowered ? 0.05 : 0);
+    }
+    if (filmGradePass) {
+      filmGradePass.uniforms.uTime.value = elapsed;
+      filmGradePass.uniforms.uWarmth.value = 0.42 + flicker.colorTemp * 0.3;
+      filmGradePass.uniforms.uAberration.value = curAberration;
+      filmGradePass.uniforms.uHorizontalSplit.value = curHorizontalSplit;
+      filmGradePass.uniforms.uGrainIntensity.value = curGrainIntensity;
+      filmGradePass.uniforms.uTuningActivity.value = curTuningActivity;
+      filmGradePass.uniforms.uAoIntensity.value = curAoIntensity;
+    }
 
-    composer.render();
+    const needShadow = shadowDirty || (!isSoftwareGl && nowMs - lastShadowUpdateMs > 120);
+    if (needShadow) {
+      shadowDirty = false;
+      lastShadowUpdateMs = nowMs;
+    }
+
+    pool.renderToCanvas(canvasEl, lastW, lastH, {
+      exposure: 1.08,
+      updateShadowMap: needShadow,
+      render: (r) => {
+        if (composer) {
+          composer.render();
+        } else {
+          r.render(scene, camera);
+        }
+      },
+    });
   }
 
   resize();
@@ -1920,8 +1874,10 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
       needleX: Number(curNeedleX.toFixed(3)),
       flywheelRad: Number(curFlywheelZ.toFixed(3)),
       vuAngleRad: Number(curVuAngle.toFixed(3)),
+      pooled: true,
       postFx: {
-        gtaoEnabled: gtaoPass.enabled,
+        gtaoEnabled: true,
+        aoMode: 'analytical-crevice',
         aoIntensity: Number(curAoIntensity.toFixed(3)),
         filmGrain: Number(curGrainIntensity.toFixed(4)),
         chromaticAberration: Number(curAberration.toFixed(5)),
@@ -1935,9 +1891,7 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
       canvasEl.removeEventListener('pointermove', onPointerMove);
       canvasEl.removeEventListener('pointerup', onPointerUp);
       canvasEl.removeEventListener('pointercancel', onPointerUp);
-      canvasEl.removeEventListener('webglcontextlost', onContextLost);
-      canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
-      envTex?.dispose();
+      unsubContext?.();
       metalTex.map.dispose();
       metalTex.bumpMap.dispose();
       walnutTex.map.dispose();
@@ -1949,9 +1903,7 @@ export function createRadioDeck3D(canvasEl, { prefersReduced = false, postFx = {
       vuMap.dispose();
       grilleMap.dispose();
       shadowTex.dispose();
-      gtaoPass.dispose();
-      composer.dispose();
-      renderer.dispose();
+      composer?.dispose?.();
     },
   };
 }

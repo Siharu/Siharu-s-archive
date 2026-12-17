@@ -310,7 +310,7 @@ body.cursor-hover-media #cursor-label-text {
   opacity: 1;
 }
 
-@media (hover: none), (pointer: coarse) {
+@media (hover: none) and (pointer: coarse) {
   #cursor-svg-wrap {
     display: none !important;
   }
@@ -1141,6 +1141,8 @@ body.is-scrolled .site-header::after {
   height: 100%;
   min-height: 0;
   z-index: 1;
+  opacity: 0;
+  pointer-events: none;
   will-change: opacity;
 }
 
@@ -1210,19 +1212,8 @@ body.is-scrolled .site-header::after {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .cosmic-hero-portal {
-    height: auto;
-    overflow: visible;
-  }
-
-  .cosmic-hero-portal > .hero-stage,
-  .cosmic-hero-portal > .cosmic-voyage-act {
-    position: relative;
-    height: 100svh;
-  }
-
-  .cosmic-voyage-act {
-    background: #020308;
+  .cosmic-entry-veil {
+    filter: none;
   }
 }
 
@@ -1920,10 +1911,6 @@ body.is-scrolled .site-header::after {
 @media (prefers-reduced-motion: reduce) {
   .work-figure .work-img {
     animation: none !important;
-  }
-  .work-fx-canvas,
-  .gallery-atmos-canvas {
-    display: none !important;
   }
 }
 
@@ -3033,6 +3020,31 @@ body.cursor-over-game .chromatic-scroll-rail {
 
 .radio-chassis[data-state="locked"] {
   border-color: var(--accent-border);
+}
+
+/* Dedicated 3D Fireplace Receiver Deck Stage (exclusively on /radio) */
+.radio-diorama-stage {
+  border-bottom: 1px solid var(--hairline-strong);
+  background: #050508;
+}
+
+.radio-diorama-frame {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  min-height: 240px;
+  max-height: 440px;
+  overflow: hidden;
+  background: #06070a;
+}
+
+@media (max-width: 768px) {
+  .radio-diorama-frame {
+    aspect-ratio: 16 / 9;
+    min-height: 200px;
+    max-height: 300px;
+  }
 }
 
 /* Top Illuminated Frequency Band Glass */
@@ -4231,7 +4243,10 @@ body.cursor-over-game .chromatic-scroll-rail {
 .drawer-close-btn.is-fluid-control::after,
 .hero-play-btn.is-fluid-control::after,
 .game-launch-btn.is-fluid-control::after,
+.game-teaser-secondary-btn.is-fluid-control::after,
 .game-ctrl-btn.is-fluid-control::after,
+.game-diorama-thumb.is-fluid-control::after,
+.radio-teaser-seek-btn.is-fluid-control::after,
 .track-row.is-fluid-control::after,
 .radio-hw-switch.is-fluid-control::after,
 .about-action-btn.is-fluid-control::after,
@@ -4258,7 +4273,10 @@ body.cursor-over-game .chromatic-scroll-rail {
 .drawer-close-btn.is-fluid-control.is-fluid-hover::after,
 .hero-play-btn.is-fluid-control.is-fluid-hover::after,
 .game-launch-btn.is-fluid-control.is-fluid-hover::after,
+.game-teaser-secondary-btn.is-fluid-control.is-fluid-hover::after,
 .game-ctrl-btn.is-fluid-control.is-fluid-hover::after,
+.game-diorama-thumb.is-fluid-control.is-fluid-hover::after,
+.radio-teaser-seek-btn.is-fluid-control.is-fluid-hover::after,
 .track-row.is-fluid-control.is-fluid-hover::after,
 .radio-hw-switch.is-fluid-control.is-fluid-hover::after,
 .about-action-btn.is-fluid-control.is-fluid-hover::after,
@@ -4326,20 +4344,9 @@ body.cursor-over-game .chromatic-scroll-rail {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .fluid-fx-canvas {
-    display: none !important;
-  }
-  .is-fluid-control {
-    transform: none !important;
-    animation: none !important;
-  }
-  .fluid-ripple {
-    display: none !important;
-  }
   .archive-drawer .drawer-block,
   .archive-drawer .drawer-nav-link {
     opacity: 1 !important;
-    transform: none !important;
     transition: none !important;
   }
 }
@@ -4959,38 +4966,18 @@ body.cursor-over-game .chromatic-scroll-rail {
 
 .game-teaser-card {
   position: relative;
-  overflow: hidden;
-  border: 1px solid rgba(160, 188, 224, 0.20);
-  border-top: 1px solid var(--accent-border);
-  background: #0a0a0e;
-  padding: clamp(20px, 3.4vw, 44px);
-}
-
-.game-teaser-bg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0.20;
-  filter: blur(10px) saturate(1.08);
-  transform: scale(1.06);
-  pointer-events: none;
-}
-
-.game-teaser-scrim {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(112deg, rgba(8, 10, 16, 0.84) 0%, rgba(7, 9, 14, 0.78) 54%, rgba(9, 10, 16, 0.90) 100%);
-  pointer-events: none;
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: transparent;
+  padding: clamp(28px, 4vw, 52px) 0;
 }
 
 .game-teaser-grid {
   position: relative;
   z-index: 2;
   display: grid;
-  grid-template-columns: minmax(0, 1.18fr) minmax(0, 0.92fr);
-  gap: clamp(24px, 3.6vw, 48px);
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.95fr);
+  gap: clamp(28px, 4.2vw, 60px);
   align-items: start;
 }
 
@@ -5000,15 +4987,70 @@ body.cursor-over-game .chromatic-scroll-rail {
   gap: 12px;
 }
 
+.game-coming-soon-plate {
+  position: relative;
+  margin: 0;
+  aspect-ratio: 16 / 9;
+  width: 100%;
+  overflow: hidden;
+  border: 1px solid var(--hairline);
+  background: #090a0e;
+  display: flex;
+  align-items: flex-end;
+}
+
+.game-coming-soon-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
+.game-coming-soon-overlay {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  padding: clamp(18px, 2.6vw, 30px);
+  background: linear-gradient(180deg, rgba(9, 10, 14, 0) 0%, rgba(9, 10, 14, 0.86) 52%, rgba(9, 10, 14, 0.96) 100%);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.game-coming-soon-code {
+  font-size: 0.78rem;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--accent-bright);
+}
+
+.game-coming-soon-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: clamp(1.15rem, 1.7vw, 1.45rem);
+  font-weight: 600;
+  color: var(--ink);
+  letter-spacing: 0.01em;
+}
+
+.game-coming-soon-note {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.56;
+  color: rgba(243, 241, 236, 0.68);
+  max-width: 48ch;
+}
+
 .game-teaser-visual {
   position: relative;
   margin: 0;
   aspect-ratio: 16 / 9;
   width: 100%;
   overflow: hidden;
-  border: 1px solid rgba(190, 212, 240, 0.22);
-  background: #06070a;
-  box-shadow: 0 20px 44px rgba(0, 0, 0, 0.56);
+  border: 1px solid var(--hairline);
+  background: #08090c;
 }
 
 .diorama-3d-frame {
@@ -5097,31 +5139,22 @@ body.cursor-over-game .chromatic-scroll-rail {
 .game-preview-thumb {
   position: relative;
   display: flex;
-  flex-direction: column;
-  padding: 0;
-  border: 1px solid rgba(160, 188, 224, 0.18);
-  background: rgba(8, 10, 16, 0.85);
+  align-items: center;
+  justify-content: center;
+  padding: 11px 12px;
+  border: 1px solid var(--hairline);
+  background: #0a0b0f;
   overflow: hidden;
   cursor: pointer;
-  text-align: left;
+  text-align: center;
   min-height: 44px;
-  transition: border-color 0.22s var(--ease-fluid), transform 0.22s var(--ease-fluid);
-}
-
-.game-preview-thumb img {
-  width: 100%;
-  aspect-ratio: 16 / 10;
-  object-fit: cover;
-  display: block;
-  opacity: 0.76;
-  transition: opacity 0.22s var(--ease-fluid), transform 0.35s var(--ease-fluid);
+  transition: border-color 0.22s var(--ease-fluid), background-color 0.22s var(--ease-fluid), color 0.22s var(--ease-fluid);
 }
 
 .game-preview-thumb span {
   display: block;
-  padding: 5px 6px;
-  font-size: 0.74rem;
-  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
   color: rgba(243, 241, 236, 0.72);
   white-space: nowrap;
@@ -5129,18 +5162,14 @@ body.cursor-over-game .chromatic-scroll-rail {
   text-overflow: ellipsis;
 }
 
-.game-preview-thumb:hover img,
-.game-preview-thumb.is-active img {
-  opacity: 1;
-}
-
 .game-preview-thumb:hover {
-  border-color: rgba(224, 238, 255, 0.42);
+  border-color: var(--hairline-strong);
+  background: #101218;
 }
 
 .game-preview-thumb.is-active {
   border-color: var(--accent-bright);
-  box-shadow: 0 0 0 1px rgba(232, 59, 59, 0.45);
+  background: rgba(232, 59, 59, 0.08);
 }
 
 .game-preview-thumb.is-active span {
@@ -5236,7 +5265,11 @@ body.cursor-over-game .chromatic-scroll-rail {
 .game-teaser-links {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
+  gap: 0 28px;
+}
+
+.game-teaser-links li {
+  border-bottom: 1px solid var(--hairline);
 }
 
 .game-teaser-links a {
@@ -5244,44 +5277,20 @@ body.cursor-over-game .chromatic-scroll-rail {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 7px 9px 7px 7px;
-  border: 1px solid rgba(160, 188, 224, 0.14);
-  background: rgba(8, 11, 18, 0.54);
-  font-size: 0.84rem;
-  color: rgba(243, 241, 236, 0.88);
+  padding: 12px 2px;
+  font-size: 0.88rem;
+  color: rgba(243, 241, 236, 0.84);
   min-height: 44px;
-  transition: color 0.24s var(--ease-fluid), border-color 0.24s var(--ease-fluid), background-color 0.24s var(--ease-fluid);
-}
-
-.game-link-lead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.game-link-lead span {
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.game-link-thumb {
-  width: 38px;
-  height: 28px;
-  object-fit: cover;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.12);
+  transition: color 0.24s var(--ease-fluid), padding-left 0.24s var(--ease-fluid);
 }
 
 .game-teaser-links a:hover {
   color: #ffffff;
-  border-color: var(--accent-border);
-  background: rgba(24, 14, 18, 0.72);
+  padding-left: 4px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════
-   ACT VI (HOME): FM RECEIVER GATEWAY BOX & DEDICATED /radio ROOM
+   ACT VI (HOME): FM RECEIVER GATEWAY & DEDICATED /radio ROOM
    ═══════════════════════════════════════════════════════════════════════ */
 .radio-teaser-section {
   background: var(--bg);
@@ -5292,38 +5301,10 @@ body.cursor-over-game .chromatic-scroll-rail {
 .radio-teaser-card {
   position: relative;
   overflow: hidden;
-  border: 1px solid rgba(160, 188, 224, 0.20);
-  border-top: 1px solid rgba(232, 59, 59, 0.44);
-  background:
-    radial-gradient(
-      520px circle at var(--ui-light-x, 24%) var(--ui-light-y, 12%),
-      rgba(205, 228, 255, 0.08) 0%,
-      rgba(66, 196, 255, 0.032) 38%,
-      transparent 72%
-    ),
-    linear-gradient(158deg, #10131d 0%, #090b11 54%, #0d0d14 100%);
-  padding: clamp(20px, 3.6vw, 46px);
-  box-shadow:
-    inset 0 1px 0 rgba(235, 244, 255, 0.08),
-    inset 0 -1px 0 rgba(66, 196, 255, 0.06),
-    0 24px 64px rgba(0, 0, 0, 0.52);
-}
-
-.radio-teaser-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(66, 196, 255, 0.48) 0%,
-    rgba(223, 167, 66, 0.56) 46%,
-    rgba(232, 59, 59, 0.62) 100%
-  );
-  box-shadow: 0 0 12px rgba(232, 59, 59, 0.22);
+  border-top: 1px solid var(--hairline);
+  border-bottom: 1px solid var(--hairline);
+  background: #090a0e;
+  padding: clamp(28px, 4vw, 52px) clamp(20px, 3vw, 40px);
 }
 
 .radio-teaser-grid {
@@ -5331,7 +5312,7 @@ body.cursor-over-game .chromatic-scroll-rail {
   z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.05fr);
-  gap: clamp(24px, 4vw, 52px);
+  gap: clamp(28px, 4.4vw, 56px);
   align-items: center;
 }
 
@@ -5342,14 +5323,11 @@ body.cursor-over-game .chromatic-scroll-rail {
 }
 
 .radio-teaser-readout {
-  border: 1px solid rgba(160, 188, 224, 0.20);
-  background: linear-gradient(180deg, rgba(8, 11, 18, 0.88) 0%, rgba(5, 7, 12, 0.96) 100%);
+  border: 1px solid var(--hairline);
+  background: #0b0c10;
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  box-shadow:
-    inset 0 1px 0 rgba(224, 238, 255, 0.08),
-    0 18px 40px rgba(0, 0, 0, 0.48);
 }
 
 .radio-teaser-cover-frame {
@@ -5357,16 +5335,31 @@ body.cursor-over-game .chromatic-scroll-rail {
   aspect-ratio: 16 / 9;
   width: 100%;
   overflow: hidden;
-  background: #06070a;
-  border-bottom: 1px solid rgba(160, 188, 224, 0.16);
+  background:
+    radial-gradient(62% 72% at 50% 48%, rgba(212, 43, 43, 0.11) 0%, rgba(12, 13, 18, 0.92) 64%, #07080b 100%);
+  border-bottom: 1px solid var(--hairline);
 }
 
 .radio-teaser-cover-img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 14px 18px 4px;
   display: block;
-  transition: transform 0.5s var(--ease-fluid);
+  filter: drop-shadow(0 14px 26px rgba(0, 0, 0, 0.86));
+  transition: transform 0.5s var(--ease-fluid), opacity 0.28s ease;
+}
+
+.radio-teaser-cover-img[data-keyout="1"]:not([data-keyed="1"]),
+#radio-diorama-fallback-img[data-keyout="1"]:not([data-keyed="1"]) {
+  opacity: 0;
+}
+
+#radio-diorama-fallback-img {
+  object-fit: contain;
+  object-position: center bottom;
+  padding: 16px 20px 6px;
 }
 
 .radio-teaser-readout:hover .radio-teaser-cover-img {
@@ -5377,7 +5370,7 @@ body.cursor-over-game .chromatic-scroll-rail {
   position: absolute;
   inset: 0;
   z-index: 2;
-  background: linear-gradient(180deg, rgba(5, 7, 12, 0) 68%, rgba(5, 7, 12, 0.72) 100%);
+  background: linear-gradient(180deg, rgba(7, 8, 11, 0) 68%, rgba(7, 8, 11, 0.78) 100%);
   pointer-events: none;
 }
 
@@ -5628,6 +5621,67 @@ a.mini-fm-info:hover .mini-fm-title {
   margin-top: 6px;
 }
 
+/* Dedicated 3D World Diorama Showcase (exclusively on /game) */
+.game-diorama-section {
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+  padding-top: clamp(24px, 3vw, 38px);
+  padding-bottom: clamp(28px, 3.6vw, 44px);
+  border-bottom: 1px solid var(--hairline);
+}
+
+.game-diorama-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.game-diorama-note {
+  font-size: 0.92rem;
+  line-height: 1.62;
+  color: rgba(243, 241, 236, 0.74);
+  max-width: 48ch;
+  margin: 0;
+}
+
+.game-diorama-stage-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.game-diorama-frame-wide {
+  position: relative;
+  margin: 0;
+  width: 100%;
+  aspect-ratio: 21 / 9;
+  min-height: 260px;
+  max-height: 500px;
+  overflow: hidden;
+  border: 1px solid rgba(190, 212, 240, 0.22);
+  background: #06070a;
+  box-shadow: 0 22px 50px rgba(0, 0, 0, 0.58);
+}
+
+.game-diorama-strip {
+  gap: 10px;
+}
+
+@media (max-width: 768px) {
+  .game-diorama-frame-wide {
+    aspect-ratio: 16 / 9;
+    min-height: 210px;
+    max-height: 320px;
+  }
+
+  .game-diorama-strip {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 .game-dossier-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
@@ -5795,6 +5849,57 @@ a.mini-fm-info:hover .mini-fm-title {
 
 .game-shot-media {
   aspect-ratio: 16 / 9;
+}
+
+.game-shot-coming-soon {
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.game-shot-coming-soon .game-shot-media {
+  border: 1px solid var(--hairline);
+  background: #0a0b0f;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.game-coming-soon-slate {
+  width: 100%;
+  height: 100%;
+  padding: clamp(18px, 2.4vw, 28px);
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  gap: 6px;
+  background:
+    repeating-linear-gradient(
+      -45deg,
+      rgba(243, 241, 236, 0.025) 0px,
+      rgba(243, 241, 236, 0.025) 1px,
+      transparent 1px,
+      transparent 14px
+    ),
+    #090a0e;
+}
+
+.game-coming-soon-label {
+  font-family: var(--font-display);
+  font-size: 1.02rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink);
+}
+
+.game-coming-soon-sub {
+  font-size: 0.84rem;
+  line-height: 1.54;
+  color: rgba(243, 241, 236, 0.62);
+  max-width: 44ch;
 }
 
 /* Press Kit & Studio Links */
@@ -6432,9 +6537,8 @@ body.is-scrolled .site-header::after {
   box-shadow: 0 0 10px rgba(232, 59, 59, 0.55);
 }
 
-/* 4. Armored Carbon-Titanium Hardware Panels (Fresnel Rim + Specular Sheen + Kapton Trim) */
+/* 4. Architectural Hardware Panels (Single-Elevation Matte Obsidian) */
 .radio-chassis,
-.game-teaser-card,
 .game-stage-shell,
 .game-panel,
 .about-dossier,
@@ -6774,64 +6878,10 @@ body.is-scrolled .site-header::after {
     inset 0 1px 0 rgba(255, 224, 210, 0.24);
 }
 
-/* 8. Footer Optical Seam & Telemetry Trim */
+/* 8. Footer Seam */
 .site-footer {
   position: relative;
-  border-top: 1px solid rgba(198, 214, 238, 0.16);
-}
-
-.site-footer::before {
-  content: '';
-  position: absolute;
-  top: -1px;
-  left: 0;
-  right: 0;
-  height: 1px;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(66, 196, 255, 0.36) 24%,
-    rgba(223, 167, 66, 0.32) 50%,
-    rgba(232, 59, 59, 0.48) 76%,
-    transparent 100%
-  );
-}
-
-/* 8b. Game Teaser Card — Unified Orbital Bezel & Specular Scrim (Artwork Plate Untouched) */
-.game-teaser-card::after {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: 1px;
-  z-index: 3;
-  pointer-events: none;
-  background: linear-gradient(
-    90deg,
-    rgba(223, 167, 66, 0.56) 0%,
-    rgba(232, 59, 59, 0.62) 34%,
-    rgba(224, 238, 255, 0.28) 64%,
-    rgba(66, 196, 255, 0.48) 100%
-  );
-  box-shadow: 0 0 12px rgba(232, 59, 59, 0.24);
-}
-
-.game-teaser-scrim {
-  background:
-    radial-gradient(
-      520px circle at var(--ui-light-x, 24%) var(--ui-light-y, 12%),
-      rgba(205, 228, 255, 0.06) 0%,
-      rgba(66, 196, 255, 0.025) 36%,
-      transparent 72%
-    ),
-    linear-gradient(
-      112deg,
-      rgba(9, 11, 18, 0.82) 0%,
-      rgba(7, 9, 14, 0.74) 52%,
-      rgba(9, 10, 16, 0.86) 100%
-    );
+  border-top: 1px solid var(--hairline);
 }
 
 /* 9. Custom Cursor Optical Bloom Upgrade */
@@ -6843,28 +6893,8 @@ body.is-scrolled .site-header::after {
   filter: drop-shadow(0 0 6px rgba(232, 59, 59, 0.85));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .site-header {
-    opacity: 1;
-    visibility: visible;
-    pointer-events: auto;
-    transform: none;
-  }
-
-  .radio-chassis,
-  .radio-teaser-card,
-  .game-teaser-card,
-  .game-stage-shell,
-  .game-panel,
-  .about-dossier,
-  .archive-drawer {
-    --ui-light-x: 24% !important;
-    --ui-light-y: 12% !important;
-  }
-}
-
 /* ═══════════════════════════════════════════════════════════════════════
-   POST-APOCALYPTIC RENDERED COLLAGE & RANSOM-ZINE BACKDROPS
+   HAND-INKED ARCHITECTURAL SKYLINE & ARCHIVAL PAPER BACKDROPS
    (Sits behind negative space & typography — never covers or filters <img>s)
    ═══════════════════════════════════════════════════════════════════════ */
 [data-backdrop-theme] {
@@ -6888,7 +6918,7 @@ body.is-scrolled .site-header::after {
   z-index: 2;
 }
 
-/* Crisp legibility over detailed post-apocalyptic newsprint & fallout haze */
+/* Crisp legibility over hand-inked architectural skyline & paper collage */
 [data-backdrop-theme] .section-heading,
 [data-backdrop-theme] .about-title,
 [data-backdrop-theme] .game-teaser-title,
@@ -6903,9 +6933,7 @@ body.is-scrolled .site-header::after {
 }
 
 .radio-teaser-card[data-backdrop-theme] .radio-teaser-readout {
-  background: linear-gradient(180deg, rgba(7, 10, 17, 0.90) 0%, rgba(4, 6, 11, 0.95) 100%);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(10, 11, 15, 0.94);
 }
 
 

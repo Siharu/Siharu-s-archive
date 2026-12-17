@@ -368,240 +368,683 @@ function drawFalloutAtmosphere(ctx, w, h, layout) {
   ctx.restore();
 }
 
-function drawRuinedSkyline(ctx, w, h, layout) {
-  const baseY = h * 0.96;
-  const beaconNodes = [];
+/**
+ * Hand-inked organic nib stroke helper — subdivides straight segments with subtle
+ * architectural hand tremor, slight joint overshoot, and an optional second pen pass
+ * so steel lattice and contour ink feels genuinely hand-drawn on heavy paper.
+ */
+function inkStrokeLine(ctx, x0, y0, x1, y1, rng, opts = {}) {
+  const {
+    jitter = 0.65,
+    overshoot = 1.4,
+    doublePass = false,
+    segments = 4,
+  } = opts;
+  const dx = x1 - x0;
+  const dy = y1 - y0;
+  const len = Math.hypot(dx, dy);
+  if (len < 0.5) return;
+
+  const ux = dx / len;
+  const uy = dy / len;
+  const nx = -uy;
+  const ny = ux;
+  const steps = Math.max(2, Math.min(10, Math.round(len / 26) + segments - 2));
+
+  const trace = (extraJitter, ext) => {
+    const sx = x0 - ux * ext;
+    const sy = y0 - uy * ext;
+    const ex = x1 + ux * ext;
+    const ey = y1 + uy * ext;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy);
+    for (let i = 1; i < steps; i++) {
+      const u = i / steps;
+      const bow = Math.sin(u * Math.PI) * (rng() - 0.5) * extraJitter * 1.6;
+      const micro = (rng() - 0.5) * extraJitter;
+      ctx.lineTo(sx + (ex - sx) * u + nx * (bow + micro), sy + (ey - sy) * u + ny * (bow + micro));
+    }
+    ctx.lineTo(ex, ey);
+    ctx.stroke();
+  };
+
+  trace(jitter, overshoot * (0.4 + rng() * 0.6));
+  if (doublePass) {
+    const prevAlpha = ctx.globalAlpha;
+    ctx.globalAlpha = prevAlpha * 0.45;
+    trace(jitter * 1.45, overshoot * 0.3);
+    ctx.globalAlpha = prevAlpha;
+  }
+}
+
+/**
+ * Draws an architectural hand-inked catenary sag cable between two points.
+ */
+function inkCatenaryWire(ctx, x0, y0, x1, y1, sagPx, rng, strokeStyle, lineWidth = 0.85) {
+  ctx.save();
+  ctx.strokeStyle = strokeStyle;
+  ctx.lineWidth = lineWidth;
+  ctx.beginPath();
+  const segs = 14;
+  for (let i = 0; i <= segs; i++) {
+    const u = i / segs;
+    const x = x0 + (x1 - x0) * u;
+    const sag = 4 * u * (1 - u) * sagPx;
+    const tremor = (i === 0 || i === segs) ? 0 : (rng() - 0.5) * 0.55;
+    const y = y0 + (y1 - y0) * u + sag + tremor;
+    if (i === 0) ctx.moveTo(x, y);
+    else ctx.lineTo(x, y);
+  }
+  ctx.stroke();
+  ctx.restore();
+}
+
+/**
+ * Draws a layered pen-and-ink mountain ridge with multi-octave contour linework
+ * and diagonal architectural cross-hatching on the shadow slopes.
+ */
+function drawInkedMountainRidge(ctx, w, h, baseY, amp, freqSeed, rng, style) {
+  const pts = [];
+  const samples = Math.max(36, Math.round(w / 28));
+  for (let i = 0; i <= samples; i++) {
+    const u = i / samples;
+    const x = u * w;
+    const wave =
+      Math.sin(u * Math.PI * 2.1 + freqSeed) * 0.48 +
+      Math.sin(u * Math.PI * 5.3 + freqSeed * 1.9) * 0.28 +
+      Math.sin(u * Math.PI * 11.7 + freqSeed * 3.1) * 0.14 +
+      (rng() - 0.5) * 0.08;
+    const y = baseY - (0.35 + (wave * 0.5 + 0.5) * 0.65) * amp;
+    pts.push({ x, y });
+  }
 
   ctx.save();
   ctx.beginPath();
   ctx.moveTo(0, h);
-  const steps = 18;
-  const rng = createSeededRng(layout.width + 811);
-  for (let i = 0; i <= steps; i++) {
-    const px = (i / steps) * w;
-    const py = baseY - (18 + rng() * (h * 0.085));
-    ctx.lineTo(px, py);
-  }
+  for (const p of pts) ctx.lineTo(p.x, p.y);
   ctx.lineTo(w, h);
   ctx.closePath();
-  const ridgeGrad = ctx.createLinearGradient(0, baseY - h * 0.12, 0, h);
-  ridgeGrad.addColorStop(0, `rgba(18, 22, 32, ${0.52 * layout.intensity})`);
-  ridgeGrad.addColorStop(1, 'rgba(6, 7, 11, 0.85)');
-  ctx.fillStyle = ridgeGrad;
+
+  const grad = ctx.createLinearGradient(0, baseY - amp, 0, h);
+  grad.addColorStop(0, style.fillTop);
+  grad.addColorStop(0.55, style.fillMid);
+  grad.addColorStop(1, style.fillBottom);
+  ctx.fillStyle = grad;
   ctx.fill();
 
-  // Sagging broken power/signal cables connecting distant towers
-  if (layout.towers.length >= 2) {
-    ctx.strokeStyle = `rgba(186, 174, 154, ${0.11 * layout.intensity})`;
-    ctx.lineWidth = 1;
-    for (let i = 0; i < layout.towers.length - 1; i++) {
-      const a = layout.towers[i];
-      const b = layout.towers[i + 1];
-      const ax = a.x * w;
-      const ay = baseY - a.heightRatio * h * 0.72;
-      const bx = b.x * w;
-      const by = baseY - b.heightRatio * h * 0.72;
-      const midX = (ax + bx) * 0.5;
-      const sag = Math.max(ay, by) + 28 + (i % 2) * 20;
+  // Clip inside ridge silhouette for diagonal pen cross-hatching along shadow slopes
+  ctx.save();
+  ctx.clip();
+  ctx.strokeStyle = style.hatchStroke;
+  ctx.lineWidth = 0.7;
+  const step = style.hatchStep || 11;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i];
+    const b = pts[i + 1];
+    // Hatch descending right-facing shadow slopes more densely
+    const slope = (b.y - a.y) / Math.max(1, b.x - a.x);
+    if (slope < -0.18 && rng() > 0.35) continue;
+    const segSpan = b.x - a.x;
+    const count = Math.max(1, Math.floor(segSpan / step));
+    for (let k = 0; k < count; k++) {
+      const f = k / count;
+      const hx = a.x + segSpan * f;
+      const hy = a.y + (b.y - a.y) * f;
+      const len = (18 + rng() * 34) * (slope > 0 ? 1.35 : 0.72);
       ctx.beginPath();
-      ctx.moveTo(ax, ay);
-      ctx.quadraticCurveTo(midX, sag, bx, by);
+      ctx.moveTo(hx, hy + 1);
+      ctx.lineTo(hx - len * 0.52, hy + len);
+      ctx.stroke();
+    }
+  }
+  ctx.restore();
+
+  // Crisp ink contour rim along mountain crest (double nib stroke)
+  ctx.strokeStyle = style.rimStroke;
+  ctx.lineWidth = style.rimWidth || 1.05;
+  ctx.beginPath();
+  for (let i = 0; i < pts.length; i++) {
+    if (i === 0) ctx.moveTo(pts[i].x, pts[i].y);
+    else ctx.lineTo(pts[i].x, pts[i].y);
+  }
+  ctx.stroke();
+
+  // Soft ink-wash ground mist separating depth layers
+  const mist = ctx.createLinearGradient(0, baseY - amp * 0.25, 0, baseY + 26);
+  mist.addColorStop(0, 'rgba(14, 17, 24, 0)');
+  mist.addColorStop(0.55, style.mistColor);
+  mist.addColorStop(1, 'rgba(7, 8, 12, 0)');
+  ctx.fillStyle = mist;
+  ctx.fillRect(0, baseY - amp * 0.25, w, amp * 0.25 + 26);
+  ctx.restore();
+}
+
+/**
+ * Draws an authentic hand-inked architectural steel broadcast & relay lattice tower
+ * in subtle 3/4 perspective: concrete piers, tapered 4-leg truss, X/K bracing,
+ * cantilevered maintenance catwalks with safety railings, coaxial ladder spine,
+ * parabolic microwave dishes & drums, dipole/Yagi arrays, lightning mast, and
+ * sweeping catenary guy wires.
+ */
+function drawInkedRadioTower(ctx, tx, baseY, th, tw, alpha, leanDeg, rng) {
+  ctx.save();
+  ctx.translate(tx, baseY);
+  ctx.rotate((leanDeg * Math.PI) / 180);
+
+  const inkBright = `rgba(218, 212, 198, ${(alpha * 0.94).toFixed(3)})`;
+  const inkMid = `rgba(176, 182, 194, ${(alpha * 0.72).toFixed(3)})`;
+  const inkBack = `rgba(130, 142, 160, ${(alpha * 0.42).toFixed(3)})`;
+  const inkFill = `rgba(12, 14, 20, ${(Math.min(0.92, alpha * 1.45)).toFixed(3)})`;
+  const warmAccent = `rgba(216, 176, 122, ${(alpha * 0.56).toFixed(3)})`;
+
+  // Taper profile: wide structural base narrowing smoothly into upper mast shaft
+  const halfWidthAt = (u) => {
+    // u = 0 at base, u = 1 at top of lattice
+    const flared = Math.pow(1 - u, 1.38);
+    return tw * (0.11 + 0.56 * flared);
+  };
+
+  // Subtle 3/4 perspective depth offset for the rear two legs
+  const depthX = tw * 0.14;
+  const depthY = -3.5;
+
+  // 1. Sweeping catenary guy wires anchored at 38%, 68%, and 90% height
+  const guyTiers = [0.42, 0.72, 0.92];
+  for (let g = 0; g < guyTiers.length; g++) {
+    const u = guyTiers[g];
+    const gy = -th * u;
+    const hw = halfWidthAt(u);
+    const reach = tw * (1.85 + g * 0.95);
+    const wireCol = `rgba(192, 190, 182, ${(alpha * (0.28 + g * 0.06)).toFixed(3)})`;
+    // Left guy wire + turnbuckle tick
+    inkCatenaryWire(ctx, -hw, gy, -reach, 6, 10 + g * 7, rng, wireCol, 0.7);
+    // Right guy wire
+    inkCatenaryWire(ctx, hw, gy, reach, 6, 10 + g * 7, rng, wireCol, 0.7);
+    // Ground tension anchor block
+    ctx.fillStyle = inkFill;
+    ctx.strokeStyle = inkMid;
+    ctx.lineWidth = 0.85;
+    ctx.fillRect(-reach - 4, 1, 8, 5);
+    ctx.strokeRect(-reach - 4, 1, 8, 5);
+    ctx.fillRect(reach - 4, 1, 8, 5);
+    ctx.strokeRect(reach - 4, 1, 8, 5);
+  }
+
+  // 2. Concrete foundation piers & small ground equipment relay hut
+  const baseHw = halfWidthAt(0);
+  ctx.fillStyle = inkFill;
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 1.05;
+  for (const side of [-1, 1]) {
+    const px = side * baseHw - 6;
+    ctx.beginPath();
+    ctx.moveTo(px - 2, 4);
+    ctx.lineTo(px + 1, -11);
+    ctx.lineTo(px + 11, -11);
+    ctx.lineTo(px + 14, 4);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Cross-hatching on pier shadow side
+    ctx.strokeStyle = inkBack;
+    ctx.lineWidth = 0.65;
+    for (let hLine = -8; hLine <= 2; hLine += 3) {
+      ctx.beginPath();
+      ctx.moveTo(px + 5, hLine);
+      ctx.lineTo(px + 11, hLine + 2);
+      ctx.stroke();
+    }
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.05;
+  }
+
+  // Ground equipment relay box beside base
+  const hutW = Math.max(18, tw * 0.44);
+  const hutH = Math.max(13, tw * 0.28);
+  const hutX = baseHw * 0.22;
+  ctx.fillStyle = inkFill;
+  ctx.fillRect(hutX, -hutH, hutW, hutH + 3);
+  ctx.strokeStyle = inkMid;
+  ctx.lineWidth = 0.9;
+  inkStrokeLine(ctx, hutX, -hutH, hutX + hutW, -hutH, rng, { jitter: 0.4, overshoot: 1.5 });
+  inkStrokeLine(ctx, hutX, -hutH, hutX, 3, rng, { jitter: 0.35, overshoot: 1.0 });
+  inkStrokeLine(ctx, hutX + hutW, -hutH, hutX + hutW, 3, rng, { jitter: 0.35, overshoot: 1.0 });
+  // Small louvered vent hatch lines on relay hut
+  ctx.strokeStyle = inkBack;
+  ctx.lineWidth = 0.65;
+  for (let v = 0; v < 4; v++) {
+    const vy = -hutH + 4 + v * 2.4;
+    ctx.beginPath();
+    ctx.moveTo(hutX + 4, vy);
+    ctx.lineTo(hutX + hutW * 0.48, vy);
+    ctx.stroke();
+  }
+
+  // 3. Rear truss legs & receding back-face X-bracing (creates genuine 3D steel lattice depth)
+  const bays = Math.max(9, Math.min(14, Math.round(th / 24)));
+  ctx.strokeStyle = inkBack;
+  ctx.lineWidth = 0.75;
+  for (let b = 0; b < bays; b++) {
+    const u0 = b / bays;
+    const u1 = (b + 1) / bays;
+    const y0 = -th * u0 + depthY;
+    const y1 = -th * u1 + depthY;
+    const hw0 = halfWidthAt(u0) * 0.86;
+    const hw1 = halfWidthAt(u1) * 0.86;
+    const ox = depthX * (1 - u0 * 0.45);
+    const ox1 = depthX * (1 - u1 * 0.45);
+    // Back legs
+    inkStrokeLine(ctx, -hw0 + ox, y0, -hw1 + ox1, y1, rng, { jitter: 0.4, overshoot: 0.5, segments: 2 });
+    inkStrokeLine(ctx, hw0 + ox, y0, hw1 + ox1, y1, rng, { jitter: 0.4, overshoot: 0.5, segments: 2 });
+    // Back diagonal bracing
+    inkStrokeLine(ctx, -hw0 + ox, y0, hw1 + ox1, y1, rng, { jitter: 0.35, overshoot: 0.4, segments: 2 });
+    inkStrokeLine(ctx, hw0 + ox, y0, -hw1 + ox1, y1, rng, { jitter: 0.35, overshoot: 0.4, segments: 2 });
+  }
+
+  // 4. Inner vertical coaxial waveguide trunk & service climbing ladder
+  ctx.strokeStyle = inkMid;
+  ctx.lineWidth = 0.9;
+  const spineX = -tw * 0.04;
+  inkStrokeLine(ctx, spineX, -4, spineX, -th * 0.96, rng, { jitter: 0.3, overshoot: 0.6, segments: 6 });
+  inkStrokeLine(ctx, spineX + 3.2, -4, spineX + 3.2, -th * 0.96, rng, { jitter: 0.3, overshoot: 0.6, segments: 6 });
+  ctx.strokeStyle = inkBack;
+  ctx.lineWidth = 0.65;
+  for (let ry = -10; ry > -th * 0.94; ry -= 7.5) {
+    ctx.beginPath();
+    ctx.moveTo(spineX, ry);
+    ctx.lineTo(spineX + 3.2, ry);
+    ctx.stroke();
+  }
+
+  // 5. Primary foreground steel truss legs (heavy double-pass architectural ink) & X/K bracing
+  for (let b = 0; b < bays; b++) {
+    const u0 = b / bays;
+    const u1 = (b + 1) / bays;
+    const y0 = -th * u0;
+    const y1 = -th * u1;
+    const hw0 = halfWidthAt(u0);
+    const hw1 = halfWidthAt(u1);
+
+    // Structural main corner chords (heavier nib near base, tapering upward)
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.65 - u0 * 0.55;
+    inkStrokeLine(ctx, -hw0, y0, -hw1, y1, rng, { jitter: 0.55, overshoot: 1.1, doublePass: true, segments: 3 });
+    inkStrokeLine(ctx, hw0, y0, hw1, y1, rng, { jitter: 0.55, overshoot: 1.1, doublePass: true, segments: 3 });
+
+    // Horizontal bay tie-beam
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.05 - u0 * 0.25;
+    inkStrokeLine(ctx, -hw1, y1, hw1, y1, rng, { jitter: 0.45, overshoot: 1.6, segments: 3 });
+
+    // X-bracing diagonals (with K-brace center tie on wider bottom bays)
+    ctx.strokeStyle = inkMid;
+    ctx.lineWidth = 0.92 - u0 * 0.2;
+    inkStrokeLine(ctx, -hw0, y0, hw1, y1, rng, { jitter: 0.45, overshoot: 0.8, segments: 2 });
+    inkStrokeLine(ctx, hw0, y0, -hw1, y1, rng, { jitter: 0.45, overshoot: 0.8, segments: 2 });
+
+    // Gusset plate dots at structural joints
+    ctx.fillStyle = inkBright;
+    ctx.fillRect(-hw1 - 1.1, y1 - 1.1, 2.2, 2.2);
+    ctx.fillRect(hw1 - 1.1, y1 - 1.1, 2.2, 2.2);
+
+    if (b < 3) {
+      // Mid-bay vertical stiffener on wide lower bays
+      const midY = (y0 + y1) * 0.5;
+      ctx.strokeStyle = inkBack;
+      ctx.lineWidth = 0.7;
+      inkStrokeLine(ctx, 0, y0, 0, y1, rng, { jitter: 0.3, overshoot: 0.4, segments: 2 });
+      inkStrokeLine(ctx, -(hw0 + hw1) * 0.5, midY, (hw0 + hw1) * 0.5, midY, rng, { jitter: 0.3, overshoot: 0.5, segments: 2 });
+    }
+  }
+
+  // 6. Cantilevered Steel Maintenance Catwalk Platforms with Safety Railings
+  const platforms = [
+    { u: 0.56, overhang: 14, railH: 7.5 },
+    { u: 0.84, overhang: 11, railH: 6.5 },
+  ];
+  for (const plat of platforms) {
+    const py = -th * plat.u;
+    const hw = halfWidthAt(plat.u) + plat.overhang;
+    // Deck slab silhouette + diagonal under-struts
+    ctx.fillStyle = inkFill;
+    ctx.fillRect(-hw, py - 2.4, hw * 2, 3.2);
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.25;
+    inkStrokeLine(ctx, -hw, py, hw, py, rng, { jitter: 0.35, overshoot: 2.0, doublePass: true });
+    // Angled knee braces supporting cantilever deck
+    ctx.strokeStyle = inkMid;
+    ctx.lineWidth = 0.85;
+    const innerHw = halfWidthAt(Math.max(0, plat.u - 0.06));
+    inkStrokeLine(ctx, -hw + 2, py + 1, -innerHw, py + 13, rng, { jitter: 0.3, overshoot: 0.5, segments: 2 });
+    inkStrokeLine(ctx, hw - 2, py + 1, innerHw, py + 13, rng, { jitter: 0.3, overshoot: 0.5, segments: 2 });
+    // Handrail top & mid bars + vertical stanchions
+    ctx.strokeStyle = inkMid;
+    ctx.lineWidth = 0.8;
+    inkStrokeLine(ctx, -hw, py - plat.railH, hw, py - plat.railH, rng, { jitter: 0.3, overshoot: 1.0 });
+    ctx.strokeStyle = inkBack;
+    inkStrokeLine(ctx, -hw, py - plat.railH * 0.5, hw, py - plat.railH * 0.5, rng, { jitter: 0.25, overshoot: 0.5 });
+    const posts = Math.max(5, Math.round((hw * 2) / 9));
+    for (let p = 0; p <= posts; p++) {
+      const px = -hw + (p / posts) * hw * 2;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py - plat.railH);
       ctx.stroke();
     }
   }
 
+  // 7. Parabolic Microwave Dish & Cylindrical Relay Drum Antennas
+  const drawParabolicDish = (cx, cy, dir, radius) => {
+    ctx.save();
+    ctx.translate(cx, cy);
+    // Mounting strut back to tower chord
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.05;
+    inkStrokeLine(ctx, -dir * (radius * 0.9), 0, 0, 0, rng, { jitter: 0.3, overshoot: 0.5, segments: 2 });
+    // Shrouded parabolic drum body (inked fill + rim + cross-hatched interior)
+    ctx.fillStyle = inkFill;
+    ctx.strokeStyle = inkBright;
+    ctx.lineWidth = 1.1;
+    ctx.beginPath();
+    ctx.ellipse(dir * radius * 0.22, 0, radius * 0.36, radius, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    // Rear backing cone
+    ctx.beginPath();
+    ctx.moveTo(dir * radius * 0.1, -radius * 0.82);
+    ctx.lineTo(-dir * radius * 0.55, -radius * 0.35);
+    ctx.lineTo(-dir * radius * 0.55, radius * 0.35);
+    ctx.lineTo(dir * radius * 0.1, radius * 0.82);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+    // Feed horn tripod & central receiver needle
+    ctx.strokeStyle = warmAccent;
+    ctx.lineWidth = 0.85;
+    const tipX = dir * radius * 0.95;
+    ctx.beginPath();
+    ctx.moveTo(dir * radius * 0.22, -radius * 0.72);
+    ctx.lineTo(tipX, 0);
+    ctx.lineTo(dir * radius * 0.22, radius * 0.72);
+    ctx.moveTo(dir * radius * 0.1, 0);
+    ctx.lineTo(tipX + dir * 2, 0);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  const dishY1 = -th * 0.67;
+  drawParabolicDish(halfWidthAt(0.67) + 8, dishY1, 1, Math.max(7.5, tw * 0.22));
+  const dishY2 = -th * 0.76;
+  drawParabolicDish(-(halfWidthAt(0.76) + 7), dishY2, -1, Math.max(6.2, tw * 0.17));
+
+  // Cylindrical microwave drum on upper deck
+  const drumY = -th * 0.89;
+  const drumX = halfWidthAt(0.89) + 5;
+  ctx.fillStyle = inkFill;
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 0.95;
+  ctx.fillRect(drumX, drumY - 5, 9, 10);
+  ctx.strokeRect(drumX, drumY - 5, 9, 10);
+  inkStrokeLine(ctx, drumX - 5, drumY, drumX, drumY, rng, { jitter: 0.2, overshoot: 0.4, segments: 2 });
+
+  // 8. Upper Cross-Arm Dipole / Yagi Antenna Array & Stepped Lightning Finial Spire
+  const topY = -th;
+  const mastH = Math.max(30, th * 0.16);
+  const crossY1 = topY - mastH * 0.26;
+  const crossY2 = topY - mastH * 0.56;
+
+  // Lower dipole cross-arm with vertical elements
+  const arm1 = Math.max(16, tw * 0.48);
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 1.05;
+  inkStrokeLine(ctx, -arm1, crossY1, arm1, crossY1, rng, { jitter: 0.35, overshoot: 1.5 });
+  ctx.lineWidth = 0.85;
+  for (const f of [-0.92, -0.62, 0.62, 0.92]) {
+    const ex = arm1 * f;
+    inkStrokeLine(ctx, ex, crossY1 - 6.5, ex, crossY1 + 6.5, rng, { jitter: 0.25, overshoot: 0.8, segments: 2 });
+  }
+
+  // Upper stacked Yagi cross-arm
+  const arm2 = arm1 * 0.66;
+  ctx.strokeStyle = inkMid;
+  ctx.lineWidth = 0.95;
+  inkStrokeLine(ctx, -arm2, crossY2, arm2, crossY2, rng, { jitter: 0.3, overshoot: 1.2 });
+  for (const f of [-0.85, -0.48, 0.48, 0.85]) {
+    const ex = arm2 * f;
+    inkStrokeLine(ctx, ex, crossY2 - 4.5, ex, crossY2 + 4.5, rng, { jitter: 0.2, overshoot: 0.6, segments: 2 });
+  }
+
+  // Stepped broadcast spire & lightning arrestor rod
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 1.8;
+  inkStrokeLine(ctx, 0, topY + 2, 0, topY - mastH * 0.45, rng, { jitter: 0.25, overshoot: 0.5, segments: 3 });
+  ctx.lineWidth = 1.15;
+  inkStrokeLine(ctx, 0, topY - mastH * 0.45, 0, topY - mastH, rng, { jitter: 0.2, overshoot: 0.5, segments: 3 });
+
+  // Aviation obstruction beacon housing at tip
+  ctx.fillStyle = `rgba(232, 62, 62, ${(alpha * 0.95).toFixed(3)})`;
+  ctx.beginPath();
+  ctx.arc(0, topY - mastH, 2.2, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  return mastH;
+}
+
+/**
+ * Draws a hand-inked brutalist concrete relay lookout / coastal signal bunker
+ * with cross-hatched ink shadows, cantilevered observation slit, roof whip masts,
+ * and a tilted receiver dish.
+ */
+function drawInkedRelayBunker(ctx, tx, baseY, th, tw, alpha, leanDeg, rng) {
+  ctx.save();
+  ctx.translate(tx, baseY);
+  ctx.rotate((leanDeg * Math.PI) / 180);
+
+  const inkBright = `rgba(210, 206, 194, ${(alpha * 0.88).toFixed(3)})`;
+  const inkMid = `rgba(164, 172, 186, ${(alpha * 0.62).toFixed(3)})`;
+  const inkBack = `rgba(122, 134, 152, ${(alpha * 0.36).toFixed(3)})`;
+  const inkFill = `rgba(14, 17, 24, ${(Math.min(0.92, alpha * 1.55)).toFixed(3)})`;
+  const bw = Math.max(30, tw * 1.15);
+  const bh = Math.min(180, th * 0.72);
+
+  // Main concrete tower core + cantilevered upper observation gallery
+  ctx.fillStyle = inkFill;
+  ctx.beginPath();
+  ctx.moveTo(-bw * 0.42, 4);
+  ctx.lineTo(-bw * 0.36, -bh * 0.72);
+  ctx.lineTo(-bw * 0.56, -bh * 0.76);
+  ctx.lineTo(-bw * 0.56, -bh);
+  ctx.lineTo(bw * 0.56, -bh);
+  ctx.lineTo(bw * 0.56, -bh * 0.76);
+  ctx.lineTo(bw * 0.36, -bh * 0.72);
+  ctx.lineTo(bw * 0.44, 4);
+  ctx.closePath();
+  ctx.fill();
+
+  // Hand-inked structural contour & concrete seam lines
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 1.15;
+  inkStrokeLine(ctx, -bw * 0.42, 4, -bw * 0.36, -bh * 0.72, rng, { jitter: 0.5, overshoot: 1.2, doublePass: true });
+  inkStrokeLine(ctx, bw * 0.44, 4, bw * 0.36, -bh * 0.72, rng, { jitter: 0.5, overshoot: 1.2, doublePass: true });
+  inkStrokeLine(ctx, -bw * 0.56, -bh, bw * 0.56, -bh, rng, { jitter: 0.45, overshoot: 2.0, doublePass: true });
+  inkStrokeLine(ctx, -bw * 0.56, -bh, -bw * 0.56, -bh * 0.76, rng, { jitter: 0.4, overshoot: 1.0 });
+  inkStrokeLine(ctx, bw * 0.56, -bh, bw * 0.56, -bh * 0.76, rng, { jitter: 0.4, overshoot: 1.0 });
+  inkStrokeLine(ctx, -bw * 0.56, -bh * 0.76, bw * 0.56, -bh * 0.76, rng, { jitter: 0.4, overshoot: 1.4 });
+
+  // Recessed observation window slit
+  ctx.fillStyle = `rgba(218, 174, 114, ${(alpha * 0.22).toFixed(3)})`;
+  ctx.fillRect(-bw * 0.42, -bh * 0.91, bw * 0.84, Math.max(4, bh * 0.08));
+  ctx.strokeStyle = inkMid;
+  ctx.lineWidth = 0.85;
+  ctx.strokeRect(-bw * 0.42, -bh * 0.91, bw * 0.84, Math.max(4, bh * 0.08));
+  // Window mullions
+  for (const mx of [-0.14, 0.14]) {
+    ctx.beginPath();
+    ctx.moveTo(bw * mx, -bh * 0.91);
+    ctx.lineTo(bw * mx, -bh * 0.91 + Math.max(4, bh * 0.08));
+    ctx.stroke();
+  }
+
+  // Diagonal pen cross-hatching on right concrete shadow face
+  ctx.strokeStyle = inkBack;
+  ctx.lineWidth = 0.65;
+  for (let y = -bh * 0.7; y < 0; y += 6.5) {
+    ctx.beginPath();
+    ctx.moveTo(bw * 0.06, y);
+    ctx.lineTo(bw * 0.36, y + 7);
+    ctx.stroke();
+  }
+
+  // Concrete horizontal form-tie seams
+  ctx.strokeStyle = inkBack;
+  for (let s = 1; s <= 4; s++) {
+    const sy = -bh * 0.72 * (s / 5);
+    inkStrokeLine(ctx, -bw * 0.36, sy, bw * 0.36, sy, rng, { jitter: 0.3, overshoot: 0.4, segments: 2 });
+  }
+
+  // Roof whip antennas & small receiver mast
+  const spireH = 26;
+  ctx.strokeStyle = inkBright;
+  ctx.lineWidth = 1.05;
+  inkStrokeLine(ctx, -bw * 0.22, -bh, -bw * 0.22, -bh - spireH, rng, { jitter: 0.25, overshoot: 0.5, segments: 2 });
+  inkStrokeLine(ctx, -bw * 0.36, -bh - spireH * 0.45, -bw * 0.08, -bh - spireH * 0.45, rng, { jitter: 0.2, overshoot: 0.8, segments: 2 });
+  ctx.strokeStyle = inkMid;
+  ctx.lineWidth = 0.8;
+  inkStrokeLine(ctx, bw * 0.24, -bh, bw * 0.24, -bh - spireH * 0.62, rng, { jitter: 0.2, overshoot: 0.4, segments: 2 });
+
+  ctx.restore();
+  return bh + spireH;
+}
+
+/**
+ * Draws a weathered hand-inked timber/concrete utility pole with cross-arm,
+ * ceramic pin insulators, and a side-mounted cylindrical transformer drum.
+ */
+function drawInkedUtilityPole(ctx, x, baseY, poleH, alpha, rng) {
+  const ink = `rgba(182, 184, 190, ${(alpha * 0.66).toFixed(3)})`;
+  const inkFill = `rgba(12, 14, 20, ${(Math.min(0.85, alpha * 1.2)).toFixed(3)})`;
+  ctx.save();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.35;
+  inkStrokeLine(ctx, x, baseY + 6, x + 0.8, baseY - poleH, rng, { jitter: 0.35, overshoot: 0.6, segments: 3 });
+
+  // Double cross-arms with diagonal knee braces
+  const armY = baseY - poleH + 9;
+  const armW = Math.max(12, poleH * 0.16);
+  ctx.lineWidth = 1.1;
+  inkStrokeLine(ctx, x - armW, armY, x + armW, armY, rng, { jitter: 0.25, overshoot: 1.0, segments: 2 });
+  ctx.lineWidth = 0.7;
+  inkStrokeLine(ctx, x - armW * 0.55, armY, x, armY + 7, rng, { jitter: 0.2, overshoot: 0.4, segments: 2 });
+  inkStrokeLine(ctx, x + armW * 0.55, armY, x, armY + 7, rng, { jitter: 0.2, overshoot: 0.4, segments: 2 });
+
+  // Ceramic pin insulators
+  ctx.fillStyle = ink;
+  for (const f of [-0.85, -0.45, 0.45, 0.85]) {
+    ctx.fillRect(x + armW * f - 1, armY - 3, 2, 3);
+  }
+
+  // Pole-mounted cylindrical transformer drum
+  ctx.fillStyle = inkFill;
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 0.85;
+  ctx.fillRect(x + 2, armY + 9, 6.5, 11);
+  ctx.strokeRect(x + 2, armY + 9, 6.5, 11);
+  ctx.restore();
+  return { xLeft: x - armW * 0.85, xRight: x + armW * 0.85, y: armY - 1 };
+}
+
+function drawRuinedSkyline(ctx, w, h, layout) {
+  const baseY = h * 0.96;
+  const beaconNodes = [];
+  const rng = createSeededRng(layout.width + 811);
+  const intensity = layout.intensity;
+
+  ctx.save();
+
+  // 1. Far misty mountain ridge (light atmospheric ink wash)
+  drawInkedMountainRidge(ctx, w, h, baseY - h * 0.05, Math.min(130, h * 0.14), 1.3, rng, {
+    fillTop: `rgba(24, 28, 38, ${(0.34 * intensity).toFixed(3)})`,
+    fillMid: `rgba(14, 17, 25, ${(0.48 * intensity).toFixed(3)})`,
+    fillBottom: 'rgba(7, 8, 12, 0.76)',
+    hatchStroke: `rgba(176, 184, 198, ${(0.08 * intensity).toFixed(3)})`,
+    hatchStep: 15,
+    rimStroke: `rgba(196, 200, 210, ${(0.18 * intensity).toFixed(3)})`,
+    rimWidth: 0.85,
+    mistColor: `rgba(154, 166, 188, ${(0.055 * intensity).toFixed(3)})`,
+  });
+
+  // 2. Midground cross-hatched ridge where the broadcast towers stand
+  drawInkedMountainRidge(ctx, w, h, baseY, Math.min(96, h * 0.10), 4.1, rng, {
+    fillTop: `rgba(16, 19, 27, ${(0.64 * intensity).toFixed(3)})`,
+    fillMid: `rgba(10, 12, 18, ${(0.82 * intensity).toFixed(3)})`,
+    fillBottom: 'rgba(6, 7, 11, 0.94)',
+    hatchStroke: `rgba(194, 190, 180, ${(0.13 * intensity).toFixed(3)})`,
+    hatchStep: 11,
+    rimStroke: `rgba(216, 210, 198, ${(0.28 * intensity).toFixed(3)})`,
+    rimWidth: 1.05,
+    mistColor: `rgba(138, 152, 174, ${(0.045 * intensity).toFixed(3)})`,
+  });
+
+  // 3. Weathered utility poles & multi-strand drooping catenary powerlines across the horizon
+  const poleCount = w < 640 ? 3 : 5;
+  const poleTops = [];
+  for (let p = 0; p < poleCount; p++) {
+    const px = w * (0.06 + (p / (poleCount - 1)) * 0.88 + (rng() - 0.5) * 0.04);
+    const poleH = Math.min(110, Math.max(54, h * (0.085 + rng() * 0.035)));
+    const top = drawInkedUtilityPole(ctx, px, baseY - 6, poleH, 0.36 * intensity, rng);
+    poleTops.push(top);
+  }
+  const lineColA = `rgba(196, 190, 178, ${(0.18 * intensity).toFixed(3)})`;
+  const lineColB = `rgba(170, 176, 188, ${(0.12 * intensity).toFixed(3)})`;
+  for (let p = 0; p < poleTops.length - 1; p++) {
+    const a = poleTops[p];
+    const b = poleTops[p + 1];
+    const dist = Math.abs(b.xLeft - a.xRight);
+    const sag = Math.min(48, Math.max(16, dist * 0.11));
+    inkCatenaryWire(ctx, a.xLeft, a.y, b.xLeft, b.y, sag, rng, lineColA, 0.8);
+    inkCatenaryWire(ctx, a.xRight, a.y + 1, b.xRight, b.y + 1, sag * 1.12, rng, lineColB, 0.65);
+  }
+
+  // 4. Hand-drawn hero lattice radio broadcast towers & concrete signal bunkers
+  const towerFeederAnchors = [];
   for (const t of layout.towers) {
     const tx = t.x * w;
-    const th = Math.min(340, t.heightRatio * h);
-    const tw = t.widthPx;
-    ctx.save();
-    ctx.translate(tx, baseY);
-    ctx.rotate((t.leanDeg * Math.PI) / 180);
+    const th = Math.min(390, Math.max(170, t.heightRatio * h * 1.15));
+    const tw = Math.max(38, t.widthPx * 1.35);
+    const drawAlpha = Math.min(0.86, t.alpha * 1.45 + 0.14);
 
+    let tipOffsetY = th;
     if (t.style === 'lattice-pylon') {
-      ctx.strokeStyle = `rgba(164, 176, 196, ${t.alpha * 0.95})`;
-      ctx.lineWidth = 1.2;
-      ctx.beginPath();
-      ctx.moveTo(-tw * 0.55, 0);
-      ctx.lineTo(-tw * 0.12, -th);
-      ctx.moveTo(tw * 0.55, 0);
-      ctx.lineTo(tw * 0.12, -th);
-      const rungs = 6;
-      for (let r = 1; r < rungs; r++) {
-        const u = r / rungs;
-        const y0 = -th * u;
-        const y1 = -th * ((r - 1) / rungs);
-        const hw0 = tw * (0.55 - 0.43 * u);
-        const hw1 = tw * (0.55 - 0.43 * ((r - 1) / rungs));
-        ctx.moveTo(-hw0, y0);
-        ctx.lineTo(hw0, y0);
-        ctx.moveTo(-hw1, y1);
-        ctx.lineTo(hw0, y0);
-        ctx.moveTo(hw1, y1);
-        ctx.lineTo(-hw0, y0);
-      }
-      ctx.moveTo(-tw * 0.75, -th * 0.86);
-      ctx.lineTo(tw * 0.75, -th * 0.86);
-      ctx.moveTo(0, -th);
-      ctx.lineTo(0, -th - 22);
-      ctx.stroke();
+      const mastH = drawInkedRadioTower(ctx, tx, baseY, th, tw, drawAlpha, t.leanDeg * 0.55, rng);
+      tipOffsetY = th + mastH;
+      towerFeederAnchors.push({ x: tx, y: baseY - th * 0.56 });
     } else {
-      ctx.fillStyle = `rgba(22, 26, 36, ${t.alpha * 1.45})`;
-      ctx.beginPath();
-      ctx.moveTo(-tw * 0.7, 0);
-      ctx.lineTo(-tw * 0.7, -th * 0.92);
-      ctx.lineTo(-tw * 0.18, -th);
-      ctx.lineTo(tw * 0.22, -th * 0.78);
-      ctx.lineTo(tw * 0.7, -th * 0.84);
-      ctx.lineTo(tw * 0.7, 0);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = `rgba(218, 174, 114, ${t.alpha * 0.52})`;
-      ctx.lineWidth = 1;
-      ctx.stroke();
+      tipOffsetY = drawInkedRelayBunker(ctx, tx, baseY, th, tw, drawAlpha, t.leanDeg * 0.35, rng);
+      towerFeederAnchors.push({ x: tx, y: baseY - th * 0.48 });
     }
 
     if (t.hasBeacon) {
-      const rad = (t.leanDeg * Math.PI) / 180;
-      const tipY = -(th + (t.style === 'lattice-pylon' ? 22 : 2));
+      const rad = ((t.leanDeg * (t.style === 'lattice-pylon' ? 0.55 : 0.35)) * Math.PI) / 180;
+      const tipY = -tipOffsetY;
       const bx = tx - Math.sin(rad) * tipY;
       const by = baseY + Math.cos(rad) * tipY;
       beaconNodes.push({ x: bx, y: by, phase: t.beaconPhase });
     }
-    ctx.restore();
   }
+
+  // High-span transmission feeder cables sagging gently between distant towers
+  if (towerFeederAnchors.length >= 2) {
+    const spanCol = `rgba(202, 194, 180, ${(0.14 * intensity).toFixed(3)})`;
+    for (let i = 0; i < towerFeederAnchors.length - 1; i++) {
+      const a = towerFeederAnchors[i];
+      const b = towerFeederAnchors[i + 1];
+      inkCatenaryWire(ctx, a.x, a.y, b.x, b.y, 34 + (i % 2) * 18, rng, spanCol, 0.72);
+    }
+  }
+
   ctx.restore();
   return beaconNodes;
-}
-
-function drawStylizedBoxes(ctx, w, h, layout) {
-  const toneMap = {
-    crimson: { stroke: 'rgba(214, 66, 68, 0.44)', fill: 'rgba(176, 36, 40, 0.09)', accent: '#d64244' },
-    ochre: { stroke: 'rgba(212, 162, 78, 0.40)', fill: 'rgba(182, 130, 52, 0.08)', accent: '#d4a24e' },
-    cyan: { stroke: 'rgba(122, 178, 214, 0.34)', fill: 'rgba(62, 138, 188, 0.07)', accent: '#7ab2d6' },
-  };
-
-  for (const box of layout.boxes) {
-    const bx = box.x * w;
-    const by = box.y * h;
-    const bw = Math.max(52, box.w * w);
-    const bh = Math.max(20, box.h * h);
-    const tone = toneMap[box.accentTone] || toneMap.ochre;
-    const rng = createSeededRng(box.seed || 77);
-
-    ctx.save();
-    ctx.translate(bx + bw * 0.5, by + bh * 0.5);
-    ctx.rotate((box.rotDeg * Math.PI) / 180);
-    ctx.globalAlpha = box.opacity;
-
-    if (box.hasOffsetShadow) {
-      ctx.fillStyle = 'rgba(0, 0, 0, 0.46)';
-      ctx.fillRect(-bw * 0.5 + 7, -bh * 0.5 + 8, bw, bh);
-    }
-
-    if (box.kind === 'monolith-slab') {
-      const slabGrad = ctx.createLinearGradient(-bw * 0.5, -bh * 0.5, bw * 0.5, bh * 0.5);
-      slabGrad.addColorStop(0, 'rgba(24, 27, 36, 0.86)');
-      slabGrad.addColorStop(1, 'rgba(10, 12, 17, 0.92)');
-      ctx.fillStyle = slabGrad;
-      ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.strokeStyle = tone.stroke;
-      ctx.lineWidth = 0.9;
-      ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.fillStyle = 'rgba(232, 222, 200, 0.14)';
-      ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, 1.2);
-    } else if (box.kind === 'wireframe') {
-      // Archival contact-sheet / darkroom drafting frame with ruler ticks & accession code
-      ctx.strokeStyle = 'rgba(218, 62, 62, 0.24)';
-      ctx.lineWidth = 0.85;
-      ctx.strokeRect(-bw * 0.5 - 1.2, -bh * 0.5, bw, bh);
-      ctx.strokeStyle = tone.stroke;
-      ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-
-      if (bw > 90 && bh > 56) {
-        ctx.strokeStyle = 'rgba(220, 212, 194, 0.14)';
-        ctx.strokeRect(-bw * 0.5 + 7, -bh * 0.5 + 7, bw - 14, bh - 14);
-        // Fine millimeter scale ticks along top rail
-        ctx.beginPath();
-        for (let tx = -bw * 0.5 + 14; tx < bw * 0.5 - 14; tx += 12) {
-          const tickH = Math.round(tx) % 36 === 0 ? 5 : 2.5;
-          ctx.moveTo(tx, -bh * 0.5);
-          ctx.lineTo(tx, -bh * 0.5 + tickH);
-        }
-        ctx.stroke();
-        if (box.code) {
-          ctx.font = '600 7.5px "Courier New", monospace';
-          ctx.fillStyle = 'rgba(228, 218, 198, 0.42)';
-          ctx.fillText(box.code, -bw * 0.5 + 10, bh * 0.5 - 10);
-        }
-      }
-    } else if (box.kind === 'hatched') {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.clip();
-      ctx.fillStyle = tone.fill;
-      ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.strokeStyle = tone.stroke;
-      ctx.lineWidth = 0.75;
-      const diag = bw + bh;
-      ctx.beginPath();
-      for (let d = -diag; d < diag; d += 11) {
-        ctx.moveTo(-bw * 0.5 + d, -bh * 0.5);
-        ctx.lineTo(-bw * 0.5 + d - bh, bh * 0.5);
-      }
-      ctx.stroke();
-      ctx.restore();
-      ctx.strokeStyle = tone.stroke;
-      ctx.lineWidth = 0.85;
-      ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    } else if (box.kind === 'hazard-strip') {
-      ctx.save();
-      ctx.beginPath();
-      ctx.rect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.clip();
-      ctx.fillStyle = 'rgba(18, 17, 15, 0.88)';
-      ctx.fillRect(-bw * 0.5, -bh * 0.5, bw, bh);
-      ctx.fillStyle = box.accentTone === 'crimson' ? 'rgba(186, 46, 48, 0.56)' : 'rgba(196, 144, 58, 0.50)';
-      const step = 18;
-      for (let x = -bw * 0.5 - bh; x < bw * 0.5 + bh; x += step) {
-        ctx.beginPath();
-        ctx.moveTo(x, bh * 0.5);
-        ctx.lineTo(x + bh * 0.65, -bh * 0.5);
-        ctx.lineTo(x + bh * 0.65 + 7, -bh * 0.5);
-        ctx.lineTo(x + 7, bh * 0.5);
-        ctx.closePath();
-        ctx.fill();
-      }
-      // Weathered paint chipping & soot grime over hazard tape
-      ctx.fillStyle = 'rgba(14, 14, 16, 0.55)';
-      for (let g = 0; g < 18; g++) {
-        ctx.fillRect(-bw * 0.5 + rng() * bw, -bh * 0.5 + rng() * bh, 2 + rng() * 9, 1 + rng() * 3);
-      }
-      ctx.restore();
-      ctx.strokeStyle = 'rgba(222, 212, 192, 0.22)';
-      ctx.lineWidth = 0.8;
-      ctx.strokeRect(-bw * 0.5, -bh * 0.5, bw, bh);
-    }
-
-    if (box.hasCrops) {
-      ctx.strokeStyle = 'rgba(232, 222, 202, 0.36)';
-      ctx.lineWidth = 0.85;
-      const c = 7;
-      const x0 = -bw * 0.5;
-      const y0 = -bh * 0.5;
-      const x1 = bw * 0.5;
-      const y1 = bh * 0.5;
-      ctx.beginPath();
-      ctx.moveTo(x0 - 4, y0); ctx.lineTo(x0 + c, y0);
-      ctx.moveTo(x0, y0 - 4); ctx.lineTo(x0, y0 + c);
-      ctx.moveTo(x1 + 4, y1); ctx.lineTo(x1 - c, y1);
-      ctx.moveTo(x1, y1 + 4); ctx.lineTo(x1, y1 - c);
-      ctx.stroke();
-    }
-
-    ctx.restore();
-  }
 }
 
 /**
@@ -1160,7 +1603,6 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
 
     drawFalloutAtmosphere(octx, cssW, cssH, layout);
     const beacons = drawRuinedSkyline(octx, cssW, cssH, layout);
-    drawStylizedBoxes(octx, cssW, cssH, layout);
     drawTornNewsprintClippings(octx, cssW, cssH, layout, paperFiberPattern, photoPlates);
     drawRansomStrips(octx, cssW, cssH, layout, paperFiberPattern);
     applyPostProcessingPass(octx, cssW, cssH, layout, grainPattern);
@@ -1235,6 +1677,20 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
     ctx.restore();
   }
 
+  let photosPreloaded = false;
+  function ensurePhotosPreloaded() {
+    if (photosPreloaded) return;
+    photosPreloaded = true;
+    preloadArchivalPhotos();
+  }
+
+  function isHostNearViewport(hostEl, margin = 480) {
+    if (!hostEl || !hostEl.isConnected) return false;
+    const vh = window.innerHeight || 900;
+    const r = hostEl.getBoundingClientRect();
+    return r.width >= 40 && r.height >= 40 && r.bottom >= -margin && r.top <= vh + margin;
+  }
+
   function registerHost(hostEl, theme) {
     if (!hostEl || hostEl.dataset.backdropMounted === '1') return;
     hostEl.dataset.backdropMounted = '1';
@@ -1261,7 +1717,12 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
       scale: 1,
     };
     entries.push(entry);
-    bakeEntry(entry);
+
+    // Only bake immediately if already near viewport; off-screen sections bake lazily on scroll
+    if (isHostNearViewport(hostEl, 240)) {
+      ensurePhotosPreloaded();
+      bakeEntry(entry);
+    }
 
     if (resizeObserver) {
       resizeObserver.observe(hostEl);
@@ -1269,12 +1730,14 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
   }
 
   function mountAll(root = document) {
-    preloadArchivalPhotos();
     if (typeof ResizeObserver !== 'undefined' && !resizeObserver) {
       resizeObserver = new ResizeObserver((list) => {
         for (const item of list) {
           const entry = entries.find((e) => e.host === item.target);
-          if (entry) bakeEntry(entry);
+          if (entry && (entry.offscreen || isHostNearViewport(entry.host, 360))) {
+            ensurePhotosPreloaded();
+            bakeEntry(entry);
+          }
         }
       });
     }
@@ -1286,7 +1749,10 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
 
   function refreshAll() {
     for (const entry of entries) {
-      bakeEntry(entry);
+      if (entry.offscreen || isHostNearViewport(entry.host, 360)) {
+        ensurePhotosPreloaded();
+        bakeEntry(entry);
+      }
     }
   }
 
@@ -1303,9 +1769,12 @@ export function createBackdropCollageEngine({ prefersReduced = false } = {}) {
       if (!entry.host.isConnected) continue;
       const r = entry.host.getBoundingClientRect();
       if (r.width < 40 || r.height < 40) continue;
+      if (!entry.offscreen && r.bottom >= -480 && r.top <= vh + 480) {
+        ensurePhotosPreloaded();
+        bakeEntry(entry);
+      }
       if (r.bottom < -120 || r.top > vh + 120) continue;
-      if (!entry.offscreen) bakeEntry(entry);
-      if (!prefersReduced) {
+      if (!prefersReduced && entry.offscreen) {
         drawEntryFrame(entry, elapsed);
       }
     }

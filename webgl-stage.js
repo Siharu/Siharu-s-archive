@@ -36,14 +36,30 @@ const REVEAL_INDEX = {
 };
 
 function probeSoftwareWebGL(renderer) {
+  if (typeof window !== 'undefined' && window.__siharuGpuInfo) {
+    return window.__siharuGpuInfo.isSoftwareGl;
+  }
+  let isSoftwareGl = false;
+  let rendererName = '';
   try {
     const gl = renderer.getContext();
     const dbg = gl.getExtension('WEBGL_debug_renderer_info');
-    const name = dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER);
-    return /SwiftShader|llvmpipe|Software|Basic Render|Mesa OffScreen/i.test(String(name || ''));
+    rendererName = String(dbg ? gl.getParameter(dbg.UNMASKED_RENDERER_WEBGL) : gl.getParameter(gl.RENDERER) || '');
+    isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(rendererName);
   } catch {
-    return false;
+    isSoftwareGl = false;
   }
+  if (typeof window !== 'undefined') {
+    window.__siharuGpuInfo = { isSoftwareGl, rendererName };
+  }
+  return isSoftwareGl;
+}
+
+function isTouchOnlyDevice() {
+  return (
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches
+  );
 }
 
 // ── HERO FULL-BLEED ARTWORK SHADER STAGE ─────────────────────────────
@@ -52,21 +68,20 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     setPlate: () => {},
     setParams: () => {},
     renderTick: () => {},
+    resize: () => {},
     dispose: () => {},
     isActive: () => false,
   };
 
   if (!canvasEl || !imageUrls.length) return noop;
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobileTouch =
-    window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
-  if (prefersReduced || isMobileTouch) return noop;
+  if (isTouchOnlyDevice()) return noop;
 
   let renderer;
   try {
+    const preKnownSw = Boolean(window.__siharuGpuInfo?.isSoftwareGl);
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
-      antialias: true,
+      antialias: !preKnownSw,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -74,12 +89,9 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     return noop;
   }
 
-  if (probeSoftwareWebGL(renderer)) {
-    renderer.dispose();
-    return noop;
-  }
+  const isSoftwareGl = probeSoftwareWebGL(renderer);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
@@ -255,6 +267,24 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   };
   window.addEventListener('pointermove', onPointerMove, { passive: true });
 
+  let contextLost = false;
+  let lastSwRenderAt = 0;
+  const onContextLost = (e) => {
+    e.preventDefault();
+    contextLost = true;
+    canvasEl.classList.remove('is-webgl-ready');
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    if (ready) {
+      canvasEl.classList.add('is-webgl-ready');
+      ensureSize(true);
+      renderer.render(scene, camera);
+    }
+  };
+  canvasEl.addEventListener('webglcontextlost', onContextLost);
+  canvasEl.addEventListener('webglcontextrestored', onContextRestored);
+
   let lastBufW = 0;
   let lastBufH = 0;
   const ensureSize = (force = false) => {
@@ -263,7 +293,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     const w = Math.round(rect.width || (parent ? parent.clientWidth : 0));
     const h = Math.round(rect.height || (parent ? parent.clientHeight : 0));
     if (w < 2 || h < 2) return false;
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75);
     const bufW = Math.round(w * dpr);
     const bufH = Math.round(h * dpr);
     if (!force && lastBufW === bufW && lastBufH === bufH && canvasEl.width === bufW && canvasEl.height === bufH) {
@@ -277,14 +307,14 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     return true;
   };
   const resize = () => {
-    if (ensureSize(true) && ready) {
+    if (!contextLost && ensureSize(true) && ready) {
       renderer.render(scene, camera);
     }
   };
   let resizeObserver = null;
   if (typeof ResizeObserver !== 'undefined') {
     resizeObserver = new ResizeObserver(() => {
-      if (ensureSize(false) && ready) renderer.render(scene, camera);
+      if (!contextLost && ensureSize(false) && ready) renderer.render(scene, camera);
     });
     if (canvasEl.parentElement) resizeObserver.observe(canvasEl.parentElement);
     resizeObserver.observe(canvasEl);
@@ -314,7 +344,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
   }
 
   function renderTick(dt) {
-    if (!ready || document.hidden) return;
+    if (!ready || contextLost || document.hidden) return;
     const rect = canvasEl.getBoundingClientRect();
     if (rect.width < 2 || rect.height < 2) return;
     if (rect.bottom < -120 || rect.top > window.innerHeight + 120) return;
@@ -344,12 +374,21 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     uniforms.uScrollProgress.value = scrollProgress;
     uniforms.uAudioEnergy.value = audioEnergy;
 
+    if (isSoftwareGl) {
+      const now = performance.now();
+      const gap = pointerVel > 0.02 || transitioning ? 75 : 220;
+      if (lastSwRenderAt > 0 && now - lastSwRenderAt < gap) return;
+      lastSwRenderAt = now;
+    }
+
     renderer.render(scene, camera);
   }
 
   function dispose() {
     window.removeEventListener('pointermove', onPointerMove);
     window.removeEventListener('resize', resize);
+    canvasEl.removeEventListener('webglcontextlost', onContextLost);
+    canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     resizeObserver?.disconnect();
     textures.forEach((t) => t?.dispose());
     material.dispose();
@@ -363,7 +402,7 @@ export function createHeroArtworkStage(canvasEl, imageUrls = []) {
     renderTick,
     resize,
     dispose,
-    isActive: () => ready && loadedCount > 0,
+    isActive: () => ready && !contextLost && loadedCount > 0,
   };
 }
 
@@ -378,15 +417,13 @@ export function createGalleryWebGLOverlay(containerEl) {
   };
 
   if (!containerEl) return noop;
-  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const isMobileOrTouch =
-    window.innerWidth <= 820 || window.matchMedia('(hover: none), (pointer: coarse)').matches;
-  if (prefersReduced || isMobileOrTouch) return noop;
+  if (isTouchOnlyDevice()) return noop;
 
   let renderer;
   try {
+    const preKnownSw = Boolean(window.__siharuGpuInfo?.isSoftwareGl);
     renderer = new THREE.WebGLRenderer({
-      antialias: true,
+      antialias: !preKnownSw,
       alpha: true,
       powerPreference: 'high-performance',
     });
@@ -394,12 +431,9 @@ export function createGalleryWebGLOverlay(containerEl) {
     return noop;
   }
 
-  if (probeSoftwareWebGL(renderer)) {
-    renderer.dispose();
-    return noop;
-  }
+  const isSoftwareGl = probeSoftwareWebGL(renderer);
 
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.setClearColor(0x000000, 0);
   renderer.setSize(window.innerWidth, window.innerHeight);
   containerEl.innerHTML = '';
@@ -640,14 +674,35 @@ export function createGalleryWebGLOverlay(containerEl) {
     });
   }
 
+  let contextLost = false;
+  let lastSwRenderAt = 0;
+  const onContextLost = (e) => {
+    e.preventDefault();
+    contextLost = true;
+    domPlanes.forEach((p) => p.el.classList.remove('is-webgl-bridged'));
+  };
+  const onContextRestored = () => {
+    contextLost = false;
+    domPlanes.forEach((p) => {
+      if (p.mesh) p.el.classList.add('is-webgl-bridged');
+    });
+    syncDomBounds();
+  };
+  renderer.domElement.addEventListener('webglcontextlost', onContextLost);
+  renderer.domElement.addEventListener('webglcontextrestored', onContextRestored);
+
   function registerDomPlanes(elements) {
-    elements.forEach((el, idx) => {
-      if (el.dataset.webglSkip === 'true') return;
+    elements.forEach((el) => {
+      if (!el || el.dataset.webglSkip === 'true' || el.dataset.webglRegistered === '1') return;
       const img = el.querySelector('img');
       if (!img) return;
-      const src = img.getAttribute('src');
-      if (!src) return;
+      const lazySrc = img.dataset?.lazySrc;
+      const attrSrc = img.getAttribute('src');
+      const src = lazySrc || attrSrc;
+      if (!src || src.startsWith('data:image/gif')) return;
 
+      el.dataset.webglRegistered = '1';
+      const idx = domPlanes.length;
       const modeKey = el.dataset.shaderMode || 'focus';
       const modeNum = MODE_INDEX[modeKey] ?? 5;
       const revealKey = el.closest('.work-figure')?.dataset.reveal || 'curtain-up';
@@ -680,7 +735,9 @@ export function createGalleryWebGLOverlay(containerEl) {
           scene.add(mesh);
           entry.mesh = mesh;
           entry.mat = mat;
-          el.classList.add('is-webgl-bridged');
+          if (!contextLost) {
+            el.classList.add('is-webgl-bridged');
+          }
           syncDomBounds();
         },
         undefined,
@@ -730,6 +787,7 @@ export function createGalleryWebGLOverlay(containerEl) {
     camera.fov = fovForHeight(height);
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
+    renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.75));
     renderer.setSize(width, height);
     syncDomBounds();
   };
@@ -742,8 +800,9 @@ export function createGalleryWebGLOverlay(containerEl) {
   }
 
   function renderTick(dt) {
-    if (document.hidden || !domPlanes.length) return;
+    if (document.hidden || contextLost || !domPlanes.length) return;
     let anyVisible = false;
+    let anyHovered = false;
     const smooth = 1 - Math.exp(-8 * dt);
 
     for (let i = 0; i < domPlanes.length; i++) {
@@ -761,6 +820,7 @@ export function createGalleryWebGLOverlay(containerEl) {
 
       anyVisible = true;
       p.hoverCurrent += (p.hoverTarget - p.hoverCurrent) * smooth;
+      if (p.hoverTarget > 0 || p.hoverCurrent > 0.02) anyHovered = true;
       p.mesh.scale.set(p.rect.width, p.rect.height, 1);
       p.mesh.position.set(
         p.rect.left - width * 0.5 + p.rect.width * 0.5,
@@ -777,6 +837,12 @@ export function createGalleryWebGLOverlay(containerEl) {
     }
 
     if (anyVisible) {
+      if (isSoftwareGl) {
+        const now = performance.now();
+        const gap = anyHovered ? 75 : 220;
+        if (lastSwRenderAt > 0 && now - lastSwRenderAt < gap) return;
+        lastSwRenderAt = now;
+      }
       renderer.render(scene, camera);
     } else {
       renderer.clear();
@@ -785,7 +851,11 @@ export function createGalleryWebGLOverlay(containerEl) {
 
   function dispose() {
     window.removeEventListener('resize', onResize);
+    renderer.domElement.removeEventListener('webglcontextlost', onContextLost);
+    renderer.domElement.removeEventListener('webglcontextrestored', onContextRestored);
     domPlanes.forEach((p) => {
+      p.el.classList.remove('is-webgl-bridged');
+      delete p.el.dataset.webglRegistered;
       p.mat?.uniforms.uTexture.value?.dispose();
       p.mat?.dispose();
     });

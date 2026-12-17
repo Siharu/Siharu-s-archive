@@ -20,7 +20,11 @@ const FLUID_BUTTON_SELECTOR = [
   '.drawer-secondary-link',
   '.editorial-link',
   '.game-launch-btn',
+  '.game-teaser-secondary-btn',
   '.game-ctrl-btn',
+  '.game-diorama-thumb',
+  '.game-teaser-links a',
+  '.radio-teaser-seek-btn',
   '.track-row',
   '.radio-hw-switch',
   '.about-back-link',
@@ -28,12 +32,13 @@ const FLUID_BUTTON_SELECTOR = [
   '.about-action-link',
   '.filter-tab',
   '.lightbox-btn',
+  '.site-nav-link',
   '.footer-nav a',
   'button:not(.radio-knob)',
 ].join(', ');
 
 function getButtonProfile(el) {
-  if (el.matches('.brand-mark, .editorial-link, .about-back-link, .about-action-link, .drawer-secondary-link, .footer-nav a')) {
+  if (el.matches('.brand-mark, .editorial-link, .about-back-link, .about-action-link, .drawer-secondary-link, .site-nav-link, .footer-nav a, .game-teaser-links a')) {
     return {
       strength: 0.14,
       maxShift: 5.5,
@@ -169,7 +174,7 @@ function findDecodeTextNode(el) {
  * click-origin tactile ripples, and the gliding gallery filter indicator.
  */
 export function initFluidMotion({ prefersReduced = false } = {}) {
-  const coarsePointer = window.matchMedia('(hover: none), (pointer: coarse)').matches;
+  const coarsePointer = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
   const activeSprings = new Set();
   const activeDecodes = new Map();
   let fxShards = [];
@@ -186,7 +191,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
   let fxDpr = 1;
 
   function ensureFxCanvas() {
-    if (prefersReduced) return null;
     if (!fxCanvas) {
       fxCanvas = document.getElementById('fluid-fx-canvas');
       if (!fxCanvas) {
@@ -213,7 +217,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
   }
 
   function triggerCssReassembly(el, className, durationMs) {
-    if (prefersReduced) return;
     el.classList.remove('is-reassembling-hover', 'is-reassembling-click');
     void el.offsetWidth;
     el.classList.add(className);
@@ -227,7 +230,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
   }
 
   function spawnReassemblyFx(el, mode, clientX, clientY, profile) {
-    if (prefersReduced) return;
     const ctx = ensureFxCanvas();
     if (!ctx) return;
 
@@ -264,7 +266,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
   }
 
   function startGlyphReassembly(el, mode) {
-    if (prefersReduced) return;
     const node = findDecodeTextNode(el);
     if (!node || !node.nodeValue) return;
 
@@ -277,7 +278,7 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
 
     // Lock minWidth briefly so glyphs never shift surrounding flex siblings
     const rect = el.getBoundingClientRect();
-    const shouldLockWidth = !el.style.minWidth && rect.width > 0 && !el.matches('.drawer-nav-link, .track-row');
+    const shouldLockWidth = !el.style.minWidth && rect.width > 0 && !el.matches('.drawer-nav-link, .track-row, .game-teaser-links a');
     if (shouldLockWidth) {
       el.style.minWidth = `${Math.ceil(rect.width)}px`;
     }
@@ -298,7 +299,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
   }
 
   function spawnRipple(el, clientX, clientY) {
-    if (prefersReduced) return;
     const rect = el.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
 
@@ -544,7 +544,6 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
     };
 
     const syncScale = (impulse = 0) => {
-      if (prefersReduced) return;
       ctrl.targetScale = computePressScale({
         pressed: ctrl.pressed,
         hovered: ctrl.hovered,
@@ -558,7 +557,7 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
     };
 
     el.addEventListener('pointerenter', (e) => {
-      if (coarsePointer) return;
+      if (e.pointerType === 'touch' || (coarsePointer && !e.pointerType)) return;
       ctrl.hovered = true;
       el.classList.add('is-fluid-hover');
       const rect = el.getBoundingClientRect();
@@ -567,47 +566,41 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
       el.style.setProperty('--btn-mx', `${(mx * 100).toFixed(1)}%`);
       el.style.setProperty('--btn-my', `${(my * 100).toFixed(1)}%`);
 
-      if (!prefersReduced) {
-        ctrl.targetX = tx;
-        ctrl.targetY = ty - 2; // subtle spring lift on hover
-        ctrl.targetRx = rx;
-        ctrl.targetRy = ry;
-        syncScale(0.65); // lively kinetic wake-up pop
-        triggerCssReassembly(el, 'is-reassembling-hover', 420);
-        spawnReassemblyFx(el, 'hover', e.clientX, e.clientY, profile);
-        if (profile.decodeText) {
-          startGlyphReassembly(el, 'hover');
-        }
+      ctrl.targetX = tx;
+      ctrl.targetY = ty - 2; // subtle spring lift on hover
+      ctrl.targetRx = rx;
+      ctrl.targetRy = ry;
+      syncScale(0.65); // lively kinetic wake-up pop
+      triggerCssReassembly(el, 'is-reassembling-hover', 420);
+      spawnReassemblyFx(el, 'hover', e.clientX, e.clientY, profile);
+      if (profile.decodeText) {
+        startGlyphReassembly(el, 'hover');
       }
     });
 
     el.addEventListener('pointermove', (e) => {
-      if (coarsePointer || !ctrl.hovered) return;
+      if (e.pointerType === 'touch' || (coarsePointer && !e.pointerType) || !ctrl.hovered) return;
       const rect = el.getBoundingClientRect();
       const { tx, ty, mx, my } = computeMagneticOffset(e.clientX, e.clientY, rect, profile);
       const { rx, ry } = computeTilt3D(e.clientX, e.clientY, rect, profile.maxTilt);
       el.style.setProperty('--btn-mx', `${(mx * 100).toFixed(1)}%`);
       el.style.setProperty('--btn-my', `${(my * 100).toFixed(1)}%`);
-      if (!prefersReduced) {
-        ctrl.targetX = tx;
-        ctrl.targetY = ty - 2;
-        ctrl.targetRx = rx;
-        ctrl.targetRy = ry;
-        wake(ctrl);
-      }
+      ctrl.targetX = tx;
+      ctrl.targetY = ty - 2;
+      ctrl.targetRx = rx;
+      ctrl.targetRy = ry;
+      wake(ctrl);
     });
 
     const resetPointer = () => {
       ctrl.hovered = false;
       ctrl.pressed = false;
       el.classList.remove('is-fluid-hover', 'is-fluid-pressed');
-      if (!prefersReduced) {
-        ctrl.targetX = 0;
-        ctrl.targetY = 0;
-        ctrl.targetRx = 0;
-        ctrl.targetRy = 0;
-        syncScale();
-      }
+      ctrl.targetX = 0;
+      ctrl.targetY = 0;
+      ctrl.targetRx = 0;
+      ctrl.targetRy = 0;
+      syncScale();
     };
 
     el.addEventListener('pointerleave', resetPointer);
@@ -620,14 +613,12 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
       if (profile.ripple) {
         spawnRipple(el, e.clientX, e.clientY);
       }
-      if (!prefersReduced) {
-        ctrl.targetY = (ctrl.targetY || 0) + 3;
-        syncScale(-1.4); // tactile press compression impulse
-        triggerCssReassembly(el, 'is-reassembling-click', 440);
-        spawnReassemblyFx(el, 'click', e.clientX, e.clientY, profile);
-        if (profile.decodeText) {
-          startGlyphReassembly(el, 'click');
-        }
+      ctrl.targetY = (ctrl.targetY || 0) + 3;
+      syncScale(-1.4); // tactile press compression impulse
+      triggerCssReassembly(el, 'is-reassembling-click', 440);
+      spawnReassemblyFx(el, 'click', e.clientX, e.clientY, profile);
+      if (profile.decodeText) {
+        startGlyphReassembly(el, 'click');
       }
     });
 
@@ -635,27 +626,23 @@ export function initFluidMotion({ prefersReduced = false } = {}) {
       if (!ctrl.pressed) return;
       ctrl.pressed = false;
       el.classList.remove('is-fluid-pressed');
-      if (!prefersReduced) {
-        ctrl.targetY = ctrl.hovered ? -2 : 0;
-        syncScale(1.85); // crisp elastic spring rebound on release
-      }
+      ctrl.targetY = ctrl.hovered ? -2 : 0;
+      syncScale(1.85); // crisp elastic spring rebound on release
     });
 
     // Keyboard activation pulse & reassembly
     el.addEventListener('keydown', (e) => {
       if (e.key === 'Enter' || e.key === ' ') {
         if (profile.ripple) spawnRipple(el, 0, 0);
-        if (!prefersReduced) {
-          ctrl.pressed = true;
-          syncScale(-1.2);
-          triggerCssReassembly(el, 'is-reassembling-click', 440);
-          spawnReassemblyFx(el, 'click', 0, 0, profile);
-          if (profile.decodeText) startGlyphReassembly(el, 'click');
-          window.setTimeout(() => {
-            ctrl.pressed = false;
-            syncScale(1.6);
-          }, 120);
-        }
+        ctrl.pressed = true;
+        syncScale(-1.2);
+        triggerCssReassembly(el, 'is-reassembling-click', 440);
+        spawnReassemblyFx(el, 'click', 0, 0, profile);
+        if (profile.decodeText) startGlyphReassembly(el, 'click');
+        window.setTimeout(() => {
+          ctrl.pressed = false;
+          syncScale(1.6);
+        }, 120);
       }
     });
   }

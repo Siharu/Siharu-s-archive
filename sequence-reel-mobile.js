@@ -10,16 +10,18 @@ function clamp01(v) {
   return Math.max(0, Math.min(1, v));
 }
 
-function detectSoftwareWebGL() {
+function detectSoftwareGlFromContext(gl) {
+  if (typeof window !== 'undefined' && window.__siharuGpuInfo) {
+    return Boolean(window.__siharuGpuInfo.isSoftwareGl);
+  }
   try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
     if (!gl) return true;
     const ext = gl.getExtension('WEBGL_debug_renderer_info');
     const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
     const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu);
+    const isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu);
+    if (typeof window !== 'undefined') window.__siharuGpuInfo = { isSoftwareGl, renderer: gpu };
+    return isSoftwareGl;
   } catch {
     return true;
   }
@@ -470,7 +472,6 @@ export function createMobileSequenceReel({ canvas, sliderEl, onFrameChange }) {
   const noop = { setProgress: () => {}, setFrame: () => {}, renderTick: () => {}, resize: () => {}, destroy: () => {} };
   if (!canvas) return noop;
 
-  const isSoftwareGl = detectSoftwareWebGL();
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
@@ -483,6 +484,7 @@ export function createMobileSequenceReel({ canvas, sliderEl, onFrameChange }) {
     return noop;
   }
 
+  const isSoftwareGl = detectSoftwareGlFromContext(renderer.getContext());
   renderer.setClearColor(0x040407, 1);
   const dpr = isSoftwareGl ? 0.8 : Math.min(window.devicePixelRatio || 1, 1.5);
   renderer.setPixelRatio(dpr);

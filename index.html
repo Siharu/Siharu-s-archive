@@ -164,7 +164,7 @@
   <noscript><link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=Pixelify+Sans:wght@400;500;600;700&family=VT323&display=swap" rel="stylesheet"></noscript>
 
   <link rel="stylesheet" href="/vendor/lenis/lenis.css">
-  <link rel="stylesheet" href="/lusion.css?v=39">
+  <link rel="stylesheet" href="/lusion.css?v=45">
 
   <script type="importmap">
     {
@@ -174,6 +174,9 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="/studio-engine.js?v=75">
+  <link rel="modulepreload" href="/vendor/three/build/three.module.js">
+  <link rel="modulepreload" href="/vendor/three/build/three.core.js">
 </head>
 <body>
   <!-- Transparent DOM-to-WebGL Image Plane Overlay (Alpha Only) -->
@@ -339,8 +342,10 @@
             <img
               id="hero-fallback-img"
               class="hero-fallback-img is-visible"
-              src="/images/opt/lasttower.webp"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              data-lazy-src="/images/opt/lasttower.webp"
               alt="Last Tower — A Different Sky atmospheric indie game and SIHARU visual archive"
+              loading="lazy"
               decoding="async"
               fetchpriority="low"
               referrerpolicy="no-referrer"
@@ -348,7 +353,8 @@
             <img
               id="hero-fallback-img-b"
               class="hero-fallback-img"
-              src="/images/opt/Dawning%20sunset.webp"
+              src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+              data-lazy-src="/images/opt/Dawning%20sunset.webp"
               alt=""
               aria-hidden="true"
               loading="lazy"
@@ -466,7 +472,9 @@
             <div id="crt-sculpture-frame" class="crt-sculpture-frame is-watched">
               <img
                 class="crt-layer"
-                src="/images/opt/Retrotv.webp"
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                data-lazy-src="/images/opt/Retrotv.webp"
+                data-keyout="1"
                 alt="WNCORE rusted CRT console displaying a crimson curved grid"
                 loading="lazy"
                 decoding="async"
@@ -474,7 +482,9 @@
               >
               <img
                 class="crt-layer crt-layer-watcher"
-                src="/images/opt/Retrotvsomeonewatching.webp"
+                src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                data-lazy-src="/images/opt/Retrotvsomeonewatching.webp"
+                data-keyout="1"
                 alt="Silhouette of a watcher kneeling in front of the WNCORE CRT console"
                 loading="lazy"
                 decoding="async"
@@ -485,91 +495,49 @@
         </div>
       </section>
 
-      <!-- ACT V: FEATURED INDIE GAME TEASER (VISUAL-FIRST SHOWCASE) -->
+      <!-- ACT V: FEATURED INDIE GAME TEASER -->
       <section id="game" class="game-teaser-section" aria-labelledby="game-teaser-heading">
         <div class="wrap">
           <div id="game-home-teaser" class="game-teaser-card">
-            <img
-              class="game-teaser-bg"
-              src="/images/opt/lasttower.webp"
-              alt=""
-              aria-hidden="true"
-              loading="lazy"
-              decoding="async"
-              referrerpolicy="no-referrer"
-            >
-            <div class="game-teaser-scrim" aria-hidden="true"></div>
             <div class="game-teaser-grid">
-              <!-- Interactive 3D Three.js World Diorama + Original SIHARU Sector Strip -->
+              <!-- Coming Soon Gameplay Showcase Plate (Zero gallery artwork reuse) -->
               <div class="game-teaser-showcase">
-                <figure id="game-diorama-frame" class="game-teaser-visual diorama-3d-frame">
-                  <canvas
-                    id="game-diorama-canvas"
-                    class="diorama-3d-canvas"
-                    data-testid="game-diorama-canvas"
-                    aria-label="Interactive 3D diorama of A Different Sky — drag to orbit"
-                  ></canvas>
-                  <img
-                    id="game-teaser-fallback-img"
-                    class="diorama-fallback-img"
-                    src="/images/opt/lasttower.webp"
-                    alt="Last Tower — A Different Sky atmospheric nocturne"
-                    loading="lazy"
-                    decoding="async"
-                    referrerpolicy="no-referrer"
-                  >
-                  <div class="game-teaser-visual-scrim" aria-hidden="true"></div>
-                  <span id="game-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to orbit</span>
-                  <figcaption id="game-teaser-preview-caption" class="game-teaser-visual-caption tabular">
-                    Northern Sector · Peak 04 Relay
-                  </figcaption>
+                <figure class="game-coming-soon-plate" aria-label="A Different Sky gameplay showcase coming soon">
+                  <svg class="game-coming-soon-art" viewBox="0 0 640 360" fill="none" aria-hidden="true">
+                    <line x1="0" y1="278" x2="640" y2="278" stroke="rgba(243,241,236,0.14)" stroke-width="1" />
+                    <path d="M0 278 Q 140 242 290 264 T 640 250 L 640 360 L 0 360 Z" fill="rgba(16,18,24,0.7)" stroke="rgba(243,241,236,0.16)" stroke-width="1" />
+                    <g stroke="rgba(243,241,236,0.28)" stroke-width="1.1">
+                      <line x1="472" y1="256" x2="490" y2="86" />
+                      <line x1="516" y1="256" x2="498" y2="86" />
+                      <line x1="476" y1="224" x2="512" y2="224" />
+                      <line x1="480" y1="190" x2="508" y2="190" />
+                      <line x1="484" y1="156" x2="504" y2="156" />
+                      <line x1="487" y1="122" x2="501" y2="122" />
+                      <line x1="476" y1="224" x2="508" y2="190" stroke-opacity="0.55" />
+                      <line x1="512" y1="224" x2="480" y2="190" stroke-opacity="0.55" />
+                      <line x1="480" y1="190" x2="504" y2="156" stroke-opacity="0.55" />
+                      <line x1="508" y1="190" x2="484" y2="156" stroke-opacity="0.55" />
+                      <line x1="484" y1="156" x2="501" y2="122" stroke-opacity="0.55" />
+                      <line x1="504" y1="156" x2="487" y2="122" stroke-opacity="0.55" />
+                      <line x1="472" y1="138" x2="516" y2="138" />
+                      <line x1="494" y1="86" x2="494" y2="56" />
+                      <line x1="480" y1="68" x2="508" y2="68" stroke-opacity="0.7" />
+                      <path d="M484 156 Q 425 224 374 268" stroke-opacity="0.32" />
+                      <path d="M504 156 Q 558 220 606 254" stroke-opacity="0.32" />
+                    </g>
+                    <circle cx="494" cy="56" r="2.6" fill="#e83b3b" />
+                  </svg>
+                  <div class="game-coming-soon-overlay">
+                    <span class="game-coming-soon-code tabular">A Different Sky · Chapter 1</span>
+                    <p class="game-coming-soon-title">Gameplay Showcase — Coming Soon</p>
+                    <p class="game-coming-soon-note">
+                      In-engine captures will replace this plate as visual milestones finalize. Launch the playable build or inspect the interactive 3D relay diorama on the game page.
+                    </p>
+                  </div>
                 </figure>
-
-                <div class="game-preview-strip" role="group" aria-label="Switch 3D camera sector in A Different Sky">
-                  <button
-                    type="button"
-                    class="game-preview-thumb is-active"
-                    aria-pressed="true"
-                    data-sector="last-tower"
-                    data-caption="Northern Sector · Peak 04 Relay"
-                  >
-                    <img src="/images/opt/lasttower.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                    <span class="tabular">Last Tower</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="game-preview-thumb"
-                    aria-pressed="false"
-                    data-sector="outer-ridge"
-                    data-caption="Outer Ridge · Inverted Dusk"
-                  >
-                    <img src="/images/opt/Dawning%20sunset.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                    <span class="tabular">Outer Ridge</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="game-preview-thumb"
-                    aria-pressed="false"
-                    data-sector="flooded-shore"
-                    data-caption="Station Nine · Cold Ridge Mist"
-                  >
-                    <img src="/images/opt/ever%20lasting%20paradise%202.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                    <span class="tabular">Shoreline</span>
-                  </button>
-                  <button
-                    type="button"
-                    class="game-preview-thumb"
-                    aria-pressed="false"
-                    data-sector="night-beacon"
-                    data-caption="Sector 09 · Midnight Storm"
-                  >
-                    <img src="/images/opt/serphiric%20bloom.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                    <span class="tabular">Night Beacon</span>
-                  </button>
-                </div>
               </div>
 
-              <!-- Editorial Title, Play Actions & Visual Cygnus Index -->
+              <!-- Editorial Title, Play Actions & Unboxed Cygnus Index -->
               <div class="game-teaser-info">
                 <div class="game-teaser-copy">
                   <p class="section-index tabular">Playable Indie Game · Cygnus Signal Series</p>
@@ -600,37 +568,25 @@
                   <ul class="game-teaser-links">
                     <li>
                       <a href="/novel" data-route="novel">
-                        <span class="game-link-lead">
-                          <img class="game-link-thumb" src="/images/opt/lasttower.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                          <span>Another Sky — Novel</span>
-                        </span>
+                        <span>Another Sky — Novel</span>
                         <span aria-hidden="true">→</span>
                       </a>
                     </li>
                     <li>
                       <a href="/transmissions" data-route="transmissions">
-                        <span class="game-link-lead">
-                          <img class="game-link-thumb" src="/images/opt/Retrotv.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                          <span>Transmissions — Devlog</span>
-                        </span>
+                        <span>Transmissions — Devlog</span>
                         <span aria-hidden="true">→</span>
                       </a>
                     </li>
                     <li>
                       <a href="/radio" data-route="radio">
-                        <span class="game-link-lead">
-                          <img class="game-link-thumb" src="/images/opt/Retrotvsomeonewatching.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                          <span>FM Receiver — Radio</span>
-                        </span>
+                        <span>FM Receiver — Radio</span>
                         <span aria-hidden="true">→</span>
                       </a>
                     </li>
                     <li>
                       <a href="/gallery" data-route="gallery">
-                        <span class="game-link-lead">
-                          <img class="game-link-thumb" src="/images/opt/Dawning%20sunset.webp" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer">
-                          <span>Exhibition — Plates</span>
-                        </span>
+                        <span>Exhibition — Plates</span>
                         <span aria-hidden="true">→</span>
                       </a>
                     </li>
@@ -665,24 +621,19 @@
               </div>
 
               <div class="radio-teaser-readout" aria-live="polite">
-                <div id="radio-diorama-frame" class="radio-teaser-cover-frame diorama-3d-frame">
-                  <canvas
-                    id="radio-deck-canvas"
-                    class="diorama-3d-canvas"
-                    data-testid="radio-deck-canvas"
-                    aria-label="Interactive 3D WNCORE analog FM shortwave receiver — drag to inspect"
-                  ></canvas>
+                <div class="radio-teaser-cover-frame">
                   <img
-                    id="home-radio-fallback-img"
-                    class="diorama-fallback-img"
-                    src="/images/opt/Retrotv.webp"
+                    id="home-radio-cover-img"
+                    class="radio-teaser-cover-img"
+                    src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                    data-lazy-src="/images/opt/Retrotv.webp"
+                    data-keyout="1"
                     alt="WNCORE analog receiver cathode study"
                     loading="lazy"
                     decoding="async"
                     referrerpolicy="no-referrer"
                   >
                   <div class="radio-teaser-cover-scrim" aria-hidden="true"></div>
-                  <span id="radio-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to inspect</span>
                   <span id="home-radio-cover-caption" class="radio-teaser-cover-caption tabular">CH-01 · 90.2 MHz</span>
                 </div>
 
@@ -755,6 +706,32 @@
           </header>
 
           <div id="radio-chassis" class="radio-chassis" data-state="standby">
+            <!-- Interactive 3D Fireplace Receiver Deck (Mounts Exclusively on /radio) -->
+            <div class="radio-diorama-stage" data-lenis-prevent>
+              <figure id="radio-diorama-frame" class="radio-diorama-frame diorama-3d-frame">
+                <canvas
+                  id="radio-deck-canvas"
+                  class="diorama-3d-canvas"
+                  data-testid="radio-deck-canvas"
+                  aria-label="Interactive 3D WNCORE analog FM shortwave receiver — drag to inspect"
+                ></canvas>
+                <img
+                  id="radio-diorama-fallback-img"
+                  class="diorama-fallback-img"
+                  src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"
+                  data-lazy-src="/images/opt/Retrotv.webp"
+                  data-keyout="1"
+                  alt="WNCORE analog receiver cathode study"
+                  loading="lazy"
+                  decoding="async"
+                  referrerpolicy="no-referrer"
+                >
+                <div class="radio-teaser-cover-scrim" aria-hidden="true"></div>
+                <span id="radio-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to inspect</span>
+                <figcaption id="radio-diorama-caption" class="radio-teaser-cover-caption tabular">CH-01 · 90.2 MHz</figcaption>
+              </figure>
+            </div>
+
             <!-- Illuminated Frequency Band Glass -->
             <div class="radio-band-glass">
               <div class="radio-band-header tabular">
@@ -1132,20 +1109,11 @@
 
             <div id="game-viewport" class="game-viewport" data-testid="game-viewport">
               <div id="game-poster" class="game-poster">
-                <img
-                  class="game-poster-bg"
-                  src="/images/opt/lasttower.webp"
-                  alt=""
-                  aria-hidden="true"
-                  loading="eager"
-                  decoding="async"
-                  referrerpolicy="no-referrer"
-                >
                 <div class="game-poster-scrim" aria-hidden="true"></div>
                 <div class="game-poster-content">
                   <p class="game-poster-kicker tabular">Siharu Production</p>
                   <h2 class="game-poster-title">A Different Sky</h2>
-                  <p class="game-poster-desc">Cygnus Signal Series · Chapter 1</p>
+                  <p class="game-poster-desc">Cygnus Signal Series · Chapter 1 · Key Art Coming Soon</p>
                   <button id="game-launch-btn" type="button" class="game-launch-btn magnetic">
                     <span>Play Now</span>
                     <span aria-hidden="true">→</span>
@@ -1156,6 +1124,74 @@
               <div id="game-frame-host" class="game-frame-host" hidden></div>
             </div>
           </div>
+
+          <!-- Interactive 3D World Diorama (Mounts Exclusively on /game) -->
+          <section class="game-diorama-section" aria-labelledby="game-diorama-heading">
+            <div class="game-diorama-head">
+              <div>
+                <p class="section-index tabular">Interactive 3D Environment · Real-Time Study</p>
+                <h2 id="game-diorama-heading" class="game-subhead">Relay Sector Diorama</h2>
+              </div>
+              <p class="game-diorama-note">
+                Drag across the mountain ridge to orbit the summit relay tower, or switch sectors below to inspect shifting skies and coastal mist.
+              </p>
+            </div>
+
+            <div class="game-diorama-stage-wrap">
+              <figure id="game-diorama-frame" class="game-diorama-frame-wide diorama-3d-frame" data-lenis-prevent>
+                <canvas
+                  id="game-diorama-canvas"
+                  class="diorama-3d-canvas"
+                  data-testid="game-diorama-canvas"
+                  aria-label="Interactive 3D diorama of A Different Sky — drag to orbit"
+                ></canvas>
+                <div class="game-teaser-visual-scrim" aria-hidden="true"></div>
+                <span id="game-diorama-hint" class="diorama-orbit-hint tabular" aria-hidden="true">Drag to orbit</span>
+                <figcaption id="game-diorama-caption" class="game-teaser-visual-caption tabular">
+                  Northern Sector · Peak 04 Relay
+                </figcaption>
+              </figure>
+
+              <div class="game-preview-strip game-diorama-strip" role="group" aria-label="Switch 3D camera sector in A Different Sky">
+                <button
+                  type="button"
+                  class="game-preview-thumb game-diorama-thumb is-active"
+                  aria-pressed="true"
+                  data-sector="last-tower"
+                  data-caption="Northern Sector · Peak 04 Relay"
+                >
+                  <span class="tabular">01 · Last Tower</span>
+                </button>
+                <button
+                  type="button"
+                  class="game-preview-thumb game-diorama-thumb"
+                  aria-pressed="false"
+                  data-sector="outer-ridge"
+                  data-caption="Outer Ridge · Inverted Dusk"
+                >
+                  <span class="tabular">02 · Outer Ridge</span>
+                </button>
+                <button
+                  type="button"
+                  class="game-preview-thumb game-diorama-thumb"
+                  aria-pressed="false"
+                  data-sector="flooded-shore"
+                  data-caption="Station Nine · Cold Ridge Mist"
+                >
+                  <span class="tabular">03 · Shoreline</span>
+                </button>
+                <button
+                  type="button"
+                  class="game-preview-thumb game-diorama-thumb"
+                  aria-pressed="false"
+                  data-sector="night-beacon"
+                  data-caption="Sector 09 · Midnight Storm"
+                >
+                  <span class="tabular">04 · Night Beacon</span>
+                </button>
+              </div>
+            </div>
+          </section>
 
           <!-- Synopsis + Fact Sheet & Controls -->
           <div class="game-dossier-grid">
@@ -1180,14 +1216,14 @@
             </aside>
           </div>
 
-          <!-- Screenshots & Visual Stills (Ready for Future Gameplay Captures) -->
+          <!-- Screenshots & Visual Stills (Coming Soon) -->
           <section class="game-shots-section" aria-labelledby="game-shots-heading">
             <div class="game-shots-head">
               <div>
-                <p class="section-index tabular">Visual Stills &amp; Screenshots</p>
+                <p class="section-index tabular">Gameplay Captures · Coming Soon</p>
                 <h2 id="game-shots-heading" class="game-subhead">Inside the World</h2>
               </div>
-              <p class="game-shots-note">Select any frame to inspect full-bleed. Additional gameplay captures will be added here as chapters expand.</p>
+              <p class="game-shots-note">In-engine gameplay captures are coming soon and will be published here as Chapter 1 visual milestones finalize.</p>
             </div>
             <div id="game-screenshots-grid" class="game-screenshots-grid"></div>
           </section>
@@ -1275,7 +1311,7 @@
             <p id="novel-chapter-epigraph" class="novel-epigraph"></p>
 
             <figure class="novel-plate-figure">
-              <img id="novel-plate-img" src="/images/opt/lasttower.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
+              <img id="novel-plate-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" data-lazy-src="/images/opt/lasttower.webp" alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer">
               <figcaption id="novel-plate-caption" class="tabular"></figcaption>
             </figure>
 
@@ -1417,6 +1453,6 @@
 
   <script src="/vendor/gsap/gsap.min.js" defer></script>
   <script src="/vendor/gsap/ScrollTrigger.min.js" defer></script>
-  <script type="module" src="/studio-engine.js?v=69"></script>
+  <script type="module" src="/studio-engine.js?v=78"></script>
 </body>
 </html>

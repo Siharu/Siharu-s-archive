@@ -1,10 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   evaluateMobileCosmicStage,
   createGalacticHelixFrame,
@@ -22,19 +16,28 @@ import {
    -> Seamless Ionosphere Cloud-Breach into "ANOTHER SKY" Hero
 ═══════════════════════════════════════════════════════════════════════ */
 
-function detectSoftwareWebGL() {
-  try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu);
-  } catch {
-    return true;
+function detectSoftwareWebGLFromContext(gl) {
+  if (typeof window !== 'undefined' && window.__siharuGpuInfo) {
+    return window.__siharuGpuInfo.isSoftwareGl;
   }
+  let isSoftwareGl = false;
+  let rendererName = '';
+  try {
+    if (!gl) {
+      isSoftwareGl = true;
+    } else {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      rendererName = String(gl.getParameter(param) || '');
+      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(rendererName);
+    }
+  } catch {
+    isSoftwareGl = false;
+  }
+  if (typeof window !== 'undefined') {
+    window.__siharuGpuInfo = { isSoftwareGl, rendererName };
+  }
+  return isSoftwareGl;
 }
 
 function createGlowSpriteTex(innerRgba, midRgba, outerRgba = 'rgba(0,0,0,0)', size = 192) {
@@ -1038,13 +1041,13 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
   };
 
   if (!canvasEl) return noop;
-  const isSoftwareGl = detectSoftwareWebGL();
+  const preKnownSw = Boolean(window.__siharuGpuInfo?.isSoftwareGl);
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
-      antialias: !isSoftwareGl,
+      antialias: !preKnownSw,
       alpha: false,
       powerPreference: 'default',
     });
@@ -1052,6 +1055,7 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
     return noop;
   }
 
+  const isSoftwareGl = detectSoftwareWebGLFromContext(renderer.getContext());
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.18;
@@ -1063,10 +1067,8 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
   scene.background = new THREE.Color(0x030308);
   scene.fog = new THREE.FogExp2(0x030308, 0.0085);
 
-  // Procedural studio reflection environment for the Orbital Signal Relay Spire
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  pmrem.dispose();
+  // Procedural studio reflection environment deferred until Stage 4 Relay Spire hydrates
+  let envTex = null;
 
   const camera = new THREE.PerspectiveCamera(54, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 220);
   camera.position.set(0.9, 1.8, 19.5);
@@ -1088,68 +1090,85 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
   rimLight.position.set(-9, -4, -8);
   scene.add(rimLight);
 
-  // Cinematic Post-Processing Pipeline for hardware GPUs (Selective Bloom + Telephoto Optical Finish + ACES Output)
+  // Cinematic Post-Processing Pipeline for hardware GPUs — dynamically imported AFTER Stage 1 paints
   let composer = null;
   let bloomPass = null;
   let opticalPostPass = null;
-  if (!isSoftwareGl) {
-    try {
-      const initW = Math.max(2, window.innerWidth);
-      const initH = Math.max(2, window.innerHeight);
-      composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
+  let postFxLoading = false;
 
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.34, 0.48, 0.78);
-      composer.addPass(bloomPass);
+  function initPostProcessingAsync() {
+    if (isSoftwareGl || composer || postFxLoading || disposed) return;
+    postFxLoading = true;
+    Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+    ])
+      .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }]) => {
+        if (disposed || contextLost) return;
+        const initW = Math.max(2, canvasEl.clientWidth || window.innerWidth);
+        const initH = Math.max(2, canvasEl.clientHeight || window.innerHeight);
+        const nextComposer = new EffectComposer(renderer);
+        nextComposer.addPass(new RenderPass(scene, camera));
 
-      opticalPostPass = new ShaderPass({
-        uniforms: {
-          tDiffuse: { value: null },
-          uTime: { value: 0 },
-          uSatFocus: { value: 0 },
-        },
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform sampler2D tDiffuse;
-          uniform float uTime;
-          uniform float uSatFocus;
-          varying vec2 vUv;
-          float hash21(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
-          }
-          void main() {
-            vec2 p = vUv - 0.5;
-            float dist = length(p);
-            // Subtle telephoto radial micro-dispersion strongest near corners on Stage 4
-            float ca = (0.0007 + uSatFocus * 0.0014) * dist * dist;
-            vec2 dir = dist > 0.0001 ? p / dist : vec2(0.0);
-            float r = texture2D(tDiffuse, vUv + dir * ca).r;
-            float g = texture2D(tDiffuse, vUv).g;
-            float b = texture2D(tDiffuse, vUv - dir * ca).b;
-            vec3 col = vec3(r, g, b);
-            // Gentle orbital camera vignette & ultra-fine film grain
-            float vig = 1.0 - smoothstep(0.42, 0.96, dist) * (0.14 + uSatFocus * 0.14);
-            float grain = (hash21(vUv * 640.0 + fract(uTime * 13.7)) - 0.5) * (0.014 + uSatFocus * 0.012);
-            col = max(vec3(0.0), col * vig + grain);
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
+        const nextBloom = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.34, 0.48, 0.78);
+        nextComposer.addPass(nextBloom);
+
+        const nextOptical = new ShaderPass({
+          uniforms: {
+            tDiffuse: { value: null },
+            uTime: { value: elapsed },
+            uSatFocus: { value: 0 },
+          },
+          vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform sampler2D tDiffuse;
+            uniform float uTime;
+            uniform float uSatFocus;
+            varying vec2 vUv;
+            float hash21(vec2 p) {
+              p = fract(p * vec2(123.34, 456.21));
+              p += dot(p, p + 45.32);
+              return fract(p.x * p.y);
+            }
+            void main() {
+              vec2 p = vUv - 0.5;
+              float dist = length(p);
+              // Subtle telephoto radial micro-dispersion strongest near corners on Stage 4
+              float ca = (0.0007 + uSatFocus * 0.0014) * dist * dist;
+              vec2 dir = dist > 0.0001 ? p / dist : vec2(0.0);
+              float r = texture2D(tDiffuse, vUv + dir * ca).r;
+              float g = texture2D(tDiffuse, vUv).g;
+              float b = texture2D(tDiffuse, vUv - dir * ca).b;
+              vec3 col = vec3(r, g, b);
+              // Gentle orbital camera vignette & ultra-fine film grain
+              float vig = 1.0 - smoothstep(0.42, 0.96, dist) * (0.14 + uSatFocus * 0.14);
+              float grain = (hash21(vUv * 640.0 + fract(uTime * 13.7)) - 0.5) * (0.014 + uSatFocus * 0.012);
+              col = max(vec3(0.0), col * vig + grain);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `,
+        });
+        nextComposer.addPass(nextOptical);
+        nextComposer.addPass(new OutputPass());
+        composer = nextComposer;
+        bloomPass = nextBloom;
+        opticalPostPass = nextOptical;
+        ensureCanvasSize(true);
+      })
+      .catch(() => {
+        composer = null;
+        bloomPass = null;
+        opticalPostPass = null;
       });
-      composer.addPass(opticalPostPass);
-      composer.addPass(new OutputPass());
-    } catch {
-      composer = null;
-      bloomPass = null;
-      opticalPostPass = null;
-    }
   }
 
   // ── 0A. VOLUMETRIC 3D FBM MILKY WAY & COSMIC NEBULA DUST SKY-DOME ───
@@ -2650,12 +2669,41 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
   auroraSheet.position.set(0, -1.65, -2.2);
   stratGroup.add(auroraSheet);
 
-  // 11-Part Composite Orbital Signal Relay Spire with Procedural PBR Textures & Optical Post FX
-  const relaySpire = buildOrbitalRelaySpire(envTex, maxAniso);
-  relaySpire.group.position.set(0.05, 0.95, 1.1);
-  relaySpire.group.scale.setScalar(0.56);
-  stratGroup.add(relaySpire.group);
-  stratFadeMats.push(...relaySpire.fadeMats);
+  // 11-Part Composite Orbital Signal Relay Spire — built lazily after Stage 1 paints (or immediately when entering Stage 4)
+  let relaySpire = null;
+  let roomEnvLoading = false;
+
+  function loadRoomEnvAsync() {
+    if (envTex || roomEnvLoading || disposed) return;
+    roomEnvLoading = true;
+    import('three/addons/environments/RoomEnvironment.js')
+      .then(({ RoomEnvironment }) => {
+        if (disposed || contextLost || envTex) return;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+        if (relaySpire?.group) {
+          relaySpire.group.traverse((obj) => {
+            if (obj.isMesh && obj.material && 'envMap' in obj.material && !obj.material.envMap) {
+              obj.material.envMap = envTex;
+              obj.material.needsUpdate = true;
+            }
+          });
+        }
+      })
+      .catch(() => {});
+  }
+
+  function ensureRelaySpireBuilt() {
+    if (relaySpire) return relaySpire;
+    if (!envTex) loadRoomEnvAsync();
+    relaySpire = buildOrbitalRelaySpire(envTex, maxAniso);
+    relaySpire.group.position.set(0.05, 0.95, 1.1);
+    relaySpire.group.scale.setScalar(0.56);
+    stratGroup.add(relaySpire.group);
+    stratFadeMats.push(...relaySpire.fadeMats);
+    return relaySpire;
+  }
 
   // ── 5. IONOSPHERE CLOUD-BREACH SHADER (SEAMLESS HANDOFF TO HERO) ───
   const breachGroup = new THREE.Group();
@@ -2758,9 +2806,14 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
   }
 
   let contextLost = false;
+  let hasAppliedInitialState = false;
 
   function renderFrame() {
     if (contextLost || renderer.getContext()?.isContextLost?.()) return;
+    if (!hasAppliedInitialState) {
+      hasAppliedInitialState = true;
+      applySceneState(0.016, true);
+    }
     if (composer && !isSoftwareGl) {
       composer.render();
     } else {
@@ -2971,6 +3024,7 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
     const reentryOp = info.reentryIntensity || 0;
     stratGroup.visible = stratOp > 0.01;
     if (stratGroup.visible) {
+      const spire = ensureRelaySpireBuilt();
       limbMat.uniforms.uTime.value = elapsed;
       limbMat.uniforms.uOpacity.value = stratOp;
       limbMat.uniforms.uReentry.value = reentryOp;
@@ -2979,10 +3033,10 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
       stratFadeMats.forEach(({ mat, baseOp }) => {
         mat.opacity = baseOp * stratOp;
       });
-      relaySpire.update(elapsed, stratOp);
+      spire.update(elapsed, stratOp);
       // Relay rises gently out of frame as we plunge downward into the aurora clouds
       const plungeLift = Math.max(0, (progress - 0.85) / 0.15) * 4.5;
-      relaySpire.group.position.y = 0.95 + Math.sin(elapsed * 0.9) * 0.12 + plungeLift;
+      spire.group.position.y = 0.95 + Math.sin(elapsed * 0.9) * 0.12 + plungeLift;
       earthLimb.rotation.y = elapsed * 0.04;
     }
 
@@ -3101,25 +3155,44 @@ export function createMobileCosmicVoyageStage(canvasEl, onStateUpdate = () => {}
     renderFrame();
   }
 
+  let idleSpireTimer = 0;
+  let disposed = false;
+
   function dispose() {
+    disposed = true;
     window.removeEventListener('resize', resize);
     canvasEl.removeEventListener('webglcontextlost', onContextLost);
     canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
     resizeObserver?.disconnect();
     clearTimeout(swTimerId);
-    envTex.dispose();
+    clearTimeout(idleSpireTimer);
+    envTex?.dispose();
     photonHaloTex.dispose();
     sunHaloTex.dispose();
     mobDriftTex.dispose();
-    relaySpire.textures?.forEach((t) => t.dispose());
+    relaySpire?.textures?.forEach((t) => t.dispose());
     composer?.dispose();
     renderer.dispose();
   }
 
-  if (ensureCanvasSize(true)) {
-    applySceneState(0.016, true);
+  const sizedNow = ensureCanvasSize(true);
+  applySceneState(0.016, true);
+  if (sizedNow) {
     renderFrame();
   }
+
+  // Upgrade hardware GPUs to selective bloom + telephoto post-FX right after Stage 1's initial paint
+  initPostProcessingAsync();
+
+  // Hydrate Stage 4 Relay Spire PBR textures quietly in idle time after Stage 1 paints
+  idleSpireTimer = window.setTimeout(() => {
+    if (disposed) return;
+    if (typeof window.requestIdleCallback === 'function') {
+      window.requestIdleCallback(() => !disposed && ensureRelaySpireBuilt(), { timeout: 1800 });
+    } else {
+      ensureRelaySpireBuilt();
+    }
+  }, 650);
 
   return {
     setProgress,

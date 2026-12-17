@@ -28,6 +28,7 @@ const clientJsFiles = [
   'backdrop-collage-logic.js',
   'backdrop-collage.js',
   'card-dioramas-logic.js',
+  'diorama-webgl-pool.js',
   'foliage-system-3d.js',
   'game-diorama-3d.js',
   'radio-deck-3d.js',

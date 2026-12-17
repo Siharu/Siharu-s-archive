@@ -13,7 +13,6 @@
  *    Chromatic Aberration / Grain ShaderPass + OutputPass ACES Filmic tone mapping)
  */
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
@@ -27,22 +26,8 @@ import {
   clampOrbitOffset,
   stepDampedValue,
 } from '/card-dioramas-logic.js?v=4';
+import { getSharedDioramaPool } from '/diorama-webgl-pool.js?v=1';
 import { createSpeedTreeMountainFoliage } from '/foliage-system-3d.js?v=3';
-
-function detectSoftwareGl() {
-  try {
-    const probe = document.createElement('canvas');
-    const gl = probe.getContext('webgl2') || probe.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render/i.test(gpu);
-  } catch {
-    return true;
-  }
-}
 
 function createAlpineRockTextures(maxAniso) {
   const size = 512;
@@ -351,31 +336,11 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     getState: () => ({ sectorId: 'last-tower', mounted: false }),
     dispose: () => {},
   };
-  if (!canvasEl || prefersReduced) return noop;
+  if (!canvasEl) return noop;
 
-  const isSoftwareGl = detectSoftwareGl();
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({
-      canvas: canvasEl,
-      antialias: !isSoftwareGl,
-      alpha: false,
-      powerPreference: 'high-performance',
-    });
-  } catch {
-    return noop;
-  }
-
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.18;
-  renderer.setPixelRatio(isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2));
-  renderer.shadowMap.enabled = true;
-  renderer.shadowMap.type = THREE.PCFShadowMap;
-  renderer.shadowMap.autoUpdate = false;
-  renderer.shadowMap.needsUpdate = true;
-
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 1);
+  const pool = getSharedDioramaPool();
+  if (!pool) return noop;
+  const { renderer, isSoftwareGl, maxAniso } = pool;
 
   const scene = new THREE.Scene();
   const initialSector = GAME_DIORAMA_SECTORS[0];
@@ -385,12 +350,9 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
   scene.background = _skyCol.clone();
   scene.fog = new THREE.FogExp2(initialSector.fogColor, initialSector.fogDensity);
 
-  // Studio IBL environment reflection map for wet alpine granite & steel truss
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
+  // Shared Studio IBL environment reflection map for wet alpine granite & steel truss
+  scene.environment = pool.envTex;
   scene.environmentIntensity = 0.52;
-  pmrem.dispose();
 
   const camera = new THREE.PerspectiveCamera(42, 16 / 9, 0.25, 165);
   _camPos.set(...initialSector.cameraPos);
@@ -409,7 +371,7 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
   keyLight.target.position.set(0, MOUNTAIN_SUMMIT_Y + 1.5, 0);
   scene.add(keyLight.target);
   keyLight.castShadow = true;
-  const shadowSize = isSoftwareGl ? 1024 : 2048;
+  const shadowSize = isSoftwareGl ? 512 : 1024;
   keyLight.shadow.mapSize.set(shadowSize, shadowSize);
   keyLight.shadow.camera.near = 2;
   keyLight.shadow.camera.far = 68;
@@ -426,25 +388,28 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
   rimLight.position.set(16, 12, 14);
   scene.add(rimLight);
 
-  // ── POST-PROCESSING PIPELINE (EffectComposer + Bloom + Film Grade) ──────
-  const composer = new EffectComposer(renderer);
-  const renderPass = new RenderPass(scene, camera);
-  composer.addPass(renderPass);
+  // ── LIGHTWEIGHT GPU POST-PROCESSING PIPELINE (Bloom + Film Grade; direct render on software GL) ──
+  let composer = null;
+  let bloomPass = null;
+  let filmGradePass = null;
+  if (!isSoftwareGl) {
+    composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(scene, camera));
 
-  const bloomPass = new UnrealBloomPass(
-    new THREE.Vector2(320, 180),
-    initialSector.bloomStrength,
-    0.58,
-    0.86
-  );
-  composer.addPass(bloomPass);
+    bloomPass = new UnrealBloomPass(
+      new THREE.Vector2(240, 135),
+      initialSector.bloomStrength,
+      0.55,
+      0.86
+    );
+    composer.addPass(bloomPass);
 
-  const filmGradePass = new ShaderPass(CinematicPostShader);
-  filmGradePass.uniforms.uTint.value.setHex(initSkyPal.gradeTint);
-  composer.addPass(filmGradePass);
+    filmGradePass = new ShaderPass(CinematicPostShader);
+    filmGradePass.uniforms.uTint.value.setHex(initSkyPal.gradeTint);
+    composer.addPass(filmGradePass);
 
-  const outputPass = new OutputPass();
-  composer.addPass(outputPass);
+    composer.addPass(new OutputPass());
+  }
 
   // ── SHARED PBR MATERIALS ────────────────────────────────────────────────
   const rockTex = createAlpineRockTextures(maxAniso);
@@ -1312,16 +1277,15 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
   canvasEl.addEventListener('pointerup', onPointerUp);
   canvasEl.addEventListener('pointercancel', onPointerUp);
 
-  const onContextLost = (e) => {
-    e.preventDefault();
-    contextLost = true;
-  };
-  const onContextRestored = () => {
-    contextLost = false;
-    forceRenderFrames = 4;
-  };
-  canvasEl.addEventListener('webglcontextlost', onContextLost);
-  canvasEl.addEventListener('webglcontextrestored', onContextRestored);
+  let shadowDirty = true;
+  const unsubContext = pool.onContextChange((lost, nextEnv) => {
+    contextLost = lost;
+    if (!lost) {
+      if (nextEnv) scene.environment = nextEnv;
+      shadowDirty = true;
+      forceRenderFrames = 4;
+    }
+  });
 
   function setSector(sectorId, { immediate = false } = {}) {
     const next = resolveGameSector(sectorId);
@@ -1343,7 +1307,7 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     orbitTargetYaw = 0;
     orbitTargetPitch = 0;
     forceRenderFrames = isSoftwareGl ? 2 : 24;
-    renderer.shadowMap.needsUpdate = true;
+    shadowDirty = true;
 
     if (immediate) {
       _camPos.set(...next.cameraPos);
@@ -1361,7 +1325,7 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
       skyUniforms.uSunColor.value.copy(_skySunTarget);
       mistUniforms.uMistColor.value.copy(_mistTarget);
       mistUniforms.uSunColor.value.copy(_skySunTarget);
-      filmGradePass.uniforms.uTint.value.copy(_gradeTarget);
+      if (filmGradePass) filmGradePass.uniforms.uTint.value.copy(_gradeTarget);
       currentRainIntensity = next.rainIntensity;
       currentFogDensity = next.fogDensity;
       currentLampIntensity = next.lampIntensity;
@@ -1379,19 +1343,23 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     if (w === lastW && h === lastH) return;
     lastW = w;
     lastH = h;
-    renderer.setSize(w, h, false);
-    composer.setSize(w, h);
-    bloomPass.resolution.set(Math.max(1, Math.floor(w * 0.5)), Math.max(1, Math.floor(h * 0.5)));
+    if (composer) {
+      const dpr = isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
+      composer.setPixelRatio(dpr);
+      composer.setSize(w, h);
+      bloomPass?.resolution.set(Math.max(2, Math.floor(w * 0.5)), Math.max(2, Math.floor(h * 0.5)));
+    }
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     forceRenderFrames = Math.max(forceRenderFrames, 2);
   }
 
   function renderTick(dt = 0.016) {
-    if (contextLost || document.hidden) return;
+    if (contextLost || pool.contextLost || document.hidden) return;
     const safeDt = Math.min(0.05, Math.max(0.001, dt));
     elapsed += safeDt;
     resize();
+    if (lastW < 2 || lastH < 2) return;
 
     // Smooth camera & lighting interpolation runs every tick so transitions converge cleanly
     const dampRate = 3.8;
@@ -1445,8 +1413,10 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     mistUniforms.uMistColor.value.lerp(_mistTarget, colAlpha);
     mistUniforms.uSunColor.value.lerp(_skySunTarget, colAlpha);
 
-    filmGradePass.uniforms.uTime.value = elapsed;
-    filmGradePass.uniforms.uTint.value.lerp(_gradeTarget, colAlpha);
+    if (filmGradePass) {
+      filmGradePass.uniforms.uTime.value = elapsed;
+      filmGradePass.uniforms.uTint.value.lerp(_gradeTarget, colAlpha);
+    }
 
     scene.background.copy(_skyCol);
     scene.fog.color.copy(_fogCol);
@@ -1460,7 +1430,7 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     hemiLight.groundColor.copy(_hemiGnd);
 
     currentBloomStrength = stepDampedValue(currentBloomStrength, activeSector.bloomStrength, 3.0, safeDt);
-    bloomPass.strength = currentBloomStrength;
+    if (bloomPass) bloomPass.strength = currentBloomStrength;
 
     currentLampIntensity = stepDampedValue(currentLampIntensity, activeSector.lampIntensity, 3.2, safeDt);
     const lampFlicker = 0.95 + Math.sin(elapsed * 6.8) * 0.025 + Math.sin(elapsed * 18.4) * 0.02;
@@ -1495,19 +1465,31 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
     rainMesh.instanceMatrix.needsUpdate = true;
 
     if (!isSoftwareGl && _keyPos.distanceToSquared(_keyPosTarget) > 0.04) {
-      renderer.shadowMap.needsUpdate = true;
+      shadowDirty = true;
     }
 
-    // Pace software WebGL cleanly so full shadow map + post-processing never starves the CPU
+    // Pace software WebGL cleanly so shadow maps never starve the CPU
     if (isSoftwareGl) {
       const now = performance.now();
-      const minGap = isDragging ? 220 : 520;
+      const minGap = isDragging ? 180 : 480;
       if (forceRenderFrames <= 0 && now - lastSwRenderAt < minGap) return;
       if (forceRenderFrames > 0) forceRenderFrames--;
       lastSwRenderAt = now;
     }
 
-    composer.render();
+    const needShadow = shadowDirty;
+    shadowDirty = false;
+    pool.renderToCanvas(canvasEl, lastW, lastH, {
+      exposure: 1.18,
+      updateShadowMap: needShadow,
+      render: (r) => {
+        if (composer) {
+          composer.render();
+        } else {
+          r.render(scene, camera);
+        }
+      },
+    });
   }
 
   resize();
@@ -1522,7 +1504,8 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
       caption: activeSector.caption,
       orbitYaw: Number(orbitYaw.toFixed(3)),
       orbitPitch: Number(orbitPitch.toFixed(3)),
-      postProcessing: true,
+      postProcessing: Boolean(composer),
+      pooled: true,
       shadowsEnabled: renderer.shadowMap.enabled,
       foliage: foliageSystem.counts,
       mounted: true,
@@ -1532,16 +1515,13 @@ export function createGameWorldDiorama(canvasEl, { prefersReduced = false, onInt
       canvasEl.removeEventListener('pointermove', onPointerMove);
       canvasEl.removeEventListener('pointerup', onPointerUp);
       canvasEl.removeEventListener('pointercancel', onPointerUp);
-      canvasEl.removeEventListener('webglcontextlost', onContextLost);
-      canvasEl.removeEventListener('webglcontextrestored', onContextRestored);
+      unsubContext?.();
       foliageSystem.dispose();
-      envTex?.dispose();
       rockTex.map.dispose();
       rockTex.bumpMap.dispose();
       rockTex.roughnessMap.dispose();
       concreteMap.dispose();
-      composer.dispose();
-      renderer.dispose();
+      composer?.dispose?.();
     },
   };
 }

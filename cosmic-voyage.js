@@ -1,10 +1,4 @@
 import * as THREE from 'three';
-import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import {
   CYGNUS_STARS,
   CYGNUS_EDGES,
@@ -13,12 +7,6 @@ import {
   computeHelicalBodyPosition,
   fillHelicalTrailBuffer,
 } from '/cosmic-voyage-logic.js?v=35';
-import {
-  createRealisticEarthTextures,
-  createRealisticMoonTextures,
-  createSolPlanetTextures,
-  buildOrbitalSpaceStation,
-} from '/cosmic-assets.js?v=25';
 
 /* ═══════════════════════════════════════════════════════════════════════
    SIHARU — HIGH-FIDELITY 3D POWERS-OF-TEN COSMIC DESCENT ENGINE
@@ -26,19 +14,28 @@ import {
    Works identically on hardware GPUs and software WebGL (SwiftShader)
 ═══════════════════════════════════════════════════════════════════════ */
 
-function detectSoftwareWebGL() {
-  try {
-    const probeCanvas = document.createElement('canvas');
-    const gl = probeCanvas.getContext('webgl2') || probeCanvas.getContext('webgl');
-    if (!gl) return true;
-    const ext = gl.getExtension('WEBGL_debug_renderer_info');
-    const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
-    const gpu = String(gl.getParameter(param) || '');
-    gl.getExtension('WEBGL_lose_context')?.loseContext();
-    return /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(gpu);
-  } catch {
-    return true;
+function detectSoftwareWebGLFromContext(gl) {
+  if (typeof window !== 'undefined' && window.__siharuGpuInfo) {
+    return window.__siharuGpuInfo.isSoftwareGl;
   }
+  let isSoftwareGl = false;
+  let rendererName = '';
+  try {
+    if (!gl) {
+      isSoftwareGl = true;
+    } else {
+      const ext = gl.getExtension('WEBGL_debug_renderer_info');
+      const param = ext ? ext.UNMASKED_RENDERER_WEBGL : gl.RENDERER;
+      rendererName = String(gl.getParameter(param) || '');
+      isSoftwareGl = /SwiftShader|llvmpipe|softpipe|Software|Basic Render|Mesa OffScreen/i.test(rendererName);
+    }
+  } catch {
+    isSoftwareGl = false;
+  }
+  if (typeof window !== 'undefined') {
+    window.__siharuGpuInfo = { isSoftwareGl, rendererName };
+  }
+  return isSoftwareGl;
 }
 
 // Deterministic hash & 2D smooth value noise for procedural planetary textures
@@ -281,24 +278,27 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   };
 
   if (!canvasEl) return noop;
-  const isSoftwareGl = detectSoftwareWebGL();
   const isMobileViewport =
-    window.innerWidth <= 820 ||
-    (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
-  const textureQuality = isMobileViewport ? 'mobile' : isSoftwareGl ? 'medium' : 'high';
-  const useShadows = !isSoftwareGl && !isMobileViewport;
+    window.innerWidth <= 820 &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+  const preKnownSw = Boolean(window.__siharuGpuInfo?.isSoftwareGl);
 
   let renderer;
   try {
     renderer = new THREE.WebGLRenderer({
       canvas: canvasEl,
-      antialias: !isSoftwareGl,
+      antialias: !preKnownSw,
       alpha: false,
       powerPreference: isMobileViewport ? 'default' : 'high-performance',
     });
   } catch {
     return noop;
   }
+
+  const isSoftwareGl = detectSoftwareWebGLFromContext(renderer.getContext());
+  const textureQuality = isMobileViewport ? 'mobile' : isSoftwareGl ? 'medium' : 'high';
+  const useShadows = !isSoftwareGl && !isMobileViewport;
 
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -314,15 +314,36 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   scene.background = new THREE.Color(0x030306);
   scene.fog = new THREE.FogExp2(0x030306, 0.0018);
 
-  // Lazy metallic reflection map ONLY for the Space Station (NEVER applied to scene.environment)
+  // Lazy metallic reflection map ONLY for metallic gimbals & Space Station (NEVER blocks Stage 1 paint)
   let envTex = null;
-  function getStationEnvTex() {
-    if (!envTex) {
-      const pmrem = new THREE.PMREMGenerator(renderer);
-      envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-      pmrem.dispose();
-    }
-    return envTex;
+  let roomEnvLoading = false;
+  const envMappedMaterials = [];
+
+  function loadRoomEnvAsync() {
+    if (envTex || roomEnvLoading || disposed) return;
+    roomEnvLoading = true;
+    import('three/addons/environments/RoomEnvironment.js')
+      .then(({ RoomEnvironment }) => {
+        if (disposed || contextLost || envTex) return;
+        const pmrem = new THREE.PMREMGenerator(renderer);
+        envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+        pmrem.dispose();
+        envMappedMaterials.forEach((mat) => {
+          if (mat && !mat.envMap) {
+            mat.envMap = envTex;
+            mat.needsUpdate = true;
+          }
+        });
+        if (spaceStation?.group) {
+          spaceStation.group.traverse((obj) => {
+            if (obj.isMesh && obj.material && 'envMap' in obj.material && !obj.material.envMap) {
+              obj.material.envMap = envTex;
+              obj.material.needsUpdate = true;
+            }
+          });
+        }
+      })
+      .catch(() => {});
   }
 
   const camera = new THREE.PerspectiveCamera(46, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 450);
@@ -363,73 +384,90 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   cygnusDenebLight.position.set(-0.6, 12.2, -14.0);
   scene.add(cygnusDenebLight);
 
-  // ── 0A. HARDWARE POST-PROCESSING PIPELINE (Selective Bloom + Telephoto Optical Finish + ACES Output) ──
+  // ── 0A. HARDWARE POST-PROCESSING PIPELINE — dynamically imported AFTER Stage 1 paints ──
   let composer = null;
   let bloomPass = null;
   let opticalPostPass = null;
-  if (!isSoftwareGl) {
-    try {
-      const initW = Math.max(2, window.innerWidth);
-      const initH = Math.max(2, window.innerHeight);
-      composer = new EffectComposer(renderer);
-      composer.addPass(new RenderPass(scene, camera));
+  let postFxLoading = false;
 
-      bloomPass = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.38, 0.52, 0.72);
-      composer.addPass(bloomPass);
+  function initPostProcessingAsync() {
+    if (isSoftwareGl || composer || postFxLoading || disposed) return;
+    postFxLoading = true;
+    Promise.all([
+      import('three/addons/postprocessing/EffectComposer.js'),
+      import('three/addons/postprocessing/RenderPass.js'),
+      import('three/addons/postprocessing/UnrealBloomPass.js'),
+      import('three/addons/postprocessing/ShaderPass.js'),
+      import('three/addons/postprocessing/OutputPass.js'),
+    ])
+      .then(([{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }]) => {
+        if (disposed || contextLost) return;
+        const initW = Math.max(2, canvasEl.clientWidth || window.innerWidth);
+        const initH = Math.max(2, canvasEl.clientHeight || window.innerHeight);
+        const nextComposer = new EffectComposer(renderer);
+        nextComposer.addPass(new RenderPass(scene, camera));
 
-      opticalPostPass = new ShaderPass({
-        uniforms: {
-          tDiffuse: { value: null },
-          uTime: { value: 0 },
-          uCygnusFocus: { value: 1 },
-          uEarthFocus: { value: 0 },
-        },
-        vertexShader: /* glsl */ `
-          varying vec2 vUv;
-          void main() {
-            vUv = uv;
-            gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-          }
-        `,
-        fragmentShader: /* glsl */ `
-          uniform sampler2D tDiffuse;
-          uniform float uTime;
-          uniform float uCygnusFocus;
-          uniform float uEarthFocus;
-          varying vec2 vUv;
-          float hash21(vec2 p) {
-            p = fract(p * vec2(123.34, 456.21));
-            p += dot(p, p + 45.32);
-            return fract(p.x * p.y);
-          }
-          void main() {
-            vec2 p = vUv - 0.5;
-            float dist = length(p);
-            float focusBoost = max(uCygnusFocus, uEarthFocus);
-            // Subtle astrograph telephoto radial dispersion near frame edges
-            float ca = (0.00065 + focusBoost * 0.00125) * dist * dist;
-            vec2 dir = dist > 0.0001 ? p / dist : vec2(0.0);
-            float r = texture2D(tDiffuse, vUv + dir * ca).r;
-            float g = texture2D(tDiffuse, vUv).g;
-            float b = texture2D(tDiffuse, vUv - dir * ca).b;
-            vec3 col = vec3(r, g, b);
-            // Deep-space shadow contrast depth + subtle warm-cool observatory grade
-            col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.09 * uCygnusFocus);
-            // Gentle optical lens vignette & ultra-fine silver-halide astrophotography grain
-            float vig = 1.0 - smoothstep(0.42, 0.98, dist) * (0.14 + focusBoost * 0.14);
-            float grain = (hash21(vUv * 720.0 + fract(uTime * 13.7)) - 0.5) * (0.012 + focusBoost * 0.010);
-            col = max(vec3(0.0), col * vig + grain);
-            gl_FragColor = vec4(col, 1.0);
-          }
-        `,
+        const nextBloom = new UnrealBloomPass(new THREE.Vector2(initW, initH), 0.38, 0.52, 0.72);
+        nextComposer.addPass(nextBloom);
+
+        const nextOptical = new ShaderPass({
+          uniforms: {
+            tDiffuse: { value: null },
+            uTime: { value: elapsed },
+            uCygnusFocus: { value: 1 },
+            uEarthFocus: { value: 0 },
+          },
+          vertexShader: /* glsl */ `
+            varying vec2 vUv;
+            void main() {
+              vUv = uv;
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: /* glsl */ `
+            uniform sampler2D tDiffuse;
+            uniform float uTime;
+            uniform float uCygnusFocus;
+            uniform float uEarthFocus;
+            varying vec2 vUv;
+            float hash21(vec2 p) {
+              p = fract(p * vec2(123.34, 456.21));
+              p += dot(p, p + 45.32);
+              return fract(p.x * p.y);
+            }
+            void main() {
+              vec2 p = vUv - 0.5;
+              float dist = length(p);
+              float focusBoost = max(uCygnusFocus, uEarthFocus);
+              // Subtle astrograph telephoto radial dispersion near frame edges
+              float ca = (0.00065 + focusBoost * 0.00125) * dist * dist;
+              vec2 dir = dist > 0.0001 ? p / dist : vec2(0.0);
+              float r = texture2D(tDiffuse, vUv + dir * ca).r;
+              float g = texture2D(tDiffuse, vUv).g;
+              float b = texture2D(tDiffuse, vUv - dir * ca).b;
+              vec3 col = vec3(r, g, b);
+              // Deep-space shadow contrast depth + subtle warm-cool observatory grade
+              col = mix(col, col * col * (3.0 - 2.0 * clamp(col, 0.0, 1.0)), 0.09 * uCygnusFocus);
+              // Gentle optical lens vignette & ultra-fine silver-halide astrophotography grain
+              float vig = 1.0 - smoothstep(0.42, 0.98, dist) * (0.14 + focusBoost * 0.14);
+              float grain = (hash21(vUv * 720.0 + fract(uTime * 13.7)) - 0.5) * (0.012 + focusBoost * 0.010);
+              col = max(vec3(0.0), col * vig + grain);
+              gl_FragColor = vec4(col, 1.0);
+            }
+          `,
+        });
+        nextComposer.addPass(nextOptical);
+        nextComposer.addPass(new OutputPass());
+        composer = nextComposer;
+        bloomPass = nextBloom;
+        opticalPostPass = nextOptical;
+        ensureCanvasSize(true);
+      })
+      .catch(() => {
+        composer = null;
+        bloomPass = null;
+        opticalPostPass = null;
       });
-      composer.addPass(opticalPostPass);
-      composer.addPass(new OutputPass());
-    } catch {
-      composer = null;
-      bloomPass = null;
-      opticalPostPass = null;
-    }
   }
 
   // ── 0B. VOLUMETRIC 3D FBM MILKY WAY & CYGNUS GREAT RIFT SKY-DOME ───
@@ -1125,11 +1163,12 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         roughness: 0.26,
         emissive: 0x5c1c24,
         emissiveIntensity: 0.68,
-        envMap: getStationEnvTex(),
+        envMap: envTex,
         envMapIntensity: 1.35,
         transparent: true,
         opacity: 0.88,
       });
+      envMappedMaterials.push(pbrGimbalMat);
       const pbrGimbal = new THREE.Mesh(new THREE.TorusGeometry(2.55, 0.026, 16, 96), pbrGimbalMat);
       pbrGimbal.rotation.set(0.42, 0.28, 0);
       pbrGimbal.castShadow = useShadows;
@@ -1655,15 +1694,54 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   solDriftPoints.frustumCulled = false;
   solGroup.add(solDriftPoints);
 
-  // Lazy-built Earth/Moon procedural maps (built after first Cygnus paint so mobile loads instantaneously!)
+  // Lazy-loaded cosmic-assets.js & procedural Earth/Moon/Planet maps (zero boot stall on Stage 1 Cygnus!)
+  let cosmicAssetsMod = null;
+  let cosmicAssetsPromise = null;
+  let pendingSolBuild = false;
+  let pendingEarthBuild = false;
   let earthMaps = null;
   let moonMaps = null;
+
+  function loadCosmicAssetsAsync() {
+    if (cosmicAssetsMod) return Promise.resolve(cosmicAssetsMod);
+    if (!cosmicAssetsPromise) {
+      cosmicAssetsPromise = import('/cosmic-assets.js?v=25')
+        .then((mod) => {
+          cosmicAssetsMod = mod;
+          if (!disposed) {
+            let builtAny = false;
+            if (pendingEarthBuild && !earthBuilt) {
+              pendingEarthBuild = false;
+              ensureEarthStageBuilt();
+              builtAny = true;
+            }
+            if (pendingSolBuild && !solBuilt) {
+              pendingSolBuild = false;
+              ensureSolStageBuilt();
+              builtAny = true;
+            }
+            if (builtAny) {
+              applySceneState(0.016, true);
+              renderFrame();
+            }
+          }
+          return mod;
+        })
+        .catch(() => null);
+    }
+    return cosmicAssetsPromise;
+  }
+
   function ensureEarthMaps() {
-    if (!earthMaps) earthMaps = createRealisticEarthTextures(maxAniso, textureQuality);
+    if (!earthMaps && cosmicAssetsMod) {
+      earthMaps = cosmicAssetsMod.createRealisticEarthTextures(maxAniso, textureQuality);
+    }
     return earthMaps;
   }
   function ensureMoonMaps() {
-    if (!moonMaps) moonMaps = createRealisticMoonTextures(maxAniso, textureQuality);
+    if (!moonMaps && cosmicAssetsMod) {
+      moonMaps = cosmicAssetsMod.createRealisticMoonTextures(maxAniso, textureQuality);
+    }
     return moonMaps;
   }
 
@@ -1693,9 +1771,15 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   let solBuilt = false;
 
   function ensureSolStageBuilt() {
-    if (solBuilt) return;
+    if (solBuilt) return true;
+    if (!cosmicAssetsMod) {
+      pendingSolBuild = true;
+      loadCosmicAssetsAsync();
+      return false;
+    }
     solBuilt = true;
     const eMaps = ensureEarthMaps();
+    const mMaps = ensureMoonMaps();
     const saturnRingTex = createSaturnRingTexture(maxAniso);
     const sharedPlanetGeo = new THREE.SphereGeometry(1, isMobileViewport ? 36 : 64, isMobileViewport ? 28 : 48);
     const sharedMoonGeo = new THREE.SphereGeometry(1, isMobileViewport ? 16 : 24, isMobileViewport ? 12 : 18);
@@ -1804,7 +1888,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
         opacity: 1,
       });
     } else {
-      const pMaps = createSolPlanetTextures(spec.preset, maxAniso, textureQuality);
+      const pMaps = cosmicAssetsMod.createSolPlanetTextures(spec.preset, maxAniso, textureQuality);
       mat = new THREE.MeshStandardMaterial({
         map: pMaps.albedoMap,
         normalMap: pMaps.normalMap,
@@ -1925,8 +2009,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
       spec.moons.forEach((mSpec, mIdx) => {
         const mMat = new THREE.MeshStandardMaterial({
           color: mSpec.color,
-          map: moonMaps.albedoMap,
-          normalMap: moonMaps.normalMap,
+          map: mMaps.albedoMap,
+          normalMap: mMaps.normalMap,
           normalScale: new THREE.Vector2(1.6, 1.6),
           roughness: 0.95,
           metalness: 0.0,
@@ -2129,7 +2213,12 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   let earthFadeMaterials = [];
 
   function ensureEarthStageBuilt() {
-    if (earthBuilt) return;
+    if (earthBuilt) return true;
+    if (!cosmicAssetsMod) {
+      pendingEarthBuild = true;
+      loadCosmicAssetsAsync();
+      return false;
+    }
     earthBuilt = true;
 
     const eMaps = ensureEarthMaps();
@@ -2361,7 +2450,8 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   earthHeroGroup.add(satOrbitPivot);
 
   const satOrbitRadius = 3.22;
-  spaceStation = buildOrbitalSpaceStation(maxAniso, !useShadows, getStationEnvTex());
+  if (!envTex) loadRoomEnvAsync();
+  spaceStation = cosmicAssetsMod.buildOrbitalSpaceStation(maxAniso, !useShadows, envTex);
   spaceStation.group.position.set(satOrbitRadius, 0, 0);
   satOrbitPivot.add(spaceStation.group);
 
@@ -2534,9 +2624,14 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   }
 
   let contextLost = false;
+  let hasAppliedInitialState = false;
 
   function renderFrame() {
     if (contextLost || renderer.getContext()?.isContextLost?.()) return;
+    if (!hasAppliedInitialState) {
+      hasAppliedInitialState = true;
+      applySceneState(0.016, true);
+    }
     if (composer) {
       composer.render();
     } else {
@@ -2827,8 +2922,7 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     // 5. Realistic High-Fidelity 3D Earth, LRO Moon & 24-Part Space Station Composite
     const reentryOp = info.reentryIntensity || 0;
     earthHeroGroup.visible = earthOp > 0.01;
-    if (earthHeroGroup.visible) {
-      ensureEarthStageBuilt();
+    if (earthHeroGroup.visible && ensureEarthStageBuilt()) {
       earthFadeMaterials.forEach(({ mat, baseOp }) => {
         mat.opacity = baseOp * earthOp;
       });
@@ -2982,20 +3076,24 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
   let disposed = false;
 
   function scheduleDeepStages() {
-    const schedule = (fn, delay) =>
-      typeof window.requestIdleCallback === 'function'
-        ? window.setTimeout(() => {
-            if (!disposed) window.requestIdleCallback(() => !disposed && fn(), { timeout: 1400 });
-          }, delay)
-        : window.setTimeout(() => !disposed && fn(), delay);
+    // Upgrade hardware post-FX & metallic reflections right after Stage 1 Cygnus paints
+    initPostProcessingAsync();
+    loadRoomEnvAsync();
 
-    // Hydrate Earth/Moon & Sol System quietly in idle slices AFTER Cygnus has already painted
-    idleTimerA = schedule(() => {
-      ensureEarthStageBuilt();
-      idleTimerB = schedule(() => {
-        ensureSolStageBuilt();
-      }, isMobileViewport ? 500 : 280);
-    }, isMobileViewport ? 1200 : 220);
+    // Hydrate Sol System FIRST (encountered right after Powers-of-Ten warp), then Earth right after
+    idleTimerA = window.setTimeout(() => {
+      if (disposed) return;
+      loadCosmicAssetsAsync().then((mod) => {
+        if (disposed || !mod) return;
+        requestAnimationFrame(() => {
+          if (disposed) return;
+          ensureSolStageBuilt();
+          idleTimerB = window.setTimeout(() => {
+            if (!disposed) ensureEarthStageBuilt();
+          }, 40);
+        });
+      });
+    }, 32);
   }
 
   function dispose() {
@@ -3012,9 +3110,10 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     renderer.dispose();
   }
 
-  // Render initial Cygnus frame immediately — zero blocking procedural Earth/Sol startup lag!
-  if (ensureCanvasSize(true)) {
-    applySceneState(0.016, true);
+  // Render initial Cygnus frame immediately and always emit initial portal state
+  const sizedNow = ensureCanvasSize(true);
+  applySceneState(0.016, true);
+  if (sizedNow) {
     renderFrame();
   }
   scheduleDeepStages();
@@ -3023,6 +3122,12 @@ export function createCosmicVoyageStage(canvasEl, onStateUpdate = () => {}) {
     setProgress,
     getProgress: () => progress,
     getStageInfo: () => lastStageInfo,
+    getDebugStats: () => ({
+      solBuilt,
+      earthBuilt,
+      planetCount: solPlanets.length,
+      isSoftwareGl,
+    }),
     setPointer,
     renderTick,
     renderImmediate,

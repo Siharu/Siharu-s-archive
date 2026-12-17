@@ -105,18 +105,6 @@ function createParticlePool(count, seed) {
 }
 
 export function createGalleryFxEngine({ prefersReduced = false } = {}) {
-  const noop = {
-    registerCards: () => {},
-    attachAmbientBackdrop: () => {},
-    triggerFilterSweep: () => {},
-    setScrollVelocity: () => {},
-    renderTick: () => {},
-    resize: () => {},
-    dispose: () => {},
-  };
-
-  if (prefersReduced) return noop;
-
   const noiseTile = buildNoiseTileCanvas();
   const cards = [];
   let ambientCanvas = null;

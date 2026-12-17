@@ -1,20 +1,8 @@
-import Lenis from '/vendor/lenis/lenis.mjs';
 import { HERO_PLATES, TRACKS, PLATES } from '/plates-data.js?v=30';
-import { createHeroArtworkStage, createGalleryWebGLOverlay } from '/webgl-stage.js?v=31';
-import { createSequenceReel } from '/sequence-reel.js?v=22';
-import { createMobileSequenceReel } from '/sequence-reel-mobile.js?v=34';
-import { createCosmicVoyageStage } from '/cosmic-voyage.js?v=40';
-import { createMobileCosmicVoyageStage } from '/cosmic-voyage-mobile.js?v=41';
-import { createGameWorldDiorama } from '/game-diorama-3d.js?v=7';
-import { createRadioDeck3D } from '/radio-deck-3d.js?v=8';
 import {
   initChromaticRangeSliders,
   initChromaticScrollRail,
 } from '/chromatic-sliders.js?v=18';
-import { initFluidMotion } from '/fluid-motion.js?v=19';
-import { createGalleryFxEngine } from '/gallery-fx.js?v=29';
-import { createMenuPianoEngine } from '/menu-piano.js?v=1';
-import { createBackdropCollageEngine } from '/backdrop-collage.js?v=4';
 import {
   selectExperienceProfile,
   getStageTargetProgress,
@@ -34,20 +22,119 @@ import {
   computeMagneticSnap,
   findAdjacentStation,
 } from '/radio-tuner-logic.js?v=18';
-import {
-  GAME_META,
-  NOVEL_CHAPTERS,
-  TRANSMISSIONS,
-  resolveSpaRoute,
-  getRoutePushPath,
-  getRouteShutterLabel,
-  filterTransmissions,
-  estimateReadMinutes,
-  formatPressFactSheet,
-} from '/archive-content.js?v=31';
 
-const gsap = window.gsap;
-const ScrollTrigger = window.ScrollTrigger;
+// Lightweight pure SPA route helpers kept inline so archive-content.js is lazy-loaded only on sub-routes
+function resolveSpaRoute(pathname) {
+  const clean = String(pathname || '/').replace(/\/+$/, '') || '/';
+  if (clean === '/' || clean === '/index.html') return 'home';
+  if (clean === '/game' || clean === '/play' || clean === '/game.html') return 'game';
+  if (clean === '/radio' || clean === '/radio.html') return 'radio';
+  if (clean === '/gallery' || clean === '/gallery.html') return 'gallery';
+  if (clean === '/novel' || clean === '/novel.html') return 'novel';
+  if (clean === '/transmissions' || clean === '/devlog' || clean === '/transmissions.html') return 'transmissions';
+  if (clean === '/about' || clean === '/about.html') return 'about';
+  return 'notFound';
+}
+
+function getRoutePushPath(route) {
+  switch (route) {
+    case 'game':
+      return '/game';
+    case 'radio':
+      return '/radio';
+    case 'gallery':
+      return '/gallery';
+    case 'novel':
+      return '/novel';
+    case 'transmissions':
+      return '/transmissions';
+    case 'about':
+      return '/about';
+    case 'home':
+    default:
+      return '/';
+  }
+}
+
+function getRouteShutterLabel(route) {
+  switch (route) {
+    case 'game':
+      return 'A DIFFERENT SKY';
+    case 'radio':
+      return 'FM RECEIVER';
+    case 'gallery':
+      return 'EXHIBITION';
+    case 'novel':
+      return 'ANOTHER SKY · NOVEL';
+    case 'transmissions':
+      return 'TRANSMISSIONS';
+    case 'about':
+      return 'SIHARU PRODUCTION';
+    default:
+      return 'ANOTHER SKY';
+  }
+}
+
+// Prevent browser reload scroll restoration from skipping past the opening Cosmic descent into ANOTHER SKY
+if (typeof history !== 'undefined' && 'scrollRestoration' in history && !window.location.hash) {
+  history.scrollRestoration = 'manual';
+}
+
+// Kick off active-profile Cosmic WebGL module fetch immediately in parallel with HTML/GSAP parsing!
+// Desktop fine-pointer browsers (including narrow split-screen preview panes) stay on the full desktop Cygnus/Sol experience unless ?experience=mobile is requested.
+const BOOT_VIEWPORT_WIDTH = window.innerWidth > 0 ? window.innerWidth : (window.screen?.width || 1440);
+const BOOT_IS_TOUCH_ONLY =
+  typeof window.matchMedia === 'function' && window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+const BOOT_IS_DESKTOP_POINTER =
+  typeof window.matchMedia === 'function' && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+const BOOT_EXPERIENCE_PROFILE = selectExperienceProfile({
+  width: BOOT_IS_DESKTOP_POINTER && !BOOT_IS_TOUCH_ONLY ? Math.max(BOOT_VIEWPORT_WIDTH, 1024) : BOOT_VIEWPORT_WIDTH,
+  isCoarsePointer: BOOT_IS_TOUCH_ONLY,
+  search: window.location.search,
+});
+let bootCosmicCreateFn = null;
+let bootCosmicModulePromise = null;
+
+function prefetchCosmicModule(profile = BOOT_EXPERIENCE_PROFILE) {
+  if (bootCosmicCreateFn) return Promise.resolve(bootCosmicCreateFn);
+  if (!bootCosmicModulePromise) {
+    const modUrl = profile === 'mobile' ? '/cosmic-voyage-mobile.js?v=45' : '/cosmic-voyage.js?v=43';
+    bootCosmicModulePromise = import(modUrl)
+      .then((mod) => {
+        bootCosmicCreateFn =
+          profile === 'mobile' ? mod.createMobileCosmicVoyageStage : mod.createCosmicVoyageStage;
+        return bootCosmicCreateFn;
+      })
+      .catch(() => null);
+  }
+  return bootCosmicModulePromise;
+}
+
+if (resolveSpaRoute(window.location.pathname) === 'home') {
+  prefetchCosmicModule(BOOT_EXPERIENCE_PROFILE);
+}
+
+const LAZY_BLANK_GIF = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+
+function hydrateLazyImg(imgEl) {
+  if (!imgEl) return false;
+  const lazySrc = imgEl.dataset?.lazySrc;
+  if (!lazySrc) return false;
+  delete imgEl.dataset.lazySrc;
+  imgEl.src = lazySrc;
+  if (imgEl.dataset.keyout === '1' || imgEl.classList.contains('crt-layer')) {
+    keyOutWhiteBackdrop(imgEl);
+  }
+  return true;
+}
+
+function hydrateImagesIn(rootEl) {
+  if (!rootEl) return;
+  rootEl.querySelectorAll('img[data-lazy-src]').forEach((img) => hydrateLazyImg(img));
+}
+
+let gsap = window.gsap;
+let ScrollTrigger = window.ScrollTrigger;
 
 if (gsap && ScrollTrigger) {
   gsap.registerPlugin(ScrollTrigger);
@@ -212,7 +299,7 @@ function keyOutWhiteBackdrop(imgEl) {
 }
 
 // ── 1. RENDER SHARED VIEWS FROM SINGLE DATA SOURCE ───────────────────
-function createPlateFigure(plate, useHomeSpan = false) {
+function createPlateFigure(plate, useHomeSpan = false, deferSrc = false) {
   const fig = document.createElement('figure');
   const span = useHomeSpan && plate.homeSpanClass ? plate.homeSpanClass : plate.spanClass;
   fig.className = `work-figure ${span}`;
@@ -240,7 +327,13 @@ function createPlateFigure(plate, useHomeSpan = false) {
 
   const img = document.createElement('img');
   img.className = 'work-img';
-  img.src = plate.src;
+  if (deferSrc) {
+    img.src = LAZY_BLANK_GIF;
+    img.dataset.lazySrc = plate.src;
+    if (plate.isCutout) img.dataset.keyout = '1';
+  } else {
+    img.src = plate.src;
+  }
   img.alt = plate.title;
   img.loading = 'lazy';
   img.decoding = 'async';
@@ -255,7 +348,7 @@ function createPlateFigure(plate, useHomeSpan = false) {
     fallback.style.display = 'flex';
   });
 
-  if (plate.isCutout) {
+  if (plate.isCutout && !deferSrc) {
     keyOutWhiteBackdrop(img);
   }
 
@@ -353,13 +446,13 @@ function hydrateDynamicCatalog() {
     });
   }
 
-  // Homepage 6 featured plates (curated order)
+  // Homepage 6 featured plates (curated order; image src hydrated lazily as #exhibition approaches viewport)
   const homeGrid = document.getElementById('home-exhibition-grid');
   if (homeGrid && !homeGrid.children.length) {
     const featuredOrder = ['01', '02', '07', '03', '06', '10'];
     featuredOrder.forEach((num) => {
       const plate = PLATES.find((p) => p.num === num);
-      if (plate) homeGrid.appendChild(createPlateFigure(plate, true));
+      if (plate) homeGrid.appendChild(createPlateFigure(plate, true, true));
     });
   }
 
@@ -528,6 +621,7 @@ function createAudioEngine({ onStateChange } = {}) {
   const homeRadioStateEl = document.getElementById('home-radio-state');
   const homeRadioNeedleEl = document.getElementById('home-radio-dial-needle');
   const homeRadioCoverCaptionEl = document.getElementById('home-radio-cover-caption');
+  const radioDioramaCaptionEl = document.getElementById('radio-diorama-caption');
   const homeRadioPrevBtn = document.getElementById('home-radio-prev');
   const homeRadioNextBtn = document.getElementById('home-radio-next');
   let activeRouteForDock = 'home';
@@ -796,10 +890,14 @@ function createAudioEngine({ onStateChange } = {}) {
       homeRadioStateEl.classList.toggle('is-live', powered);
     }
     if (homeRadioNeedleEl) homeRadioNeedleEl.style.left = `${pct}%`;
+    const radioCoverCaptionText = sig.station
+      ? `${sig.station.channel || 'FM'} · ${formatted} MHz`
+      : `${formatted} MHz · Static`;
     if (homeRadioCoverCaptionEl) {
-      homeRadioCoverCaptionEl.textContent = sig.station
-        ? `${sig.station.channel || 'FM'} · ${formatted} MHz`
-        : `${formatted} MHz · Static`;
+      homeRadioCoverCaptionEl.textContent = radioCoverCaptionText;
+    }
+    if (radioDioramaCaptionEl) {
+      radioDioramaCaptionEl.textContent = radioCoverCaptionText;
     }
     if (homeRadioToggleBtn) {
       homeRadioToggleBtn.setAttribute('aria-pressed', String(powered));
@@ -1201,7 +1299,7 @@ function createAudioEngine({ onStateChange } = {}) {
 
 // ── 4. INLINE SVG CUSTOM CURSOR & MAGNETICS ──────────────────────────
 function initCustomSvgCursor() {
-  if (window.matchMedia('(hover: none), (pointer: coarse)').matches) return;
+  if (window.matchMedia('(hover: none) and (pointer: coarse)').matches) return;
   const wrap = document.getElementById('cursor-svg-wrap');
   const label = document.getElementById('cursor-label-text');
   if (!wrap) return;
@@ -1303,6 +1401,7 @@ function initExhibitionLightbox(lenisRef) {
   function fill(el) {
     activeEl = el;
     const img = el.querySelector('img');
+    hydrateLazyImg(img);
     imgEl.src = img?.getAttribute('src') || '';
     imgEl.alt = img?.alt || el.dataset.title || '';
     if (metaEl) metaEl.textContent = el.dataset.meta || '';
@@ -1316,6 +1415,7 @@ function initExhibitionLightbox(lenisRef) {
     const img = el.querySelector('img');
     if (!media || !img) return;
 
+    hydrateLazyImg(img);
     fill(el);
     lenisRef.current?.stop();
     document.body.style.overflow = 'hidden';
@@ -1487,6 +1587,7 @@ function initHeroSwitcher(heroStage) {
       if (imgA && imgB && HERO_PLATES[idx]) {
         const incoming = activeLayer === 'a' ? imgB : imgA;
         const outgoing = activeLayer === 'a' ? imgA : imgB;
+        delete incoming.dataset.lazySrc;
         incoming.src = HERO_PLATES[idx].src;
         incoming.alt = HERO_PLATES[idx].title;
         requestAnimationFrame(() => {
@@ -1814,7 +1915,15 @@ function initPlayableGame(audioEngine, lenisRef, runShutter, onRouteGame) {
 }
 
 // ── 6B. DEDICATED GAME, NOVEL READER & TRANSMISSIONS DEVLOG ──────────
-function initDedicatedArchivePages() {
+function initDedicatedArchivePages(archiveContentMod) {
+  const {
+    GAME_META,
+    NOVEL_CHAPTERS,
+    TRANSMISSIONS,
+    filterTransmissions,
+    estimateReadMinutes,
+    formatPressFactSheet,
+  } = archiveContentMod;
   // 1. Dedicated Game Page (/game)
   const taglineEl = document.getElementById('game-page-tagline');
   if (taglineEl) taglineEl.textContent = GAME_META.tagline;
@@ -1888,40 +1997,54 @@ function initDedicatedArchivePages() {
 
   const shotsGrid = document.getElementById('game-screenshots-grid');
   if (shotsGrid && !shotsGrid.children.length) {
-    GAME_META.screenshots.forEach((shot) => {
+    GAME_META.screenshots.forEach((shot, idx) => {
       const fig = document.createElement('figure');
-      fig.className = 'work-figure game-shot-figure';
-      fig.dataset.cursor = 'View';
-      fig.dataset.meta = shot.meta;
-      fig.dataset.title = shot.title;
-      fig.dataset.desc = shot.desc;
+      fig.className = shot.comingSoon || !shot.src
+        ? 'game-shot-figure game-shot-coming-soon'
+        : 'work-figure game-shot-figure';
       fig.dataset.fxSkip = 'true';
-      fig.tabIndex = 0;
-      fig.setAttribute('role', 'button');
 
       const media = document.createElement('div');
       media.className = 'work-media game-shot-media';
       media.dataset.webglSkip = 'true';
       media.dataset.fxSkip = 'true';
 
-      const img = document.createElement('img');
-      img.className = 'work-img';
-      img.src = shot.src;
-      img.alt = shot.title;
-      img.loading = 'lazy';
-      img.decoding = 'async';
-      img.referrerPolicy = 'no-referrer';
+      if (shot.comingSoon || !shot.src) {
+        const slate = document.createElement('div');
+        slate.className = 'game-coming-soon-slate';
+        slate.innerHTML = `
+          <span class="game-coming-soon-code tabular">${shot.code || `Capture 0${idx + 1}`}</span>
+          <span class="game-coming-soon-label tabular">Coming Soon</span>
+          <span class="game-coming-soon-sub">${shot.desc}</span>
+        `;
+        media.appendChild(slate);
+      } else {
+        fig.dataset.cursor = 'View';
+        fig.dataset.meta = shot.meta;
+        fig.dataset.title = shot.title;
+        fig.dataset.desc = shot.desc;
+        fig.tabIndex = 0;
+        fig.setAttribute('role', 'button');
 
-      const fallback = document.createElement('div');
-      fallback.className = 'work-fallback';
-      fallback.textContent = shot.title;
-      img.addEventListener('error', () => {
-        img.style.display = 'none';
-        fallback.style.display = 'flex';
-      });
+        const img = document.createElement('img');
+        img.className = 'work-img';
+        img.src = shot.src;
+        img.alt = shot.title;
+        img.loading = 'lazy';
+        img.decoding = 'async';
+        img.referrerPolicy = 'no-referrer';
 
-      media.appendChild(img);
-      media.appendChild(fallback);
+        const fallback = document.createElement('div');
+        fallback.className = 'work-fallback';
+        fallback.textContent = shot.title;
+        img.addEventListener('error', () => {
+          img.style.display = 'none';
+          fallback.style.display = 'flex';
+        });
+
+        media.appendChild(img);
+        media.appendChild(fallback);
+      }
 
       const cap = document.createElement('figcaption');
       cap.className = 'work-caption';
@@ -2208,11 +2331,15 @@ function initDedicatedArchivePages() {
 }
 
 // ── 7. UNIFIED SPA ROUTER + MASTER SINGLE-CLOCK BOOTSTRAP ────────────
-document.addEventListener('DOMContentLoaded', () => {
-  hydrateDynamicCatalog();
-  const dedicatedPages = initDedicatedArchivePages();
-  splitMaskedTypography();
-
+let studioEngineBooted = false;
+function bootStudioEngine() {
+  if (studioEngineBooted) return;
+  studioEngineBooted = true;
+  gsap = window.gsap || gsap;
+  ScrollTrigger = window.ScrollTrigger || ScrollTrigger;
+  if (gsap && ScrollTrigger) {
+    gsap.registerPlugin(ScrollTrigger);
+  }
   const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const views = {
     home: document.getElementById('view-home'),
@@ -2225,7 +2352,27 @@ document.addEventListener('DOMContentLoaded', () => {
     notFound: document.getElementById('view-not-found'),
   };
 
-  let activeRoute = 'home';
+  const cleanBootPath = (window.location.pathname || '/').replace(/\/+$/, '') || '/';
+  let activeRoute = resolveSpaRoute(cleanBootPath);
+
+  // Lazy-load archive-content.js and hydrate /game, /novel, /transmissions, /about only when visited
+  let dedicatedPagesReal = null;
+  let dedicatedPagesPromise = null;
+  function ensureDedicatedPagesHydrated() {
+    if (dedicatedPagesReal) return Promise.resolve(dedicatedPagesReal);
+    if (!dedicatedPagesPromise) {
+      dedicatedPagesPromise = import('/archive-content.js?v=31')
+        .then((mod) => {
+          dedicatedPagesReal = initDedicatedArchivePages(mod);
+          return dedicatedPagesReal;
+        })
+        .catch(() => null);
+    }
+    return dedicatedPagesPromise;
+  }
+  const dedicatedPages = {
+    updateNovelProgress: (sy) => dedicatedPagesReal?.updateNovelProgress?.(sy),
+  };
 
   const glitchEngine = createChromaticGlitchEngine(prefersReduced);
 
@@ -2246,7 +2393,7 @@ document.addEventListener('DOMContentLoaded', () => {
   let cosmicScrollTrigger = null;
 
   function isPastCosmicTransition(sy = window.scrollY || 0) {
-    if (activeRoute !== 'home' || prefersReduced) return true;
+    if (activeRoute !== 'home') return true;
     if (cosmicScrollTrigger) {
       const span = Math.max(1, cosmicScrollTrigger.end - cosmicScrollTrigger.start);
       return sy >= cosmicScrollTrigger.start + span * HEADER_REVEAL_PROGRESS;
@@ -2261,8 +2408,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const headerVisible = isPastCosmicTransition(window.scrollY || 0);
     document.body.classList.toggle('is-header-visible', headerVisible);
     document.body.classList.toggle('is-scrolled', headerVisible);
-
-    if (prefersReduced) return;
 
     const canvasOp = info.cosmicCanvasOpacity ?? 1;
     const entryOp = info.entryFlash ?? 0;
@@ -2316,11 +2461,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  const experienceProfile = selectExperienceProfile({
-    width: window.innerWidth,
-    isCoarsePointer: window.matchMedia('(hover: none), (pointer: coarse)').matches,
-    search: window.location.search,
-  });
+  const experienceProfile = BOOT_EXPERIENCE_PROFILE;
   document.documentElement.dataset.experience = experienceProfile;
   if (cosmicStageEl) cosmicStageEl.dataset.experience = experienceProfile;
   const seqStageBootEl = document.getElementById('sequence-stage');
@@ -2344,7 +2485,15 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   let cosmicStageReal = null;
-  function ensureCosmicStage() {
+  let pendingCosmicProgress = null;
+  let pendingCosmicImmediate = false;
+
+  function loadCosmicModule() {
+    return prefetchCosmicModule(experienceProfile);
+  }
+
+  function mountCosmicStageSync() {
+    if (!bootCosmicCreateFn) return null;
     if (cosmicStageReal) {
       if (!cosmicStageReal.isContextLost?.()) return cosmicStageReal;
       // Recover cleanly if a mobile browser evicted the WebGL context while scrolled down
@@ -2356,29 +2505,58 @@ document.addEventListener('DOMContentLoaded', () => {
       cosmicStageReal = null;
       cosmicCanvasEl = recycleWebGLCanvas(cosmicCanvasEl) || document.getElementById('cosmic-webgl-canvas');
     }
-    const createStageFn =
-      experienceProfile === 'mobile' ? createMobileCosmicVoyageStage : createCosmicVoyageStage;
-    cosmicStageReal = createStageFn(
-      cosmicCanvasEl,
-      (info) => {
-        applyCosmicPortalBlend(info);
+    cosmicStageReal = bootCosmicCreateFn(cosmicCanvasEl, (info) => {
+      applyCosmicPortalBlend(info);
 
-        if (info.stageId !== lastRenderedCosmicStageId) {
-          lastRenderedCosmicStageId = info.stageId;
-          if (cosmicStageEl) cosmicStageEl.dataset.stage = info.stageId;
-          cosmicStageBtns.forEach((btn) => {
-            const active = btn.dataset.cosmicStage === info.stageId;
-            btn.classList.toggle('is-active', active);
-            btn.setAttribute('aria-pressed', String(active));
-          });
-        }
+      if (info.stageId !== lastRenderedCosmicStageId) {
+        lastRenderedCosmicStageId = info.stageId;
+        if (cosmicStageEl) cosmicStageEl.dataset.stage = info.stageId;
+        cosmicStageBtns.forEach((btn) => {
+          const active = btn.dataset.cosmicStage === info.stageId;
+          btn.classList.toggle('is-active', active);
+          btn.setAttribute('aria-pressed', String(active));
+        });
       }
-    );
+    });
+    if (pendingCosmicProgress !== null) {
+      const p = pendingCosmicProgress;
+      const imm = pendingCosmicImmediate;
+      pendingCosmicProgress = null;
+      pendingCosmicImmediate = false;
+      cosmicStageReal?.setProgress(p, { immediate: imm });
+    }
     return cosmicStageReal;
   }
 
+  function ensureCosmicStage() {
+    if (cosmicStageReal && !cosmicStageReal.isContextLost?.()) return cosmicStageReal;
+    if (bootCosmicCreateFn) return mountCosmicStageSync();
+    loadCosmicModule().then(() => {
+      if (activeRoute === 'home') mountCosmicStageSync();
+    });
+    return null;
+  }
+
+  // Priority #1: Mount Cosmic WebGL Stage FIRST on home route before below-the-fold DOM & GSAP setup
+  if (activeRoute === 'home') {
+    ensureCosmicStage();
+  }
+
+  // Now hydrate dynamic catalog & split masked typography while Cosmic WebGL initializes
+  hydrateDynamicCatalog();
+  splitMaskedTypography();
+
   const cosmicStage = {
-    setProgress: (p, opts) => ensureCosmicStage().setProgress(p, opts),
+    setProgress: (p, opts) => {
+      const inst = ensureCosmicStage();
+      if (inst) {
+        inst.setProgress(p, opts);
+      } else {
+        pendingCosmicProgress = p;
+        pendingCosmicImmediate = Boolean(opts?.immediate);
+        prevCosmicProgress = Number.isFinite(p) ? p : prevCosmicProgress;
+      }
+    },
     setPointer: (nx, ny) => cosmicStageReal?.setPointer(nx, ny),
     renderTick: (dt) => {
       if (cosmicStageReal?.isContextLost?.()) {
@@ -2393,7 +2571,7 @@ document.addEventListener('DOMContentLoaded', () => {
       cosmicStageReal?.getStageInfo?.() || {
         stageId: experienceProfile === 'mobile' ? 'zenith' : 'cygnus',
         profile: experienceProfile,
-        progress: 0,
+        progress: pendingCosmicProgress ?? prevCosmicProgress ?? 0,
       },
   };
 
@@ -2452,9 +2630,21 @@ document.addEventListener('DOMContentLoaded', () => {
     if (e.key === 'Escape' && drawerOpen) setDrawerOpen(false);
   });
 
-  // Subtle felt-piano notes when hovering or scrolling through archive menu options
-  const menuPiano = createMenuPianoEngine({ prefersReduced });
-  menuPiano.attachDrawer(drawerEl, menuToggleBtn);
+  // Subtle felt-piano notes — lazily imported only when the user hovers/focuses/opens the archive drawer
+  let menuPianoLoaded = false;
+  function ensureMenuPiano() {
+    if (menuPianoLoaded || prefersReduced) return;
+    menuPianoLoaded = true;
+    import('/menu-piano.js?v=1')
+      .then((mod) => {
+        const engine = mod.createMenuPianoEngine({ prefersReduced });
+        engine.attachDrawer(drawerEl, menuToggleBtn);
+      })
+      .catch(() => {});
+  }
+  menuToggleBtn?.addEventListener('pointerenter', ensureMenuPiano, { once: true, passive: true });
+  menuToggleBtn?.addEventListener('focus', ensureMenuPiano, { once: true });
+  menuToggleBtn?.addEventListener('click', ensureMenuPiano, { once: true });
 
   // Expose stage jump helper for Hamburger Drawer stage tabs + ?stage= deep links
   function jumpToCosmicStage(stageId, { immediate = false } = {}) {
@@ -2485,17 +2675,47 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  let webglStageMod = null;
+  let webglStagePromise = null;
+  function loadWebglStageModule() {
+    if (webglStageMod) return Promise.resolve(webglStageMod);
+    if (!webglStagePromise) {
+      webglStagePromise = import('/webgl-stage.js?v=33')
+        .then((mod) => {
+          webglStageMod = mod;
+          return mod;
+        })
+        .catch(() => null);
+    }
+    return webglStagePromise;
+  }
+
   let heroStageReal = null;
+  let pendingHeroPlateIdx = null;
   function ensureHeroStage() {
     if (heroStageReal) return heroStageReal;
-    heroStageReal = createHeroArtworkStage(
-      document.getElementById('hero-webgl-canvas'),
-      HERO_PLATES.map((p) => p.src)
-    );
-    return heroStageReal;
+    if (webglStageMod) {
+      heroStageReal = webglStageMod.createHeroArtworkStage(
+        document.getElementById('hero-webgl-canvas'),
+        HERO_PLATES.map((p) => p.src)
+      );
+      if (pendingHeroPlateIdx !== null) {
+        heroStageReal.setPlate(pendingHeroPlateIdx);
+        pendingHeroPlateIdx = null;
+      }
+      return heroStageReal;
+    }
+    loadWebglStageModule().then(() => {
+      if (activeRoute === 'home' && !heroStageReal) ensureHeroStage();
+    });
+    return null;
   }
   const heroStage = {
-    setPlate: (idx) => ensureHeroStage().setPlate(idx),
+    setPlate: (idx) => {
+      const inst = ensureHeroStage();
+      if (inst) inst.setPlate(idx);
+      else pendingHeroPlateIdx = idx;
+    },
     setParams: (params) => heroStageReal?.setParams(params),
     renderTick: (dt) => heroStageReal?.renderTick(dt),
     resize: () => heroStageReal?.resize?.(),
@@ -2505,9 +2725,21 @@ document.addEventListener('DOMContentLoaded', () => {
   let galleryOverlayReal = null;
   function ensureGalleryOverlay() {
     if (galleryOverlayReal) return galleryOverlayReal;
-    galleryOverlayReal = createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
-    galleryOverlayReal.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
-    return galleryOverlayReal;
+    if (webglStageMod) {
+      galleryOverlayReal = webglStageMod.createGalleryWebGLOverlay(document.getElementById('webgl-stage'));
+      galleryOverlayReal.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+      galleryOverlayReal.syncDomBounds();
+      return galleryOverlayReal;
+    }
+    loadWebglStageModule().then(() => {
+      if ((activeRoute === 'home' || activeRoute === 'gallery') && !galleryOverlayReal) {
+        ensureGalleryOverlay();
+      } else if (galleryOverlayReal) {
+        galleryOverlayReal.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+        galleryOverlayReal.syncDomBounds();
+      }
+    });
+    return null;
   }
   const galleryOverlay = {
     registerDomPlanes: (els) => galleryOverlayReal?.registerDomPlanes(els),
@@ -2516,27 +2748,132 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTick: (dt) => galleryOverlayReal?.renderTick(dt),
   };
 
-  const galleryFx = createGalleryFxEngine({ prefersReduced });
-  galleryFx.attachAmbientBackdrop(document.getElementById('gallery-atmos-canvas'));
-  galleryFx.registerCards(Array.from(document.querySelectorAll('.work-figure')));
+  // Lazy Gallery FX engine — imported only when #exhibition approaches viewport or /gallery is opened
+  let galleryFxReal = null;
+  let galleryFxPromise = null;
+  function ensureGalleryFx() {
+    if (galleryFxReal) return galleryFxReal;
+    if (!galleryFxPromise) {
+      galleryFxPromise = import('/gallery-fx.js?v=30')
+        .then((mod) => {
+          galleryFxReal = mod.createGalleryFxEngine({ prefersReduced });
+          galleryFxReal.attachAmbientBackdrop(document.getElementById('gallery-atmos-canvas'));
+          galleryFxReal.registerCards(Array.from(document.querySelectorAll('.work-figure')));
+          galleryFxReal.resize();
+          return galleryFxReal;
+        })
+        .catch(() => null);
+    }
+    return null;
+  }
+  const galleryFx = {
+    registerCards: (cards) => galleryFxReal?.registerCards?.(cards),
+    setScrollVelocity: (v) => galleryFxReal?.setScrollVelocity?.(v),
+    renderTick: (dt, opts) => galleryFxReal?.renderTick?.(dt, opts),
+    resize: () => galleryFxReal?.resize?.(),
+    triggerFilterSweep: () => galleryFxReal?.triggerFilterSweep?.(),
+  };
 
-  const backdropCollage = createBackdropCollageEngine({ prefersReduced });
-  backdropCollage.mountAll();
+  // Lazy Backdrop Collage engine — imported in idle time or when below-the-fold sections near viewport
+  let backdropCollageReal = null;
+  let backdropCollagePromise = null;
+  function ensureBackdropCollage() {
+    if (backdropCollageReal) return backdropCollageReal;
+    if (!backdropCollagePromise) {
+      backdropCollagePromise = import('/backdrop-collage.js?v=6')
+        .then((mod) => {
+          backdropCollageReal = mod.createBackdropCollageEngine({ prefersReduced });
+          backdropCollageReal.mountAll();
+          return backdropCollageReal;
+        })
+        .catch(() => null);
+    }
+    return null;
+  }
+  const backdropCollage = {
+    refreshAll: () => backdropCollageReal?.refreshAll?.(),
+    renderTick: (dt) => backdropCollageReal?.renderTick?.(dt),
+  };
 
   const chromaticSliders = initChromaticRangeSliders({ prefersReduced });
   const scrollRail = initChromaticScrollRail({ lenisRef, prefersReduced });
-  const fluidMotion = initFluidMotion({ prefersReduced });
 
-  const createReelFn = experienceProfile === 'mobile' ? createMobileSequenceReel : createSequenceReel;
-  const reel = createReelFn({
-    canvas: document.getElementById('sequence-canvas'),
-    sliderEl: document.getElementById('sequence-slider'),
-    onFrameChange: () => chromaticSliders.syncById('sequence-slider', true),
-  });
+  // Fluid Motion engine — loaded immediately after initial paint so magnetic/tilt/decode hovers work right away
+  let fluidMotionReal = null;
+  let fluidMotionPromise = null;
+  function ensureFluidMotion() {
+    if (fluidMotionReal) return fluidMotionReal;
+    if (!fluidMotionPromise) {
+      fluidMotionPromise = import('/fluid-motion.js?v=22')
+        .then((mod) => {
+          fluidMotionReal = mod.initFluidMotion({ prefersReduced });
+          return fluidMotionReal;
+        })
+        .catch(() => null);
+    }
+    return null;
+  }
+  const fluidMotion = {
+    syncFilterIndicator: (tab, immediate) => fluidMotionReal?.syncFilterIndicator?.(tab, immediate),
+    refreshMagneticTargets: (root) => fluidMotionReal?.scan?.(root),
+  };
+
+  // Optical Sequence Reel: dynamically imported only for active device profile when scrolled near
+  let reelReal = null;
+  let reelCreateFn = null;
+  let reelModulePromise = null;
+  let pendingReelProgress = null;
+  let pendingReelFrame = null;
+
+  function ensureSequenceReel() {
+    if (reelReal) return reelReal;
+    const mountSync = () => {
+      if (reelReal || !reelCreateFn) return reelReal;
+      reelReal = reelCreateFn({
+        canvas: document.getElementById('sequence-canvas'),
+        sliderEl: document.getElementById('sequence-slider'),
+        onFrameChange: () => chromaticSliders.syncById('sequence-slider', true),
+      });
+      if (pendingReelFrame !== null) {
+        reelReal?.setFrame?.(pendingReelFrame);
+        pendingReelFrame = null;
+      } else if (pendingReelProgress !== null) {
+        reelReal?.setProgress?.(pendingReelProgress);
+        pendingReelProgress = null;
+      }
+      return reelReal;
+    };
+    if (reelCreateFn) return mountSync();
+    if (!reelModulePromise) {
+      const url = experienceProfile === 'mobile' ? '/sequence-reel-mobile.js?v=35' : '/sequence-reel.js?v=23';
+      reelModulePromise = import(url)
+        .then((mod) => {
+          reelCreateFn = experienceProfile === 'mobile' ? mod.createMobileSequenceReel : mod.createSequenceReel;
+          return mountSync();
+        })
+        .catch(() => null);
+    }
+    return null;
+  }
+
+  const reel = {
+    setProgress: (p) => {
+      const inst = ensureSequenceReel();
+      if (inst) inst.setProgress?.(p);
+      else pendingReelProgress = p;
+    },
+    setFrame: (f) => {
+      const inst = ensureSequenceReel();
+      if (inst) inst.setFrame?.(f);
+      else pendingReelFrame = f;
+    },
+    renderTick: (dt) => reelReal?.renderTick?.(dt),
+    resize: () => reelReal?.resize?.(),
+  };
 
   const crtStudy = initCrtStudy();
 
-  // Interactive 3D Card Dioramas (lazy-mounted near viewport & auto-released far off-screen to protect Cosmic/Solar WebGL budget)
+  // Interactive 3D Card Dioramas (dynamically imported near viewport & auto-released far off-screen to keep boot fast & Cosmic GPU budget safe)
   const gameDioramaFrame = document.getElementById('game-diorama-frame');
   let gameDioramaCanvas = document.getElementById('game-diorama-canvas');
   const radioDioramaFrame = document.getElementById('radio-diorama-frame');
@@ -2554,7 +2891,11 @@ document.addEventListener('DOMContentLoaded', () => {
   };
 
   let gameDioramaReal = null;
+  let gameDioramaCreateFn = null;
+  let gameDioramaModPromise = null;
   let radioDeck3dReal = null;
+  let radioDeck3dCreateFn = null;
+  let radioDeck3dModPromise = null;
   let pendingGameSector = 'last-tower';
   let pendingRadioState = {
     freq: 90.2,
@@ -2566,9 +2907,9 @@ document.addEventListener('DOMContentLoaded', () => {
   let lastObservedRadioFreq = pendingRadioState.freq;
   let radioTuningImpulse = 0;
 
-  function ensureGameDiorama() {
-    if (gameDioramaReal || !gameDioramaCanvas || prefersReduced) return gameDioramaReal;
-    const inst = createGameWorldDiorama(gameDioramaCanvas, {
+  function mountGameDioramaSync() {
+    if (gameDioramaReal || !gameDioramaCanvas || !gameDioramaCreateFn) return gameDioramaReal;
+    const inst = gameDioramaCreateFn(gameDioramaCanvas, {
       prefersReduced,
       onInteract: () => gameDioramaFrame?.classList.add('is-interacted'),
     });
@@ -2580,21 +2921,23 @@ document.addEventListener('DOMContentLoaded', () => {
     return gameDioramaReal;
   }
 
-  function releaseGameDiorama() {
-    if (!gameDioramaReal) return;
-    try {
-      gameDioramaReal.dispose?.();
-    } catch {
-      // ignore
+  function ensureGameDiorama() {
+    if (gameDioramaReal || !gameDioramaCanvas) return gameDioramaReal;
+    if (gameDioramaCreateFn) return mountGameDioramaSync();
+    if (!gameDioramaModPromise) {
+      gameDioramaModPromise = import('/game-diorama-3d.js?v=9')
+        .then((mod) => {
+          gameDioramaCreateFn = mod.createGameWorldDiorama;
+          return mountGameDioramaSync();
+        })
+        .catch(() => null);
     }
-    gameDioramaReal = null;
-    gameDioramaFrame?.classList.remove('has-webgl');
-    gameDioramaCanvas = recycleWebGLCanvas(gameDioramaCanvas) || document.getElementById('game-diorama-canvas');
+    return null;
   }
 
-  function ensureRadioDeck3d() {
-    if (radioDeck3dReal || !radioDioramaCanvas || prefersReduced) return radioDeck3dReal;
-    const inst = createRadioDeck3D(radioDioramaCanvas, {
+  function mountRadioDeck3dSync() {
+    if (radioDeck3dReal || !radioDioramaCanvas || !radioDeck3dCreateFn) return radioDeck3dReal;
+    const inst = radioDeck3dCreateFn(radioDioramaCanvas, {
       prefersReduced,
       postFx: RADIO_POSTFX_CONFIG,
       onInteract: () => radioDioramaFrame?.classList.add('is-interacted'),
@@ -2607,16 +2950,18 @@ document.addEventListener('DOMContentLoaded', () => {
     return radioDeck3dReal;
   }
 
-  function releaseRadioDeck3d() {
-    if (!radioDeck3dReal) return;
-    try {
-      radioDeck3dReal.dispose?.();
-    } catch {
-      // ignore
+  function ensureRadioDeck3d() {
+    if (radioDeck3dReal || !radioDioramaCanvas) return radioDeck3dReal;
+    if (radioDeck3dCreateFn) return mountRadioDeck3dSync();
+    if (!radioDeck3dModPromise) {
+      radioDeck3dModPromise = import('/radio-deck-3d.js?v=10')
+        .then((mod) => {
+          radioDeck3dCreateFn = mod.createRadioDeck3D;
+          return mountRadioDeck3dSync();
+        })
+        .catch(() => null);
     }
-    radioDeck3dReal = null;
-    radioDioramaFrame?.classList.remove('has-webgl');
-    radioDioramaCanvas = recycleWebGLCanvas(radioDioramaCanvas) || document.getElementById('radio-deck-canvas');
+    return null;
   }
 
   const audioEngine = createAudioEngine({
@@ -2638,63 +2983,115 @@ document.addEventListener('DOMContentLoaded', () => {
   pendingRadioState = audioEngine.getRadioState();
   lastObservedRadioFreq = pendingRadioState.freq;
 
-  // Wire 4-sector camera switcher strip on the Game Card to the 3D diorama
-  const gamePreviewCaption = document.getElementById('game-teaser-preview-caption');
-  const gamePreviewThumbs = Array.from(document.querySelectorAll('.game-preview-thumb'));
-  if (gamePreviewThumbs.length) {
+  // Wire 4-sector 3D camera switcher strip on dedicated /game page to the 3D diorama
+  const gameDioramaCaption = document.getElementById('game-diorama-caption');
+  const gameDioramaThumbs = Array.from(document.querySelectorAll('.game-diorama-thumb'));
+  if (gameDioramaThumbs.length) {
     const selectGameSector = (btn) => {
       const nextSector = btn.dataset.sector || 'last-tower';
       const nextCaption = btn.dataset.caption || '';
       pendingGameSector = nextSector;
-      ensureGameDiorama()?.setSector(nextSector);
-      if (gamePreviewCaption && nextCaption) gamePreviewCaption.textContent = nextCaption;
-      gamePreviewThumbs.forEach((t) => {
+      if (activeRoute === 'game') {
+        ensureGameDiorama()?.setSector(nextSector);
+      }
+      if (gameDioramaCaption && nextCaption) gameDioramaCaption.textContent = nextCaption;
+      gameDioramaThumbs.forEach((t) => {
         const active = t === btn;
         t.classList.toggle('is-active', active);
         t.setAttribute('aria-pressed', String(active));
       });
     };
-    gamePreviewThumbs.forEach((btn) => {
+    gameDioramaThumbs.forEach((btn) => {
       btn.addEventListener('click', () => selectGameSector(btn));
     });
   }
 
-  // Observe card frames to lazily initialize WebGL dioramas ahead of scroll arrival
-  if ('IntersectionObserver' in window && !prefersReduced) {
+  // Observe below-the-fold homepage sections to lazily hydrate images & homepage FX (3D dioramas live on /game & /radio)
+  const exhibitionSectionEl = document.getElementById('exhibition');
+  const sequenceSectionEl = document.getElementById('sequence');
+  const crtStudySectionEl = document.getElementById('crt-study');
+  const homeGameSectionEl = document.getElementById('game');
+  const homeRadioSectionEl = document.getElementById('radio-teaser');
+  let belowFoldObserversAttached = false;
+  let exhibitionSystemsMounted = false;
+
+  function mountExhibitionSystems() {
+    if (exhibitionSystemsMounted) return;
+    exhibitionSystemsMounted = true;
+    hydrateImagesIn(exhibitionSectionEl);
+    ensureFluidMotion();
+    ensureGalleryFx();
+    ensureBackdropCollage();
+    ensureGalleryOverlay();
+    galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+    galleryOverlay.syncDomBounds();
+  }
+
+  function attachBelowFoldObservers() {
+    if (belowFoldObserversAttached) return;
+    belowFoldObserversAttached = true;
+
+    if (!('IntersectionObserver' in window)) {
+      hydrateImagesIn(document.getElementById('view-home'));
+      mountExhibitionSystems();
+      return;
+    }
+
     const dioramaObserver = new IntersectionObserver(
       (entries) => {
         for (const entry of entries) {
           if (!entry.isIntersecting) continue;
-          if (entry.target === gameDioramaFrame) {
-            ensureGameDiorama();
-          } else if (entry.target === radioDioramaFrame) {
-            ensureRadioDeck3d();
+          if (entry.target === exhibitionSectionEl) {
+            mountExhibitionSystems();
+            dioramaObserver.unobserve(entry.target);
+          } else if (entry.target === sequenceSectionEl) {
+            ensureBackdropCollage();
+            ensureSequenceReel();
+            dioramaObserver.unobserve(entry.target);
+          } else if (entry.target === crtStudySectionEl) {
+            hydrateImagesIn(crtStudySectionEl);
+            ensureBackdropCollage();
+            dioramaObserver.unobserve(entry.target);
+          } else if (entry.target === homeGameSectionEl) {
+            hydrateImagesIn(homeGameSectionEl);
+            dioramaObserver.unobserve(entry.target);
+          } else if (entry.target === homeRadioSectionEl) {
+            hydrateImagesIn(homeRadioSectionEl);
+            ensureBackdropCollage();
+            dioramaObserver.unobserve(entry.target);
           }
         }
       },
-      { rootMargin: '420px 0px' }
+      { rootMargin: '560px 0px' }
     );
-    if (gameDioramaFrame) dioramaObserver.observe(gameDioramaFrame);
-    if (radioDioramaFrame) dioramaObserver.observe(radioDioramaFrame);
+    if (exhibitionSectionEl) dioramaObserver.observe(exhibitionSectionEl);
+    if (sequenceSectionEl) dioramaObserver.observe(sequenceSectionEl);
+    if (crtStudySectionEl) dioramaObserver.observe(crtStudySectionEl);
+    if (homeGameSectionEl) dioramaObserver.observe(homeGameSectionEl);
+    if (homeRadioSectionEl) dioramaObserver.observe(homeRadioSectionEl);
   }
 
   window.__siharuDioramas = {
-    getGameState: () => ensureGameDiorama()?.getState?.() || { sectorId: pendingGameSector, mounted: false },
-    getRadioState: () => ensureRadioDeck3d()?.getState?.() || { ...pendingRadioState, mounted: false },
-    getPostFxState: () => ensureRadioDeck3d()?.getState?.()?.postFx || null,
+    getGameState: () => gameDioramaReal?.getState?.() || { sectorId: pendingGameSector, mounted: false },
+    getRadioState: () => radioDeck3dReal?.getState?.() || { ...pendingRadioState, mounted: false },
+    getPostFxState: () => radioDeck3dReal?.getState?.()?.postFx || null,
     triggerTuningPulse: (strength = 0.92) => {
       radioTuningImpulse = Math.min(1, Math.max(0, Number(strength) || 0));
-      ensureRadioDeck3d()?.renderTick?.(0.016, {
-        audioEnergy: 0.25,
-        tuningImpulse: radioTuningImpulse,
-        tuningVelocity: radioTuningImpulse,
-        forceRender: true,
-      });
-      return ensureRadioDeck3d()?.getState?.()?.postFx || null;
+      if (activeRoute === 'radio') {
+        ensureRadioDeck3d()?.renderTick?.(0.016, {
+          audioEnergy: 0.25,
+          tuningImpulse: radioTuningImpulse,
+          tuningVelocity: radioTuningImpulse,
+          forceRender: true,
+        });
+      }
+      return radioDeck3dReal?.getState?.()?.postFx || null;
     },
     setGameSector: (id) => {
       pendingGameSector = id;
-      ensureGameDiorama()?.setSector(id);
+      if (activeRoute === 'game') {
+        ensureGameDiorama()?.setSector(id);
+      }
     },
   };
 
@@ -2761,16 +3158,49 @@ document.addEventListener('DOMContentLoaded', () => {
 
       if (route === 'home') {
         ensureCosmicStage();
-        ensureHeroStage();
-        ensureGalleryOverlay();
-      } else if (route === 'gallery') {
-        ensureGalleryOverlay();
+        if (prefersReduced) {
+          hydrateLazyImg(document.getElementById('hero-fallback-img'));
+        }
+      } else {
+        hydrateImagesIn(views[route]);
+        if (route === 'gallery') {
+          ensureGalleryOverlay();
+          ensureGalleryFx();
+          ensureFluidMotion();
+        }
+        if (route === 'radio') {
+          ensureBackdropCollage();
+          ensureFluidMotion();
+          requestAnimationFrame(() => {
+            if (activeRoute === 'radio') ensureRadioDeck3d();
+          });
+        }
+        if (route === 'game') {
+          ensureFluidMotion();
+          requestAnimationFrame(() => {
+            if (activeRoute === 'game') ensureGameDiorama();
+          });
+        }
+        if (route === 'game' || route === 'novel' || route === 'transmissions' || route === 'about') {
+          ensureDedicatedPagesHydrated()?.then?.(() => {
+            fluidMotion.refreshMagneticTargets(views[route]);
+          });
+        }
       }
 
       if (route === 'gallery' && ensureGalleryGridHydrated()) {
-        const galleryCards = Array.from(document.querySelectorAll('#gallery-catalog-grid .work-figure'));
-        galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
-        galleryFx.registerCards(galleryCards);
+        const registerGalleryNow = () => {
+          const galleryCards = Array.from(document.querySelectorAll('#gallery-catalog-grid .work-figure'));
+          galleryOverlay.registerDomPlanes(Array.from(document.querySelectorAll('[data-webgl-plane]')));
+          galleryOverlay.syncDomBounds();
+          galleryFx.registerCards(galleryCards);
+          galleryFx.resize();
+          fluidMotion.refreshMagneticTargets(views.gallery);
+        };
+        registerGalleryNow();
+        webglStagePromise?.then?.(() => registerGalleryNow());
+        galleryFxPromise?.then?.(() => registerGalleryNow());
+        fluidMotionPromise?.then?.(() => fluidMotion.refreshMagneticTargets(views.gallery));
       }
 
       if (pushPath && window.location.pathname + window.location.hash !== pushPath) {
@@ -2892,6 +3322,10 @@ document.addEventListener('DOMContentLoaded', () => {
           cosmicStage.resize?.();
           heroStage.resize?.();
           reel.resize?.();
+        } else if (route === 'game') {
+          gameDioramaReal?.resize?.();
+        } else if (route === 'radio') {
+          radioDeck3dReal?.resize?.();
         }
         audioEngine.resizeWave();
         galleryOverlay.syncDomBounds();
@@ -2940,6 +3374,8 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
       if (id === '#hero' && cosmicScrollTrigger) {
+        hydrateLazyImg(document.getElementById('hero-fallback-img'));
+        ensureHeroStage();
         const heroDest = cosmicScrollTrigger.end;
         if (activeRoute !== 'home') {
           showRoute('home', { pushPath: '/#hero', animate: true });
@@ -2972,24 +3408,27 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Single-clock integration: Lenis on desktop mouse wheels, crisp native inertia on mobile touchscreens
-  const isTouchScrollDevice =
-    window.matchMedia('(hover: none), (pointer: coarse)').matches || window.innerWidth <= 820;
+  // Single-clock integration: Lenis dynamically loaded on desktop pointers (including narrow preview panes!)
+  const isTouchScrollDevice = window.matchMedia('(hover: none) and (pointer: coarse)').matches;
 
   if (!prefersReduced && !isTouchScrollDevice) {
-    const lenis = new Lenis({
-      lerp: 0.075,
-      smoothWheel: true,
-      wheelMultiplier: 0.92,
-    });
-    lenisRef.current = lenis;
+    import('/vendor/lenis/lenis.mjs')
+      .then(({ default: Lenis }) => {
+        const lenis = new Lenis({
+          lerp: 0.075,
+          smoothWheel: true,
+          wheelMultiplier: 0.92,
+        });
+        lenisRef.current = lenis;
 
-    lenis.on('scroll', (e) => {
-      currentScrollY = e.scroll ?? window.scrollY;
-      updateHeaderState(currentScrollY);
-      scrollRail.sync(currentScrollY);
-      if (ScrollTrigger) ScrollTrigger.update();
-    });
+        lenis.on('scroll', (e) => {
+          currentScrollY = e.scroll ?? window.scrollY;
+          updateHeaderState(currentScrollY);
+          scrollRail.sync(currentScrollY);
+          if (ScrollTrigger) ScrollTrigger.update();
+        });
+      })
+      .catch(() => {});
   } else {
     window.addEventListener(
       'scroll',
@@ -3070,41 +3509,57 @@ document.addEventListener('DOMContentLoaded', () => {
             cosmicStage.renderTick(dt);
           }
         }
+        if (scrollDerivedP >= 0.35 || prevCosmicProgress >= 0.35) {
+          hydrateLazyImg(document.getElementById('hero-fallback-img'));
+          ensureHeroStage();
+        }
         heroStage.setParams({ scrollProgress: heroScroll, audioEnergy });
         heroStage.renderTick(dt);
-      } else if (cosmicVoyageSection && cosmicVoyageSection.style.visibility !== 'hidden') {
+      } else if (
+        syNow > 120 &&
+        portalRect &&
+        portalRect.height > 0 &&
+        cosmicVoyageSection &&
+        cosmicVoyageSection.style.visibility !== 'hidden'
+      ) {
         prevCosmicProgress = 1;
         cosmicStage.setProgress(1, { immediate: true });
         updateHeaderState(syNow);
       }
-      reel.renderTick?.(dt);
-
-      // Viewport-gated 3D diorama rendering + off-screen WebGL recycling to keep Cosmic/Solar GPU budget safe
-      const dioramaReleaseDist = window.innerHeight * 2.4 + 1000;
-      if (gameDioramaCanvas) {
-        const gr = gameDioramaCanvas.getBoundingClientRect();
-        if (gr.bottom > -160 && gr.top < window.innerHeight + 160) {
-          ensureGameDiorama()?.renderTick(dt);
-        } else if (gameDioramaReal && (gr.top > dioramaReleaseDist || gr.bottom < -dioramaReleaseDist)) {
-          releaseGameDiorama();
+      if (!exhibitionSystemsMounted && exhibitionSectionEl) {
+        const er = exhibitionSectionEl.getBoundingClientRect();
+        if (er.bottom > -560 && er.top < window.innerHeight + 560) {
+          mountExhibitionSystems();
         }
       }
-      if (radioDioramaCanvas) {
-        if (radioTuningImpulse > 0.001) {
-          radioTuningImpulse *= Math.exp(-3.4 * dt);
-          if (radioTuningImpulse < 0.002) radioTuningImpulse = 0;
+      if (!reelReal && sequenceSectionEl) {
+        const sr = sequenceSectionEl.getBoundingClientRect();
+        if (sr.bottom > -560 && sr.top < window.innerHeight + 560) {
+          ensureBackdropCollage();
+          ensureSequenceReel();
         }
-        const rr = radioDioramaCanvas.getBoundingClientRect();
-        if (rr.bottom > -160 && rr.top < window.innerHeight + 160) {
-          const liveRadio = audioEngine.getRadioState();
-          ensureRadioDeck3d()?.renderTick(dt, {
-            audioEnergy,
-            tuningImpulse: radioTuningImpulse,
-            tuningVelocity: liveRadio.tuningVelocity || 0,
-          });
-        } else if (radioDeck3dReal && (rr.top > dioramaReleaseDist || rr.bottom < -dioramaReleaseDist)) {
-          releaseRadioDeck3d();
-        }
+      }
+      reel.renderTick?.(dt);
+    } else if (activeRoute === 'game' && gameDioramaCanvas) {
+      // Mount & render the 3D Mountain Relay diorama strictly on the dedicated /game page
+      const gr = gameDioramaCanvas.getBoundingClientRect();
+      if (gr.width > 0 && gr.height > 0 && gr.bottom > -200 && gr.top < window.innerHeight + 200) {
+        ensureGameDiorama()?.renderTick(dt);
+      }
+    } else if (activeRoute === 'radio' && radioDioramaCanvas) {
+      // Mount & render the 3D Fireplace Receiver Deck strictly on the dedicated /radio page
+      if (radioTuningImpulse > 0.001) {
+        radioTuningImpulse *= Math.exp(-3.4 * dt);
+        if (radioTuningImpulse < 0.002) radioTuningImpulse = 0;
+      }
+      const rr = radioDioramaCanvas.getBoundingClientRect();
+      if (rr.width > 0 && rr.height > 0 && rr.bottom > -200 && rr.top < window.innerHeight + 200) {
+        const liveRadio = audioEngine.getRadioState();
+        ensureRadioDeck3d()?.renderTick(dt, {
+          audioEnergy,
+          tuningImpulse: radioTuningImpulse,
+          tuningVelocity: liveRadio.tuningVelocity || 0,
+        });
       }
     }
 
@@ -3143,8 +3598,24 @@ document.addEventListener('DOMContentLoaded', () => {
     scrollTarget: initialTarget,
   });
 
-  // Key out studio white backdrop on the main CRT sculpture room layers too
-  document.querySelectorAll('.crt-layer').forEach((img) => keyOutWhiteBackdrop(img));
+  // Warm up fluid hover physics immediately after first paint; keep ambient backdrop collage idle-deferred
+  requestAnimationFrame(() => {
+    window.setTimeout(() => ensureFluidMotion(), 140);
+  });
+  const scheduleDeferredWarmup = () => {
+    ensureBackdropCollage();
+  };
+  if (typeof window.requestIdleCallback === 'function') {
+    window.setTimeout(() => window.requestIdleCallback(scheduleDeferredWarmup, { timeout: 2200 }), 1000);
+  } else {
+    window.setTimeout(scheduleDeferredWarmup, 1200);
+  }
+  // Safety net: quietly hydrate remaining home images after idle so nested preview iframes never show blank frames
+  window.setTimeout(() => {
+    if (activeRoute === 'home') {
+      hydrateImagesIn(document.getElementById('view-home'));
+    }
+  }, 3200);
 
   // GSAP Scroll choreography — individual reveal animation per plate
   if (gsap && ScrollTrigger) {
@@ -3187,6 +3658,79 @@ document.addEventListener('DOMContentLoaded', () => {
         imgFrom: { scale: 1.08 },
         imgTo: { scale: 1, duration: 1.15, ease: 'expo.out' },
       },
+    };
+
+    // Core pinned scroll choreography (Cosmic Powers-of-Ten -> Sol System -> Earth -> Hero, Optical Sequence, CRT Study)
+    // Always mounted regardless of OS reduced-motion setting so Windows Battery Saver / Animation-Off never skips the cosmic journey!
+    const mountCoreScrollChoreography = () => {
+      const isCompactScroll = experienceProfile === 'mobile' || window.innerWidth <= 768;
+      const cosmicPinTarget = cosmicHeroPortal || document.getElementById('cosmic-stage');
+      if (cosmicPinTarget) {
+        cosmicScrollTrigger = ScrollTrigger.create({
+          trigger: cosmicPinTarget,
+          start: 'top top',
+          end: isCompactScroll ? '+=1950' : '+=4100',
+          pin: true,
+          scrub: prefersReduced ? true : (isCompactScroll ? 0.35 : 0.65),
+          onUpdate: (self) => {
+            if (!prefersReduced && shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress, experienceProfile)) {
+              glitchEngine.trigger(0.82, 210);
+              scrollRail.triggerGlitch(0.85, 220);
+            }
+            const wasHidden = cosmicVoyageSection?.style.visibility === 'hidden';
+            const largeJump = Math.abs(self.progress - prevCosmicProgress) > 0.14;
+            prevCosmicProgress = self.progress;
+            if ((wasHidden || largeJump) && self.progress < 0.995 && cosmicVoyageSection) {
+              cosmicVoyageSection.style.visibility = 'visible';
+              cosmicVoyageSection.style.pointerEvents = 'auto';
+              cosmicStage.setProgress(self.progress, { immediate: true });
+            } else if (self.progress >= 0.998 && !wasHidden) {
+              cosmicStage.setProgress(1, { immediate: true });
+            } else {
+              cosmicStage.setProgress(self.progress);
+            }
+            updateHeaderState(window.scrollY || 0);
+          },
+        });
+      }
+
+      const seqStage = document.getElementById('sequence-stage');
+      if (seqStage) {
+        ScrollTrigger.create({
+          trigger: seqStage,
+          start: 'top top',
+          end: isCompactScroll ? '+=460' : '+=950',
+          pin: !isCompactScroll,
+          scrub: prefersReduced ? true : 0.45,
+          onUpdate: (self) => reel.setProgress(self.progress),
+        });
+      }
+
+      const crtSection = document.getElementById('crt-study');
+      if (crtSection && crtStudy) {
+        ScrollTrigger.create({
+          trigger: crtSection,
+          start: 'top 65%',
+          end: 'bottom 35%',
+          onUpdate: (self) => crtStudy.onScrollProgress(self.progress),
+        });
+      }
+
+      ScrollTrigger.addEventListener('refresh', () => {
+        galleryOverlay.syncDomBounds();
+        scrollRail.refresh();
+      });
+      ScrollTrigger.refresh();
+      scrollRail.refresh();
+      updateHeaderState(window.scrollY || 0);
+      // Attach below-the-fold lazy image & diorama observers AFTER cosmic pinning pushes lower sections down
+      attachBelowFoldObservers();
+
+      // Deep-link support (?stage=cygnus|warp|sol|earth)
+      const stageParam = new URLSearchParams(window.location.search).get('stage');
+      if (stageParam && initialRoute === 'home') {
+        requestAnimationFrame(() => jumpToCosmicStage(stageParam, { immediate: true }));
+      }
     };
 
     mm.add('(prefers-reduced-motion: no-preference)', () => {
@@ -3308,83 +3852,24 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       });
 
-      const isCompactScroll = window.innerWidth <= 768;
-      const cosmicPinTarget = cosmicHeroPortal || document.getElementById('cosmic-stage');
-      if (cosmicPinTarget) {
-        cosmicScrollTrigger = ScrollTrigger.create({
-          trigger: cosmicPinTarget,
-          start: 'top top',
-          end: isCompactScroll ? '+=1950' : '+=4100',
-          pin: true,
-          scrub: isCompactScroll ? 0.35 : 0.65,
-          onUpdate: (self) => {
-            if (shouldTriggerBoundaryGlitch(prevCosmicProgress, self.progress, experienceProfile)) {
-              glitchEngine.trigger(0.82, 210);
-              scrollRail.triggerGlitch(0.85, 220);
-            }
-            const wasHidden = cosmicVoyageSection?.style.visibility === 'hidden';
-            const largeJump = Math.abs(self.progress - prevCosmicProgress) > 0.14;
-            prevCosmicProgress = self.progress;
-            if ((wasHidden || largeJump) && self.progress < 0.995 && cosmicVoyageSection) {
-              cosmicVoyageSection.style.visibility = 'visible';
-              cosmicVoyageSection.style.pointerEvents = 'auto';
-              cosmicStage.setProgress(self.progress, { immediate: true });
-            } else if (self.progress >= 0.998 && !wasHidden) {
-              cosmicStage.setProgress(1, { immediate: true });
-            } else {
-              cosmicStage.setProgress(self.progress);
-            }
-            updateHeaderState(window.scrollY || 0);
-          },
-        });
-      }
-
-      const seqStage = document.getElementById('sequence-stage');
-      if (seqStage) {
-        ScrollTrigger.create({
-          trigger: seqStage,
-          start: 'top top',
-          end: isCompactScroll ? '+=460' : '+=950',
-          pin: !isCompactScroll,
-          scrub: 0.45,
-          onUpdate: (self) => reel.setProgress(self.progress),
-        });
-      }
-
-      const crtSection = document.getElementById('crt-study');
-      if (crtSection && crtStudy) {
-        ScrollTrigger.create({
-          trigger: crtSection,
-          start: 'top 65%',
-          end: 'bottom 35%',
-          onUpdate: (self) => crtStudy.onScrollProgress(self.progress),
-        });
-      }
-
-      ScrollTrigger.addEventListener('refresh', () => {
-        galleryOverlay.syncDomBounds();
-        scrollRail.refresh();
-      });
-      ScrollTrigger.refresh();
-      scrollRail.refresh();
-      updateHeaderState(window.scrollY || 0);
-
-      // Deep-link support (?stage=cygnus|warp|sol|earth)
-      const stageParam = new URLSearchParams(window.location.search).get('stage');
-      if (stageParam && initialRoute === 'home') {
-        requestAnimationFrame(() => jumpToCosmicStage(stageParam, { immediate: true }));
-      }
+      mountCoreScrollChoreography();
     });
 
     mm.add('(prefers-reduced-motion: reduce)', () => {
+      document.querySelectorAll('#home-exhibition-grid .work-media').forEach((m) => {
+        m.dataset.revealProgress = '1';
+      });
       gsap.set('.split-unit, .work-figure, .work-media', {
         opacity: 1,
         y: 0,
         yPercent: 0,
         clearProps: 'transform,clipPath',
       });
+      mountCoreScrollChoreography();
       galleryOverlay.syncDomBounds();
     });
+  } else {
+    attachBelowFoldObservers();
   }
 
   // Expose controlled test hook for direct cosmic stage, demoscene & slider verification
@@ -3402,12 +3887,13 @@ document.addEventListener('DOMContentLoaded', () => {
     },
     getProfile: () => experienceProfile,
     getInfo: () => cosmicStage.getStageInfo(),
+    getDebugStats: () => cosmicStageReal?.getDebugStats?.() || null,
+    isContextLost: () => Boolean(cosmicStageReal?.isContextLost?.()),
   };
 
   // Subtle orbital specular sheen tracking across armored carbon-titanium UI panels
   const finePointerMq = window.matchMedia?.('(pointer: fine)');
-  const reducedMotionMq = window.matchMedia?.('(prefers-reduced-motion: reduce)');
-  if (finePointerMq?.matches && !reducedMotionMq?.matches) {
+  if (finePointerMq?.matches) {
     const ORBITAL_PANEL_SELECTOR =
       '.radio-chassis, .radio-teaser-card, .game-teaser-card, .game-stage-shell, .game-panel, .about-dossier, .archive-drawer, .mini-fm-dock, .cosmic-corner-hud, .cosmic-dock-body, .sequence-canvas-shell';
     let pendingPanel = null;
@@ -3451,4 +3937,10 @@ document.addEventListener('DOMContentLoaded', () => {
     if (ScrollTrigger) ScrollTrigger.refresh();
     scrollRail.refresh();
   });
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', bootStudioEngine, { once: true });
+} else {
+  bootStudioEngine();
+}
